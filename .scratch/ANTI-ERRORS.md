@@ -1,5 +1,6 @@
 # Anti-errors
 - `dotnet list package --vulnerable` prints localized text and exits 0 on findings -> grep for the English phrase silently passes under a pt-BR locale, and restore errors (NU1903) hide the report -> set `DOTNET_CLI_UI_LANGUAGE=en` locally and also fail on nonzero exit.
+- A new API prefix needs BOTH `frontend/app/vercel.json` (guarded by `vercel.test.ts`) and `apiPaths` in `frontend/app/vite.config.ts` (unguarded: dev/preview answer it with the SPA's index.html).
 - zsh: `${PIPESTATUS[0]}` is empty -> use `$pipestatus[1]` or avoid pipes when checking exit codes.
 - CA2100 (warnings are errors) fires on any `new NpgsqlCommand(x, ...)` where `x` is a variable, even a loop over literals -> use string literals at the call site; for running repo migration files use the single justified `SuppressMessage` in `MigrationRunner` (test project has CA2100 off in its own .editorconfig).
 - RLS: after a transaction that used `set_config('app.organizacao_id', .., true)`, `current_setting(.., true)` returns '' (not NULL) -> `::uuid` cast errors for the next user of the connection -> always `NULLIF(current_setting(..), '')` (done in `app_organizacao_id()`).
@@ -19,4 +20,5 @@
 - Theme toggle: never write `data-theme` on load unless the person chose one; the tokens already follow `prefers-color-scheme`, and a forced attribute makes the axe dark scans (`emulateMedia`) silently test light. A chip count needs its words in the DOM text ("Abertas 9"), not an `aria-label` (axe `label-content-name-mismatch`).
 - Playwright `getByRole` (unlike `getByLabel`) skips what a modal sheet marks `aria-hidden` -> reading the bill behind an open sheet needs `includeHidden: true` (F4-0100).
 - Worktree e2e: another session may already hold 4173/8080/5432; use a local untracked Playwright config on another port plus `docker compose -p <name>` with a `!override` ports file, and delete both afterwards.
+- CI step with `pipefail`: `producer | grep -q` / `head` / `jq 'any(...)'` fails although it matched (early exit, producer dies with SIGPIPE; small test inputs hide it) -> write the producer to a file and read the file (F4-0102, `dast` job).
 - Test passes alone, fails in the full suite -> it reads the wall clock (8 s undo window; DB `now()` against the API clock, the Docker VM drifts; elapsed-time budget beside parallel containers) -> `ClockApi(new MovableClock(..))`, keep DB-written ages away from filter cutoffs, latency asserts go in the `MedicaoDeLatencia` collection (F4-0123).

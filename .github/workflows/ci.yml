@@ -496,25 +496,68 @@ jobs:
 
   dast:
     # DAST (docs/runbooks/sast.md): OWASP ZAP in safe mode (passive checks only, no attack payloads) against the real API from
-    # docker compose, driven by the committed OpenAPI contract. Warnings are reported, not blocking (exit 2); only a FAIL rule
-    # or a scan error (exit 1, 3) fails the job. Unauthenticated: it sees the public routes and the 401/403 behaviour.
+    # docker compose, driven by the committed OpenAPI contract and signed in as the seed waiter (F4-0102). Warnings are reported,
+    # not blocking (exit 2); a FAIL rule, a scan error (exit 1, 3) or a session that did not serve the scan fails the job.
     name: dast (zap, api)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Longer access token (this job only)
+        # The default 5 minutes would expire in the middle of the run; 30 outlives the job timeout.
+        run: |
+          cat > "$RUNNER_TEMP/compose.dast.yml" <<'EOF'
+          services:
+            api:
+              environment:
+                Flow4Tech__Tokens__AccessMinutos: "30"
+          EOF
+          echo "COMPOSE_FILE=docker-compose.yml:$RUNNER_TEMP/compose.dast.yml" >> "$GITHUB_ENV"
       - name: Start PostgreSQL, migrate and start the API
         run: docker compose up --build --wait --wait-timeout 300 api
-      - name: ZAP API scan (safe mode)
+      - name: Seed the local database
         run: |
-          mkdir -p zap-out && chmod 777 zap-out
+          mkdir -p frontend/app/e2e-results
+          docker compose --profile e2e run --rm seed
+      - name: ZAP API scan (safe mode, signed in as the waiter)
+        shell: bash
+        run: |
+          api=http://127.0.0.1:8080
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null "$api/health/ready"
+
+          # The waiter, not the owner: fewer destructive routes within reach. The password is the throwaway value of docker-compose.yml.
+          org=$(jq -er .organizacaoA frontend/app/e2e-results/seed.json)
+          password=$(docker compose --profile e2e config --format json | jq -er .services.seed.environment.E2E_SEED_PASSWORD)
+          token=$(jq -n --arg org "$org" --arg senha "$password" '{organizacaoDoLogin: $org, usuario: "garcom", senha: $senha}' \
+            | curl -sSf -H 'Content-Type: application/json' -H 'X-F4T-Csrf: 1' --data-binary @- "$api/login" \
+            | jq -er 'select(.deveTrocarSenha == false and .requerSelecaoDeUnidade == false and .expiraEmSegundos > 1500) | .accessToken') \
+            || { echo "::error::no usable waiter session (login refused, restricted session or short token)"; exit 1; }
+          echo "::add-mask::$token"
+
+          # ZAP sends a request to every operation of the contract, writes included: leave out the ones that end or replace its own session.
+          mkdir -p "$RUNNER_TEMP/zap-in" zap-out && chmod 777 zap-out
+          jq '["/logout", "/sessoes/{id}/revogar", "/sessao/trocar-senha"] as $excluded
+            | if ($excluded - (.paths | keys)) != [] then error("excluded route missing from the contract") else del(.paths[$excluded[]]) end' \
+            backend/src/Api/openapi.json > "$RUNNER_TEMP/zap-in/openapi.json"
+
+          rule='-config replacer.full_list(0)'
+          zap_options="$rule.description=auth $rule.enabled=true $rule.matchtype=REQ_HEADER $rule.matchstr=Authorization $rule.regex=false $rule.replacement='Bearer $token'"
           code=0
           docker run --rm --network host \
-            -v "$PWD/backend/src/Api:/zap/wrk-in:ro" -v "$PWD/zap-out:/zap/wrk" \
+            -v "$RUNNER_TEMP/zap-in:/zap/wrk-in:ro" -v "$PWD/zap-out:/zap/wrk" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
-            zap-api-scan.py -t /zap/wrk-in/openapi.json -f openapi -O http://127.0.0.1:8080 -S -r report.html -J report.json || code=$?
+            zap-api-scan.py -t /zap/wrk-in/openapi.json -f openapi -O "$api" -S -r report.html -J report.json -z "$zap_options" || code=$?
           echo "zap exit code: $code (0 clean, 2 warnings, 1 fail rule, 3 scan error)"
           [ "$code" = 0 ] || [ "$code" = 2 ]
+
+          # So far only ZAP has called this route, and without its header the answer is 401: a 200 in the API log proves the scan was signed in.
+          # Through a file, not a pipe: jq stops at the first match, and under pipefail the writer it leaves behind (SIGPIPE) would fail the step.
+          docker compose logs --no-log-prefix api > "$RUNNER_TEMP/api.log"
+          jq -Rne 'any(inputs | fromjson? | .Scopes[]?; .rota? == "/sessao/contexto" and .status? == 200)' "$RUNNER_TEMP/api.log" > /dev/null \
+            || { echo "::error::ZAP was not signed in (no 200 on /sessao/contexto in the API log)"; exit 1; }
+          # And the session survived the whole scan (not expired, not revoked).
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$api/sessao/contexto")
+          [ "$status" = 200 ] || { echo "::error::the token is no longer valid after the scan (HTTP $status)"; exit 1; }
       - name: Keep the ZAP report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -524,7 +567,7 @@ jobs:
           if-no-files-found: ignore
       - name: Stop the stack
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile e2e down -v
 
   codeql:
     # SAST (docs/runbooks/sast.md). CodeQL is free only on public repositories; if this repo becomes private the job is
