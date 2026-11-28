@@ -54,7 +54,7 @@ test("from the list to the comanda screen in under ten seconds of scripted inter
   const folha = page.getByRole("dialog", { name: "Nova comanda" });
   await shoot(page, "11-nova-comanda-vazia");
   await teclado(page).getByRole("button", { name: "5", exact: true }).click();
-  await expect(folha.getByLabel("Mesa 5")).toBeVisible();
+  await expect(folha.getByRole("status", { name: "Mesa 5" })).toBeVisible();
   await shoot(page, "11-nova-comanda-teclado");
   await folha.getByRole("button", { name: "OK" }).click();
   const confirmar = page.getByRole("dialog", { name: /Mesa 5 já está ocupada/ });
@@ -63,7 +63,7 @@ test("from the list to the comanda screen in under ten seconds of scripted inter
   }
 
   await expect(page).toHaveURL(/\/salao\/comanda\//);
-  await expect(page.getByLabel("Total da conta")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Total da conta" })).toBeVisible();
   expect(Date.now() - inicio).toBeLessThan(10_000);
   await shoot(page, "11-comanda-aberta");
 });

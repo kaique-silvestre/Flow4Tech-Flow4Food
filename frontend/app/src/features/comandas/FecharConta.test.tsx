@@ -114,7 +114,7 @@ describe("close the bill in cash", () => {
     expect(conta_.textContent).toContain("Consumo");
     expect(conta_.textContent).toContain("Serviço (10%)");
     expect(n(conta_.textContent)).toContain("R$ 27,50");
-    expect(n(within(folha).getByLabelText("Valor a receber").textContent)).toContain("R$ 27,50");
+    expect(n(within(folha).getByRole("group", { name: "Valor a receber" }).textContent)).toContain("R$ 27,50");
     // Without the permission to list the methods the sheet keeps the old cash-only receipt: the line is already there.
     expect(within(folha).getByRole("button", { name: /^Dinheiro: R\$\s?27,50$/ })).toBeVisible();
     expect(within(folha).getByRole("button", { name: "Receber" })).toBeEnabled();
@@ -200,7 +200,9 @@ describe("close the bill in cash", () => {
     });
 
     await digitar(folha, "1000");
-    expect(n(within(folha).getByLabelText("Resumo do recebimento").textContent)).toContain("falta R$ 17,50");
+    expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
+      "falta R$ 17,50",
+    );
     await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
 
     expect(await screen.findByText("Recebimento registrado")).toBeVisible();
@@ -457,7 +459,9 @@ describe("receive with the methods of the organization", () => {
 
     expect(within(folha).getByRole("button", { name: /^Pix: R\$\s?17,50$/ })).toBeVisible();
     expect(within(folha).getByRole("button", { name: /^Dinheiro: R\$\s?10,00$/ })).toBeVisible();
-    expect(n(within(folha).getByLabelText("Resumo do recebimento").textContent)).toContain("falta R$ 0,00");
+    expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
+      "falta R$ 0,00",
+    );
     await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
 
     await screen.findByText("Conta fechada");
@@ -536,7 +540,9 @@ describe("receive with the methods of the organization", () => {
 
     await userEvent.click(chip(folha, "Pix"));
     await digitar(folha, "1000");
-    expect(n(within(folha).getByLabelText("Resumo do recebimento").textContent)).toContain("falta R$ 17,50");
+    expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
+      "falta R$ 17,50",
+    );
     await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
 
     expect(await screen.findByText("Recebimento registrado")).toBeVisible();
@@ -577,8 +583,12 @@ describe("receive with the methods of the organization", () => {
     await userEvent.click(chip(folha, "Pix"));
     await userEvent.click(within(folha).getByRole("button", { name: /^Gorjeta:/ }));
     await digitar(folha, "300");
-    expect(n(within(folha).getByLabelText("Resumo do recebimento").textContent)).toContain("gorjeta R$ 3,00");
-    expect(n(within(folha).getByLabelText("Resumo do recebimento").textContent)).toContain("falta R$ 0,00");
+    expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
+      "gorjeta R$ 3,00",
+    );
+    expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
+      "falta R$ 0,00",
+    );
     await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
 
     await screen.findByText("Conta fechada");
@@ -663,8 +673,8 @@ describe("receive the part of a split", () => {
       "aria-pressed",
       "true",
     );
-    expect(n(within(folha).getByLabelText("Valor a receber").textContent)).toContain("Parte 2");
-    expect(n(within(folha).getByLabelText("Valor a receber").textContent)).toContain("R$ 13,75");
+    expect(n(within(folha).getByRole("group", { name: "Valor a receber" }).textContent)).toContain("Parte 2");
+    expect(n(within(folha).getByRole("group", { name: "Valor a receber" }).textContent)).toContain("R$ 13,75");
   });
 
   it("sends the split id and the part number on every line, and leaves the bill open with what remains", async () => {

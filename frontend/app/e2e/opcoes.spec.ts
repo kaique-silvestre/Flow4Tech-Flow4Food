@@ -265,7 +265,7 @@ test("a product with a required group opens the sheet: most used chip, keypad qu
   await expect(page.getByText("Rodada enviada", { exact: false })).toBeVisible();
 
   // The bill shows the same total the server computed ((30,00 + 5,00) x 2).
-  await expect(page.getByLabel("Total da conta")).toContainText(/7[07],00/);
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText(/7[07],00/);
   const itens = await itensDaComanda(request, baseURL!, idDaComanda(page));
   expect(itens).toHaveLength(1);
   expect(itens[0]).toMatchObject({ quantidade: 2, observacao: "sem cebola", totalCentavos: 7000 });

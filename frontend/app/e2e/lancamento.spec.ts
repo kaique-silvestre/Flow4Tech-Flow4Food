@@ -122,13 +122,13 @@ test("opens a comanda, adds items, sends, undoes within the window, sends again 
   await expect(toast).toBeVisible();
   await shoot(page, "12-rodada-enviada-desfazer");
   await expect(page.getByRole("list", { name: "Itens da conta" })).toContainText("Chopp 300ml");
-  await expect(page.getByLabel("Total da conta")).not.toContainText("R$ 0,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).not.toContainText("R$ 0,00");
 
   // Undo inside the window: the items leave the bill.
   await toast.getByRole("button", { name: "Desfazer" }).click();
   await expect(page.getByText("Rodada desfeita. Os itens saíram da conta.")).toBeVisible();
   await expect(page.getByText("Nenhum item ainda. Escolha abaixo.")).toBeVisible();
-  await expect(page.getByLabel("Total da conta")).toContainText("R$ 0,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("R$ 0,00");
 
   // Send again; after the window the undo is gone.
   await page.getByRole("tab", { name: "Bebidas" }).click();
@@ -148,7 +148,7 @@ test("opens a comanda, adds items, sends, undoes within the window, sends again 
   await shoot(page, "12-cancelar-item");
   await cancelar.getByRole("button", { name: "Cancelar item" }).click();
   await expect(page.getByRole("list", { name: "Itens da conta" })).not.toContainText("Refrigerante lata");
-  await expect(page.getByLabel("Total da conta")).toContainText("R$ 0,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("R$ 0,00");
   await shoot(page, "12-item-cancelado");
 });
 
@@ -168,7 +168,7 @@ test("repeats the last round and finds products by code, with a clear message wh
   await expect(previa.getByRole("list", { name: "Itens que vão na rodada" })).toContainText("Água sem gás");
   await previa.getByRole("button", { name: "Repetir agora" }).click();
   await expect(page.getByRole("list", { name: "Itens da conta" })).toContainText("Água sem gás");
-  await expect(page.getByLabel("Total da conta")).toContainText("11,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("11,00");
   await page.getByLabel("Buscar produto").fill("batata");
   await expect(mais(page, "Porção de batata")).toBeVisible();
   await page.getByLabel("Buscar produto").fill("xyz");

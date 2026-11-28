@@ -837,7 +837,7 @@ export function ComandaPage() {
           <h2 id="comanda-titulo" className="app-empty-title">
             {nomeExibido(comanda)}
           </h2>
-          <p className="comanda-total f4-num" aria-label="Total da conta">
+          <p className="comanda-total f4-num" role="group" aria-label="Total da conta">
             {formatBRL(conta.data.totalCentavos)}
           </p>
         </div>
@@ -947,7 +947,7 @@ export function ComandaPage() {
           ))}
         </ul>
         {(conta.data.descontoCentavos ?? 0) > 0 ? (
-          <p className="conta-taxa f4-num" aria-label="Desconto da conta">
+          <p className="conta-taxa f4-num" role="group" aria-label="Desconto da conta">
             Desconto <span>−{formatBRL(conta.data.descontoCentavos ?? 0)}</span>
           </p>
         ) : null}

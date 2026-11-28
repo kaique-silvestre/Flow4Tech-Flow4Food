@@ -87,7 +87,7 @@ test("a free table opens a comanda with one tap, then shows as occupied with its
   const nome = (await livre.getAttribute("aria-label"))!.split(",")[0]!;
   await livre.click();
   await expect(page).toHaveURL(/\/salao\/comanda\//);
-  await expect(page.getByLabel("Total da conta")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Total da conta" })).toBeVisible();
 
   await page.getByRole("link", { name: "Mesas", exact: true }).click();
   const ocupada = page.getByRole("button", { name: new RegExp(`^${nome}, ocupada`) });
