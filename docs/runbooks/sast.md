@@ -24,7 +24,7 @@ One scanner at a time, chosen by repository visibility. Both are static analysis
     timeout-minutes: 10
     container: semgrep/semgrep:1.x   # pin an exact version when adopting
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: semgrep scan --config p/csharp --config p/typescript --config p/owasp-top-ten --error --metrics=off
 ```
 
@@ -59,8 +59,7 @@ SBOM = lista de tudo que vai dentro da imagem (pacotes do SO e do .NET, com vers
 Every `uses:` in `.github/workflows` points to a full commit SHA with the version in a trailing comment (`uses: actions/checkout@<sha> # v4.4.0`). A tag can be moved by whoever controls the action's repository (this is how a supply-chain attack on an action works); a SHA cannot.
 - Never write `@v4` or `@main` again. Review rule: a `uses:` without a 40-character SHA is a defect.
 - Upgrade: find the release tag, resolve its commit (`gh api repos/<owner>/<repo>/commits/<tag> -q .sha`), replace SHA and comment together in every workflow file (`grep -rn "<action>@" .github`). Do it deliberately, with a green CI run.
-- Pins are exact versions inside the same major as before. Moving to Node 24 versions is F4-0082 and should be done as part of this procedure.
-- `codeql-action` is on v3; GitHub has announced v4, plan the bump with F4-0082.
+- All pinned actions run on Node 24 (F4-0082); `codeql-action` is on v4. Before a major bump, read the release notes and check every `with:` key against the new `action.yml`.
 - Automatic bump PRs: `.github/dependabot.yml` already covers `github-actions`, `nuget`, `npm` and `docker` weekly; it understands SHA plus version comment and image digests. Review those PRs against the CI result, do not auto-merge.
 
 ## Pinned images and binaries (F4-0092)
