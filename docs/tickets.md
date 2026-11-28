@@ -122,7 +122,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0101 | Analyzers extras no back: SecurityCodeScan e Roslynator (so as regras que valem) | governanca | - | - | `dev-v2` (commit direto) | - | feito |
 | F4-0102 | DAST autenticado (ZAP com login de garcom do seed) e header Cross-Origin-Resource-Policy na API | governanca | `docs/runbooks/sast.md` | `.scratch/governanca/pendencias.md` | - | - | pendente |
 | F4-0103 | Cobertura de testes: Vitest com piso por pacote no front; coverlet em cada job do back e relatorio unificado (informativo) | governanca | - | - | `dev-v2` (commit direto) | - | feito |
-| F4-0104 | Piso de cobertura do back: definir depois das primeiras execucoes do CI (relatorio `coverage-back-merged`) e tornar o job bloqueante | governanca | - | `.scratch/governanca/pendencias.md` | - | - | pendente |
+| F4-0104 | Piso de cobertura do back: definir depois das primeiras execucoes do CI (relatorio `coverage-back-merged`) e tornar o job bloqueante | governanca | - | `.scratch/governanca/pendencias.md` | `chore/F4-0104-piso-cobertura-back` | #52 | feito |
 | F4-0105 | Testes baseados em propriedades (FsCheck): regras puras de salao, autorizacao (GrantGuard/PolicyEvaluator), identidade, auditoria e configuracoes | governanca | - | `.scratch/governanca/pendencias.md` | `dev-v2` (commit direto) | - | feito |
 | F4-0106 | Teste de mutacao (Stryker.NET 5.0.0) nas regras de dominio, job informativo no CI | governanca | - | `.scratch/governanca/pendencias.md` | `dev-v2` (commit direto) | - | feito |
 | F4-0107 | Piso do teste de mutacao por dominio, depois das primeiras execucoes do CI, e tornar o job bloqueante | governanca | - | `.scratch/governanca/pendencias.md` | `dev-v2` (commit direto) | - | feito |
