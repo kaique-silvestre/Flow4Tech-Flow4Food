@@ -45,6 +45,7 @@ const abas = [
   { to: "/salao/pessoas", label: "Pessoas", icone: "users", permissao: "perfil:ver" },
   { to: "/gestao/comandas", label: "Central", icone: "grid", permissao: "comanda:ver", semCelular: true },
   { to: "/gestao/agenda", label: "Agenda", icone: "clock", permissao: "organizacao:configurar", semCelular: true },
+  { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
 ] as const;
 
 /** The app proper: only for a session that is fully ready (password set, unit chosen). Anything else is sent to the screen it still owes. */
@@ -111,6 +112,15 @@ const agendaRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
+/** The customers of the organization. The open record is in the address by its id only (never a name or a contact). */
+const clientesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/clientes",
+  validateSearch: ({ cliente }: Record<string, unknown>): { cliente?: string } =>
+    typeof cliente === "string" ? { cliente } : {},
+  component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -152,6 +162,7 @@ const routeTree = rootRoute.addChildren([
     pessoasRoute,
     centralRoute,
     agendaRoute,
+    clientesRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

@@ -1,0 +1,14 @@
+/* Clientes (/gestao/clientes). Only what the shared desk rules do not cover: a 44px name link, the gap under the search and long contacts that wrap. */
+.clientes-tabela a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.clientes-busca {
+  margin-bottom: var(--f4-space-3);
+}
+
+.clientes-dados dd {
+  overflow-wrap: anywhere;
+}

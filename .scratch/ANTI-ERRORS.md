@@ -17,3 +17,4 @@
 - Theme toggle: never write `data-theme` on load unless the person chose one; the tokens already follow `prefers-color-scheme`, and a forced attribute makes the axe dark scans (`emulateMedia`) silently test light. A chip count needs its words in the DOM text ("Abertas 9"), not an `aria-label` (axe `label-content-name-mismatch`).
 - Playwright `getByRole` (unlike `getByLabel`) skips what a modal sheet marks `aria-hidden` -> reading the bill behind an open sheet needs `includeHidden: true` (F4-0100).
 - Worktree e2e: another session may already hold 4173/8080/5432; use a local untracked Playwright config on another port plus `docker compose -p <name>` with a `!override` ports file, and delete both afterwards.
+- A new API prefix needs BOTH `frontend/app/vercel.json` (guarded by `vercel.test.ts`) and `apiPaths` in `frontend/app/vite.config.ts` (unguarded: dev/preview answer it with the SPA's index.html).
