@@ -595,9 +595,10 @@ jobs:
           if-no-files-found: ignore
 
   coverage-back:
-    # Informational (F4-0103): merges the Cobertura files of every test job and prints the numbers in the run summary. No floor yet: the
-    # integration projects need Docker and were never measured locally, so the first runs set the baseline (pendencias.md, F4-0103).
-    name: coverage report (back, informational)
+    # F4-0103/F4-0104: merges the Cobertura files of every back test job (summary + artifact) and fails below the floor in the last step.
+    # Generated code (*.g.cs, *.generated.cs) is not counted. Baseline on dev-v2, run 45294558264: lines 96.3%, branches 90.9%.
+    # Raise the floor when the numbers rise; lower it only with a reason in the commit.
+    name: coverage floor (back)
     needs:
       - unit-tests
       - integration-tests
@@ -624,7 +625,8 @@ jobs:
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.5.11
           reportgenerator -reports:"coverage-in/**/coverage.cobertura.xml" -targetdir:coverage-report \
-            -reporttypes:"MarkdownSummaryGithub;TextSummary;Cobertura" -assemblyfilters:"+Flow4Tech.*;-*.Tests"
+            -reporttypes:"MarkdownSummaryGithub;TextSummary;Cobertura" -assemblyfilters:"+Flow4Tech.*;-*.Tests" \
+            -filefilters:"-*.g.cs;-*.generated.cs"
           cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
           cat coverage-report/Summary.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -632,6 +634,11 @@ jobs:
           name: coverage-back-merged
           path: coverage-report
           if-no-files-found: ignore
+      # After the upload, so the report is published even when the floor fails.
+      - name: Coverage floor
+        run: >
+          reportgenerator -reports:coverage-report/Cobertura.xml -targetdir:coverage-floor -reporttypes:TextSummary
+          minimumCoverageThresholds:lineCoverage=94 minimumCoverageThresholds:branchCoverage=88
 
   gates:
     name: gates
@@ -655,6 +662,7 @@ jobs:
       - audit-tests
       - identidade-tests
       - authorization-tests
+      - coverage-back
       - secret-scan
       - dependency-audit
       - openapi-contract

@@ -18,3 +18,4 @@
 - Playwright `getByRole` (unlike `getByLabel`) skips what a modal sheet marks `aria-hidden` -> reading the bill behind an open sheet needs `includeHidden: true` (F4-0100).
 - Worktree e2e: another session may already hold 4173/8080/5432; use a local untracked Playwright config on another port plus `docker compose -p <name>` with a `!override` ports file, and delete both afterwards.
 - A new API prefix needs BOTH `frontend/app/vercel.json` (guarded by `vercel.test.ts`) and `apiPaths` in `frontend/app/vite.config.ts` (unguarded: dev/preview answer it with the SPA's index.html).
+- Test passes alone, fails in the full suite -> it reads the wall clock (8 s undo window; DB `now()` against the API clock, the Docker VM drifts; elapsed-time budget beside parallel containers) -> `ClockApi(new MovableClock(..))`, keep DB-written ages away from filter cutoffs, latency asserts go in the `MedicaoDeLatencia` collection (F4-0123).
