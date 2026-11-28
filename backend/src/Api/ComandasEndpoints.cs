@@ -389,6 +389,12 @@ internal static class ComandasEndpoints
         ResultadoDoRecebimento.ExcedeSaldo => Results.Json(new ComandaErro("excede-saldo"), statusCode: StatusCodes.Status409Conflict),
         ResultadoDoRecebimento.ExcedeParte => Results.Json(new ComandaErro("excede-parte"), statusCode: StatusCodes.Status409Conflict),
         ResultadoDoRecebimento.DivisaoInvalida => Results.Json(new ComandaErro("divisao-invalida"), statusCode: StatusCodes.Status409Conflict),
+        ResultadoDoRecebimento.ClienteNaoEncontrado => Results.Json(new ComandaErro("cliente-nao-encontrado"), statusCode: StatusCodes.Status404NotFound),
+        ResultadoDoRecebimento.ClienteIndisponivel => Results.Json(new ComandaErro("cliente-indisponivel"), statusCode: StatusCodes.Status409Conflict),
+        ResultadoDoRecebimento.LimiteExcedido => Results.Json(new ComandaErro("limite-excedido"), statusCode: StatusCodes.Status409Conflict),
+        ResultadoDoRecebimento.VoucherNaoEncontrado => Results.Json(new ComandaErro("voucher-nao-encontrado"), statusCode: StatusCodes.Status404NotFound),
+        ResultadoDoRecebimento.VoucherVencido => Results.Json(new ComandaErro("voucher-vencido"), statusCode: StatusCodes.Status409Conflict),
+        ResultadoDoRecebimento.VoucherSemSaldo => Results.Json(new ComandaErro("voucher-saldo-insuficiente"), statusCode: StatusCodes.Status409Conflict),
         _ => Results.Json(new ComandaErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
     };
 

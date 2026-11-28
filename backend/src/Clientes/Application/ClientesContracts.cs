@@ -81,6 +81,26 @@ public interface IConsultaDeVinculo
     Task<SituacaoParaVinculo> SituacaoAsync(Guid organizationId, Guid clienteId, CancellationToken cancellationToken);
 }
 
+/// <summary>Port (public API of the module): lets another module show who a customer is by NAME only (the name is never masked, ADR-017), without reading any contact.</summary>
+public interface IConsultaDeNomes
+{
+    /// <summary>The name of each of these customers of the current organization (an unknown id is absent).</summary>
+    Task<IReadOnlyDictionary<Guid, string>> NomesAsync(Guid organizationId, IReadOnlyCollection<Guid> clienteIds, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Port the module ASKS and another module answers (Pagamentos, which depends on this one): does the customer still owe the organization? A customer who owes is not anonymized, or the organization would
+/// no longer know who owes. Runs inside the caller's unit of work.
+/// </summary>
+public interface IPendenciaDoCliente
+{
+    /// <summary>
+    /// True while something is owed. The implementation LOCKS the customer's balance until the unit of work ends, so nothing can be sold on credit between this answer and the erasure. The customer must
+    /// exist in the organization.
+    /// </summary>
+    Task<bool> DeveTravandoAsync(Guid organizationId, Guid clienteId, CancellationToken cancellationToken);
+}
+
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api). Decides what is returned (personal data masked or not), never whether the route runs.</summary>
 public interface IPermissaoDeCliente
 {
@@ -136,6 +156,9 @@ public enum ResultadoDoCliente
 
     /// <summary>Revoking a consent that was already revoked (or never granted).</summary>
     ConsentimentoJaRevogado,
+
+    /// <summary>Anonymizing a customer who still owes: the debt is settled first.</summary>
+    FiadoEmAberto,
 }
 
 public sealed record ResultadoDeCliente(ResultadoDoCliente Resultado, ClienteExibido? Cliente = null, IReadOnlyList<ClienteExibido>? Candidatos = null);

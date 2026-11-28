@@ -49,6 +49,23 @@ public enum ResultadoDoRecebimento
 
     /// <summary>The comanda changed after the split a line points to was recorded.</summary>
     DivisaoInvalida,
+
+    /// <summary>No customer of the organization with the id of a credit line.</summary>
+    ClienteNaoEncontrado,
+
+    /// <summary>The customer is anonymized or revoked the consent: nothing new is sold to them.</summary>
+    ClienteIndisponivel,
+
+    /// <summary>The sale on credit passes what is left of the customer's limit.</summary>
+    LimiteExcedido,
+
+    /// <summary>No voucher of the organization with the id of a voucher line.</summary>
+    VoucherNaoEncontrado,
+
+    VoucherVencido,
+
+    /// <summary>The line passes what is left of the voucher.</summary>
+    VoucherSemSaldo,
 }
 
 /// <summary><c>Versao</c> is the comanda version after the write (the one the round produced, on a repeat); <c>VersaoAtual</c> is set on a stale version; <c>Conta</c> is the bill after the write.</summary>
@@ -139,6 +156,25 @@ public sealed class GestaoDoRecebimento(
         {
             // The shift closed between the check and the movement: everything of this payment rolled back.
             return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.CaixaFechado);
+        }
+        catch (CreditoRecusadoException recusa)
+        {
+            // A customer balance refused a line: everything of this payment rolled back (version bump, rows, shift, daily cap).
+            if (recusa.Recusa == RecusaDeCredito.Negado)
+            {
+                await pagamentos.RegistrarNegacaoDeFiadoAsync(request, comandaId, cancellationToken);
+            }
+
+            return new ResultadoDoRecebimentoComConta(recusa.Recusa switch
+            {
+                RecusaDeCredito.Negado => ResultadoDoRecebimento.Negado,
+                RecusaDeCredito.ClienteNaoEncontrado => ResultadoDoRecebimento.ClienteNaoEncontrado,
+                RecusaDeCredito.ClienteIndisponivel => ResultadoDoRecebimento.ClienteIndisponivel,
+                RecusaDeCredito.VoucherNaoEncontrado => ResultadoDoRecebimento.VoucherNaoEncontrado,
+                RecusaDeCredito.VoucherVencido => ResultadoDoRecebimento.VoucherVencido,
+                RecusaDeCredito.VoucherSemSaldo => ResultadoDoRecebimento.VoucherSemSaldo,
+                _ => ResultadoDoRecebimento.LimiteExcedido,
+            });
         }
     }
 

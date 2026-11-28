@@ -141,8 +141,11 @@ public sealed record MetodoDoSalao(Guid Id, string? Chave, string Nome, bool Din
     }
 }
 
-/// <summary>One method line asked for. <c>MetodoId</c> null means the cash method of the organization. <c>DivisaoId</c> and <c>DivisaoParte</c> (both or none) pay a part of a recorded split.</summary>
-public sealed record LinhaDoRecebimento(Guid PagamentoId, Guid? MetodoId, long RecebidoCentavos, long GorjetaCentavos, Guid? DivisaoId, int? DivisaoParte);
+/// <summary>
+/// One method line asked for. <c>MetodoId</c> null means the cash method of the organization. <c>DivisaoId</c> and <c>DivisaoParte</c> (both or none) pay a part of a recorded split. <c>ClienteId</c> is who
+/// buys on a credit line (method <c>conta-credito</c>) and <c>VoucherId</c> what a voucher line (method <c>vale</c>) spends; nothing else carries them.
+/// </summary>
+public sealed record LinhaDoRecebimento(Guid PagamentoId, Guid? MetodoId, long RecebidoCentavos, long GorjetaCentavos, Guid? DivisaoId, int? DivisaoParte, Guid? ClienteId = null, Guid? VoucherId = null);
 
 /// <summary>A line with its method resolved and its cents shared out.</summary>
 public sealed record LinhaPlanejada(LinhaDoRecebimento Pedido, MetodoDoSalao Metodo, long AplicadoCentavos, long TrocoCentavos);

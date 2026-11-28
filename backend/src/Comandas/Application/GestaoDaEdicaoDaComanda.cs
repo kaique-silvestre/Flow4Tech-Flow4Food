@@ -40,6 +40,9 @@ public enum ResultadoDaEdicao
     /// <summary>The refund that goes with the cancellation is cash and the drawer holds less than it.</summary>
     CaixaSemDinheiro,
 
+    /// <summary>The refund that goes with the cancellation is of a credit sale the customer already settled.</summary>
+    DividaMenorQueEstorno,
+
     /// <summary>The customer to link is not one of the organization (or the caller sent no usable id).</summary>
     ClienteNaoEncontrado,
 
@@ -312,6 +315,7 @@ public sealed class GestaoDaEdicaoDaComanda(
             return new ResultadoDaEdicaoDaComanda(recusa.Resultado switch
             {
                 ResultadoDoEstorno.CaixaSemDinheiro => ResultadoDaEdicao.CaixaSemDinheiro,
+                ResultadoDoEstorno.DividaMenorQueEstorno => ResultadoDaEdicao.DividaMenorQueEstorno,
                 ResultadoDoEstorno.SemTurnoAberto or ResultadoDoEstorno.TurnoEncerrado => ResultadoDaEdicao.SemTurnoAberto,
                 _ => ResultadoDaEdicao.Invalido,
             });

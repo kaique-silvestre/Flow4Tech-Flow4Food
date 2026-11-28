@@ -9,7 +9,7 @@ internal sealed record CriarMetodoRequest(string? Nome);
 
 internal sealed record AlterarMetodoRequest(string? Nome, bool Ativo);
 
-/// <summary>Codes: <c>invalido</c> (400), <c>nao-encontrado</c> (404), <c>ja-existe</c>, <c>indisponivel-na-fase</c> (409).</summary>
+/// <summary>Codes: <c>invalido</c> (400), <c>nao-encontrado</c> (404), <c>ja-existe</c> (409).</summary>
 internal sealed record MetodoErro(string Codigo);
 
 /// <summary>
@@ -27,7 +27,7 @@ internal sealed record EstornoFeitoDto(EstornoDto Estorno, long SaldoEstornavelC
 /// <summary>A payment with its refunds: what it applied, what was refunded (positive total) and what is still refundable.</summary>
 internal sealed record EstornosDoPagamentoDto(Guid PagamentoId, Guid ComandaId, long AplicadoCentavos, long EstornadoCentavos, long SaldoEstornavelCentavos, List<EstornoDto> Estornos);
 
-/// <summary>Codes: <c>invalido</c>, <c>excede-saldo-estornavel</c> (400), <c>negado</c> (403), <c>nao-encontrado</c> (404), <c>pagamento-nao-confirmado</c>, <c>sem-turno-aberto</c>, <c>caixa-sem-dinheiro</c> (409).</summary>
+/// <summary>Codes: <c>invalido</c>, <c>excede-saldo-estornavel</c> (400), <c>negado</c> (403), <c>nao-encontrado</c> (404), <c>pagamento-nao-confirmado</c>, <c>sem-turno-aberto</c>, <c>caixa-sem-dinheiro</c>, <c>divida-menor-que-estorno</c> (409: a credit sale already settled).</summary>
 internal sealed record EstornoErro(string Codigo, long? SaldoEstornavelCentavos = null);
 
 internal static class PagamentosEndpoints
@@ -125,6 +125,7 @@ internal static class PagamentosEndpoints
             ResultadoDoEstorno.NaoConfirmado => (StatusCodes.Status409Conflict, "pagamento-nao-confirmado"),
             ResultadoDoEstorno.SemTurnoAberto or ResultadoDoEstorno.TurnoEncerrado => (StatusCodes.Status409Conflict, "sem-turno-aberto"),
             ResultadoDoEstorno.CaixaSemDinheiro => (StatusCodes.Status409Conflict, "caixa-sem-dinheiro"),
+            ResultadoDoEstorno.DividaMenorQueEstorno => (StatusCodes.Status409Conflict, "divida-menor-que-estorno"),
             ResultadoDoEstorno.Negado => (StatusCodes.Status403Forbidden, "negado"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
@@ -137,7 +138,6 @@ internal static class PagamentosEndpoints
     {
         ResultadoDoMetodo.NaoEncontrado => Results.Json(new MetodoErro("nao-encontrado"), statusCode: StatusCodes.Status404NotFound),
         ResultadoDoMetodo.JaExiste => Results.Json(new MetodoErro("ja-existe"), statusCode: StatusCodes.Status409Conflict),
-        ResultadoDoMetodo.IndisponivelNaFase => Results.Json(new MetodoErro("indisponivel-na-fase"), statusCode: StatusCodes.Status409Conflict),
         _ => Results.Json(new MetodoErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
     };
 }

@@ -89,6 +89,9 @@ public enum ResultadoDoEstorno
     /// <summary>A cash refund and the drawer of the shift holds less cash than the amount.</summary>
     CaixaSemDinheiro,
 
+    /// <summary>A refund of a sale on credit passes what the customer still owes (it was already settled): the debt never goes negative.</summary>
+    DividaMenorQueEstorno,
+
     /// <summary>The shift closed between the check and the movement (rolled back).</summary>
     TurnoEncerrado,
 

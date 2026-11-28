@@ -16,9 +16,6 @@ public enum ResultadoDoMetodo
 
     /// <summary>Another method of the organization already has this name (case-insensitive).</summary>
     JaExiste,
-
-    /// <summary>Voucher and credit account cannot be turned on before phase 2B.</summary>
-    IndisponivelNaFase,
 }
 
 public sealed record ResultadoDoMetodoComDados(ResultadoDoMetodo Resultado, MetodoDoSalao? Metodo = null);
@@ -88,11 +85,6 @@ public sealed class GestaoDeMetodosDePagamento(IUnitOfWork unitOfWork, IMetodosD
                 if (antes is null)
                 {
                     return new ResultadoDoMetodoComDados(ResultadoDoMetodo.NaoEncontrado);
-                }
-
-                if (ativo && !antes.Ativo && !RegrasDeMetodo.LiberadoNestaFase(antes.Chave))
-                {
-                    return new ResultadoDoMetodoComDados(ResultadoDoMetodo.IndisponivelNaFase);
                 }
 
                 var (existe, nomeLivre) = await metodos.AlterarAsync(org, metodoId, limpo, ativo, ct);

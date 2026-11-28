@@ -25,7 +25,11 @@ public static class ModelosDePerfil
     [
         "comanda:ver", "comanda:ver-comandas-de-outros", "comanda:receber-pagamento", "comanda:fechar", "comanda:remover-taxa-servico", "comanda:dividir", "comanda:reimprimir",
         "pagamento:registrar", "pagamento:ver", "pagamento:dividir", "pagamento:registrar-gorjeta", "caixa:ver", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria", "caixa:fechar-cego", "produto:ver", "mesa:ver", "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:vincular", "reserva:ver",
+        "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver",
     ];
+
+    // Store credit and vouchers (F4-0149, assumption to be confirmed by the owner): the cashier and the manager sell on credit, settle debts and see both; only the manager sets a customer's limit and issues
+    // vouchers. Plain allows, no default limit (the limit of the debt is per customer).
 
     // Customers (F4-0147, decision of the agent, owner has not confirmed): the waiter registers, searches and links but sees personal data masked; the cashier also edits and sees the data (it will charge on credit);
     // only the manager (and the owner) anonymizes. The permissions are plain allows, no limit.
@@ -40,6 +44,7 @@ public static class ModelosDePerfil
         "promocao:ver", "promocao:gerenciar",
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
+        "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

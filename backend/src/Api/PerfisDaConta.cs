@@ -119,6 +119,23 @@ internal sealed class DecisaoDeEstornoDoOperador(IAuthorizationEngine engine, IP
 }
 
 /// <summary>
+/// Adapts the one authorization engine to the question Pagamentos asks for a sale on credit (<c>fiado:vender</c>). The module measures the cents from the planned receipt; this only carries them to the
+/// engine inside the unit of work in progress, where a daily cap (if a profile rule has one) is reserved.
+/// </summary>
+internal sealed class DecisaoDeFiadoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IDecisaoDeFiado
+{
+    public async Task<bool> PodeVenderAsync(IRequestContext request, long valorCentavos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var organization = request.Organization;
+        var profiles = await perfis.ListarAsync(organization, request.UserId, cancellationToken);
+        var unit = organization.UnitId == Guid.Empty ? (Guid?)null : organization.UnitId;
+        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), FiadoPermissions.Vender, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL")), cancellationToken);
+        return decision.IsAllowed;
+    }
+}
+
+/// <summary>
 /// Adapts the one authorization engine to the question Caixa asks for a supply, a withdrawal or the approval of a difference (<c>caixa:suprimento|sangria|aprovar-diferenca</c>, limited by amount and daily cap).
 /// The module computes the amount from stored data; this only carries it to the engine inside the unit of work in progress, where a daily cap is reserved.
 /// </summary>
@@ -136,8 +153,10 @@ internal sealed class DecisaoDeCaixaDoOperador(IAuthorizationEngine engine, IPer
 }
 
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
-internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional
+internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade
 {
+    Task<DateOnly> IDiaDeValidade.HojeAsync(OrganizationContext organization, CancellationToken cancellationToken) => AtualAsync(organization, cancellationToken);
+
     public Task<DateOnly> DoInstanteAsync(OrganizationContext organization, DateTimeOffset at, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(organization);

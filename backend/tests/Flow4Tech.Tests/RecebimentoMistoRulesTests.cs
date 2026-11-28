@@ -101,15 +101,8 @@ public sealed class RecebimentoMistoRulesTests
         Assert.Equal([true, true, true, true, true, false, false], fabrica.Select(f => f.AtivoNoInicio));
         Assert.Equal([1, 2, 3, 4, 5, 6, 7], fabrica.Select(f => f.Ordem));
         Assert.Equal(["dinheiro"], fabrica.Where(f => f.Tipo == TipoDeMetodo.Dinheiro).Select(f => f.Chave));
+        Assert.Equal(["Dinheiro", "Crédito", "Débito", "Pix", "Vale-refeição", "Vale", "Conta crédito"], fabrica.Select(f => f.Nome));
     }
-
-    [Theory]
-    [InlineData("vale", false)]
-    [InlineData("conta-credito", false)]
-    [InlineData("pix", true)]
-    [InlineData("dinheiro", true)]
-    [InlineData(null, true)]
-    public void Voucher_and_credit_account_wait_for_phase_2B(string? chave, bool liberado) => Assert.Equal(liberado, RegrasDeMetodo.LiberadoNestaFase(chave));
 
     [Theory]
     [InlineData("Pix", "Pix")]

@@ -19,7 +19,7 @@ internal sealed record TrocarGarcomRequest(int Versao, Guid GarcomId);
 internal sealed record AlterarDadosRequest(int Versao, int? Pessoas, string? Observacao);
 
 /// <summary><c>Motivo</c> is a code of the standard list (cliente-desistiu, erro-de-lancamento, item-indisponivel, outro); <c>Texto</c> is required with 'outro'.</summary>
-/// <summary><c>MotivoDoEstorno</c> (up to 200 characters) is required when the comanda has money received: every payment is then refunded together with the cancellation, in one operation. It carries no amount: the server measures it.</summary>
+/// <summary><c>MotivoDoEstorno</c> (up to 200 characters) is required when the comanda has money received: every payment is then refunded together with the cancellation, in one operation. It carries no amount: the server measures it. A credit payment whose debt was already settled refuses the cancellation (409 <c>divida-menor-que-estorno</c>).</summary>
 internal sealed record CancelarComandaRequest(int Versao, string Motivo, string? Texto, string? MotivoDoEstorno = null);
 
 internal sealed record ItemAlteradoDto(ItemDto Item, int ComandaVersao);
@@ -175,6 +175,7 @@ internal static class ComandasEdicaoEndpoints
             ResultadoDaEdicao.ComPagamentos => (StatusCodes.Status409Conflict, "com-pagamentos"),
             ResultadoDaEdicao.SemTurnoAberto => (StatusCodes.Status409Conflict, "sem-turno-aberto"),
             ResultadoDaEdicao.CaixaSemDinheiro => (StatusCodes.Status409Conflict, "caixa-sem-dinheiro"),
+            ResultadoDaEdicao.DividaMenorQueEstorno => (StatusCodes.Status409Conflict, "divida-menor-que-estorno"),
             ResultadoDaEdicao.Negado => (StatusCodes.Status403Forbidden, "negado"),
             ResultadoDaEdicao.GarcomInvalido => (StatusCodes.Status400BadRequest, "garcom-invalido"),
             ResultadoDaEdicao.ClienteNaoEncontrado => (StatusCodes.Status404NotFound, "cliente-nao-encontrado"),

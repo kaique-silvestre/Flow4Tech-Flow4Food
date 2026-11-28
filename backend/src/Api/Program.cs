@@ -82,8 +82,10 @@ builder.Services.AddSingleton<IDecisaoDeCaixa, DecisaoDeCaixaDoOperador>();
 builder.Services.AddSingleton<IDecisaoDePreco, DecisaoDePrecoDoCardapio>();
 builder.Services.AddSingleton<IDecisaoDeDesconto, DecisaoDeDescontoDaComanda>();
 builder.Services.AddSingleton<IDecisaoDeEstorno, DecisaoDeEstornoDoOperador>();
+builder.Services.AddSingleton<IDecisaoDeFiado, DecisaoDeFiadoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDaComanda, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDiaOperacional, DiaOperacionalDaUnidade>();
+builder.Services.AddSingleton<IDiaDeValidade, DiaOperacionalDaUnidade>();
 builder.Services.AddSingleton<IPermissaoDoChamador, PermissaoDoChamador>();
 // Permissions on HTTP (ticket 05): one engine (IAuthorizationEngine.DecidirAsync), asked by the handler for every route that declares a permission.
 builder.Services.AddPermissoes(moduleCatalog);
@@ -219,6 +221,7 @@ app.MapMesas();
 app.MapReservas();
 app.MapPagamentos();
 app.MapClientes();
+app.MapFiado();
 app.MapPerfis();
 app.MapPromocoes();
 app.MapPermissoesDoUsuario(moduleCatalog);
