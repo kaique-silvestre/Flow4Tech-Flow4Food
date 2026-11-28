@@ -24,6 +24,8 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
             headers["X-Frame-Options"] = "DENY";
             headers["Referrer-Policy"] = "no-referrer";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+            // Only restricts no-cors loads from another site (F4-0102); the app reads the API with CORS-mode fetch, which this header does not affect.
+            headers["Cross-Origin-Resource-Policy"] = "same-site";
             headers.TryAdd("Cache-Control", "no-store");
             if (context.Request.IsHttps)
             {
