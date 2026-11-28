@@ -332,6 +332,28 @@ describe("new comanda", () => {
     expect(chamadas.some((c) => c.path === "/comandas" && c.method === "POST")).toBe(false);
   });
 
+  it("asks before opening a comanda on a reserved table, saying it is reserved", async () => {
+    const chamadas = stubRede({
+      ...base,
+      "GET /comandas": json([]),
+      "GET /mesas": json([{ ...mesas[0], status: "reservada" }, mesas[1]]),
+      "POST /comandas": json(comanda(9, { id: "outra", mesaId: "m1" }), { status: 201 }),
+    });
+    await renderEm("/salao");
+    const folha = await abrirFolha();
+    expect(within(folha).queryByRole("button", { name: "1", pressed: false })).toBeNull();
+    await userEvent.click(teclado(folha).getByRole("button", { name: "1" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
+
+    const aviso = await screen.findByRole("dialog", { name: "Mesa 1 está reservada" });
+    expect(aviso).toHaveTextContent("marque Chegou em Reservas");
+    expect(chamadas.some((c) => c.path === "/comandas" && c.method === "POST")).toBe(false);
+    await userEvent.click(within(aviso).getByRole("button", { name: "Abrir mesmo assim" }));
+    await waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toMatchObject({ mesaId: "m1" }),
+    );
+  });
+
   it("asks before opening another comanda on an occupied table, and lets the waiter see the existing one", async () => {
     const chamadas = stubRede({
       ...base,

@@ -20,10 +20,18 @@ export interface Comanda {
   ultimaAtividadeEm: string | null;
 }
 
+/** The status the server derives for a table: from its open comandas, or from a booking due soon ("reservada", only when free). */
+export type StatusDaMesa = "livre" | "ocupada" | "aguardando-conta" | "reservada";
+
+/** An unknown or missing value reads as free. */
+export function statusDaMesa(valor: unknown): StatusDaMesa {
+  return valor === "ocupada" || valor === "aguardando-conta" || valor === "reservada" ? valor : "livre";
+}
+
 export interface Mesa {
   id: string;
   identificacao: string;
-  status: "livre" | "ocupada" | "aguardando-conta";
+  status: StatusDaMesa;
 }
 
 export function paraComanda(c: Record<string, unknown>): Comanda {
@@ -50,7 +58,7 @@ export function paraMesa(m: Record<string, unknown>): Mesa {
   return {
     id: String(m["id"]),
     identificacao: String(m["identificacao"]),
-    status: m["status"] === "ocupada" || m["status"] === "aguardando-conta" ? m["status"] : "livre",
+    status: statusDaMesa(m["status"]),
   };
 }
 

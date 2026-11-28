@@ -118,16 +118,19 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
   const existentes = mesaAlvo ? comandas.filter((c) => c.mesaId === mesaAlvo.id) : [];
 
   if (etapa === "ocupada" && mesaAlvo) {
+    const reservada = mesaAlvo.status === "reservada";
     return (
       <BottomSheet
         open={open}
         onOpenChange={onOpenChange}
         janela={janela}
-        title={`Mesa ${mesaAlvo.identificacao} já está ocupada`}
+        title={`Mesa ${mesaAlvo.identificacao} ${reservada ? "está reservada" : "já está ocupada"}`}
         description={
-          existentes.length > 0
-            ? "Já existe comanda aberta nesta mesa. Quer abrir mais uma?"
-            : "A mesa tem uma comanda aberta (de outra pessoa). Quer abrir mais uma?"
+          reservada
+            ? "Se é o cliente da reserva, marque Chegou em Reservas. Quer abrir uma comanda mesmo assim?"
+            : existentes.length > 0
+              ? "Já existe comanda aberta nesta mesa. Quer abrir mais uma?"
+              : "A mesa tem uma comanda aberta (de outra pessoa). Quer abrir mais uma?"
         }
         error={erro}
         loading={enviando}
@@ -137,7 +140,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
               Voltar
             </Button>
             <Button loading={enviando} onClick={() => void confirmar(true)}>
-              Abrir outra comanda
+              {reservada ? "Abrir mesmo assim" : "Abrir outra comanda"}
             </Button>
           </>
         }

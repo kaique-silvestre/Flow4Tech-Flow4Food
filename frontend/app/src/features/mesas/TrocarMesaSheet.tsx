@@ -1,8 +1,9 @@
-import { BottomSheet, Button, StatusBadge } from "@flow4tech/design-system";
+import { BottomSheet, Button } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { Comanda } from "../comandas/tipos";
 import { trocarMesa } from "./consultas";
+import { SeloDaMesa } from "./SeloDaMesa";
 import { type MesaDoMapa, nomeDaMesa } from "./tipos";
 
 interface Props {
@@ -108,7 +109,7 @@ export function TrocarMesaSheet({ comanda, mesas, onClose, onMovida }: Props) {
                 }}
               >
                 <span className="f4-num">{nomeDaMesa(mesa)}</span>
-                <StatusBadge status={mesa.status} />
+                <SeloDaMesa status={mesa.status} />
               </button>
             </li>
           ))}

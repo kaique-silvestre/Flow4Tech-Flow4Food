@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { ErroDeRota } from "./ErroDeRota";
 import { lerFiltros, paraBusca } from "./features/central/filtros";
 import { SalaoLayout, SalaoRota } from "./features/comandas/Dividido";
+import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
 import { EntryShell, Shell, salaoTabs } from "./Shell";
 
@@ -47,6 +48,7 @@ const abas = [
   { to: "/gestao/agenda", label: "Agenda", icone: "clock", permissao: "organizacao:configurar", semCelular: true },
   { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
   { to: "/gestao/promocoes", label: "Promoções", icone: "dot", permissao: "promocao:ver", semCelular: true },
+  { to: "/gestao/reservas", label: "Reservas", icone: "check", permissao: "reserva:ver", semCelular: true },
 ] as const;
 
 /** The app proper: only for a session that is fully ready (password set, unit chosen). Anything else is sent to the screen it still owes. */
@@ -129,6 +131,14 @@ const promocoesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/promocoes/PromocoesPage"), "PromocoesPage"),
 });
 
+/** The reservations of the unit by operating day (`?dia=`); the phone reaches it from the table map. */
+const reservasRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/reservas",
+  validateSearch: buscaDeReservas,
+  component: lazyRouteComponent(() => import("./features/reservas/ReservasPage"), "ReservasPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -172,6 +182,7 @@ const routeTree = rootRoute.addChildren([
     agendaRoute,
     clientesRoute,
     promocoesRoute,
+    reservasRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);
