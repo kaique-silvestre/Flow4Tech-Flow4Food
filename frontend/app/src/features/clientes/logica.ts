@@ -105,6 +105,7 @@ const MENSAGENS: Record<string, string> = {
   anonimizado: "Este cadastro foi anonimizado e não muda mais.",
   "consentimento-revogado": "O cliente retirou o consentimento: o cadastro não muda mais.",
   "consentimento-ja-revogado": "O consentimento já tinha sido retirado.",
+  "fiado-em-aberto": "Quite o fiado antes de anonimizar.",
   "cliente-indisponivel": "Este cliente não pode ser vinculado: sem consentimento vigente.",
   "versao-desatualizada": "Esta comanda foi alterada. Confira e tente de novo.",
   "comanda-nao-aberta": "A comanda não está mais aberta.",

@@ -542,6 +542,22 @@ describe("clientes: the record", () => {
 
     expect(await within(ficha).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
   });
+
+  it("says that the debt comes first when the customer owes, and keeps the record", async () => {
+    rede([cliente()], TUDO, {
+      "POST /clientes/k1/anonimizar": json(
+        { codigo: "fiado-em-aberto", mensagem: "Quite o fiado antes de anonimizar." },
+        { status: 409 },
+      ),
+    });
+    const { ficha } = await abrir();
+
+    await userEvent.click(within(ficha).getByRole("button", { name: "Anonimizar cliente" }));
+    await userEvent.click(within(ficha).getByRole("button", { name: "Confirmar anonimização" }));
+
+    expect(await within(ficha).findByRole("alert")).toHaveTextContent("Quite o fiado antes de anonimizar.");
+    expect(within(ficha).getByRole("button", { name: "Anonimizar cliente" })).toBeEnabled();
+  });
 });
 
 describe("clientes: the optional link to a comanda", () => {

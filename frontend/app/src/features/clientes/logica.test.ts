@@ -85,6 +85,7 @@ describe("mensagemDeErro", () => {
     [409, "anonimizado", "Este cadastro foi anonimizado e não muda mais."],
     [409, "consentimento-revogado", "O cliente retirou o consentimento: o cadastro não muda mais."],
     [409, "consentimento-ja-revogado", "O consentimento já tinha sido retirado."],
+    [409, "fiado-em-aberto", "Quite o fiado antes de anonimizar."],
     [409, "versao-desatualizada", "Esta comanda foi alterada. Confira e tente de novo."],
     [409, "comanda-nao-aberta", "A comanda não está mais aberta."],
     [404, "nao-encontrada", "Comanda não encontrada."],
