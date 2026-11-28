@@ -47,7 +47,8 @@ public sealed partial class ComandasEndpointsTests
         var velha = await OpenAsync(client, t.Garcom, new { mesaId = mesa.Id });
         var meiaHora = await OpenAsync(client, t.Garcom2);
         var nova = await OpenAsync(client, t.Garcom);
-        await SqlAsync(OrgA, UnitA, $"UPDATE comandas SET aberta_em = now() - interval '2 hours' WHERE id = '{velha.Id:D}'");
+        // These ages are written with the database clock and filtered with the app clock (another machine under Docker), so none sits on a filter cutoff.
+        await SqlAsync(OrgA, UnitA, $"UPDATE comandas SET aberta_em = now() - interval '121 minutes' WHERE id = '{velha.Id:D}'");
         await SqlAsync(OrgA, UnitA, $"UPDATE comandas SET aberta_em = now() - interval '31 minutes' WHERE id = '{meiaHora.Id:D}'");
 
         var todas = await CentralAsync(client, t.Supervisor);
@@ -153,7 +154,8 @@ public sealed partial class ComandasEndpointsTests
         await using var api = new Api(_appConnection);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
-        await SqlAsync(OrgA, UnitA, $"INSERT INTO comandas (id, organizacao_id, unidade_id, dia_operacional, numero, identificacao, garcom_id, aberta_em, taxa_servico_percentual) SELECT gen_random_uuid(), '{OrgA:D}', '{UnitA:D}', current_date, g, 'C' || g, '{Garcom:D}', now() - g * interval '1 minute', 10 FROM generate_series(1, 205) g");
+        // Comanda g is g minutes and a half old: the 10 minute cutoff (app clock) falls between two rows, 30 s from each, whatever the database clock says.
+        await SqlAsync(OrgA, UnitA, $"INSERT INTO comandas (id, organizacao_id, unidade_id, dia_operacional, numero, identificacao, garcom_id, aberta_em, taxa_servico_percentual) SELECT gen_random_uuid(), '{OrgA:D}', '{UnitA:D}', current_date, g, 'C' || g, '{Garcom:D}', now() - g * interval '1 minute' - interval '30 seconds', 10 FROM generate_series(1, 205) g");
 
         var central = await CentralAsync(client, t.Supervisor);
         var filtrada = await CentralAsync(client, t.Supervisor, "?tempoMinimoMinutos=10");
