@@ -49,6 +49,7 @@ const abas = [
   { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
   { to: "/gestao/promocoes", label: "Promoções", icone: "dot", permissao: "promocao:ver", semCelular: true },
   { to: "/gestao/reservas", label: "Reservas", icone: "check", permissao: "reserva:ver", semCelular: true },
+  { to: "/gestao/perfis", label: "Perfis", icone: "check", permissao: "perfil:ver", semCelular: true },
 ] as const;
 
 /** The app proper: only for a session that is fully ready (password set, unit chosen). Anything else is sent to the screen it still owes. */
@@ -139,6 +140,17 @@ const reservasRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/reservas/ReservasPage"), "ReservasPage"),
 });
 
+/** The profile x permission matrix; the view and the profile open live in the address (prototype `view=matriz`, `perfil=`). */
+const perfisRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/perfis",
+  validateSearch: (bruto: Record<string, unknown>): { view?: "matriz"; perfil?: string } => ({
+    ...(bruto["view"] === "matriz" ? { view: "matriz" as const } : {}),
+    ...(typeof bruto["perfil"] === "string" ? { perfil: bruto["perfil"] } : {}),
+  }),
+  component: lazyRouteComponent(() => import("./features/usuarios/PerfisPage"), "PerfisPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -183,6 +195,7 @@ const routeTree = rootRoute.addChildren([
     clientesRoute,
     promocoesRoute,
     reservasRoute,
+    perfisRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

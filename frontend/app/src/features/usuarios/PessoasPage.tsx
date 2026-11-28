@@ -1,5 +1,6 @@
 import { BottomSheet, Button, Chip, Notice, ToneBadge } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { usePermissoes } from "../sessao/permissoes";
 import { api, contaDaSessao } from "../sessao/sessao";
@@ -152,6 +153,9 @@ export function PessoasPage() {
         Pessoas
       </h2>
       <p className="pessoas-lead">Quem trabalha com você e o perfil de cada um.</p>
+      <p className="comanda-voltar">
+        <Link to="/gestao/perfis">Perfis e permissões</Link>
+      </p>
 
       {criados && criados.length > 0 ? (
         <Notice tone="info">{`Perfis criados: ${criados.join(", ")}. Agora escolha o perfil de cada pessoa.`}</Notice>

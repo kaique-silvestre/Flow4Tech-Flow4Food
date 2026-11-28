@@ -1,0 +1,71 @@
+/* Perfis e permissões (/gestao/perfis). Reference: prototipos/index.html#m=web&screen=perfis. The rest reuses usuarios.css and central.css. */
+.perfis-grupo,
+.perfis-item {
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.perfis-grupo summary {
+  line-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.perfis-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.perfis-linha input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--f4-accent);
+}
+
+.perfis-linha input:focus-visible,
+.perfis-grupo summary:focus-visible {
+  outline: 3px solid var(--f4-accent);
+}
+
+.perfis-limites {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--f4-space-3);
+}
+
+.perfis-salvar {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--f4-border);
+  background: var(--f4-bg);
+}
+
+[data-faixa="celular"] .perfis-salvar {
+  bottom: calc(57px + env(safe-area-inset-bottom));
+}
+
+.perfis-rolagem {
+  max-height: 70dvh;
+}
+
+/* The header row and the permission column stay while the rest scrolls. */
+.perfis-matriz th {
+  position: sticky;
+  background: var(--f4-bg);
+}
+
+.perfis-matriz th:first-child {
+  left: 0;
+}
+
+.perfis-matriz thead th {
+  top: 0;
+  z-index: 1;
+}
+
+.perfis-matriz thead th:first-child {
+  z-index: 2;
+}
