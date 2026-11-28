@@ -1,0 +1,18 @@
+/* Promotions (/gestao/promocoes). Rows, chips and pick lists reuse the management and sheet classes; only the wide row is new. Reference: prototipos/index.html#m=web&screen=promocoes. */
+.promo-linha .gestao-nome {
+  white-space: normal;
+}
+
+.promo-extra {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Above 1100 the row reads in columns, as the prototype's table (DESIGN.md, list and detail). */
+@media (min-width: 1101px) {
+  .promo-linha {
+    grid-template-columns: 2fr 2fr 1fr auto;
+    align-items: center;
+    column-gap: var(--f4-space-4);
+  }
+}
