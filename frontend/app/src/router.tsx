@@ -46,6 +46,7 @@ const abas = [
   { to: "/gestao/comandas", label: "Central", icone: "grid", permissao: "comanda:ver", semCelular: true },
   { to: "/gestao/agenda", label: "Agenda", icone: "clock", permissao: "organizacao:configurar", semCelular: true },
   { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
+  { to: "/gestao/promocoes", label: "Promoções", icone: "dot", permissao: "promocao:ver", semCelular: true },
 ] as const;
 
 /** The app proper: only for a session that is fully ready (password set, unit chosen). Anything else is sent to the screen it still owes. */
@@ -121,6 +122,13 @@ const clientesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
 });
 
+/** Promotions and combos of the unit, desk work like the central. */
+const promocoesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/promocoes",
+  component: lazyRouteComponent(() => import("./features/promocoes/PromocoesPage"), "PromocoesPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -163,6 +171,7 @@ const routeTree = rootRoute.addChildren([
     centralRoute,
     agendaRoute,
     clientesRoute,
+    promocoesRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);
