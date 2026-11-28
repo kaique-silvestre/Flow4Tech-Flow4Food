@@ -6,6 +6,8 @@ using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Caixa.Infrastructure;
 using Flow4Tech.Pagamentos.Infrastructure;
+using Flow4Tech.Clientes.Application;
+using Flow4Tech.Clientes.Infrastructure;
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Comandas.Infrastructure;
 using Flow4Tech.Cardapio.Application;
@@ -72,6 +74,8 @@ builder.Services.AddOrganizacao(
 builder.Services.AddCardapio();
 builder.Services.AddCaixa();
 builder.Services.AddPagamentos();
+builder.Services.AddClientes();
+builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();
 builder.Services.AddComandas();
 builder.Services.AddSingleton<IPermissaoDoOperador, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeCaixa, DecisaoDeCaixaDoOperador>();
@@ -84,6 +88,7 @@ builder.Services.AddSingleton<IPermissaoDoChamador, PermissaoDoChamador>();
 // Permissions on HTTP (ticket 05): one engine (IAuthorizationEngine.DecidirAsync), asked by the handler for every route that declares a permission.
 builder.Services.AddPermissoes(moduleCatalog);
 builder.Services.AddSingleton<IHorarioDeFuncionamento, HorarioDeFuncionamentoDaUnidade>();
+builder.Services.AddSingleton<IHoraLocalDaUnidade, HoraLocalDaUnidadeDaAgenda>();
 // The operating day (cap day, display numbers, agenda) is read from the dia-operacional.* options; replaces the module's own default resolver.
 builder.Services.Replace(ServiceDescriptor.Singleton<IOperatingDayResolver, DiaOperacionalConfigurado>());
 builder.Services.AddAuthorization();
@@ -211,8 +216,11 @@ app.MapCaixa();
 app.MapComandas();
 app.MapComandasFluxo();
 app.MapMesas();
+app.MapReservas();
 app.MapPagamentos();
+app.MapClientes();
 app.MapPerfis();
+app.MapPromocoes();
 app.MapPermissoesDoUsuario(moduleCatalog);
 
 // Fail fast: a route without a catalog permission (or with an unknown one) stops the host from starting.

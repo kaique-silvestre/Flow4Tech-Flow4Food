@@ -8,6 +8,12 @@ caixa:ver
 caixa:ver-todos
 cardapio:importar
 cardapio:preco-alterar
+cliente:anonimizar
+cliente:cadastrar
+cliente:editar
+cliente:ver
+cliente:ver-dados-pessoais
+cliente:vincular
 comanda:abrir
 comanda:alterar-dados
 comanda:alterar-item
@@ -49,8 +55,13 @@ perfil:ver
 permissao:atribuir
 produto:gerenciar
 produto:ver
+promocao:gerenciar
+promocao:ver
 recuperacao:redefinir
 recuperacao:solicitar
+reserva:chegou
+reserva:gerenciar
+reserva:ver
 sessao:entrar
 sessao:entrar-google
 sessao:renovar

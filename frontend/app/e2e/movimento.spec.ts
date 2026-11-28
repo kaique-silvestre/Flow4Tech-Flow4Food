@@ -504,7 +504,7 @@ test("split sheet: preview loading, preview failure with retry, and the four oth
   await semViolacoes(page, "dividir-percentual");
 });
 
-test("the full menu (10 actions) fits or scrolls to the last one, grouped, in both themes", async ({
+test("the full menu (11 actions) fits or scrolls to the last one, grouped, in both themes", async ({
   page,
   request,
   baseURL,
@@ -514,7 +514,7 @@ test("the full menu (10 actions) fits or scrolls to the last one, grouped, in bo
   await abrirDaLista(page, a.nome);
   await page.getByRole("button", { name: "Mais" }).click();
   const botoes = page.getByRole("list", { name: "Ações da comanda" }).getByRole("button");
-  await expect(botoes).toHaveCount(10);
+  await expect(botoes).toHaveCount(11);
   await expect(page.getByRole("button", { name: "Juntar comandas" })).toBeVisible();
   await shootNosTemas(page, "menu-completo-topo");
   await botoes.last().scrollIntoViewIfNeeded();

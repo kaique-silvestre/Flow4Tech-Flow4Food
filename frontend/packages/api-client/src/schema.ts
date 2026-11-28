@@ -1156,6 +1156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/comandas/{comandaId}/cliente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["vincularClienteAComanda"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/comandas/{comandaId}/trocar-garcom": {
         parameters: {
             query?: never;
@@ -1588,6 +1604,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReservas"];
+        put?: never;
+        post: operations["criarReserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservas/{reservaId}/chegou": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reservaChegou"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservas/{reservaId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelarReserva"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reservas/{reservaId}/nao-compareceu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reservaNaoCompareceu"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pagamentos/{pagamentoId}/estornos": {
         parameters: {
             query?: never;
@@ -1636,6 +1716,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listClientes"];
+        put?: never;
+        post: operations["cadastrarCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCliente"];
+        put: operations["editarCliente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}/revogar-consentimento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revogarConsentimentoDoCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}/anonimizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anonimizarCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfis/modelos": {
         parameters: {
             query?: never;
@@ -1661,6 +1805,38 @@ export interface paths {
         };
         get: operations["listPerfis"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/perfis/matriz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMatrizDePerfis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/perfis/{perfil}/regras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["substituirRegrasDoPerfil"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1725,6 +1901,38 @@ export interface paths {
         };
         get?: never;
         put: operations["definirOverridesDaConta"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promocoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPromocoes"];
+        put?: never;
+        post: operations["criarPromocao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promocoes/{promocaoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPromocao"];
+        put: operations["alterarPromocao"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1844,6 +2052,24 @@ export interface components {
             indisponivel: boolean;
             promocao?: null | components["schemas"]["PromocaoDto"];
         };
+        AlterarPromocaoRequest: {
+            /** Format: int32 */
+            versao: number | string;
+            nome: null | string;
+            /** Format: double */
+            percentual: null | number | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            todasAsUnidades: boolean;
+            ativo: boolean;
+            /** Format: date-time */
+            validoDe: null | string;
+            /** Format: date-time */
+            validoAte: null | string;
+            diasDaSemana: null | (number | string)[];
+            horaInicio: null | string;
+            horaFim: null | string;
+        };
         AplicarDescontoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -1896,6 +2122,15 @@ export interface components {
             nome: null | string;
             ativa: boolean;
         };
+        CadastrarClienteRequest: {
+            nome: null | string;
+            telefone: null | string;
+            email: null | string;
+            documento: null | string;
+            consentimento: null | components["schemas"]["ConsentimentoInformadoDto"];
+            /** @default false */
+            confirmarDuplicidade: boolean;
+        };
         CaixaErro: {
             codigo: string;
         };
@@ -1929,6 +2164,39 @@ export interface components {
             comandas: components["schemas"]["ComandaDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        ChegouDaReservaDto: {
+            reserva: components["schemas"]["ReservaDto"];
+            /** Format: uuid */
+            comandaId: string;
+            repetida: boolean;
+        };
+        ClienteDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            telefone: null | string;
+            email: null | string;
+            documento: null | string;
+            dadosMascarados: boolean;
+            consentimento: components["schemas"]["ConsentimentoDoClienteDto"];
+            estado: string;
+            /** Format: date-time */
+            criadoEm: string;
+        };
+        ClienteErro: {
+            codigo: string;
+            candidatos?: null | components["schemas"]["ClienteDto"][];
+        };
+        ColunaDaMatrizDto: {
+            chave: string;
+            nome: string;
+            /** Format: uuid */
+            id: null | string;
+            editavel: boolean;
+            modelo: null | string;
+            acompanhaModelo: boolean;
+            regras: components["schemas"]["RegraDto"][];
         };
         ComandaCanceladaDto: {
             comanda: components["schemas"]["ComandaDto"];
@@ -1967,6 +2235,8 @@ export interface components {
             consumoCentavos?: null | number | string;
             /** Format: date-time */
             ultimaAtividadeEm?: null | string;
+            /** Format: uuid */
+            clienteId?: null | string;
         };
         ComandaErro: {
             codigo: string;
@@ -2077,6 +2347,22 @@ export interface components {
             travadaPelaOrganizacao: boolean;
             valorDaOrganizacao: null | string;
             valorDaUnidade: null | string;
+        };
+        ConsentimentoDoClienteDto: {
+            concedido: boolean;
+            /** Format: date-time */
+            quando: null | string;
+            finalidade: null | string;
+            versaoDoTexto: null | string;
+            /** Format: uuid */
+            registradoPor: null | string;
+            /** Format: date-time */
+            revogadoEm: null | string;
+        };
+        ConsentimentoInformadoDto: {
+            concedido: boolean;
+            finalidade: null | string;
+            versaoDoTexto: null | string;
         };
         ContaDaListaDto: {
             /** Format: uuid */
@@ -2191,6 +2477,35 @@ export interface components {
             indisponivel: boolean;
             promocao?: null | components["schemas"]["PromocaoDto"];
         };
+        CriarPromocaoRequest: {
+            nome: null | string;
+            tipo: null | string;
+            /** Format: double */
+            percentual: null | number | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            todasAsUnidades: boolean;
+            ativo: boolean;
+            /** Format: date-time */
+            validoDe: null | string;
+            /** Format: date-time */
+            validoAte: null | string;
+            diasDaSemana: null | (number | string)[];
+            horaInicio: null | string;
+            horaFim: null | string;
+            produtos: null | components["schemas"]["ProdutoDaPromocaoRequest"][];
+        };
+        CriarReservaRequest: {
+            nome: null | string;
+            telefone: null | string;
+            /** Format: int32 */
+            pessoas: null | number | string;
+            /** Format: date-time */
+            horario: null | string;
+            /** Format: uuid */
+            mesaId: null | string;
+            observacao: null | string;
+        };
         DarComoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -2233,6 +2548,8 @@ export interface components {
             criadoPor: string;
             /** Format: date-time */
             criadoEm: string;
+            /** Format: uuid */
+            promocaoId?: null | string;
         };
         DesfazerRodadaRequest: {
             /** Format: int32 */
@@ -2268,6 +2585,14 @@ export interface components {
             codigo: string;
             /** Format: int32 */
             versaoAtual?: null | number | string;
+        };
+        EditarClienteRequest: {
+            nome: null | string;
+            telefone: null | string;
+            email: null | string;
+            documento: null | string;
+            /** @default false */
+            confirmarDuplicidade: boolean;
         };
         ErroDeLinhaDto: {
             /** Format: int32 */
@@ -2449,6 +2774,11 @@ export interface components {
             valorDeTabelaCentavos: number | string;
             /** Format: int32 */
             assento?: null | number | string;
+            /** Format: uuid */
+            promocaoId?: null | string;
+            promocaoNome?: null | string;
+            /** Format: int64 */
+            promocaoCentavos?: null | number | string;
         };
         ItemIgnoradoDto: {
             /** Format: uuid */
@@ -2518,6 +2848,10 @@ export interface components {
             areas: components["schemas"]["AreaNoMapaDto"][];
             semArea: components["schemas"]["MesaNoMapaDto"][];
         };
+        MatrizDto: {
+            permissoes: string[];
+            perfis: components["schemas"]["ColunaDaMatrizDto"][];
+        };
         MesaDto: {
             /** Format: uuid */
             id: string;
@@ -2547,6 +2881,8 @@ export interface components {
             comandasAbertas: number | string;
             /** Format: date-time */
             abertaDesde: null | string;
+            /** Format: date-time */
+            reservadaPara?: null | string;
         };
         MetodoDePagamentoDto: {
             /** Format: uuid */
@@ -2746,6 +3082,18 @@ export interface components {
             formato: null | string;
             conteudoBase64: null | string;
         };
+        ProdutoDaPromocaoRequest: {
+            /** Format: uuid */
+            produtoId: string;
+            /** Format: int32 */
+            quantidade: null | number | string;
+        };
+        ProdutoDaRegraDto: {
+            /** Format: uuid */
+            produtoId: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
         ProdutoDto: {
             /** Format: uuid */
             id: string;
@@ -2773,6 +3121,43 @@ export interface components {
             inicio: string;
             /** Format: date-time */
             fim: string;
+        };
+        PromocaoErro: {
+            codigo: string;
+            /** Format: int32 */
+            versaoAtual?: null | number | string;
+        };
+        PromocaoRegraDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unidadeId: null | string;
+            todasAsUnidades: boolean;
+            nome: string;
+            tipo: string;
+            /** Format: double */
+            percentual: null | number | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            ativo: boolean;
+            /** Format: date-time */
+            validoDe: null | string;
+            /** Format: date-time */
+            validoAte: null | string;
+            diasDaSemana: (number | string)[];
+            horaInicio: null | string;
+            horaFim: null | string;
+            /** Format: int32 */
+            versao: number | string;
+            produtos: components["schemas"]["ProdutoDaRegraDto"][];
+            /** Format: uuid */
+            criadoPor: string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: uuid */
+            atualizadoPor: string;
+            /** Format: date-time */
+            atualizadoEm: string;
         };
         ReceberLinhasRequest: {
             /** Format: int32 */
@@ -2834,6 +3219,27 @@ export interface components {
             rodadaId: string;
             /** Format: int32 */
             versao: number | string;
+        };
+        ReservaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mesaId: null | string;
+            nome: string;
+            telefone: null | string;
+            /** Format: int32 */
+            pessoas: number | string;
+            /** Format: date-time */
+            horario: string;
+            /** Format: date */
+            diaOperacional: string;
+            observacao: null | string;
+            estado: string;
+            /** Format: uuid */
+            comandaId: null | string;
+        };
+        ReservaErro: {
+            codigo: string;
         };
         RestaurarConfiguracaoRequest: {
             camada: null | string;
@@ -2935,6 +3341,9 @@ export interface components {
         };
         SolicitarRecuperacaoRequest: {
             email: null | string;
+        };
+        SubstituirRegrasRequest: {
+            regras: null | components["schemas"]["RegraDto"][];
         };
         TransferirItensRequest: {
             /** Format: int32 */
@@ -3049,6 +3458,12 @@ export interface components {
         };
         VersionInfo: {
             version: string;
+        };
+        VincularClienteRequest: {
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: uuid */
+            clienteId: null | string;
         };
         VincularGoogleRequest: {
             senhaAtual: null | string;
@@ -7111,6 +7526,73 @@ export interface operations {
             };
         };
     };
+    vincularClienteAComanda: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comandaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VincularClienteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+        };
+    };
     trocarGarcomDaComanda: {
         parameters: {
             query?: never;
@@ -8819,6 +9301,269 @@ export interface operations {
             };
         };
     };
+    listReservas: {
+        parameters: {
+            query?: {
+                dia?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarReserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarReservaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+        };
+    };
+    reservaChegou: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChegouDaReservaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+        };
+    };
+    cancelarReserva: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+        };
+    };
+    reservaNaoCompareceu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservaErro"];
+                };
+            };
+        };
+    };
     listEstornosDoPagamento: {
         parameters: {
             query?: never;
@@ -9090,6 +9835,318 @@ export interface operations {
             };
         };
     };
+    listClientes: {
+        parameters: {
+            query?: {
+                busca?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cadastrarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CadastrarClienteRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
+    getCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
+    editarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditarClienteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
+    revogarConsentimentoDoCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
+    anonimizarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
     criarPerfisModelo: {
         parameters: {
             query?: never;
@@ -9164,6 +10221,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getMatrizDePerfis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrizDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    substituirRegrasDoPerfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstituirRegrasRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilErro"];
+                };
             };
         };
     };
@@ -9386,6 +10542,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PerfilErro"];
+                };
+            };
+        };
+    };
+    listPromocoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoRegraDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarPromocao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarPromocaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoRegraDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPromocao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promocaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoRegraDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoErro"];
+                };
+            };
+        };
+    };
+    alterarPromocao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promocaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarPromocaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoRegraDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromocaoErro"];
                 };
             };
         };

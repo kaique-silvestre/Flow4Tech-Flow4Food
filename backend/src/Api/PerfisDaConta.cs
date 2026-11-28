@@ -1,5 +1,6 @@
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
+using Flow4Tech.Clientes.Application;
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
@@ -53,7 +54,7 @@ internal sealed class PermissaoDoChamador(IAuthorizationEngine engine, IPerfisDo
 }
 
 /// <summary>Adapts the one authorization engine to the questions the Caixa and Comandas modules ask (<c>caixa:ver-todos</c>, <c>comanda:ver-comandas-de-outros</c>), so those modules read no profile and reference no other module.</summary>
-internal sealed class PermissaoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IPermissaoDoOperador, IPermissaoDaComanda
+internal sealed class PermissaoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IPermissaoDoOperador, IPermissaoDaComanda, IPermissaoDeCliente
 {
     public async Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken)
     {
@@ -135,8 +136,14 @@ internal sealed class DecisaoDeCaixaDoOperador(IAuthorizationEngine engine, IPer
 }
 
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
-internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver) : IDiaOperacional
+internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional
 {
+    public Task<DateOnly> DoInstanteAsync(OrganizationContext organization, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return agenda.DiaOperacionalAsync(organization.OrganizationId, organization.UnitId == Guid.Empty ? null : organization.UnitId, at, cancellationToken);
+    }
+
     public Task<DateOnly> AtualAsync(OrganizationContext organization, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(organization);
@@ -153,6 +160,16 @@ internal sealed class DiaOperacionalConfigurado(IServiceProvider services, ICloc
     // Resolved on use, not injected: the agenda writes through Configuracoes, which asks the authorization engine, which holds this resolver (a construction cycle otherwise).
     public Task<DateOnly> CurrentAsync(Guid organizationId, Guid? unitId, CancellationToken cancellationToken) =>
         services.GetRequiredService<AgendaDaUnidade>().DiaOperacionalAsync(organizationId, unitId, clock.UtcNow, cancellationToken);
+}
+
+/// <summary>Adapts the unit's agenda to the port Comandas declares: the instant on the unit's wall clock, for the days and time window of a promotion.</summary>
+internal sealed class HoraLocalDaUnidadeDaAgenda(AgendaDaUnidade agenda) : IHoraLocalDaUnidade
+{
+    public Task<DateTime> LocalAsync(OrganizationContext organization, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return agenda.HoraLocalAsync(organization.OrganizationId, organization.UnitId == Guid.Empty ? null : organization.UnitId, at, cancellationToken);
+    }
 }
 
 /// <summary>Adapts the unit's agenda to the port Comandas declares: launching is refused outside the opening hours, judged by the server clock.</summary>
