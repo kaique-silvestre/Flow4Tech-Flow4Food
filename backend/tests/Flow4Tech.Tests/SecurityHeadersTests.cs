@@ -24,6 +24,7 @@ public sealed class SecurityHeadersTests
         Assert.Equal("no-referrer", Single(response, "Referrer-Policy"));
         Assert.Contains("camera=()", Single(response, "Permissions-Policy"), StringComparison.Ordinal);
         Assert.Equal("no-store", Single(response, "Cache-Control"));
+        Assert.Equal("same-site", Single(response, "Cross-Origin-Resource-Policy"));
     }
 
     [Fact]
