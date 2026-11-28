@@ -18,6 +18,7 @@ const mesa = (extra: Partial<MesaDoMapa> = {}): MesaDoMapa => ({
   status: "livre",
   comandasAbertas: 0,
   abertaDesde: null,
+  reservadaPara: null,
   ...extra,
 });
 
@@ -82,6 +83,14 @@ describe("map parsing", () => {
     expect(paraMapa({})).toEqual({ areas: [], semArea: [] });
   });
 
+  it("keeps a reserved table reserved, with the booked time, never free", () => {
+    expect(statusDaMesa("reservada")).toBe("reservada");
+    const [reservada] = paraMapa({
+      semArea: [{ id: "m1", identificacao: "1", status: "reservada", reservadaPara: "2026-11-11T22:00:00Z" }],
+    }).semArea;
+    expect(reservada).toMatchObject({ status: "reservada", reservadaPara: "2026-11-11T22:00:00Z" });
+  });
+
   it("says there is nothing to show for an empty map, even with empty areas", () => {
     expect(semMesas(paraMapa({}))).toBe(true);
     expect(semMesas(paraMapa({ areas: [{ id: "a", nome: "Vazia", mesas: [] }] }))).toBe(true);
@@ -103,6 +112,12 @@ describe("table row text", () => {
     expect(detalheDaMesa(mesa({ ...aberta, comandasAbertas: 1 }), agora)).toBe("há 12 min");
     expect(detalheDaMesa(mesa({ ...aberta, comandasAbertas: 3 }), agora)).toBe("3 comandas · há 12 min");
     expect(detalheDaMesa(mesa({ status: "ocupada", comandasAbertas: 2 }), agora)).toBe("2 comandas");
+  });
+
+  it("writes the booked time of a reserved table on the device clock", () => {
+    const reservadaPara = new Date(2026, 10, 11, 20, 30).toISOString();
+    expect(detalheDaMesa(mesa({ status: "reservada", reservadaPara, capacidade: 4 }), agora)).toBe("reserva às 20:30");
+    expect(detalheDaMesa(mesa({ status: "reservada", capacidade: 4 }), agora)).toBe("");
   });
 
   it("calls a bare number Mesa N and keeps a house name as it is", () => {

@@ -1,5 +1,6 @@
-import type { MesaStatus } from "@flow4tech/design-system";
-import { tempoDecorrido } from "../comandas/tipos";
+import { type StatusDaMesa, statusDaMesa, tempoDecorrido } from "../comandas/tipos";
+
+export { statusDaMesa };
 
 /** A table on the map. `status` is derived by the server from the open comandas; `abertaDesde` is the opening of the first one (null when free). */
 export interface MesaDoMapa {
@@ -7,9 +8,11 @@ export interface MesaDoMapa {
   identificacao: string;
   capacidade: number | null;
   areaId: string | null;
-  status: MesaStatus;
+  status: StatusDaMesa;
   comandasAbertas: number;
   abertaDesde: string | null;
+  /** The booked time of a reserved table. */
+  reservadaPara: string | null;
 }
 
 interface AreaDoMapa {
@@ -23,10 +26,6 @@ export interface MapaDeMesas {
   semArea: MesaDoMapa[];
 }
 
-export function statusDaMesa(valor: unknown): MesaStatus {
-  return valor === "ocupada" || valor === "aguardando-conta" ? valor : "livre";
-}
-
 function paraMesaDoMapa(m: Record<string, unknown>): MesaDoMapa {
   return {
     id: String(m["id"]),
@@ -36,6 +35,7 @@ function paraMesaDoMapa(m: Record<string, unknown>): MesaDoMapa {
     status: statusDaMesa(m["status"]),
     comandasAbertas: Number(m["comandasAbertas"] ?? 0),
     abertaDesde: typeof m["abertaDesde"] === "string" ? m["abertaDesde"] : null,
+    reservadaPara: typeof m["reservadaPara"] === "string" ? m["reservadaPara"] : null,
   };
 }
 
@@ -61,8 +61,14 @@ export function semMesas(mapa: MapaDeMesas): boolean {
   return todasAsMesas(mapa).length === 0;
 }
 
-/** The second line of a row: how many comandas and since when for a table in use, the seats for a free one (nothing when unknown). */
+const horaLocal = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** The second line of a row: how many comandas and since when for a table in use, the booked time for a reserved one, the seats for a free one (nothing when unknown). */
 export function detalheDaMesa(mesa: MesaDoMapa, agora: number): string {
+  if (mesa.status === "reservada") {
+    return mesa.reservadaPara ? `reserva às ${horaLocal.format(new Date(mesa.reservadaPara))}` : "";
+  }
+
   if (mesa.status === "livre") {
     return mesa.capacidade === null ? "" : `${mesa.capacidade} ${mesa.capacidade === 1 ? "lugar" : "lugares"}`;
   }

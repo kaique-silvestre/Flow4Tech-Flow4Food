@@ -1,6 +1,6 @@
-import { Button, Notice, Skeleton, StatusBadge } from "@flow4tech/design-system";
+import { Button, Notice, Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useComandas } from "../comandas/consultas";
 import { paraComanda } from "../comandas/tipos";
@@ -9,8 +9,10 @@ import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { useMapaDeMesas } from "./consultas";
 import { FolhaDaMesa } from "./FolhaDaMesa";
+import { SeloDaMesa } from "./SeloDaMesa";
 import { TrocarMesaSheet } from "./TrocarMesaSheet";
 import { detalheDaMesa, type MesaDoMapa, nomeDaMesa, semMesas, todasAsMesas } from "./tipos";
+import "../cardapio/importacao.css";
 import "./mesas.css";
 
 function useAgora(intervaloMs = 30_000) {
@@ -34,6 +36,7 @@ export function MapaDeMesasPage() {
   const podeAbrir = permissoes.pode("comanda:abrir");
   const podeVerComandas = permissoes.pode("comanda:ver");
   const podeTrocar = permissoes.pode("comanda:transferir-mesa") && podeVerComandas;
+  const podeVerReservas = permissoes.pode("reserva:ver");
   const mapa = useMapaDeMesas(podeVer);
   const comandas = useComandas(podeVerComandas);
   const agora = useAgora();
@@ -90,7 +93,7 @@ export function MapaDeMesasPage() {
       <>
         <span className="f4-num mesa-nome">{nomeDaMesa(mesa)}</span>
         {detalhe !== "" ? <span className="mesa-detalhe">{detalhe}</span> : null}
-        <StatusBadge status={mesa.status} />
+        <SeloDaMesa status={mesa.status} />
       </>
     );
     const livre = mesa.status === "livre";
@@ -105,6 +108,22 @@ export function MapaDeMesasPage() {
         >
           {conteudo}
         </button>
+      );
+    }
+
+    // A reserved table opens its sheet first: the comanda of the booking is born in Reservas ("Chegou"), not by a tap here.
+    if (mesa.status === "reservada") {
+      return podeAbrir || podeVerReservas ? (
+        <button
+          type="button"
+          className="mesa-row"
+          aria-label={`${nomeDaMesa(mesa)}, reservada${detalhe === "" ? "" : `, ${detalhe}`}. Ver reserva`}
+          onClick={() => setFolha(mesa.id)}
+        >
+          {conteudo}
+        </button>
+      ) : (
+        <div className="mesa-row">{conteudo}</div>
       );
     }
 
@@ -151,6 +170,11 @@ export function MapaDeMesasPage() {
       <h2 id="mesas-titulo" className="app-empty-title">
         Mesas
       </h2>
+      {podeVerReservas ? (
+        <Link to="/gestao/reservas" className="f4-btn imp-link" data-variant="secondary">
+          Ver reservas
+        </Link>
+      ) : null}
       {!online ? <Notice tone="info">Sem conexão. O mapa pode estar desatualizado.</Notice> : null}
       {aviso ? <Notice tone="info">{aviso}</Notice> : null}
       {erro ? <Notice tone="error">{erro}</Notice> : null}
@@ -190,6 +214,7 @@ export function MapaDeMesasPage() {
         comandas={comandas.data ?? []}
         podeAbrir={podeAbrir}
         podeTrocar={podeTrocar}
+        podeVerReservas={podeVerReservas}
         onClose={() => setFolha(null)}
         onAbrirOutra={(mesa) => void abrirNaMesa(mesa)}
         onTrocar={(comanda) => {

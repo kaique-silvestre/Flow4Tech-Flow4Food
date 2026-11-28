@@ -283,3 +283,69 @@ describe("Mesas tab", () => {
     expect(chamadas.some((c) => c.path === "/mesas/mapa")).toBe(false);
   });
 });
+
+describe("reserved table on the map", () => {
+  const reservadaPara = new Date(2026, 10, 28, 20, 0).toISOString();
+  const comReserva = { areas: [], semArea: [mesa("m5", "5", { status: "reservada", reservadaPara })] };
+  const rede = (...p: string[]) =>
+    stubRede({
+      ...base,
+      ...permissoes(...p),
+      "GET /mesas/mapa": json(comReserva),
+      "GET /comandas": json([]),
+      "GET /reservas": json([]),
+      "POST /comandas": json(comanda("novo", 5, "m5"), { status: 201 }),
+    });
+
+  it("says Reservada in words with the time, never Livre, and does not open a comanda on one tap", async () => {
+    const chamadas = rede(...tudo, "reserva:ver");
+    await renderEm("/salao/mesas");
+
+    const linha = await screen.findByRole("button", { name: "Mesa 5, reservada, reserva às 20:00. Ver reserva" });
+    expect(within(linha).getByText("Reservada")).toBeVisible();
+    expect(within(linha).queryByText("Livre")).toBeNull();
+    await userEvent.click(linha);
+
+    const folha = await screen.findByRole("dialog", { name: "Mesa 5" });
+    expect(folha).toHaveTextContent("reserva às 20:00");
+    expect(folha).toHaveTextContent("marque Chegou em Reservas");
+    expect(chamadas.some((c) => c.method === "POST" && c.path === "/comandas")).toBe(false);
+  });
+
+  it("goes to the reservations from the sheet", async () => {
+    rede(...tudo, "reserva:ver");
+    const { router } = await renderEm("/salao/mesas");
+    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, reservada/ }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Ver reservas" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/gestao/reservas"));
+  });
+
+  it("still lets a comanda be opened without the reservation", async () => {
+    const chamadas = rede(...tudo);
+    const { router } = await renderEm("/salao/mesas");
+    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, reservada/ }));
+    const folha = await screen.findByRole("dialog");
+    expect(within(folha).queryByRole("button", { name: "Ver reservas" })).toBeNull();
+    await userEvent.click(within(folha).getByRole("button", { name: "Abrir comanda sem a reserva" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/novo"));
+    expect(chamadas.find((c) => c.method === "POST" && c.path === "/comandas")?.body).toMatchObject({ mesaId: "m5" });
+  });
+
+  it("is static for who can neither open comandas nor see reservations", async () => {
+    rede("mesa:ver", "comanda:ver");
+    await renderEm("/salao/mesas");
+
+    expect(await screen.findByText("Reservada")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Mesa 5/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ver reservas" })).toBeNull();
+  });
+
+  it("links the map to the reservations for who may see them (the phone has no tab for it)", async () => {
+    rede(...tudo, "reserva:ver");
+    await renderEm("/salao/mesas");
+
+    expect(await screen.findByRole("link", { name: "Ver reservas" })).toHaveAttribute("href", "/gestao/reservas");
+  });
+});
