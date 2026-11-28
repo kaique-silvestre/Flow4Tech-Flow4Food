@@ -11,7 +11,7 @@ namespace Flow4Tech.Clientes.Application;
 /// Registering needs the consent granted and, when another customer shares the phone, the e-mail or the document, the caller's explicit confirmation (the warning lists the candidates, masked like
 /// everything else). The duplicate check is a warning, not a constraint: two simultaneous confirmed registrations can both pass.
 /// </summary>
-public sealed class GestaoDeClientes(IUnitOfWork unitOfWork, IClientesStore clientes, IAuditLog audit, IPermissaoDeCliente permissoes, IClock clock)
+public sealed class GestaoDeClientes(IUnitOfWork unitOfWork, IClientesStore clientes, IAuditLog audit, IPermissaoDeCliente permissoes, IPendenciaDoCliente pendencias, IClock clock)
 {
     public const int LimiteDaBusca = 50;
 
@@ -170,7 +170,10 @@ public sealed class GestaoDeClientes(IUnitOfWork unitOfWork, IClientesStore clie
             cancellationToken);
     }
 
-    /// <summary>Anonymizes ("forgets") the customer: name and contacts are erased, the row (id, consent proof, links to comandas and payments) stays. Irreversible.</summary>
+    /// <summary>
+    /// Anonymizes ("forgets") the customer: name and contacts are erased, the row (id, consent proof, links to comandas and payments) stays. Irreversible. Refused, with nothing written, while the customer
+    /// owes the organization.
+    /// </summary>
     public Task<ResultadoDeCliente> AnonimizarAsync(IRequestContext request, Guid clienteId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -183,6 +186,11 @@ public sealed class GestaoDeClientes(IUnitOfWork unitOfWork, IClientesStore clie
                 if (cliente is null)
                 {
                     return new ResultadoDeCliente(ResultadoDoCliente.NaoEncontrado);
+                }
+
+                if (await pendencias.DeveTravandoAsync(org, clienteId, ct))
+                {
+                    return new ResultadoDeCliente(ResultadoDoCliente.FiadoEmAberto);
                 }
 
                 if (!await clientes.AnonimizarAsync(org, clienteId, clock.UtcNow, ct))

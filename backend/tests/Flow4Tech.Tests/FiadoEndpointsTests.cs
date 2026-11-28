@@ -514,10 +514,10 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal((1400L, 0L, 400L), (fechado.EsperadoCentavos, fechado.DiferencaCentavos, fechado.RecebidoDinheiroCentavos));
         Assert.Equal(0L, await CountAsync("contagens_turno WHERE contado_centavos <> esperado_centavos"));
 
-        // Without an open shift nothing is received (the unit requires one); an anonymized customer can still pay what is owed.
+        // Without an open shift nothing is received (the unit requires one); a customer who revoked the consent can still pay what is owed.
         await AssertErrorAsync(await SettleAsync(client, t.Dono, cliente, dinheiro, 100), HttpStatusCode.Conflict, "caixa-fechado");
         Assert.Equal(300L, (await CreditAccountAsync(client, t.Dono, cliente)).DividaCentavos);
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/anonimizar", t.Dono, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/revogar-consentimento", t.Dono, new { })).StatusCode);
         await ReceiveWithoutShiftAsync(api);
         var quitado = await BodyAsync<RecebimentoDeFiadoBody>(await SettleAsync(client, t.Dono, cliente, dinheiro, 300), HttpStatusCode.Created);
         Assert.Equal((0L, (Guid?)null), (quitado.Conta.DividaCentavos, quitado.Lancamento.TurnoId));
@@ -611,6 +611,194 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(0L, await CountAsync("lancamentos_fiado WHERE divida_apos_centavos > 5000"));
     }
 
+    private sealed record RecusaDeAnonimizacaoBody(string Codigo, string? Mensagem);
+
+    private static Task<HttpResponseMessage> AnonymizeAsync(HttpClient client, string? token, Guid cliente) =>
+        SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/anonimizar", token);
+
+    private static async Task<(HttpStatusCode Status, string? Codigo)> AnonymizeOutcomeAsync(HttpClient client, string token, Guid cliente)
+    {
+        using var response = await AnonymizeAsync(client, token, cliente);
+        return (response.StatusCode, response.StatusCode == HttpStatusCode.OK ? null : (await response.Content.ReadFromJsonAsync<RecusaDeAnonimizacaoBody>())!.Codigo);
+    }
+
+    private static async Task AssertOwesAsync(HttpResponseMessage response)
+    {
+        using (response)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(new RecusaDeAnonimizacaoBody("fiado-em-aberto", "Quite o fiado antes de anonimizar."), await response.Content.ReadFromJsonAsync<RecusaDeAnonimizacaoBody>());
+        }
+    }
+
+    [Fact]
+    public async Task Anonymizing_a_customer_who_owes_is_refused_until_the_debt_is_settled()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await ReceiveWithoutShiftAsync(api);
+        var (comanda, versao, _) = await ComandaWithConsumoAsync(client, t, 1000, 2, "ANON1");
+        var m = await EnableCreditMethodsAsync(client, t.Dono);
+        var dinheiro = MetodoId(m, "dinheiro");
+        var cliente = (await RegisterCustomerAsync(client, t.Dono, NovoCliente("Devedor Silva", "11987654321"))).Id;
+        Assert.Equal(HttpStatusCode.OK, (await SetLimitAsync(client, t.Dono, cliente, 1000)).StatusCode);
+        var voucher = await IssueOkAsync(client, t.Dono, cliente, 300);
+        var pagamento = (await ReceiveOkAsync(client, t.Dono, comanda, versao, CreditLine(m, cliente, 500))).Pagamentos.Single().Id;
+        Task<List<(string Nome, string Estado, string? Telefone, bool Revogado)>> LinhaAsync() =>
+            QueryAsync(OrgA, UnitA, $"SELECT nome, estado, telefone, consentimento_revogado_em IS NOT NULL FROM clientes WHERE id = '{cliente:D}'", r => (r.GetString(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetBoolean(3)));
+
+        // The other organization learns nothing about the debt: the customer does not exist for it.
+        await AssertCustomerErrorAsync(await AnonymizeAsync(client, t.DonoB, cliente), HttpStatusCode.NotFound, "nao-encontrado");
+
+        await AssertOwesAsync(await AnonymizeAsync(client, t.Dono, cliente));
+        Assert.Equal(("Devedor Silva", "ativo", "11987654321", false), (await LinhaAsync()).Single());
+        var conta = await CreditAccountAsync(client, t.Dono, cliente);
+        Assert.Equal((1000L, 500L, 1), (conta.LimiteCentavos, conta.DividaCentavos, conta.Lancamentos.Count));
+
+        // A business refusal, like the other 409s: no record, neither of the action nor of a denial.
+        Assert.Equal(0L, await CountAsync("auditoria_registros WHERE acao IN ('cliente:anonimizar', 'acesso:negar')"));
+
+        // A revoked consent changes nothing: what is owed still holds the identification. Part of the debt paid is still a debt.
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/revogar-consentimento", t.Dono, new { })).StatusCode);
+        _ = await BodyAsync<RecebimentoDeFiadoBody>(await SettleAsync(client, t.Dono, cliente, dinheiro, 499), HttpStatusCode.Created);
+        await AssertOwesAsync(await AnonymizeAsync(client, t.Dono, cliente));
+        Assert.Equal(("Devedor Silva", "ativo", "11987654321", true), (await LinhaAsync()).Single());
+
+        // Settled: anonymized, even holding a voucher with balance (it stays on file and cannot be spent).
+        _ = await BodyAsync<RecebimentoDeFiadoBody>(await SettleAsync(client, t.Dono, cliente, dinheiro, 1), HttpStatusCode.Created);
+        using (var anonimizado = await AnonymizeAsync(client, t.Dono, cliente))
+        {
+            Assert.Equal(HttpStatusCode.OK, anonimizado.StatusCode);
+        }
+
+        Assert.Equal(("Cliente anonimizado", "anonimizado", null, true), (await LinhaAsync()).Single());
+        Assert.Equal(1L, await CountAsync("auditoria_registros WHERE acao = 'cliente:anonimizar'"));
+        await AssertCustomerErrorAsync(await AnonymizeAsync(client, t.Dono, cliente), HttpStatusCode.Conflict, "anonimizado");
+        Assert.Equal(300L, (await VouchersAsync(client, t.Dono, cliente)).Single().SaldoCentavos);
+        await AssertErrorAsync(await ReceiveAsync(client, t.Dono, comanda, versao + 1, VoucherLine(m, voucher.Id, 100)), HttpStatusCode.Conflict, "cliente-indisponivel");
+
+        // Nothing raises the debt again: a refund or a cancellation only lowers it, and with nothing owed both are refused.
+        await AssertRefundErrorAsync(await RefundAsync(client, t.Dono, pagamento, 1), HttpStatusCode.Conflict, "divida-menor-que-estorno");
+        using (var cancelamento = await CancelPaidAsync(client, t.Dono, comanda, versao + 1, "erro"))
+        {
+            await AssertErrorAsync(cancelamento, HttpStatusCode.Conflict, "divida-menor-que-estorno");
+        }
+
+        await AssertErrorAsync(await ReceiveAsync(client, t.Dono, comanda, versao + 1, CreditLine(m, cliente, 100)), HttpStatusCode.Conflict, "cliente-indisponivel");
+        Assert.Equal((0L, 0L), ((await CreditAccountAsync(client, t.Dono, cliente)).DividaCentavos, await RefundRowsAsync()));
+
+        // A sale refunded whole leaves nothing owed: that customer is anonymized too.
+        var outro = await CustomerWithLimitAsync(client, t.Dono, 1000, "Outro Devedor");
+        var venda = (await ReceiveOkAsync(client, t.Dono, comanda, versao + 1, CreditLine(m, outro, 200))).Pagamentos.Single().Id;
+        await AssertOwesAsync(await AnonymizeAsync(client, t.Dono, outro));
+        _ = await BodyAsync<EstornoFeitoBody>(await RefundAsync(client, t.Dono, venda, null), HttpStatusCode.Created);
+        using var depoisDoEstorno = await AnonymizeAsync(client, t.Dono, outro);
+        Assert.Equal(HttpStatusCode.OK, depoisDoEstorno.StatusCode);
+    }
+
+    /// <summary>Waits until <paramref name="quantos"/> requests are really stopped on a database lock, so what the test commits next happens while they wait.</summary>
+    private async Task WaitForBlockedAsync(long quantos)
+    {
+        for (var tentativa = 0; tentativa < 200; tentativa++)
+        {
+            if ((await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", r => r.GetInt64(0))).Single() >= quantos)
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+        }
+
+        Assert.Fail($"Fewer than {quantos} requests stopped on a lock.");
+    }
+
+    [Fact]
+    public async Task Whoever_waits_for_the_customer_balance_sees_what_was_committed_a_sale_the_anonymization_and_an_anonymization_the_debt()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await ReceiveWithoutShiftAsync(api);
+        var (comanda, versao, _) = await ComandaWithConsumoAsync(client, t, 1000, 2, "ANON2");
+        var m = await EnableCreditMethodsAsync(client, t.Dono);
+        var apagado = await CustomerWithLimitAsync(client, t.Dono, 1000, "Vai ser apagado");
+        var devedor = await CustomerWithLimitAsync(client, t.Dono, 1000, "Vai dever");
+        await using var source = NpgsqlDataSource.Create(_appConnection);
+
+        // An anonymization holds the balance and commits while a sale and a limit raise wait for it: both must see the customer erased.
+        await using (var anonimizacao = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA)))
+        {
+            await Exec(anonimizacao, "SELECT 1 FROM contas_fiado WHERE cliente_id = @c FOR UPDATE", ("c", apagado));
+            await Exec(anonimizacao, "UPDATE clientes SET nome = 'Cliente anonimizado', estado = 'anonimizado', anonimizado_em = consentimento_em, consentimento_revogado_em = consentimento_em WHERE id = @c", ("c", apagado));
+            var venda = Task.Run(async () => await OutcomeAsync(ReceiveAsync(client, t.Dono, comanda, versao, CreditLine(m, apagado, 500))));
+            var aumento = Task.Run(async () => await OutcomeAsync(SetLimitAsync(client, t.Dono, apagado, 5000)));
+            await WaitForBlockedAsync(2);
+            await anonimizacao.CommitAsync();
+
+            Assert.Equal((HttpStatusCode.Conflict, "cliente-indisponivel"), await venda);
+            Assert.Equal((HttpStatusCode.Conflict, "cliente-indisponivel"), await aumento);
+        }
+
+        var conta = await CreditAccountAsync(client, t.Dono, apagado);
+        Assert.Equal((1000L, 0L, 0L), (conta.LimiteCentavos, conta.DividaCentavos, await CountAsync("pagamentos")));
+
+        // A sale holds the balance and commits while the anonymization waits for it: it must see the debt.
+        await using (var venda = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA)))
+        {
+            await Exec(venda, "UPDATE contas_fiado SET divida_centavos = 500 WHERE cliente_id = @c", ("c", devedor));
+            var anonimizacao = Task.Run(async () => await AnonymizeOutcomeAsync(client, t.Dono, devedor));
+            await WaitForBlockedAsync(1);
+            await venda.CommitAsync();
+
+            Assert.Equal((HttpStatusCode.Conflict, "fiado-em-aberto"), await anonimizacao);
+        }
+
+        Assert.Equal("ativo", (await QueryAsync(OrgA, UnitA, $"SELECT estado FROM clientes WHERE id = '{devedor:D}'", r => r.GetString(0))).Single());
+    }
+
+    [Fact]
+    public async Task Sales_on_credit_racing_anonymizations_never_leave_an_anonymized_customer_who_owes()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await ReceiveWithoutShiftAsync(api);
+        var m = await EnableCreditMethodsAsync(client, t.Dono);
+        var comandas = await OpenComandasAsync(client, t, 30, "ANONC");
+        var clientes = new List<Guid>();
+        for (var i = 0; i < comandas.Count; i++)
+        {
+            clientes.Add(await CustomerWithLimitAsync(client, t.Dono, 1000, "Corrida " + i));
+        }
+
+        // Three rounds of ten pairs at once: for each customer, exactly one of the two wins.
+        for (var rodada = 0; rodada < 3; rodada++)
+        {
+            var indices = Enumerable.Range(rodada * 10, 10).ToList();
+            var vendas = indices.Select(i => Task.Run(async () => await OutcomeAsync(ReceiveAsync(client, t.Dono, comandas[i].Id, comandas[i].Versao, CreditLine(m, clientes[i], 300))))).ToList();
+            var anonimizacoes = indices.Select(i => Task.Run(async () => await AnonymizeOutcomeAsync(client, t.Dono, clientes[i]))).ToList();
+
+            var respostas = (await Task.WhenAll(vendas)).Zip(await Task.WhenAll(anonimizacoes));
+
+            Assert.All(respostas, par =>
+            {
+                var (venda, anonimizacao) = par;
+                if (venda.Status == HttpStatusCode.Created)
+                {
+                    Assert.Equal((HttpStatusCode.Conflict, "fiado-em-aberto"), anonimizacao);
+                }
+                else
+                {
+                    Assert.Equal(((HttpStatusCode.Conflict, "cliente-indisponivel"), (HttpStatusCode.OK, (string?)null)), ((venda.Status, venda.Codigo), anonimizacao));
+                }
+            });
+        }
+
+        Assert.Equal(0L, await CountAsync("clientes c JOIN contas_fiado f ON f.cliente_id = c.id WHERE c.estado = 'anonimizado' AND f.divida_centavos > 0"));
+        Assert.Equal(30L, await CountAsync("pagamentos") + await CountAsync("clientes WHERE estado = 'anonimizado'"));
+    }
+
     [Fact]
     public async Task The_EF_model_of_the_customer_balances_matches_the_database()
     {
@@ -656,8 +844,8 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(1L, await CountAsync($"auditoria_registros WHERE acao = 'pagamento:estornar' AND objeto_id = '{fiado:D}' AND depois->>'clienteId' = '{cliente:D}' AND depois->>'dividaAposCentavos' = '600'"));
         Assert.Equal(1L, await CountAsync($"auditoria_registros WHERE acao = 'pagamento:estornar' AND objeto_id = '{vale:D}' AND depois->>'voucherId' = '{voucher.Id:D}' AND depois->>'saldoDoVoucherAposCentavos' = '450'"));
 
-        // Cancelling the paid comanda refunds what is left of both, even with the customer already anonymized and the voucher expired: the balance goes back, and the voucher stays unusable.
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/anonimizar", t.Dono, new { })).StatusCode);
+        // Cancelling the paid comanda refunds what is left of both, even with the consent already revoked and the voucher expired: the balance goes back, and the voucher stays unusable.
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/revogar-consentimento", t.Dono, new { })).StatusCode);
         days.UtcNow = new DateTimeOffset(2026, 11, 6, 15, 0, 0, TimeSpan.Zero);
         using var cancelada = await CancelPaidAsync(client, t.Dono, comanda, await VersionOfAsync(comanda), "cliente desistiu");
         Assert.Equal(HttpStatusCode.OK, cancelada.StatusCode);

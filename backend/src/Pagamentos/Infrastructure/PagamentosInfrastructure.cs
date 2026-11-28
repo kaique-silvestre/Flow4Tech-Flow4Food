@@ -1,3 +1,4 @@
+using Flow4Tech.Clientes.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
@@ -402,6 +403,8 @@ public static class PagamentosServices
         services.AddSingleton<CreditoNoPagamento>();
         services.AddSingleton<GestaoDeFiado>();
         services.AddSingleton<GestaoDeVouchers>();
+        // The answer Clientes needs before anonymizing a customer.
+        services.AddSingleton<IPendenciaDoCliente, PendenciaDeFiado>();
         return services;
     }
 }

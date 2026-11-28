@@ -192,7 +192,7 @@ public sealed class PostgresClientesStore : IClientesStore, IConsultaDeVinculo, 
 
 public static class ClientesServices
 {
-    /// <summary>Registers the customers module. Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>IClock</c> and an <c>IPermissaoDeCliente</c> (adapted in the host).</summary>
+    /// <summary>Registers the customers module. Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>IClock</c>, an <c>IPermissaoDeCliente</c> (adapted in the host) and an <c>IPendenciaDoCliente</c> (registered by <c>AddPagamentos</c>).</summary>
     public static IServiceCollection AddClientes(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

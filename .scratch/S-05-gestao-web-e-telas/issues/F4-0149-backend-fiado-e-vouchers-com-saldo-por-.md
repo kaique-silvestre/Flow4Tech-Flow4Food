@@ -11,6 +11,7 @@
 - Limite de fiado por cliente, começando em zero: sem limite definido o cliente não compra fiado.
 - Quem tem a permissão de vender fiado vende (decide o `IAuthorizationEngine`, nunca o nome do perfil).
 - Validade do voucher é opcional (quem emite escolhe uma data ou nenhuma); uso parcial é permitido.
+- Anonimizar um cliente que deve fiado é RECUSADO até a dívida ser quitada.
 
 ## Premissas aplicadas (a confirmar pelo dono)
 - Modelos Caixa e Gerente recebem vender fiado; só o Gerente define limite e emite voucher. Caixa e Gerente também ganham ver fiado, receber fiado e ver vouchers.
@@ -30,3 +31,5 @@
 - [x] Toda rota nova declara RequireSession e RequirePermission, audita (as de escrita) na mesma unidade de trabalho e tem teste de caso permitido, negado e de outra organização.
 - [x] Propriedades (FsCheck): sequências de venda, quitação, estorno e mudança de limite nunca deixam dívida negativa nem venda acima do disponível; voucher fica entre zero e o emitido.
 - [x] Contrato OpenAPI e cliente TypeScript regenerados.
+- [x] Anonimizar quem deve responde 409 `fiado-em-aberto` com "Quite o fiado antes de anonimizar." e não grava nada (sem auditoria, como as outras recusas de regra); quitado ou estornado por inteiro, anonimiza; voucher com saldo e dívida zero não impede.
+- [x] Venda fiada simultânea à anonimização nunca deixa cliente anonimizado devendo (PostgreSQL real); outra organização recebe 404 e não descobre a dívida.

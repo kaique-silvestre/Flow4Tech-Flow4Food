@@ -9037,6 +9037,12 @@
             "items": {
               "$ref": "#/components/schemas/ClienteDto"
             }
+          },
+          "mensagem": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

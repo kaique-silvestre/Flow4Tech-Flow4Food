@@ -81,15 +81,16 @@ public sealed class GestaoDeFiado(
                 }
 
                 var org = request.Organization.OrganizationId;
-                var situacao = await clientes.SituacaoAsync(org, clienteId, ct);
-                if (situacao == SituacaoParaVinculo.NaoEncontrado)
+                if (await clientes.SituacaoAsync(org, clienteId, ct) == SituacaoParaVinculo.NaoEncontrado)
                 {
                     return new ResultadoDeFiado(ResultadoDoFiado.ClienteNaoEncontrado);
                 }
 
                 await store.CriarContaSeFaltarAsync(org, clienteId, ct);
                 var antes = await store.TravarContaAsync(org, clienteId, ct) ?? throw new InvalidOperationException("A conta de fiado acabou de ser criada.");
-                if (limiteCentavos > antes.LimiteCentavos && situacao != SituacaoParaVinculo.Disponivel)
+
+                // Read again with the account locked: an anonymization holds the same row, so a raise that waited for it sees the customer erased.
+                if (limiteCentavos > antes.LimiteCentavos && await clientes.SituacaoAsync(org, clienteId, ct) != SituacaoParaVinculo.Disponivel)
                 {
                     return new ResultadoDeFiado(ResultadoDoFiado.ClienteIndisponivel);
                 }

@@ -2267,6 +2267,7 @@ export interface components {
         ClienteErro: {
             codigo: string;
             candidatos?: null | components["schemas"]["ClienteDto"][];
+            mensagem?: null | string;
         };
         ColunaDaMatrizDto: {
             chave: string;

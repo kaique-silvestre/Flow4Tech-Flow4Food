@@ -26,8 +26,11 @@ internal sealed record ConsentimentoDoClienteDto(bool Concedido, DateTimeOffset?
 /// </summary>
 internal sealed record ClienteDto(Guid Id, string Nome, string? Telefone, string? Email, string? Documento, bool DadosMascarados, ConsentimentoDoClienteDto Consentimento, string Estado, DateTimeOffset CriadoEm);
 
-/// <summary>Codes: <c>invalido</c>, <c>consentimento-obrigatorio</c> (400), <c>nao-encontrado</c> (404), <c>possivel-duplicidade</c> (409, with <c>Candidatos</c>), <c>anonimizado</c>, <c>consentimento-revogado</c>, <c>consentimento-ja-revogado</c> (409).</summary>
-internal sealed record ClienteErro(string Codigo, List<ClienteDto>? Candidatos = null);
+/// <summary>
+/// Codes: <c>invalido</c>, <c>consentimento-obrigatorio</c> (400), <c>nao-encontrado</c> (404), <c>possivel-duplicidade</c> (409, with <c>Candidatos</c>), <c>anonimizado</c>, <c>consentimento-revogado</c>,
+/// <c>consentimento-ja-revogado</c>, <c>fiado-em-aberto</c> (409, only on anonymizing, with <c>Mensagem</c>). <c>Mensagem</c> is a sentence in Portuguese for the person, null for the other codes.
+/// </summary>
+internal sealed record ClienteErro(string Codigo, List<ClienteDto>? Candidatos = null, string? Mensagem = null);
 
 internal static class ClientesEndpoints
 {
@@ -144,8 +147,10 @@ internal static class ClientesEndpoints
             ResultadoDoCliente.ConsentimentoRevogado => (StatusCodes.Status409Conflict, "consentimento-revogado"),
             ResultadoDoCliente.ConsentimentoJaRevogado => (StatusCodes.Status409Conflict, "consentimento-ja-revogado"),
             ResultadoDoCliente.ConsentimentoObrigatorio => (StatusCodes.Status400BadRequest, "consentimento-obrigatorio"),
+            ResultadoDoCliente.FiadoEmAberto => (StatusCodes.Status409Conflict, "fiado-em-aberto"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
-        return Results.Json(new ClienteErro(codigo, r.Candidatos?.Select(Dto).ToList()), statusCode: status);
+        var mensagem = r.Resultado == ResultadoDoCliente.FiadoEmAberto ? "Quite o fiado antes de anonimizar." : null;
+        return Results.Json(new ClienteErro(codigo, r.Candidatos?.Select(Dto).ToList(), mensagem), statusCode: status);
     }
 }

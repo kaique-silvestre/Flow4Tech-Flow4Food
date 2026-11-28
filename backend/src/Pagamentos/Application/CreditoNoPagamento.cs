@@ -30,8 +30,10 @@ public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo c
         foreach (var linha in fiado)
         {
             var clienteId = linha.Pedido.ClienteId!.Value;
-            await ExigirClienteAsync(org, clienteId, cancellationToken);
+
+            // The account is locked BEFORE the customer is looked at: an anonymization holds the same row, so a sale that waited for it reads the customer erased (and one that came first is seen as debt).
             var conta = await store.TravarContaAsync(org, clienteId, cancellationToken) ?? ContaDeFiado.SemLimite(clienteId);
+            await ExigirClienteAsync(org, clienteId, cancellationToken);
             var depois = conta.Vender(linha.AplicadoCentavos) ?? throw new CreditoRecusadoException(RecusaDeCredito.LimiteExcedido);
             await store.SalvarContaAsync(org, depois, cancellationToken);
             movimentos[linha.Pedido.PagamentoId] = new MovimentoDeCredito(clienteId, null, linha.AplicadoCentavos, depois.DividaCentavos);
