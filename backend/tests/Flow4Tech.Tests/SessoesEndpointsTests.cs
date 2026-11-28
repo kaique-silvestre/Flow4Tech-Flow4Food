@@ -1290,8 +1290,8 @@ public sealed class SessoesEndpointsTests : IClassFixture<SessoesEndpointsDataba
 
     // ---- latency ------------------------------------------------------------------------------------------------------------------------------------------
 
-    [Fact]
-    public async Task The_whole_authenticated_request_path_latency_is_measured()
+    /// <summary>Run by <see cref="LatenciaDaSessaoEndpointsTests"/>, outside the parallel phase.</summary>
+    internal async Task MeasureWholeRequestLatencyAsync()
     {
         await using var api = Api();
         using var client = api.CreateClient();
@@ -1412,6 +1412,24 @@ public sealed class SessoesEndpointsTests : IClassFixture<SessoesEndpointsDataba
             }
         }
     }
+}
+
+/// <summary>The xUnit collection of the tests that assert elapsed time: it runs alone, after every parallel collection.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class MedicaoDeLatencia
+{
+    public const string Name = "medicao-de-latencia";
+}
+
+/// <summary>
+/// A latency budget only means something while the rest of the suite is idle: beside the parallel classes (each starting its own PostgreSQL container) the p95 measured the load of the
+/// machine and failed the full run while passing alone.
+/// </summary>
+[Collection(MedicaoDeLatencia.Name)]
+public sealed class LatenciaDaSessaoEndpointsTests(SessoesEndpointsDatabase db) : IClassFixture<SessoesEndpointsDatabase>
+{
+    [Fact]
+    public Task The_whole_authenticated_request_path_latency_is_measured() => new SessoesEndpointsTests(db).MeasureWholeRequestLatencyAsync();
 }
 
 /// <summary>One migrated PostgreSQL for the class (every test creates its own accounts, so they do not depend on each other).</summary>
