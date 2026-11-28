@@ -58,3 +58,7 @@ stryker.log
 
 # Local notes with credentials (never committed)
 *.local.md
+
+# Python bytecode left over from the old system (never commit)
+__pycache__/
+*.pyc
