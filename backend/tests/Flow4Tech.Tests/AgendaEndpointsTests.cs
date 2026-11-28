@@ -29,7 +29,7 @@ public sealed partial class ComandasEndpointsTests
 
     private static object?[] Semana(string abre, string fecha) => [.. Enumerable.Repeat<object?>(new { abre, fecha }, 7)];
 
-    private Api AgendaApi(MovableClock clock) => new(_appConnection, configure: services =>
+    private Api ClockApi(MovableClock clock) => new(_appConnection, configure: services =>
     {
         services.RemoveAll<IClock>();
         services.AddSingleton<IClock>(clock);
@@ -52,7 +52,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task The_weekly_default_blocks_opening_and_launching_outside_the_hours_and_allows_inside_them()
     {
         var clock = new MovableClock(Segunda.AddHours(-4)); // 08:00 local
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
 
@@ -89,7 +89,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task A_date_exception_beats_the_weekly_default_and_dates_already_past_are_dropped()
     {
         var clock = new MovableClock(Segunda);
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         (await SendAsync(client, HttpMethod.Put, "/agenda/semana", t.Dono, new { semana = Semana("10:00", "23:00") })).Dispose();
@@ -126,7 +126,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task Extending_today_moves_only_the_closing_of_the_current_operating_day()
     {
         var clock = new MovableClock(Segunda.AddHours(6).AddMinutes(30)); // 18:30 local, week closes at 18:00
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         (await SendAsync(client, HttpMethod.Put, "/agenda/semana", t.Dono, new { semana = Semana("10:00", "18:00") })).Dispose();
@@ -161,7 +161,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task Another_organization_neither_sees_nor_changes_the_agenda_and_the_write_is_audited()
     {
         var clock = new MovableClock(Segunda);
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         using var salvar = await SendAsync(client, HttpMethod.Put, "/agenda/semana", t.Dono, new { semana = Semana("10:00", "23:00"), motivo = "horario novo" });
@@ -183,7 +183,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task Without_a_session_the_agenda_is_401_and_without_the_permission_it_is_403_and_changes_nothing()
     {
         var clock = new MovableClock(Segunda);
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
 
@@ -210,7 +210,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task Exceptions_keep_the_century_and_windows_the_operating_day_cannot_honor_are_refused()
     {
         var clock = new MovableClock(Segunda);
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
 
@@ -240,7 +240,7 @@ public sealed partial class ComandasEndpointsTests
     public async Task Extending_today_is_409_travada_when_the_organization_locked_the_option()
     {
         var clock = new MovableClock(Segunda.AddHours(6).AddMinutes(30)); // 18:30 local
-        await using var api = AgendaApi(clock);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         (await SendAsync(client, HttpMethod.Put, "/agenda/semana", t.Dono, new { semana = Semana("10:00", "18:00") })).Dispose();

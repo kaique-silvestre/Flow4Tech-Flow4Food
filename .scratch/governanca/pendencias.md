@@ -46,13 +46,7 @@ Cada item tem o ID do indice `docs/tickets.md` (status `pendente`). Ao comecar u
 - CORP: adicionar `Cross-Origin-Resource-Policy: same-site` em `SecurityHeadersMiddleware` (so afeta requisicoes `no-cors`; o fetch do app usa CORS) e estender `SecurityHeadersTests`.
 - Scan ativo continua fora: testes de isolamento e `DoisTenantsEndpointsTests` cobrem melhor a autorizacao entre organizacoes.
 
-## F4-0104 Piso de cobertura do back
-- F4-0103 mede a cobertura do back (coverlet em cada um dos 9 jobs de teste, relatorio unificado no resumo da execucao e no artefato `coverage-back-merged`), mas SEM piso: os projetos de integracao precisam de Docker e nunca foram medidos localmente.
-- Fazer: olhar o numero das primeiras execucoes verdes, escolher um piso um pouco abaixo (como no front: app 85/77/90/85, design-system 95/95/93/95), aplicar no job `coverage-back` (`reportgenerator` + conferir `Summary.txt`/Cobertura) e colocar o job no `gates`.
-- Atencao: o numero junta projetos que se sobrepoem; dado o codigo gerado e as migracoes em SQL, o percentual absoluto importa menos que a queda. Excluir o que nao e codigo do produto (`Flow4Tech.E2eSeed`, spikes) se aparecer no relatorio.
-
 ## Para rever no FIM DA SESSAO de 2026-11-07 (combinado com o dono)
-- [ ] **F4-0104** Piso de cobertura do back: ler o numero unificado do job `coverage-back` na primeira execucao verde do CI (o Docker local nao estava ligado, entao nao deu para medir) e definir o piso.
 - [ ] **Push**: conferir se os commits locais de `dev-v2` foram enviados e se o CI ficou verde (jobs novos: `trivy`, `dast`, `codeql`, `lint-frontend`, `coverage-back`).
 - [ ] **F4-0102** DAST autenticado e header CORP (adiado: "depois vemos").
 - [ ] Decisoes adiadas de proposito, so conferir que os gatilhos continuam validos: rate limit compartilhado (F4-0096), backup de producao (F4-0098, sem Pro e sem dado real).

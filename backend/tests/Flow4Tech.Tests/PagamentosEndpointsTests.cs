@@ -341,7 +341,7 @@ public sealed partial class ComandasEndpointsTests
     [Fact]
     public async Task Cancelling_an_item_or_undoing_a_round_below_what_was_already_received_is_refused()
     {
-        await using var api = new Api(_appConnection);
+        await using var api = ClockApi(new MovableClock(DateTimeOffset.UtcNow));
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         await OpenShiftAsync(client, t.Dono, 0);
