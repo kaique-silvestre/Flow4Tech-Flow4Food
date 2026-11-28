@@ -32,7 +32,8 @@ describe("removing from the visible queue", () => {
       titulo: "Recebimento · Ana",
       detalhe: "Dinheiro R$ 27,50",
     });
-    await userEvent.click(await screen.findByRole("button", { name: "1 ação pendente" }));
+    const barra = await screen.findByRole("group", { name: "Conexão e ações pendentes" });
+    await userEvent.click(within(barra).getByRole("button", { name: "1 ação pendente" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Remover Recebimento · Ana" }));
 

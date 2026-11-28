@@ -133,6 +133,7 @@ describe("estorno window", () => {
     for (const d of "500") {
       await user.click(janela.getByRole("button", { name: d }));
     }
+    expect(janela.getByRole("status", { name: "Valor digitado" })).toHaveTextContent(/R\$\s*5,00/);
     await user.click(janela.getByRole("button", { name: "Decisão da gerência" }));
     await user.click(janela.getByRole("button", { name: "Estornar" }));
 

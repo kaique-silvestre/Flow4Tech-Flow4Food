@@ -116,7 +116,7 @@ test("discount, then courtesy: the owner sees the new total before confirming, a
   await comandaDoGarcom(request, baseURL!, nome);
   await entrarComoDono(page);
   await abrirDaLista(page, nome);
-  await expect(page.getByLabel("Total da conta")).toContainText("27,50");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
 
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
@@ -137,8 +137,8 @@ test("discount, then courtesy: the owner sees the new total before confirming, a
   await shootNosTemas(page, "desconto-carregando");
   await expect(folha).toBeHidden();
   await page.unroute("**/comandas/*/descontos");
-  await expect(page.getByLabel("Total da conta")).toContainText("24,75");
-  await expect(page.getByLabel("Desconto da conta")).toContainText("2,50");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("24,75");
+  await expect(page.getByRole("group", { name: "Desconto da conta" })).toContainText("2,50");
   await shootNosTemas(page, "desconto-na-conta");
 
   // Courtesy on the same item.
@@ -151,7 +151,7 @@ test("discount, then courtesy: the owner sees the new total before confirming, a
   await expect(folha).toBeHidden();
   const linha = page.getByRole("list", { name: "Itens da conta" }).getByRole("listitem").first();
   await expect(linha).toContainText("Aniversário");
-  await expect(page.getByLabel("Total da conta")).toContainText("0,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("0,00");
   await semHorizontal(page);
   await shootNosTemas(page, "cortesia-na-conta");
 });
@@ -171,9 +171,9 @@ test("a decimal percent (7,5%) is typed with the comma, previewed, and the bill 
   await digitar(page, "7");
   await folha.getByRole("button", { name: "Vírgula" }).click();
   await digitar(page, "555");
-  await expect(folha.getByLabel("Desconto digitado")).toContainText("7,55%");
+  await expect(folha.getByRole("status", { name: "Desconto digitado" })).toContainText("7,55%");
   await folha.getByRole("button", { name: "Apagar" }).click();
-  await expect(folha.getByLabel("Desconto digitado")).toContainText("7,5%");
+  await expect(folha.getByRole("status", { name: "Desconto digitado" })).toContainText("7,5%");
   await folha.getByRole("button", { name: "Cliente frequente" }).click();
   // 7,5% of R$ 25,00 = R$ 1,875 -> R$ 1,88; the fee (10%) on R$ 23,12 -> R$ 2,31; total R$ 25,43.
   await expect(folha.getByLabel("Prévia da conta")).toContainText("1,88");
@@ -184,8 +184,8 @@ test("a decimal percent (7,5%) is typed with the comma, previewed, and the bill 
   await semViolacoes(page, "desconto-decimal");
   await folha.getByRole("button", { name: "Aplicar desconto" }).click();
   await expect(folha).toBeHidden();
-  await expect(page.getByLabel("Desconto da conta")).toContainText("1,88");
-  await expect(page.getByLabel("Total da conta")).toContainText("25,43");
+  await expect(page.getByRole("group", { name: "Desconto da conta" })).toContainText("1,88");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("25,43");
 });
 
 test("the value mode (R$) is typed, previewed and shot in both themes", async ({ page, request, baseURL }) => {
@@ -198,10 +198,10 @@ test("the value mode (R$) is typed, previewed and shot in both themes", async ({
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await folha.getByRole("button", { name: "Valor" }).click();
   await digitar(page, "250");
-  await expect(folha.getByLabel("Desconto digitado")).toContainText("2,50");
+  await expect(folha.getByRole("status", { name: "Desconto digitado" })).toContainText("2,50");
   await folha.getByRole("button", { name: "Cliente frequente" }).click();
   await expect(folha.getByLabel("Prévia da conta")).toBeInViewport();
-  await expect(folha.getByLabel("Desconto digitado")).toBeInViewport();
+  await expect(folha.getByRole("status", { name: "Desconto digitado" })).toBeInViewport();
   await semHorizontal(page);
   await shootNosTemas(page, "desconto-valor");
   await semViolacoes(page, "desconto-valor");
@@ -226,14 +226,14 @@ test("a failed request is told, keeps the sheet and the typed value, and the ret
   await page.route("**/comandas/*/descontos", (rota) => rota.fulfill({ status: 500, body: "" }));
   await folha.getByRole("button", { name: "Aplicar desconto" }).click();
   await expect(folha.getByText("Não foi possível aplicar. Tente de novo.")).toBeVisible();
-  await expect(folha.getByLabel("Desconto digitado")).toContainText("5,00");
+  await expect(folha.getByRole("status", { name: "Desconto digitado" })).toContainText("5,00");
   await expect(folha.getByText("Não foi possível aplicar. Tente de novo.")).toBeInViewport();
   await expect(folha.getByLabel("Prévia da conta")).toBeInViewport();
   await shootNosTemas(page, "desconto-erro");
   await page.unroute("**/comandas/*/descontos");
   await folha.getByRole("button", { name: "Aplicar desconto" }).click();
   await expect(folha).toBeHidden();
-  await expect(page.getByLabel("Total da conta")).toContainText("22,00");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("22,00");
 });
 
 test("the offline sheet explains that discount needs a connection and keeps nothing in the queue", async ({
@@ -307,7 +307,8 @@ test("the server's 403 stays the last defence: told 'sem permissão para este va
   await expect(folha.getByText("Sem permissão para este valor.")).toBeInViewport();
   await expect(folha.getByLabel("Prévia da conta")).toBeInViewport();
   await expect(folha.getByRole("button", { name: "Aplicar desconto" })).toBeInViewport();
-  await expect(page.getByLabel("Total da conta")).toContainText("27,50");
+  // The sheet is still open, so the bill behind it is hidden from the accessibility tree.
+  await expect(page.getByRole("group", { name: "Total da conta", includeHidden: true })).toContainText("27,50");
   await semHorizontal(page);
   await shootNosTemas(page, "desconto-negado");
   await semViolacoes(page, "desconto-negado");

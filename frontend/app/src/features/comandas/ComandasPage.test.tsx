@@ -284,7 +284,7 @@ describe("new comanda", () => {
     expect(within(folha).getByRole("button", { name: "OK" })).toBeDisabled();
 
     await userEvent.click(teclado(folha).getByRole("button", { name: "4" }));
-    expect(within(folha).getByLabelText("Mesa 4")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Mesa 4" })).toBeVisible();
     await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/novo"));
@@ -381,11 +381,11 @@ describe("new comanda", () => {
     });
     await renderEm("/salao");
     const folha = await abrirFolha();
-    expect(within(folha).getByLabelText("Comanda em branco")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda em branco" })).toBeVisible();
     expect(within(folha).queryByRole("group", { name: "Mesas livres" })).toBeNull();
 
     await userEvent.click(within(folha).getByRole("button", { name: "7" }));
-    expect(within(folha).getByLabelText("Comanda 7")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda 7" })).toBeVisible();
     await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
 
     await vi.waitFor(() =>
@@ -428,14 +428,14 @@ describe("new comanda", () => {
     const folha = await abrirFolha();
 
     await userEvent.click(within(folha).getByRole("button", { name: "0" }));
-    expect(within(folha).getByLabelText("Comanda em branco")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda em branco" })).toBeVisible();
     for (const d of ["1", "2", "3", "4"]) {
       await userEvent.click(within(folha).getByRole("button", { name: d }));
     }
 
-    expect(within(folha).getByLabelText("Comanda 123")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda 123" })).toBeVisible();
     await userEvent.click(within(folha).getByRole("button", { name: "Apagar" }));
-    expect(within(folha).getByLabelText("Comanda 12")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda 12" })).toBeVisible();
   });
 
   it("closes with Cancelar and keeps the sheet open with an error when the server refuses", async () => {
@@ -454,7 +454,7 @@ describe("new comanda", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     folha = await abrirFolha();
-    expect(within(folha).getByLabelText("Comanda em branco")).toBeVisible();
+    expect(within(folha).getByRole("status", { name: "Comanda em branco" })).toBeVisible();
   });
 });
 

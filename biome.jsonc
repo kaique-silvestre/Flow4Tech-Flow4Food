@@ -19,9 +19,8 @@
     "rules": {
       "preset": "recommended",
       // role="group"/"region" with aria-label are valid ARIA; <fieldset>/<section> would change default styling and behavior.
-      // aria-label on <p>/<div> is ignored by assistive technology but unit and e2e tests locate elements by it: kept as a warning until
-      // the elements get a proper role and the tests move with them (pendencias.md, F4-0100).
-      "a11y": { "preset": "recommended", "useSemanticElements": "off", "useAriaPropsSupportedByRole": "warn" },
+      // aria-label on an element whose role cannot be named (a bare <p>/<div>) is ignored by assistive technology: it blocks (F4-0100).
+      "a11y": { "preset": "recommended", "useSemanticElements": "off", "useAriaPropsSupportedByRole": "error" },
       "correctness": { "useExhaustiveDependencies": "error", "useHookAtTopLevel": "error" },
       "suspicious": { "noExplicitAny": "error" }
     }
