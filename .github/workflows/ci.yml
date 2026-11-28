@@ -551,8 +551,9 @@ jobs:
           [ "$code" = 0 ] || [ "$code" = 2 ]
 
           # So far only ZAP has called this route, and without its header the answer is 401: a 200 in the API log proves the scan was signed in.
-          docker compose logs --no-log-prefix api \
-            | jq -Rne 'any(inputs | fromjson? | .Scopes[]?; .rota? == "/sessao/contexto" and .status? == 200)' > /dev/null \
+          # Through a file, not a pipe: jq stops at the first match, and under pipefail the writer it leaves behind (SIGPIPE) would fail the step.
+          docker compose logs --no-log-prefix api > "$RUNNER_TEMP/api.log"
+          jq -Rne 'any(inputs | fromjson? | .Scopes[]?; .rota? == "/sessao/contexto" and .status? == 200)' "$RUNNER_TEMP/api.log" > /dev/null \
             || { echo "::error::ZAP was not signed in (no 200 on /sessao/contexto in the API log)"; exit 1; }
           # And the session survived the whole scan (not expired, not revoked).
           status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$api/sessao/contexto")

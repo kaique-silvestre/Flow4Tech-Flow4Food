@@ -78,8 +78,9 @@ SAST reads the code; DAST attacks the RUNNING app from outside, like a client wo
 - **Proof of the session**: after the scan the job fails unless the API log has a 200 on `GET /sessao/contexto` (only ZAP had called it, so the header was really sent) and the token still gets 200 there (not expired or revoked during the scan).
 - **Result**: exit 0 clean, 2 warnings (job passes, read the `zap-report` artifact: `report.html`/`report.json`), 1 a rule configured as FAIL, 3 scan error. To make a finding blocking or silence a false positive, add a rules file (`-c .zap/rules.tsv`, lines `<rule id><TAB>FAIL|WARN|IGNORE<TAB>comment`) to the command in `ci.yml`.
 - First weeks: read the reports, fix real findings (missing `X-Content-Type-Options`, `Cache-Control` on sensitive responses, verbose errors), then promote the stable ones to FAIL.
-- Cost: builds the image, the stack and the seed once more (about 4 to 6 minutes, estimate). The Playwright job shares nothing with it.
-- Not validated locally, neither when added nor when it became authenticated (F4-0102): the first CI run is the real test, and the signed-in scan may raise alerts the anonymous one never reached. `--network host` makes ZAP reach the API on `127.0.0.1:8080` on the GitHub runner (Linux).
+- Cost: builds the image, the stack and the seed once more (about 3 minutes on the first signed-in run). The Playwright job shares nothing with it.
+- Expected warnings of the signed-in scan (seen on the first run, F4-0102), each one intended behaviour: `90004` Cross-Origin-Resource-Policy, because the rule wants `same-origin` and reports the chosen `same-site` as weaker (evidence `same-site`: the header is there; an empty evidence would be a real regression); `2` Private IP Disclosure on `/sessoes` (the person's own session list carries its address, the docker gateway in CI); `100001` Unexpected Content-Type on `/comandas/fluxo` (`text/event-stream`).
+- The job is not runnable without Docker: CI is its test. `--network host` makes ZAP reach the API on `127.0.0.1:8080` on the GitHub runner (Linux).
 
 ## Security headers (F4-0094)
 **API** (`backend/src/Api/SecurityHeaders.cs`, first middleware of the host, covers every response including 401/403/404/500; test `SecurityHeadersTests`):
