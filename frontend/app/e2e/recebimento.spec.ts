@@ -109,7 +109,7 @@ async function abrirFolha(page: Page, nome: string) {
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   const folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText(/2[57],\d0|13,75/);
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0|13,75/);
   return folha;
 }
 
@@ -164,7 +164,7 @@ test("Pix and cash on one bill in at most 8 taps, the balance live, then the com
   };
   await tocar(page.getByRole("button", { name: "Fechar conta" }));
   const folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText(/2[57],\d0/);
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0/);
 
   // The chips are the active methods the API sent (none hard-coded in the app): at least cash and Pix, the factory ones.
   await expect(chip(folha, "Pix")).toBeVisible();
@@ -173,7 +173,7 @@ test("Pix and cash on one bill in at most 8 taps, the balance live, then the com
   await tocar(chip(folha, "Dinheiro"));
   // R$ 10,00 in cash, typed on the keypad (4 taps): Pix takes what is left.
   await digitar(folha, "1000", tocar);
-  const resumo = folha.getByLabel("Resumo do recebimento");
+  const resumo = folha.getByRole("group", { name: "Resumo do recebimento" });
   await expect(resumo).toContainText("falta R$ 0,00");
   await expect(folha.getByRole("button", { name: /^Pix: / })).toContainText(/1[57],\d0/);
   await expect(folha.getByRole("button", { name: /^Dinheiro: / })).toContainText("10,00");
@@ -205,7 +205,7 @@ test("cash over the balance shows the change in large type, and the tip stays ou
   await expect(folha.locator(".fechar-troco-valor")).toContainText(/2[23],\d0/);
   await folha.getByRole("button", { name: /^Gorjeta/ }).click();
   await digitar(folha, "300", (alvo) => alvo.click());
-  await expect(folha.getByLabel("Resumo do recebimento")).toContainText("gorjeta R$ 3,00");
+  await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText("gorjeta R$ 3,00");
   await shootNosTemas(page, "15-troco-gorjeta");
   await semHorizontal(page);
   await folha.getByRole("button", { name: "Receber", exact: true }).click();
@@ -228,7 +228,7 @@ test("a partial payment leaves the comanda open with what remains, and the rest 
 
   await chip(folha, "Pix").click();
   await digitar(folha, "1000", (alvo) => alvo.click());
-  await expect(folha.getByLabel("Resumo do recebimento")).toContainText(/falta R\$\s1[57],\d0/);
+  await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText(/falta R\$\s1[57],\d0/);
   await folha.getByRole("button", { name: "Receber", exact: true }).click();
   const registrado = page.getByRole("dialog", { name: "Recebimento registrado" });
   await expect(registrado.getByText("A comanda segue aberta.")).toBeVisible();
@@ -267,8 +267,8 @@ test("with a split, the sheet says whose part is being paid and the comanda stay
 
   await page.getByRole("button", { name: "Fechar conta" }).click();
   let folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText("Parte 1");
-  await expect(folha.getByLabel("Valor a receber")).toContainText("13,75");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("Parte 1");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("13,75");
   await shootNosTemas(page, "15-parte-da-divisao");
   await semHorizontal(page);
   await chip(folha, "Pix").click();
@@ -281,7 +281,7 @@ test("with a split, the sheet says whose part is being paid and the comanda stay
   // The next part is the one offered now.
   await page.getByRole("button", { name: "Fechar conta" }).click();
   folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText("Parte 2");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("Parte 2");
   await chip(folha, "Dinheiro").click();
   await folha.getByRole("button", { name: "Receber", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Conta fechada" })).toBeVisible();

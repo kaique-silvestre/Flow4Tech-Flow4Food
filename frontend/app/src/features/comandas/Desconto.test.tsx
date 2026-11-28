@@ -168,7 +168,7 @@ describe("discount on an item", () => {
     const f = within(await screen.findByRole("dialog", { name: "Desconto, cortesia ou brinde" }));
     await user.click(f.getByRole("button", { name: "Vírgula" }));
     await digitar(user, f, "755");
-    expect(f.getByLabelText("Desconto digitado")).toHaveTextContent("0,75%");
+    expect(f.getByRole("status", { name: "Desconto digitado" })).toHaveTextContent("0,75%");
     // the third decimal was refused; erase "0,75" key by key (the comma included) and type 7,5
     for (let i = 0; i < 4; i += 1) {
       await user.click(f.getByRole("button", { name: "Apagar" }));
@@ -177,7 +177,7 @@ describe("discount on an item", () => {
     await digitar(user, f, "7");
     await user.click(f.getByRole("button", { name: "Vírgula" }));
     await digitar(user, f, "5");
-    expect(f.getByLabelText("Desconto digitado")).toHaveTextContent("7,5%");
+    expect(f.getByRole("status", { name: "Desconto digitado" })).toHaveTextContent("7,5%");
     expect(f.getByLabelText("Prévia da conta")).toHaveTextContent(/Tira\s*R\$\s*1,88/);
     await user.click(f.getByRole("button", { name: "Cliente frequente" }));
     await user.click(f.getByRole("button", { name: "Aplicar desconto" }));
@@ -225,7 +225,7 @@ describe("discount on an item", () => {
     await user.click(f.getByRole("button", { name: "Aplicar desconto" }));
 
     expect(await f.findByText("Sem permissão para este valor.")).toBeInTheDocument();
-    expect(f.getByLabelText("Desconto digitado")).toHaveTextContent("90%");
+    expect(f.getByRole("status", { name: "Desconto digitado" })).toHaveTextContent("90%");
     expect(screen.getByRole("dialog", { name: "Desconto, cortesia ou brinde" })).not.toHaveTextContent(/limite/i);
   });
 
@@ -391,7 +391,7 @@ describe("the bill", () => {
     await abrir(stub, [item, brinde, cortesia], { ...conta, descontoCentavos: 250, totalCentavos: 2475 });
     const user = userEvent.setup();
 
-    expect(await screen.findByLabelText("Desconto da conta")).toHaveTextContent(/R\$\s*2,50/);
+    expect(await screen.findByRole("group", { name: "Desconto da conta" })).toHaveTextContent(/R\$\s*2,50/);
     await user.click(await screen.findByRole("button", { name: "Fechar conta" }));
     const folha = within(await screen.findByRole("dialog", { name: /Fechar/ }));
     const contaDaFolha = folha.getByLabelText("Conta");

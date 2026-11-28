@@ -7,26 +7,17 @@ using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Flow4Tech.Tests;
 
 /// <summary>
 /// Dominio do salao, ticket 06: rounds and items through the real authenticated routes (same fixture as the comandas: real PostgreSQL, application credential with RLS, real sessions). Covers price and
-/// name frozen at launch, idempotent repeats, the undo window on an injected skew clock, cancelling with a reason, optimistic versions (409 with the current one, changes nothing), true concurrency on
+/// name frozen at launch, idempotent repeats, the undo window on a stopped clock the test moves (a slow machine never closes it), cancelling with a reason, optimistic versions (409 with the current one, changes nothing), true concurrency on
 /// one comanda, visibility, isolation between organizations, denial, and rollback of version + rows + audit + outbox together.
 /// </summary>
 public sealed partial class ComandasEndpointsTests
 {
-    /// <summary>The real clock plus an offset a test can move forward: lets a test pass the 8 s undo window without waiting, and keeps the sessions (same clock) valid.</summary>
-    private sealed class SkewClock : IClock
-    {
-        public TimeSpan Skew { get; set; }
-
-        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow + Skew;
-    }
-
     private sealed record ItemBody(Guid Id, Guid RodadaId, int Posicao, Guid ProdutoId, string ProdutoNome, long PrecoCentavos, int Quantidade, string? Observacao, string Estado, string? MotivoCancelamento, Guid? CanceladoPor, DateTimeOffset? CanceladoEm);
 
     private sealed record RodadaBody(Guid Id, Guid ComandaId, DateTimeOffset EnviadaEm, DateTimeOffset? DesfeitaEm, int ComandaVersao, List<ItemBody> Itens);
@@ -212,12 +203,8 @@ public sealed partial class ComandasEndpointsTests
     [Fact]
     public async Task The_sender_undoes_the_whole_round_inside_the_window_and_nobody_else_and_never_afterwards()
     {
-        var clock = new SkewClock();
-        await using var api = new Api(_appConnection, configure: services =>
-        {
-            services.RemoveAll<IClock>();
-            services.AddSingleton<IClock>(clock);
-        });
+        var clock = new MovableClock(DateTimeOffset.UtcNow);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         var produto = await CreateProductAsync(client, t.Dono, "CHOPP", "Chopp", 1000);
@@ -243,7 +230,7 @@ public sealed partial class ComandasEndpointsTests
 
         // Undoing twice is refused; the second round, after the window, is refused too.
         await AssertErrorAsync(await UndoAsync(client, t.Garcom, comanda.Id, rodada.Id, 4), HttpStatusCode.Conflict, "rodada-ja-desfeita");
-        clock.Skew = TimeSpan.FromSeconds(9);
+        clock.UtcNow += TimeSpan.FromSeconds(9);
         await AssertErrorAsync(await UndoAsync(client, t.Garcom, comanda.Id, outra.Id, 4), HttpStatusCode.Conflict, "janela-expirada");
         Assert.Equal(4, await VersionOfAsync(comanda.Id));
     }
@@ -251,12 +238,8 @@ public sealed partial class ComandasEndpointsTests
     [Fact]
     public async Task Undo_does_not_need_the_current_version_so_a_second_device_launching_meanwhile_does_not_turn_it_into_409()
     {
-        var clock = new SkewClock();
-        await using var api = new Api(_appConnection, configure: services =>
-        {
-            services.RemoveAll<IClock>();
-            services.AddSingleton<IClock>(clock);
-        });
+        var clock = new MovableClock(DateTimeOffset.UtcNow);
+        await using var api = ClockApi(clock);
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         var produto = await CreateProductAsync(client, t.Dono, "CHOPP", "Chopp", 1000);
@@ -280,7 +263,7 @@ public sealed partial class ComandasEndpointsTests
         await AssertErrorAsync(await UndoAsync(client, t.Garcom, comanda.Id, outra.Id, 1), HttpStatusCode.Conflict, "rodada-com-item-cancelado");
         await AssertErrorAsync(await UndoAsync(client, t.Dono, comanda.Id, terceira.Id, 1), HttpStatusCode.Conflict, "somente-quem-enviou");
         var antes = await VersionOfAsync(comanda.Id);
-        clock.Skew = TimeSpan.FromSeconds(9);
+        clock.UtcNow += TimeSpan.FromSeconds(9);
         await AssertErrorAsync(await UndoAsync(client, t.Garcom, comanda.Id, terceira.Id, 1), HttpStatusCode.Conflict, "janela-expirada");
         Assert.Equal(antes, await VersionOfAsync(comanda.Id));
     }
@@ -330,7 +313,7 @@ public sealed partial class ComandasEndpointsTests
     [Fact]
     public async Task A_round_with_an_item_already_cancelled_cannot_be_undone()
     {
-        await using var api = new Api(_appConnection);
+        await using var api = ClockApi(new MovableClock(DateTimeOffset.UtcNow));
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         var produto = await CreateProductAsync(client, t.Dono, "CHOPP", "Chopp", 1000);

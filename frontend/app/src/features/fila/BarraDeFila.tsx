@@ -98,7 +98,7 @@ export function BarraDeFila() {
   }
 
   return (
-    <div className="fila" aria-label="Conexão e ações pendentes">
+    <div className="fila" role="group" aria-label="Conexão e ações pendentes">
       {!online ? <Notice tone="info">Sem conexão. Você pode seguir lançando. Nada se perde.</Notice> : null}
       {mensagem ? <Notice tone="info">{mensagem.texto}</Notice> : null}
       {acoes.length > 0 ? (

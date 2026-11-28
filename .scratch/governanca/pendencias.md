@@ -2,12 +2,6 @@
 
 Cada item tem o ID do indice `docs/tickets.md` (status `pendente`). Ao comecar um, mude o status no indice, crie a branch/commit com o ID e, ao terminar, marque `feito` e apague o item daqui.
 
-## F4-0082 Actions em versoes com Node 24
-- O CI avisa: `actions/checkout@v4` e `actions/setup-dotnet@v4` (e as demais) usam Node 20, depreciado; hoje sao forcadas a Node 24 e funcionam.
-- Desde F4-0091 as actions estao fixadas por SHA: a troca de versao e feita trocando SHA e comentario juntos (procedimento em `docs/runbooks/sast.md`, "Pinned actions"); inclua o `codeql-action` (v3 -> v4).
-- Fazer: confirmar no GitHub as versoes novas de checkout, setup-dotnet, setup-node, pnpm/action-setup, upload-artifact; trocar no `.github/workflows/ci.yml`; push em `dev-v2` e ver o CI verde antes de levar para `main-v2`.
-- Risco baixo; nao e urgente.
-
 ## F4-0083 Protecao de branch (decisao e configuracao do dono)
 - Em Settings > Branches (ou rulesets), `main-v2`: exigir PR, exigir o check `gates`, bloquear push direto. `dev-v2`: permite push direto (o CI roda).
 - Sem isso a promocao staging -> production nao e protegida (Railway nao tem aprovacao manual).
@@ -46,19 +40,8 @@ Cada item tem o ID do indice `docs/tickets.md` (status `pendente`). Ao comecar u
 - Quando reavaliar: opcoes A (Pro), B (dump logico criptografado para bucket fora do Railway) e C no runbook; B e quase gratis e funciona sem o Pro.
 - Depois: job semanal no CI que faz `pg_dump`/`pg_restore` em dois bancos, roda o migrator e confere `schema_migrations`, RLS e a cadeia de auditoria; decidir copia fora do Railway. Exercicio de restauracao real de producao a cada trimestre.
 
-## F4-0100 A11y do front e avisos do Biome
-- O Biome (F4-0099) deixou como AVISO (nao bloqueia) `a11y/useAriaPropsSupportedByRole`: `aria-label` em `<p>`/`<div>` e ignorado por leitores de tela. Locais: `ComandaPage.tsx` (Total da conta), `FecharConta.tsx` (Valor a receber), `NovaComandaSheet.tsx` (entrada da comanda, com `aria-live`), `BarraDeFila.tsx` (Conexao e acoes pendentes). Testes unitarios (`getByLabelText`) e e2e Playwright (`getByLabel("Total da conta")`, `"Valor a receber"`) localizam por esses rotulos.
-- Fazer: dar a cada um um papel que aceite nome (`role="group"`, ou `role="status"` no que tem `aria-live`), ou `<output>` onde couber, atualizar os testes juntos e rodar o e2e no CI (nao da para rodar o Playwright sem Docker local). Passar o `design-reviewer`/revisao de acessibilidade se mudar a leitura.
-- Regra `useSemanticElements` esta DESLIGADA de proposito (`role="group"`/`region` com `aria-label` sao validos; `<fieldset>`/`<section>` mudariam estilo). Reavaliar so se o design system for refeito.
-- Avisos que sobraram: 31x `!` nao nulo (quase todos em testes), 37 infos `useLiteralKeys`, 1 `noDescendingSpecificity` no CSS do design system. Limpar aos poucos; depois pode-se tornar avisos bloqueantes (`--error-on-warnings`).
-
-## F4-0104 Piso de cobertura do back
-- F4-0103 mede a cobertura do back (coverlet em cada um dos 9 jobs de teste, relatorio unificado no resumo da execucao e no artefato `coverage-back-merged`), mas SEM piso: os projetos de integracao precisam de Docker e nunca foram medidos localmente.
-- Fazer: olhar o numero das primeiras execucoes verdes, escolher um piso um pouco abaixo (como no front: app 85/77/90/85, design-system 95/95/93/95), aplicar no job `coverage-back` (`reportgenerator` + conferir `Summary.txt`/Cobertura) e colocar o job no `gates`.
-- Atencao: o numero junta projetos que se sobrepoem; dado o codigo gerado e as migracoes em SQL, o percentual absoluto importa menos que a queda. Excluir o que nao e codigo do produto (`Flow4Tech.E2eSeed`, spikes) se aparecer no relatorio.
 
 ## Para rever no FIM DA SESSAO de 2026-11-07 (combinado com o dono)
-- [ ] **F4-0104** Piso de cobertura do back: ler o numero unificado do job `coverage-back` na primeira execucao verde do CI (o Docker local nao estava ligado, entao nao deu para medir) e definir o piso.
 - [ ] **Push**: conferir se os commits locais de `dev-v2` foram enviados e se o CI ficou verde (jobs novos: `trivy`, `dast`, `codeql`, `lint-frontend`, `coverage-back`).
 - [ ] Decisoes adiadas de proposito, so conferir que os gatilhos continuam validos: rate limit compartilhado (F4-0096), backup de producao (F4-0098, sem Pro e sem dado real).
 - Apague este bloco quando os itens forem resolvidos ou ganharem seu proprio ticket andando.

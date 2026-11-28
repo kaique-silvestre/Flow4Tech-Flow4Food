@@ -36,6 +36,8 @@ public static class ComandasAuditActions
 
     public const string PedirConta = "comanda:pedir-conta";
 
+    public const string VincularCliente = "comanda:vincular-cliente";
+
     public const string ReimprimirRecibo = "comanda:reimprimir";
 
     public const string AbrirComanda = "comanda:abrir";
@@ -65,6 +67,10 @@ public static class ComandasAuditActions
     public const string FecharComanda = "comanda:fechar";
 
     public const string RemoverTaxaServico = "comanda:remover-taxa-servico";
+
+    public const string CriarPromocao = "promocao:criar";
+
+    public const string AlterarPromocao = "promocao:alterar";
 }
 
 [SettingsCatalog]

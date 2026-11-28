@@ -99,6 +99,8 @@ internal sealed class ComandaRow
     public Guid? JuntadaNaComandaId { get; set; }
 
     public DateTimeOffset? ContaPedidaEm { get; set; }
+
+    public Guid? ClienteId { get; set; }
 }
 
 internal sealed class RodadaRow
@@ -159,6 +161,12 @@ internal sealed class ItemRow
     public DateTimeOffset? TipoEm { get; set; }
 
     public int? Assento { get; set; }
+
+    public Guid? PromocaoId { get; set; }
+
+    public string? PromocaoNome { get; set; }
+
+    public long PromocaoCentavos { get; set; }
 }
 
 internal sealed class DescontoRow
@@ -186,6 +194,58 @@ internal sealed class DescontoRow
     public Guid CriadoPor { get; set; }
 
     public DateTimeOffset CriadoEm { get; set; }
+
+    public Guid? PromocaoId { get; set; }
+}
+
+internal sealed class PromocaoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid? UnidadeId { get; set; }
+
+    public string Nome { get; set; } = "";
+
+    public string Tipo { get; set; } = "";
+
+    public decimal? Percentual { get; set; }
+
+    public long? ValorCentavos { get; set; }
+
+    public bool Ativo { get; set; }
+
+    public DateTimeOffset? ValidoDe { get; set; }
+
+    public DateTimeOffset? ValidoAte { get; set; }
+
+    public short DiasSemana { get; set; }
+
+    public TimeOnly? HoraInicio { get; set; }
+
+    public TimeOnly? HoraFim { get; set; }
+
+    public int Versao { get; set; }
+
+    public Guid CriadoPor { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public Guid AtualizadoPor { get; set; }
+
+    public DateTimeOffset AtualizadoEm { get; set; }
+}
+
+internal sealed class PromocaoProdutoRow
+{
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid PromocaoId { get; set; }
+
+    public Guid ProdutoId { get; set; }
+
+    public int Quantidade { get; set; }
 }
 
 internal sealed class DivisaoRow
@@ -262,12 +322,45 @@ internal sealed class NumeracaoRow
     public int Ultimo { get; set; }
 }
 
+internal sealed class ReservaRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public Guid? MesaId { get; set; }
+
+    public string Nome { get; set; } = "";
+
+    public string? Telefone { get; set; }
+
+    public int Pessoas { get; set; }
+
+    public DateTimeOffset Horario { get; set; }
+
+    public DateOnly DiaOperacional { get; set; }
+
+    public string? Observacao { get; set; }
+
+    public string Estado { get; set; } = "";
+
+    public Guid? ComandaId { get; set; }
+
+    public DateTimeOffset CriadaEm { get; set; }
+
+    public DateTimeOffset AtualizadaEm { get; set; }
+}
+
 /// <summary>EF mapping of the tables, areas and comandas (schemas owned by <c>0017_mesas.sql</c>, <c>0018_comandas.sql</c> and <c>0024_areas.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
 internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<MesaRow> Mesas => Set<MesaRow>();
 
     public DbSet<AreaRow> Areas => Set<AreaRow>();
+
+    public DbSet<ReservaRow> Reservas => Set<ReservaRow>();
 
     public DbSet<ComandaRow> Comandas => Set<ComandaRow>();
 
@@ -284,6 +377,10 @@ internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbCo
     public DbSet<ItemOpcaoRow> ItemOpcoes => Set<ItemOpcaoRow>();
 
     public DbSet<DescontoRow> Descontos => Set<DescontoRow>();
+
+    public DbSet<PromocaoRow> Promocoes => Set<PromocaoRow>();
+
+    public DbSet<PromocaoProdutoRow> PromocaoProdutos => Set<PromocaoProdutoRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -312,6 +409,25 @@ internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbCo
             e.Property(x => x.Ativa).HasColumnName("ativa");
             e.Property(x => x.CriadaEm).HasColumnName("criada_em");
         });
+        modelBuilder.Entity<ReservaRow>(e =>
+        {
+            e.ToTable("reservas");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.MesaId).HasColumnName("mesa_id");
+            e.Property(x => x.Nome).HasColumnName("nome");
+            e.Property(x => x.Telefone).HasColumnName("telefone");
+            e.Property(x => x.Pessoas).HasColumnName("pessoas");
+            e.Property(x => x.Horario).HasColumnName("horario");
+            e.Property(x => x.DiaOperacional).HasColumnName("dia_operacional");
+            e.Property(x => x.Observacao).HasColumnName("observacao");
+            e.Property(x => x.Estado).HasColumnName("estado");
+            e.Property(x => x.ComandaId).HasColumnName("comanda_id");
+            e.Property(x => x.CriadaEm).HasColumnName("criada_em");
+            e.Property(x => x.AtualizadaEm).HasColumnName("atualizada_em");
+        });
         modelBuilder.Entity<ComandaRow>(e =>
         {
             e.ToTable("comandas");
@@ -336,6 +452,7 @@ internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbCo
             e.Property(x => x.MotivoCancelamento).HasColumnName("motivo_cancelamento");
             e.Property(x => x.JuntadaNaComandaId).HasColumnName("juntada_na_comanda_id");
             e.Property(x => x.ContaPedidaEm).HasColumnName("conta_pedida_em");
+            e.Property(x => x.ClienteId).HasColumnName("cliente_id");
         });
         modelBuilder.Entity<RodadaRow>(e =>
         {
@@ -373,6 +490,41 @@ internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbCo
             e.Property(x => x.TipoPor).HasColumnName("tipo_por");
             e.Property(x => x.TipoEm).HasColumnName("tipo_em");
             e.Property(x => x.Assento).HasColumnName("assento");
+            e.Property(x => x.PromocaoId).HasColumnName("promocao_id");
+            e.Property(x => x.PromocaoNome).HasColumnName("promocao_nome");
+            e.Property(x => x.PromocaoCentavos).HasColumnName("promocao_centavos");
+        });
+        modelBuilder.Entity<PromocaoRow>(e =>
+        {
+            e.ToTable("promocoes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Nome).HasColumnName("nome");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.Percentual).HasColumnName("percentual").HasColumnType("numeric(5,2)");
+            e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.Ativo).HasColumnName("ativo");
+            e.Property(x => x.ValidoDe).HasColumnName("valido_de");
+            e.Property(x => x.ValidoAte).HasColumnName("valido_ate");
+            e.Property(x => x.DiasSemana).HasColumnName("dias_semana");
+            e.Property(x => x.HoraInicio).HasColumnName("hora_inicio");
+            e.Property(x => x.HoraFim).HasColumnName("hora_fim");
+            e.Property(x => x.Versao).HasColumnName("versao");
+            e.Property(x => x.CriadoPor).HasColumnName("criado_por");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+            e.Property(x => x.AtualizadoPor).HasColumnName("atualizado_por");
+            e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
+        });
+        modelBuilder.Entity<PromocaoProdutoRow>(e =>
+        {
+            e.ToTable("promocao_produtos");
+            e.HasKey(x => new { x.OrganizacaoId, x.PromocaoId, x.ProdutoId });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.PromocaoId).HasColumnName("promocao_id");
+            e.Property(x => x.ProdutoId).HasColumnName("produto_id");
+            e.Property(x => x.Quantidade).HasColumnName("quantidade");
         });
         modelBuilder.Entity<DescontoRow>(e =>
         {
@@ -390,6 +542,7 @@ internal sealed class MesasDbContext(TenantTransaction transaction) : TenantDbCo
             e.Property(x => x.Motivo).HasColumnName("motivo");
             e.Property(x => x.CriadoPor).HasColumnName("criado_por");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+            e.Property(x => x.PromocaoId).HasColumnName("promocao_id");
         });
         modelBuilder.Entity<DivisaoRow>(e =>
         {
@@ -582,6 +735,85 @@ public sealed class PostgresMesasStore : IMesasStore
 }
 
 /// <summary>
+/// The reservations on PostgreSQL. Joins the caller's unit of work (<see cref="TenantUnitOfWork.Require"/>); never filters on <c>organizacao_id</c> (RLS does). Writers of one table's bookings queue on
+/// an advisory lock of the table; the booking being moved is read <c>FOR UPDATE</c>, so a repeated arrival waits for the first and then finds it done.
+/// </summary>
+public sealed class PostgresReservasStore : IReservasStore
+{
+    public async Task TravarMesaAsync(Guid organizationId, Guid mesaId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"reservas:" + mesaId.ToString("D")}, 0))", cancellationToken);
+    }
+
+    public async Task InserirAsync(Guid organizationId, Reserva reserva, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reserva);
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var estado = RegrasDeReserva.Palavra(reserva.Estado);
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO reservas (id, organizacao_id, unidade_id, mesa_id, nome, telefone, pessoas, horario, dia_operacional, observacao, estado, comanda_id, criada_em, atualizada_em)
+            VALUES ({reserva.Id}, {organizationId}, {reserva.UnidadeId}, {reserva.MesaId}, {reserva.Nome}, {reserva.Telefone}, {reserva.Pessoas}, {reserva.Horario}, {reserva.DiaOperacional}, {reserva.Observacao}, {estado}, {reserva.ComandaId}, {reserva.CriadaEm}, {reserva.CriadaEm})
+            """,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ReservaNaMesa>> EmEsperaDaMesaAsync(Guid organizationId, Guid unitId, Guid mesaId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await EmEspera(context, unitId).Where(r => r.MesaId == mesaId).Select(r => new { MesaId = r.MesaId!.Value, r.Horario }).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new ReservaNaMesa(r.MesaId, r.Horario, EstadoDaReserva.Reservada))];
+    }
+
+    public async Task<IReadOnlyList<ReservaNaMesa>> EmEsperaComMesaAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await EmEspera(context, unitId).Select(r => new { MesaId = r.MesaId!.Value, r.Horario }).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new ReservaNaMesa(r.MesaId, r.Horario, EstadoDaReserva.Reservada))];
+    }
+
+    public async Task<Reserva?> AcharParaMudarAsync(Guid organizationId, Guid unitId, Guid reservaId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var row = await context.Reservas
+            .FromSql($"SELECT * FROM reservas WHERE id = {reservaId} AND unidade_id = {unitId} FOR UPDATE")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : Mapear(row);
+    }
+
+    public async Task MudarEstadoAsync(Guid organizationId, Guid reservaId, EstadoDaReserva estado, Guid? comandaId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var palavra = RegrasDeReserva.Palavra(estado);
+        var rows = await context.Database.ExecuteSqlAsync($"UPDATE reservas SET estado = {palavra}, comanda_id = {comandaId}, atualizada_em = {now} WHERE id = {reservaId} AND estado = 'reservada'", cancellationToken);
+        if (rows != 1)
+        {
+            throw new InvalidOperationException("The reservation is not waiting any more.");
+        }
+    }
+
+    public async Task<IReadOnlyList<Reserva>> ListarDoDiaAsync(Guid organizationId, Guid unitId, DateOnly dia, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await DoDia(context, unitId, dia).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapear)];
+    }
+
+    /// <summary>The waiting bookings of the unit that name a table, exposed so a test can assert its SQL text (no organization filter: RLS does it).</summary>
+    internal static IQueryable<ReservaRow> EmEspera(MesasDbContext context, Guid unitId) =>
+        context.Reservas.AsNoTracking().Where(r => r.UnidadeId == unitId && r.Estado == "reservada" && r.MesaId != null);
+
+    /// <summary>The bookings of one operating day by time, exposed so a test can assert its SQL text (no organization filter: RLS does it).</summary>
+    internal static IQueryable<ReservaRow> DoDia(MesasDbContext context, Guid unitId, DateOnly dia) =>
+        context.Reservas.AsNoTracking().Where(r => r.UnidadeId == unitId && r.DiaOperacional == dia).OrderBy(r => r.Horario).ThenBy(r => r.Id);
+
+    private static Reserva Mapear(ReservaRow r) =>
+        new(r.Id, r.UnidadeId, r.MesaId, r.Nome, r.Telefone, r.Pessoas, r.Horario, r.DiaOperacional, r.Observacao, RegrasDeReserva.EstadoDe(r.Estado), r.ComandaId, r.CriadaEm);
+}
+
+/// <summary>
 /// The comandas on PostgreSQL. Joins the caller's unit of work (<see cref="TenantUnitOfWork.Require"/>); never filters on <c>organizacao_id</c> (RLS does). The display number is one
 /// upsert on the per-day counter row: concurrent opens queue on the row lock (no aborted transaction, no gap, no repeat) and a rollback gives the number back.
 /// </summary>
@@ -668,6 +900,13 @@ public sealed class PostgresComandasStore : IComandasStore
         return rows == 1;
     }
 
+    public async Task<bool> VincularClienteAsync(Guid organizationId, Guid comandaId, Guid? clienteId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Database.ExecuteSqlAsync($"UPDATE comandas SET cliente_id = {clienteId} WHERE id = {comandaId} AND estado = 'aberta'", cancellationToken);
+        return rows == 1;
+    }
+
     public async Task<bool> AtualizarDadosAsync(Guid organizationId, Guid comandaId, int? pessoas, string? observacao, CancellationToken cancellationToken)
     {
         await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
@@ -734,7 +973,7 @@ public sealed class PostgresComandasStore : IComandasStore
     }
 
     private static Comanda ParaComanda(ComandaRow c) =>
-        new(c.Id, c.UnidadeId, c.DiaOperacional, c.Numero, c.Identificacao, c.MesaId, c.Canal, c.GarcomId, c.Pessoas, RegrasDeComanda.Estado(c.Estado), c.AbertaEm, c.FechadaEm, c.TaxaServicoPercentual, c.TaxaServicoRemovida, c.Versao, c.Observacao, c.MotivoCancelamento, c.JuntadaNaComandaId, c.ContaPedidaEm);
+        new(c.Id, c.UnidadeId, c.DiaOperacional, c.Numero, c.Identificacao, c.MesaId, c.Canal, c.GarcomId, c.Pessoas, RegrasDeComanda.Estado(c.Estado), c.AbertaEm, c.FechadaEm, c.TaxaServicoPercentual, c.TaxaServicoRemovida, c.Versao, c.Observacao, c.MotivoCancelamento, c.JuntadaNaComandaId, c.ContaPedidaEm, c.ClienteId);
 
     /// <summary>The last-closed query, exposed so a test can assert its SQL text (unit filter explicit, no organization filter: RLS does it).</summary>
     internal static IQueryable<ComandaRow> UltimaFechadaDaMesa(MesasDbContext context, Guid unitId, Guid mesaId, Guid? garcomId)
@@ -831,8 +1070,8 @@ public sealed class PostgresRodadasStore : IRodadasStore
             var estado = RegrasDeRodada.Palavra(i.Estado);
             await context.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO itens_comanda (id, organizacao_id, comanda_id, rodada_id, posicao, produto_id, produto_nome, preco_centavos, quantidade, observacao, estado, motivo_cancelamento, cancelado_por, cancelado_em, assento)
-                VALUES ({i.Id}, {organizationId}, {i.ComandaId}, {i.RodadaId}, {i.Posicao}, {i.ProdutoId}, {i.ProdutoNome}, {i.PrecoCentavos}, {i.Quantidade}, {i.Observacao}, {estado}, {i.MotivoCancelamento}, {i.CanceladoPor}, {i.CanceladoEm}, {i.Assento})
+                INSERT INTO itens_comanda (id, organizacao_id, comanda_id, rodada_id, posicao, produto_id, produto_nome, preco_centavos, quantidade, observacao, estado, motivo_cancelamento, cancelado_por, cancelado_em, assento, promocao_id, promocao_nome, promocao_centavos)
+                VALUES ({i.Id}, {organizationId}, {i.ComandaId}, {i.RodadaId}, {i.Posicao}, {i.ProdutoId}, {i.ProdutoNome}, {i.PrecoCentavos}, {i.Quantidade}, {i.Observacao}, {estado}, {i.MotivoCancelamento}, {i.CanceladoPor}, {i.CanceladoEm}, {i.Assento}, {i.PromocaoId}, {i.PromocaoNome}, {i.PromocaoCentavos})
                 """,
                 cancellationToken);
             foreach (var o in i.Opcoes)
@@ -980,7 +1219,7 @@ public sealed class PostgresRodadasStore : IRodadasStore
     }
 
     internal static ItemDaComanda ParaItem(ItemRow i, ILookup<Guid, OpcaoDoItem> escolhas) =>
-        new(i.Id, i.ComandaId, i.RodadaId, i.Posicao, i.ProdutoId, i.ProdutoNome, i.PrecoCentavos, i.Quantidade, i.Observacao, RegrasDeRodada.EstadoDe(i.Estado), i.MotivoCancelamento, i.CanceladoPor, i.CanceladoEm, escolhas[i.Id].ToList(), RegrasDeDesconto.Tipo(i.Tipo), i.MotivoTipo, i.Assento);
+        new(i.Id, i.ComandaId, i.RodadaId, i.Posicao, i.ProdutoId, i.ProdutoNome, i.PrecoCentavos, i.Quantidade, i.Observacao, RegrasDeRodada.EstadoDe(i.Estado), i.MotivoCancelamento, i.CanceladoPor, i.CanceladoEm, escolhas[i.Id].ToList(), RegrasDeDesconto.Tipo(i.Tipo), i.MotivoTipo, i.Assento, i.PromocaoId, i.PromocaoNome, i.PromocaoCentavos);
 }
 
 internal sealed class GarcomRow
@@ -1124,7 +1363,7 @@ public sealed class PostgresDescontosStore : IDescontosStore
     {
         await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
         var rows = await context.Descontos.AsNoTracking().Where(d => d.ComandaId == comandaId).OrderBy(d => d.CriadoEm).ThenBy(d => d.Id).ToListAsync(cancellationToken);
-        return rows.Select(d => new Desconto(d.Id, d.ComandaId, d.ItemId, RegrasDeDesconto.Forma(d.Forma), d.Percentual, d.ValorCentavos, d.AplicadoCentavos, d.Motivo, d.CriadoPor, d.CriadoEm)).ToList();
+        return rows.Select(d => new Desconto(d.Id, d.ComandaId, d.ItemId, RegrasDeDesconto.Forma(d.Forma), d.Percentual, d.ValorCentavos, d.AplicadoCentavos, d.Motivo, d.CriadoPor, d.CriadoEm, d.PromocaoId)).ToList();
     }
 
     public async Task InserirAsync(Guid organizationId, Guid unitId, Desconto desconto, CancellationToken cancellationToken)
@@ -1134,10 +1373,93 @@ public sealed class PostgresDescontosStore : IDescontosStore
         var forma = RegrasDeDesconto.Palavra(desconto.Forma);
         await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO descontos_comanda (id, organizacao_id, unidade_id, comanda_id, item_id, forma, percentual, valor_centavos, aplicado_centavos, motivo, criado_por, criado_em)
-            VALUES ({desconto.Id}, {organizationId}, {unitId}, {desconto.ComandaId}, {desconto.ItemId}, {forma}, {desconto.Percentual}, {desconto.ValorCentavos}, {desconto.AplicadoCentavos}, {desconto.Motivo}, {desconto.CriadoPor}, {desconto.CriadoEm})
+            INSERT INTO descontos_comanda (id, organizacao_id, unidade_id, comanda_id, item_id, forma, percentual, valor_centavos, aplicado_centavos, motivo, criado_por, criado_em, promocao_id)
+            VALUES ({desconto.Id}, {organizationId}, {unitId}, {desconto.ComandaId}, {desconto.ItemId}, {forma}, {desconto.Percentual}, {desconto.ValorCentavos}, {desconto.AplicadoCentavos}, {desconto.Motivo}, {desconto.CriadoPor}, {desconto.CriadoEm}, {desconto.PromocaoId})
             """,
             cancellationToken);
+    }
+}
+
+/// <summary>The promotion rules on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does). The products of a rule are written once (the app credential has no UPDATE or DELETE on them).</summary>
+public sealed class PostgresPromocoesStore : IPromocoesStore
+{
+    public async Task<IReadOnlyList<Promocao>> ListarAsync(Guid organizationId, Guid unitId, bool somenteAtivas, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Promocoes.AsNoTracking()
+            .Where(p => (p.UnidadeId == null || p.UnidadeId == unitId) && (!somenteAtivas || p.Ativo))
+            .OrderByDescending(p => p.CriadoEm).ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+        return await ParaPromocoesAsync(context, rows, cancellationToken);
+    }
+
+    public async Task<Promocao?> AcharAsync(Guid organizationId, Guid promocaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var row = await context.Promocoes.AsNoTracking().Where(p => p.Id == promocaoId).FirstOrDefaultAsync(cancellationToken);
+        return row is null ? null : (await ParaPromocoesAsync(context, [row], cancellationToken))[0];
+    }
+
+    public async Task InserirAsync(Guid organizationId, Promocao promocao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(promocao);
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var tipo = RegrasDePromocao.Palavra(promocao.Tipo);
+        var dias = (short)promocao.DiasDaSemana;
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO promocoes (id, organizacao_id, unidade_id, nome, tipo, percentual, valor_centavos, ativo, valido_de, valido_ate, dias_semana, hora_inicio, hora_fim, versao, criado_por, criado_em, atualizado_por, atualizado_em)
+            VALUES ({promocao.Id}, {organizationId}, {promocao.UnidadeId}, {promocao.Nome}, {tipo}, {promocao.Percentual}, {promocao.ValorCentavos}, {promocao.Ativo}, {promocao.ValidoDe}, {promocao.ValidoAte}, {dias}, {promocao.HoraInicio}, {promocao.HoraFim}, {promocao.Versao}, {promocao.CriadoPor}, {promocao.CriadoEm}, {promocao.AtualizadoPor}, {promocao.AtualizadoEm})
+            """,
+            cancellationToken);
+        foreach (var p in promocao.Produtos)
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"INSERT INTO promocao_produtos (organizacao_id, promocao_id, produto_id, quantidade) VALUES ({organizationId}, {promocao.Id}, {p.ProdutoId}, {p.Quantidade})",
+                cancellationToken);
+        }
+    }
+
+    public async Task<bool> AtualizarAsync(Guid organizationId, Promocao promocao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(promocao);
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var dias = (short)promocao.DiasDaSemana;
+        var anterior = promocao.Versao - 1;
+        var linhas = await context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE promocoes SET unidade_id = {promocao.UnidadeId}, nome = {promocao.Nome}, percentual = {promocao.Percentual}, valor_centavos = {promocao.ValorCentavos}, ativo = {promocao.Ativo},
+              valido_de = {promocao.ValidoDe}, valido_ate = {promocao.ValidoAte}, dias_semana = {dias}, hora_inicio = {promocao.HoraInicio}, hora_fim = {promocao.HoraFim},
+              versao = {promocao.Versao}, atualizado_por = {promocao.AtualizadoPor}, atualizado_em = {promocao.AtualizadoEm}
+            WHERE id = {promocao.Id} AND versao = {anterior}
+            """,
+            cancellationToken);
+        return linhas == 1;
+    }
+
+    private static async Task<IReadOnlyList<Promocao>> ParaPromocoesAsync(MesasDbContext context, IReadOnlyList<PromocaoRow> rows, CancellationToken cancellationToken)
+    {
+        var ids = rows.Select(r => r.Id).ToList();
+        var produtos = (await context.PromocaoProdutos.AsNoTracking().Where(p => ids.Contains(p.PromocaoId)).OrderBy(p => p.ProdutoId).ToListAsync(cancellationToken)).ToLookup(p => p.PromocaoId);
+        return rows.Select(r => new Promocao(
+            r.Id,
+            r.UnidadeId,
+            r.Nome,
+            Enum.Parse<TipoDePromocao>(r.Tipo, ignoreCase: true),
+            r.Percentual,
+            r.ValorCentavos,
+            r.Ativo,
+            r.ValidoDe,
+            r.ValidoAte,
+            r.DiasSemana,
+            r.HoraInicio,
+            r.HoraFim,
+            r.Versao,
+            [.. produtos[r.Id].Select(p => new ProdutoDaPromocao(p.ProdutoId, p.Quantidade))],
+            r.CriadoPor,
+            r.CriadoEm,
+            r.AtualizadoPor,
+            r.AtualizadoEm)).ToList();
     }
 }
 
@@ -1284,6 +1606,8 @@ public static class ComandasServices
         services.AddSingleton<IMesasStore, PostgresMesasStore>();
         services.AddSingleton<GestaoDeMesas>();
         services.AddSingleton<GestaoDeAreas>();
+        services.AddSingleton<IReservasStore, PostgresReservasStore>();
+        services.AddSingleton<GestaoDeReservas>();
         services.AddSingleton<ConsultaDoMapaDeMesas>();
         services.TryAddSingleton<OutboxWriter>();
         services.AddSingleton<IComandasStore, PostgresComandasStore>();
@@ -1299,6 +1623,9 @@ public static class ComandasServices
         services.AddSingleton<GestaoDaEdicaoDaComanda>();
         services.AddSingleton<IDescontosStore, PostgresDescontosStore>();
         services.AddSingleton<GestaoDeDescontos>();
+        services.AddSingleton<IPromocoesStore, PostgresPromocoesStore>();
+        services.AddSingleton<GestaoDePromocoes>();
+        services.AddSingleton<AvaliadorDePromocoes>();
         services.AddSingleton<IDivisoesStore, PostgresDivisoesStore>();
         services.AddSingleton<GestaoDaDivisaoDaConta>();
         services.AddSingleton<GestaoDaTransferenciaDeItens>();

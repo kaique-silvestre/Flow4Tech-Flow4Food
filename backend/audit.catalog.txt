@@ -12,6 +12,10 @@ caixa:suprimento
 cardapio:importar
 categoria:alterar
 categoria:criar
+cliente:anonimizar
+cliente:cadastrar
+cliente:editar
+cliente:revogar-consentimento
 comanda:abrir
 comanda:alterar-dados
 comanda:alterar-item
@@ -32,6 +36,7 @@ comanda:renomear
 comanda:transferir-item
 comanda:transferir-mesa
 comanda:trocar-garcom
+comanda:vincular-cliente
 configuracao:alterar
 configuracao:restaurar
 conta:criar
@@ -65,6 +70,12 @@ produto:criar
 produto:grupos-opcao-definir
 produto:preco-unidade-definir
 produto:preco-unidade-remover
+promocao:alterar
+promocao:criar
+reserva:cancelar
+reserva:chegou
+reserva:criar
+reserva:nao-compareceu
 sessao:encerrar
 sessao:iniciar
 sessao:refresh-reutilizado

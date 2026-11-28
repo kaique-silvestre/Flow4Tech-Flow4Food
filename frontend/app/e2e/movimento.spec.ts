@@ -163,7 +163,7 @@ test("transfer: tick an item, pick the other comanda, the bill and the destinati
   const destino = await comanda(request, baseURL!, `Destino ${s}`);
   await entrarComo(page, "dono");
   await abrirDaLista(page, origem.nome);
-  await expect(page.getByLabel("Total da conta")).toContainText("35,20");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("35,20");
 
   await abrirMenu(page, "Transferir itens");
   const folha = page.getByRole("dialog", { name: "Transferir itens" });
@@ -181,7 +181,7 @@ test("transfer: tick an item, pick the other comanda, the bill and the destinati
   await folha.getByRole("button", { name: "Transferir", exact: true }).click();
   await expect(folha).toBeHidden();
   await expect(page.getByText(`1 item transferido para ${destino.nome}.`)).toBeVisible();
-  await expect(page.getByLabel("Total da conta")).toContainText("27,50");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
   await shootNosTemas(page, "transferir-feito");
 
   const dono = await comoDono(request, baseURL!);
@@ -290,7 +290,7 @@ test("separate: ticked items leave for a new comanda with the given name", async
   await folha.getByRole("button", { name: "Separar", exact: true }).click();
   await expect(folha).toBeHidden();
   await expect(page.getByText(/1 item separado na comanda #\d+\./)).toBeVisible();
-  await expect(page.getByLabel("Total da conta")).toContainText("13,75");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("13,75");
   const dono = await comoDono(request, baseURL!);
   const lista = (await (await request.get("/comandas", { headers: dono })).json()) as { identificacao: string }[];
   expect(lista.some((c) => c.identificacao === `Primos ${s}`)).toBe(true);
@@ -320,7 +320,7 @@ test("merge: pick the comanda, read the warning, confirm; the items arrive here.
   await folha.getByRole("button", { name: "Juntar comandas" }).click();
   await expect(folha).toBeHidden();
   await expect(page.getByText(new RegExp(`${b.nome} \\(#\\d+\\) foi juntada em ${a.nome}`))).toBeVisible();
-  await expect(page.getByLabel("Total da conta")).toContainText("19,25");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("19,25");
   await expect(page.getByRole("list", { name: "Itens da conta" }).getByText("Água sem gás")).toBeVisible();
   await shootNosTemas(page, "juntar-feito");
 });
@@ -504,7 +504,7 @@ test("split sheet: preview loading, preview failure with retry, and the four oth
   await semViolacoes(page, "dividir-percentual");
 });
 
-test("the full menu (10 actions) fits or scrolls to the last one, grouped, in both themes", async ({
+test("the full menu (11 actions) fits or scrolls to the last one, grouped, in both themes", async ({
   page,
   request,
   baseURL,
@@ -514,7 +514,7 @@ test("the full menu (10 actions) fits or scrolls to the last one, grouped, in bo
   await abrirDaLista(page, a.nome);
   await page.getByRole("button", { name: "Mais" }).click();
   const botoes = page.getByRole("list", { name: "Ações da comanda" }).getByRole("button");
-  await expect(botoes).toHaveCount(10);
+  await expect(botoes).toHaveCount(11);
   await expect(page.getByRole("button", { name: "Juntar comandas" })).toBeVisible();
   await shootNosTemas(page, "menu-completo-topo");
   await botoes.last().scrollIntoViewIfNeeded();

@@ -286,6 +286,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
     >
       <p
         className="nova-entrada f4-num"
+        role="status"
         aria-live="polite"
         aria-label={`${rotulo} ${entrada === "" ? "em branco" : entrada}`}
       >

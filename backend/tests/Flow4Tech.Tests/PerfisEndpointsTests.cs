@@ -30,7 +30,7 @@ namespace Flow4Tech.Tests;
 /// Dominio do salao, ticket 04: the tables of a unit through the real authenticated route. Real PostgreSQL, application credential (RLS on), real sessions. Covers allowed, denied (403 without
 /// reason, 401 without session) and cross-organization cases, the audit record, uniqueness per unit (also under a race), the use-tables option, validation, rollback and the EF model.
 /// </summary>
-public sealed class PerfisEndpointsTests : IAsyncLifetime
+public sealed partial class PerfisEndpointsTests : IAsyncLifetime
 {
     private const string Key = "chave-de-teste-nao-usar-em-producao-0123456789";
 
@@ -455,7 +455,7 @@ public sealed class PerfisEndpointsTests : IAsyncLifetime
         var dono = await TokenAsync(api, DonoA, OrgA, UnitA);
         var waiter = (await CreateModelsAsync(client, dono)).Single(m => m.Chave == "garcom").PerfilId!.Value;
         var cashier = (await QueryAsync(OrgA, UnitA, "SELECT id FROM perfis WHERE nome = 'Caixa'", r => r.GetGuid(0))).Single();
-        await GiveAsync(api, Gerente, "Gestor de atribuicoes", "permissao:atribuir", "comanda:ver", "comanda:abrir", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver");
+        await GiveAsync(api, Gerente, "Gestor de atribuicoes", "permissao:atribuir", "comanda:ver", "comanda:abrir", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver", "reserva:gerenciar", "reserva:chegou");
         var gestor = await TokenAsync(api, Gerente, OrgA, UnitA);
 
         using (var self = await SendAsync(client, HttpMethod.Put, $"/contas/{Gerente:D}/perfis/{waiter:D}", gestor))

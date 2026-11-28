@@ -628,7 +628,7 @@ export function FecharContaSheet({
           ) : null}
           {tudoPago ? null : (
             <>
-              <p className="mov-resumo receb-resumo" aria-label="Resumo do recebimento">
+              <p className="mov-resumo receb-resumo" role="group" aria-label="Resumo do recebimento">
                 {parte && partes.length > 0
                   ? `Parte ${parte.numero} de ${partes.length}${parte.assento === null ? "" : ` · assento ${parte.assento}`} · `
                   : ""}
@@ -721,7 +721,7 @@ export function FecharContaSheet({
         </p>
       ) : (
         <>
-          <p className="fechar-receber" aria-label="Valor a receber">
+          <p className="fechar-receber" role="group" aria-label="Valor a receber">
             {parte ? `Parte ${parte.numero}: valor a receber ` : "Valor a receber "}
             <strong className="f4-num">{formatBRL(alvo)}</strong>
           </p>

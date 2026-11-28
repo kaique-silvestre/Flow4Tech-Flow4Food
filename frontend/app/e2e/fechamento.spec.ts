@@ -170,7 +170,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   folha = page.getByRole("dialog", { name: "Fechar conta" });
 
   // The structure of the sheet: the active methods of the organization as chips (they come from the API), none chosen yet.
-  await expect(folha.getByLabel("Valor a receber")).toContainText("27,50");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("27,50");
   const metodos = folha.getByRole("group", { name: /^Métodos/ });
   await expect(metodos.getByRole("button", { name: "Dinheiro", exact: true })).toBeVisible();
   await expect(metodos.getByRole("button", { name: "Pix" })).toBeVisible();
@@ -182,13 +182,13 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   // The service fee removed (the cashier may): the total drops to R$ 25,00.
   await folha.getByRole("button", { name: "Remover serviço" }).click();
   await expect(folha.getByText("Serviço removido")).toBeVisible();
-  await expect(folha.getByLabel("Valor a receber")).toContainText("25,00");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("25,00");
   await shoot(page, "14-servico-removido");
 
   // A partial payment of R$ 10,00 leaves R$ 15,00.
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
   await digitarNoTeclado(folha, "1000");
-  await expect(folha.getByLabel("Resumo do recebimento")).toContainText("falta R$ 15,00");
+  await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText("falta R$ 15,00");
   await shoot(page, "14-pagamento-parcial");
   await folha.getByRole("button", { name: "Receber", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Recebimento registrado" })).toBeVisible();
@@ -198,7 +198,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   // The rest with R$ 20,00: R$ 5,00 of change in large type, then the comanda is closed.
   await page.getByRole("button", { name: "Fechar conta" }).click();
   folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText("15,00");
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("15,00");
   await expect(folha.getByText("Já recebido")).toBeVisible();
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
   await digitarNoTeclado(folha, "2000");
@@ -247,7 +247,7 @@ test("a payment taken with the signal cut waits in the queue and is registered o
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   const folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText(/2[57],\d0/);
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0/);
 
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
@@ -290,7 +290,7 @@ test("reopening the close sheet with a payment still in the queue is blocked: no
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   let folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText(/2[57],\d0/);
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0/);
 
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
@@ -333,7 +333,7 @@ test("the queue bar shows the confirmation to remove a payment, the sending stat
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   const folha = page.getByRole("dialog", { name: "Fechar conta" });
-  await expect(folha.getByLabel("Valor a receber")).toContainText(/2[57],\d0/);
+  await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0/);
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
   await folha.getByRole("button", { name: "Receber", exact: true }).click();

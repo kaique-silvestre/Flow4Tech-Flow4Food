@@ -95,7 +95,7 @@ test("edit the item and the comanda, read the history, hit a conflict and cancel
   await comandaDoGarcom(request, baseURL!, nome);
   await entrarComoDono(page);
   await abrirDaLista(page, nome);
-  await expect(page.getByLabel("Total da conta")).toContainText("27,50");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
 
   // The item: one more chopp and a note. The edit goes through the queue and the bill follows.
   await page.getByRole("button", { name: "Alterar Chopp 300ml" }).click();
@@ -104,7 +104,7 @@ test("edit the item and the comanda, read the history, hit a conflict and cancel
   await folhaItem.getByLabel("Observação").fill("sem espuma");
   await shootNosTemas(page, "edicao-item");
   await folhaItem.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByLabel("Total da conta")).toContainText("41,25");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("41,25");
   await expect(page.getByText("sem espuma")).toBeVisible();
 
   // The name, the head count and the note.
@@ -119,7 +119,7 @@ test("edit the item and the comanda, read the history, hit a conflict and cancel
 
   // The menu and the history.
   await page.getByRole("button", { name: "Mais" }).click();
-  await expect(page.getByRole("list", { name: "Ações da comanda" }).getByRole("button")).toHaveCount(10);
+  await expect(page.getByRole("list", { name: "Ações da comanda" }).getByRole("button")).toHaveCount(11);
   await shootNosTemas(page, "edicao-menu");
   await page.getByRole("button", { name: "Histórico", exact: true }).click();
   const historico = page.getByRole("list", { name: "Linha do tempo da comanda" });
@@ -149,7 +149,7 @@ test("a stale version on cancel is told and refreshes the bill", async ({ page, 
   const comanda = await comandaDoGarcom(request, baseURL!, nome);
   await entrarComoDono(page);
   await abrirDaLista(page, nome);
-  await expect(page.getByLabel("Total da conta")).toContainText("27,50");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
 
   // The waiter (another device) renames the comanda: the owner's screen still holds the old version.
   const renomeada = await request.post(`/comandas/${comanda.id}/renomear`, {
