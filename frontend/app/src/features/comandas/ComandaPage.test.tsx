@@ -143,7 +143,7 @@ describe("comanda screen layout", () => {
     await abrir();
 
     expect(document.querySelector("p.comanda-voltar")?.textContent).toBe("Comandas › #7");
-    expect(screen.getByLabelText("Total da conta").textContent).toBe(formatBRL(2750));
+    expect(screen.getByRole("group", { name: "Total da conta" }).textContent).toBe(formatBRL(2750));
     expect(
       within(screen.getByRole("region", { name: "Comanda aberta" })).getByText("Aberta", { exact: false }),
     ).toBeVisible();
@@ -356,7 +356,7 @@ describe("sending a round", () => {
 
     expect(await screen.findByText(/foi alterada em outro aparelho/)).toBeVisible();
     expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("2 itens");
-    expect((await screen.findByLabelText("Total da conta")).textContent).toBe(formatBRL(6000));
+    expect((await screen.findByRole("group", { name: "Total da conta" })).textContent).toBe(formatBRL(6000));
   });
 
   it("shows favorites and most sold on top, each once, and the first category after them", async () => {

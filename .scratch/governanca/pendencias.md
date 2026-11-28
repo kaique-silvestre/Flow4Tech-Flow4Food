@@ -40,12 +40,6 @@ Cada item tem o ID do indice `docs/tickets.md` (status `pendente`). Ao comecar u
 - Quando reavaliar: opcoes A (Pro), B (dump logico criptografado para bucket fora do Railway) e C no runbook; B e quase gratis e funciona sem o Pro.
 - Depois: job semanal no CI que faz `pg_dump`/`pg_restore` em dois bancos, roda o migrator e confere `schema_migrations`, RLS e a cadeia de auditoria; decidir copia fora do Railway. Exercicio de restauracao real de producao a cada trimestre.
 
-## F4-0100 A11y do front e avisos do Biome
-- O Biome (F4-0099) deixou como AVISO (nao bloqueia) `a11y/useAriaPropsSupportedByRole`: `aria-label` em `<p>`/`<div>` e ignorado por leitores de tela. Locais: `ComandaPage.tsx` (Total da conta), `FecharConta.tsx` (Valor a receber), `NovaComandaSheet.tsx` (entrada da comanda, com `aria-live`), `BarraDeFila.tsx` (Conexao e acoes pendentes). Testes unitarios (`getByLabelText`) e e2e Playwright (`getByLabel("Total da conta")`, `"Valor a receber"`) localizam por esses rotulos.
-- Fazer: dar a cada um um papel que aceite nome (`role="group"`, ou `role="status"` no que tem `aria-live`), ou `<output>` onde couber, atualizar os testes juntos e rodar o e2e no CI (nao da para rodar o Playwright sem Docker local). Passar o `design-reviewer`/revisao de acessibilidade se mudar a leitura.
-- Regra `useSemanticElements` esta DESLIGADA de proposito (`role="group"`/`region` com `aria-label` sao validos; `<fieldset>`/`<section>` mudariam estilo). Reavaliar so se o design system for refeito.
-- Avisos que sobraram: 31x `!` nao nulo (quase todos em testes), 37 infos `useLiteralKeys`, 1 `noDescendingSpecificity` no CSS do design system. Limpar aos poucos; depois pode-se tornar avisos bloqueantes (`--error-on-warnings`).
-
 ## F4-0102 DAST autenticado e CORP
 - O job `dast` (F4-0093) roda sem login: so ve 401 nas rotas protegidas. Primeiro CI (2026-11-07): 1 alerta baixo (`Cross-Origin-Resource-Policy` ausente), 2 informativos esperados (4xx sem sessao, `no-store`).
 - Fazer: no job, rodar o seed (`docker compose --profile e2e run --rm seed`), `POST /login` (header `X-F4T-Csrf: 1`) como GARCOM (nao dono: menos rotas destrutivas), passar `Authorization: Bearer` ao ZAP (`-z` com replacer), subir a API do job com `Flow4Tech__Tokens__AccessMinutos=30` (o token de 5 min venceria no meio), excluir do scan `/logout`, `/sessoes/{id}/revogar` e `/sessao/trocar-senha`, e conferir no fim se o token ainda vale. Lembrar: o ZAP envia uma requisicao a cada rota do OpenAPI, inclusive POST/PUT/DELETE, mesmo em modo seguro.

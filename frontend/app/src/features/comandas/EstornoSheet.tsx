@@ -246,7 +246,7 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
           </div>
           {forma === "parcial" ? (
             <>
-              <p className="desconto-valor f4-num" aria-live="polite" aria-label="Valor digitado">
+              <p className="desconto-valor f4-num" role="status" aria-live="polite" aria-label="Valor digitado">
                 {formatBRL(valor)}
               </p>
               <Keypad

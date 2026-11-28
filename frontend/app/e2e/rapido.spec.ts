@@ -266,11 +266,11 @@ test("repeating the last round is two taps with a preview, and what cannot go is
   await mais(page, "Chopp 300ml").click();
   await page.getByRole("tab", { name: "Porções" }).click();
   await mais(page, "Porção de batata").click();
-  const totalInicial = await page.getByLabel("Total da conta").textContent();
+  const totalInicial = await page.getByRole("group", { name: "Total da conta" }).textContent();
   await enviarRodada(page);
   // The toast shows before the account refreshes: wait (with retry) for the total to move, then read it.
-  await expect(page.getByLabel("Total da conta")).not.toHaveText(totalInicial ?? "");
-  const totalAntes = await page.getByLabel("Total da conta").textContent();
+  await expect(page.getByRole("group", { name: "Total da conta" })).not.toHaveText(totalInicial ?? "");
+  const totalAntes = await page.getByRole("group", { name: "Total da conta" }).textContent();
 
   // Tap 1: the preview. Tap 2: send.
   await page.getByRole("button", { name: "Repetir última rodada" }).click();
@@ -284,14 +284,14 @@ test("repeating the last round is two taps with a preview, and what cannot go is
   await expect(page.getByText("Rodada enviada", { exact: false })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Repetir última rodada" })).toHaveCount(0);
   meta(page, "repetir ultima rodada: 2 toques (abrir a previa, Repetir agora)");
-  await expect(page.getByLabel("Total da conta")).not.toHaveText(totalAntes ?? "");
+  await expect(page.getByRole("group", { name: "Total da conta" })).not.toHaveText(totalAntes ?? "");
   await shoot(page, "53-repetir-enviada");
   await semHorizontal(page);
 
   // The repeat can be undone inside the window, like any round.
   await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(page.getByText("Rodada desfeita. Os itens saíram da conta.")).toBeVisible();
-  await expect(page.getByLabel("Total da conta")).toHaveText(totalAntes ?? "");
+  await expect(page.getByRole("group", { name: "Total da conta" })).toHaveText(totalAntes ?? "");
 });
 
 test("the repeat sheet in every state: a product that is out, a conflict, forbidden, an error, loading and offline", async ({
@@ -386,17 +386,18 @@ test("the repeat sheet in every state: a product that is out, a conflict, forbid
     await new Promise((r) => setTimeout(r, 2500));
     await route.continue();
   });
-  const total = await page.getByLabel("Total da conta").textContent();
+  // The sheet is still open, so the bill behind it is hidden from the accessibility tree.
+  const total = await page.getByRole("group", { name: "Total da conta", includeHidden: true }).textContent();
   await folha.getByRole("button", { name: "Repetir agora" }).click();
   await expect(folha.getByRole("button", { name: "Repetir agora" })).toBeDisabled();
   await shoot(page, "53-repetir-carregando");
   await expect(page.getByText("Rodada enviada", { exact: false })).toBeVisible({ timeout: 8000 });
   await page.unroute("**/rodadas/repetir");
-  await expect(page.getByLabel("Total da conta")).not.toHaveText(total ?? "");
+  await expect(page.getByRole("group", { name: "Total da conta" })).not.toHaveText(total ?? "");
   await expect(page.getByRole("button", { name: "Desfazer" })).toHaveCount(0, { timeout: 12_000 });
 
   // Offline: the repeat waits in the visible queue and goes out by itself when the signal returns.
-  const totalOffline = await page.getByLabel("Total da conta").textContent();
+  const totalOffline = await page.getByRole("group", { name: "Total da conta" }).textContent();
   folha = await abrir();
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Repetir agora" }).click();
@@ -407,7 +408,9 @@ test("the repeat sheet in every state: a product that is out, a conflict, forbid
   await shootNosTemas(page, "53-repetir-na-fila");
   await semHorizontal(page);
   await context.setOffline(false);
-  await expect(page.getByLabel("Total da conta")).not.toHaveText(totalOffline ?? "", { timeout: 20_000 });
+  await expect(page.getByRole("group", { name: "Total da conta" })).not.toHaveText(totalOffline ?? "", {
+    timeout: 20_000,
+  });
 });
 
 test("the last-time card shows only when the server has history, adds everything in one tap and names what ran out", async ({

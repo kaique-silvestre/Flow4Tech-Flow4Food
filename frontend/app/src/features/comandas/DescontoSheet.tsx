@@ -162,7 +162,7 @@ export function DescontoSheet({ alvo, onOpenChange, conta, acoes, bloqueio, envi
             </Chip>
           </div>
           <div className="desconto-linha">
-            <p className="desconto-valor f4-num" aria-live="polite" aria-label="Desconto digitado">
+            <p className="desconto-valor f4-num" role="status" aria-live="polite" aria-label="Desconto digitado">
               {mostrado}
             </p>
             {forma === "percentual" ? (
