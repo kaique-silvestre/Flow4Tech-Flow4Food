@@ -1,7 +1,7 @@
 {
   "stryker-config": {
     "project": "Flow4Tech.Pagamentos.Domain.csproj",
-    "test-case-filter": "FullyQualifiedName~SalaoPropertyTests|FullyQualifiedName~PagamentoRulesTests|FullyQualifiedName~RecebimentoMistoRulesTests|FullyQualifiedName~RecebimentoMistoPropertyTests",
+    "test-case-filter": "FullyQualifiedName~SalaoPropertyTests|FullyQualifiedName~PagamentoRulesTests|FullyQualifiedName~RecebimentoMistoRulesTests|FullyQualifiedName~RecebimentoMistoPropertyTests|FullyQualifiedName~EstornoPropertyTests|FullyQualifiedName~CreditoPropertyTests|FullyQualifiedName~CreditoRulesTests",
     "reporters": [
       "progress",
       "json"

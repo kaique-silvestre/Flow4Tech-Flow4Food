@@ -386,7 +386,7 @@ public sealed class OutboxEventosDePagamentos(OutboxWriter outbox) : IEventosDeP
 
 public static class PagamentosServices
 {
-    /// <summary>Registers the payments module. Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>ISettings</c>, <c>IClock</c> and the register module (<c>AddCaixa</c>).</summary>
+    /// <summary>Registers the payments module. Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>ISettings</c>, <c>IClock</c>, the register module (<c>AddCaixa</c>), the customers module (<c>AddClientes</c>) and the ports <c>IDecisaoDeEstorno</c>, <c>IDecisaoDeFiado</c> and <c>IDiaDeValidade</c> (adapted in the host).</summary>
     public static IServiceCollection AddPagamentos(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -398,6 +398,10 @@ public static class PagamentosServices
         services.AddSingleton<IEventosDePagamentos, OutboxEventosDePagamentos>();
         services.AddSingleton<IProvedorDePagamento, ProvedorManual>();
         services.AddSingleton<GestaoDePagamentos>();
+        services.AddSingleton<ICreditoStore, PostgresCreditoStore>();
+        services.AddSingleton<CreditoNoPagamento>();
+        services.AddSingleton<GestaoDeFiado>();
+        services.AddSingleton<GestaoDeVouchers>();
         return services;
     }
 }

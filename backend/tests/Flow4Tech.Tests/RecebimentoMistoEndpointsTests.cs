@@ -55,7 +55,7 @@ public sealed partial class ComandasEndpointsTests
     }
 
     [Fact]
-    public async Task Factory_methods_exist_per_organization_can_be_renamed_deactivated_and_extended_but_voucher_and_credit_account_stay_off()
+    public async Task Factory_methods_exist_per_organization_can_be_renamed_deactivated_and_extended_and_voucher_and_credit_account_start_off()
     {
         await using var api = new Api(_appConnection);
         using var client = api.CreateClient();
@@ -85,15 +85,19 @@ public sealed partial class ComandasEndpointsTests
         Assert.False((await MethodsAsync(client, t.Dono)).Single(m => m.Chave == "credito").Ativo);
         Assert.True((await BodyAsync<MetodoBody>(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{credito:D}", t.Dono, new { nome = "Crédito", ativo = true }), HttpStatusCode.OK)).Ativo);
 
-        // Voucher and credit account cannot be turned on before phase 2B.
-        await AssertMethodErrorAsync(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{MetodoId(fabrica, "vale"):D}", t.Dono, new { nome = "Vale", ativo = true }), HttpStatusCode.Conflict, "indisponivel-na-fase");
-        await AssertMethodErrorAsync(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{MetodoId(fabrica, "conta-credito"):D}", t.Dono, new { nome = "Conta crédito", ativo = true }), HttpStatusCode.Conflict, "indisponivel-na-fase");
+        // Voucher and credit account start off and are turned on like any other (F4-0149).
         Assert.Equal(2L, await CountAsync("metodos_pagamento WHERE NOT ativo"));
+        foreach (var (chave, nome) in new[] { ("vale", "Vale"), ("conta-credito", "Conta crédito") })
+        {
+            Assert.True((await BodyAsync<MetodoBody>(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{MetodoId(fabrica, chave):D}", t.Dono, new { nome, ativo = true }), HttpStatusCode.OK)).Ativo);
+        }
+
+        Assert.Equal(0L, await CountAsync("metodos_pagamento WHERE NOT ativo"));
         await AssertMethodErrorAsync(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{Guid.NewGuid():D}", t.Dono, new { nome = "X", ativo = true }), HttpStatusCode.NotFound, "nao-encontrado");
         await AssertMethodErrorAsync(await SendAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{pix:D}", t.Dono, new { nome = "   ", ativo = true }), HttpStatusCode.BadRequest, "invalido");
 
-        // Audited: one record per change that was made (1 created, 3 changed); the refused ones left nothing.
-        Assert.Equal((1L, 3L), (await CountAsync("auditoria_registros WHERE acao = 'metodo-pagamento:criar'"), await CountAsync("auditoria_registros WHERE acao = 'metodo-pagamento:alterar'")));
+        // Audited: one record per change that was made (1 created, 5 changed); the refused ones left nothing.
+        Assert.Equal((1L, 5L), (await CountAsync("auditoria_registros WHERE acao = 'metodo-pagamento:criar'"), await CountAsync("auditoria_registros WHERE acao = 'metodo-pagamento:alterar'")));
 
         // Never deleted, and a custom method is never cash.
         var apagar = await Assert.ThrowsAsync<PostgresException>(() => RunSqlAsync(OrgA, UnitA, "DELETE FROM metodos_pagamento"));

@@ -11,7 +11,7 @@ internal sealed record PermissoesDoUsuarioResponse(List<string> Permissoes);
 internal static class PermissoesDoUsuarioEndpoints
 {
     /// <summary>The permissions of the salão slice. Others (settings, accounts) are not offered to the phone app.</summary>
-    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:"];
+    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:"];
 
     /// <summary>The profile permissions the phone users screen needs, by exact name (the other <c>perfil:</c>/<c>permissao:</c> entries stay hidden).</summary>
     private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar];

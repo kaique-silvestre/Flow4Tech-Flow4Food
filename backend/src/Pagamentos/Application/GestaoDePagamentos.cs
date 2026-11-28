@@ -40,6 +40,7 @@ public sealed class GestaoDePagamentos(
     IDecisaoDeEstorno decisaoDeEstorno,
     IMetodosDePagamentoStore metodos,
     IMovimentosDoCaixa caixa,
+    CreditoNoPagamento credito,
     IAuditLog audit,
     IEventosDePagamentos eventos,
     ISettings settings,
@@ -117,6 +118,11 @@ public sealed class GestaoDePagamentos(
                     return new PlanoDeRecebimento(RecusaDoPlano.MetodoInativo, []);
                 }
 
+                if (linhas.Where((l, i) => !RegrasDeCredito.LinhaValida(resolvidos[i].Chave, l.ClienteId, l.VoucherId, l.GorjetaCentavos)).Any())
+                {
+                    return new PlanoDeRecebimento(RecusaDoPlano.Invalido, []);
+                }
+
                 var rateio = RegrasDeRecebimentoMisto.Ratear(saldoCentavos, linhas.Select((l, i) => new LinhaDeRecebimento(resolvidos[i].Tipo == TipoDeMetodo.Dinheiro, l.RecebidoCentavos, l.GorjetaCentavos)).ToList());
                 if (rateio.Recusa != RecusaDeRecebimento.Nenhuma)
                 {
@@ -129,9 +135,10 @@ public sealed class GestaoDePagamentos(
     }
 
     /// <summary>
-    /// Records the planned lines of one receipt: for each line the provider confirms it, the row is inserted, the audit record and the event are written; the cash lines together are added to the shift
-    /// (when there is one), the other methods move no cash. The caller already planned the lines from the balance it saw under the comanda version it then locked; <paramref name="saldoCentavos"/> is that
-    /// balance (each line stores what is left after it). Throws <see cref="TurnoEncerradoException"/> when the shift closed meanwhile.
+    /// Records the planned lines of one receipt. First the customer balances the credit lines spend (<see cref="CreditoNoPagamento"/>), then the shift: the cash lines together are added to it (when there is
+    /// one), the other methods move no cash. Then, for each line, the provider confirms it, the row is inserted, the audit record and the event are written. The caller already planned the lines from the
+    /// balance it saw under the comanda version it then locked; <paramref name="saldoCentavos"/> is that balance (each line stores what is left after it). Throws
+    /// <see cref="TurnoEncerradoException"/> when the shift closed meanwhile and <see cref="CreditoRecusadoException"/> when a balance refuses a line.
     /// </summary>
     public Task<IReadOnlyList<PagamentoRecebido>> RegistrarAsync(IRequestContext request, Guid comandaId, Guid? turnoId, long saldoCentavos, int comandaVersao, IReadOnlyList<LinhaPlanejada> linhas, CancellationToken cancellationToken = default)
     {
@@ -145,7 +152,16 @@ public sealed class GestaoDePagamentos(
                 var provedor = provedores.Single(p => p.Nome == ProvedorManual.NomeDoProvedor);
                 var gravados = new List<PagamentoRecebido>(linhas.Count);
                 var saldo = saldoCentavos;
-                var dinheiro = 0L;
+                var movimentos = await credito.DebitarAsync(request, linhas, ct);
+
+                // Every payment of a shift takes its row lock, cash or not (zero cents for a card or Pix): the closing waits for it and then counts it, and a closed shift refuses it. Taken before the audit
+                // records, the same order as a refund and a settlement.
+                var dinheiro = linhas.Sum(l => l.Metodo.Dinheiro ? l.AplicadoCentavos : 0);
+                if (turnoId is { } turno && !await caixa.RegistrarRecebimentoEmDinheiroAsync(org.OrganizationId, turno, dinheiro, ct))
+                {
+                    throw new TurnoEncerradoException();
+                }
+
                 foreach (var linha in linhas)
                 {
                     var pedido = linha.Pedido;
@@ -181,7 +197,6 @@ public sealed class GestaoDePagamentos(
                         throw new InvalidOperationException("Ja existe um pagamento com este id.");
                     }
 
-                    dinheiro += linha.Metodo.Dinheiro ? linha.AplicadoCentavos : 0;
                     var depois = new JsonObject
                     {
                         ["comandaId"] = comandaId.ToString("D"),
@@ -199,15 +214,15 @@ public sealed class GestaoDePagamentos(
                         depois["divisaoParte"] = pedido.DivisaoParte;
                     }
 
+                    if (movimentos.TryGetValue(pagamento.Id, out var movimento))
+                    {
+                        await credito.LancarVendaAsync(request, movimento, pagamento, ct);
+                        Descrever(depois, movimento);
+                    }
+
                     await audit.RecordAsync(request, new AuditEntry { Action = PagamentosAuditActions.Registrar, ObjectType = "pagamento", ObjectId = pedido.PagamentoId.ToString("D"), After = depois }, ct);
                     await eventos.PublicarAsync(org, new PagamentoRegistrado(EntityId.New().Value, pedido.PagamentoId, comandaId, org.UnitId, turnoId, recebido, linha.AplicadoCentavos, pagamento.TrocoCentavos, request.UserId, pagamento.Metodo, pagamento.GorjetaCentavos, pedido.DivisaoId, pedido.DivisaoParte), ct);
                     gravados.Add(PagamentoRecebido.De(pagamento));
-                }
-
-                // Every payment of a shift takes its row lock, cash or not (zero cents for a card or Pix): the closing waits for it and then counts it, and a closed shift refuses it.
-                if (turnoId is { } turno && !await caixa.RegistrarRecebimentoEmDinheiroAsync(org.OrganizationId, turno, dinheiro, ct))
-                {
-                    throw new TurnoEncerradoException();
                 }
 
                 return gravados;
@@ -265,7 +280,7 @@ public sealed class GestaoDePagamentos(
 
     /// <summary>
     /// Refunds, in the CALLER's unit of work, everything still refundable of every payment of the comanda (cancelling a comanda that was paid). The engine is asked ONCE, with the total, so the limit is
-    /// the limit of one operation. A refusal throws <see cref="DecisaoDeEstornoNegadaException"/> (the caller rolls back and audits); any other failure comes back as a value and wrote nothing.
+    /// the limit of one operation. A refusal throws <see cref="DecisaoDeEstornoNegadaException"/> (the caller rolls back and audits) and a failure after a write (shift, customer balance) throws <see cref="EstornoRecusadoException"/>; any other failure comes back as a value and wrote nothing.
     /// </summary>
     public async Task<ResultadoDeEstorno> EstornarComandaAsync(IRequestContext request, Guid comandaId, string? motivo, CancellationToken cancellationToken = default)
     {
@@ -329,8 +344,8 @@ public sealed class GestaoDePagamentos(
     }
 
     /// <summary>
-    /// Plans every refund first (lock of the payment, refundable balance, shift), moves the shift for each, asks the engine once with the total and only then writes. Nothing is written before the engine
-    /// answers, and a failure that comes back as a value happens before any write that would survive (the shift movement is the only earlier write and is rolled back by the caller's failure path).
+    /// Plans every refund first (lock of the payment, refundable balance, shift), gives the customer balances back (credit and voucher payments), moves the shift for each, asks the engine once with the
+    /// total and only then writes the refunds. The only writes before the engine answers are the balances and the shift movement, and every later failure throws, so the unit of work keeps none of them.
     /// </summary>
     private async Task<ResultadoDeEstorno> ExecutarEstornoAsync(IRequestContext request, List<(Pagamento Pagamento, long? Pedido)> pedidos, string motivo, bool ignorarQuitados, CancellationToken ct)
     {
@@ -373,6 +388,9 @@ public sealed class GestaoDePagamentos(
             return new ResultadoDeEstorno(ResultadoDoEstorno.Ok, []);
         }
 
+        // Balances before the shift row, the same order as a receipt and a settlement.
+        var movimentos = await credito.DevolverAsync(request, [.. plano.Select(p => (p.Pagamento, p.Valor))], ct);
+
         foreach (var (pagamento, valor, turno, _) in plano)
         {
             if (turno is { } t)
@@ -407,6 +425,12 @@ public sealed class GestaoDePagamentos(
                 ["turnoId"] = turno?.ToString("D"),
                 ["saldoEstornavelAposCentavos"] = saldoApos,
             };
+            if (movimentos.TryGetValue(pagamento.Id, out var movimento))
+            {
+                await credito.LancarDevolucaoAsync(request, movimento, estorno, ct);
+                Descrever(depois, movimento);
+            }
+
             await audit.RecordAsync(request, new AuditEntry { Action = PagamentosAuditActions.Estornar, ObjectType = "pagamento", ObjectId = pagamento.Id.ToString("D"), After = depois }, ct);
             await eventos.PublicarAsync(org, new PagamentoEstornado(EntityId.New().Value, estorno.Id, pagamento.Id, pagamento.ComandaId, pagamento.UnidadeId, turno, estorno.ValorCentavos, motivo, request.UserId), ct);
             feitos.Add(EstornoFeito.De(estorno));
@@ -415,8 +439,30 @@ public sealed class GestaoDePagamentos(
         return new ResultadoDeEstorno(ResultadoDoEstorno.Ok, feitos, plano.Count == 1 ? plano[0].SaldoApos : 0);
     }
 
+    /// <summary>The customer balance a payment or a refund moved, in the fields of its audit record: ids and cents only.</summary>
+    private static void Descrever(JsonObject depois, MovimentoDeCredito movimento)
+    {
+        depois["clienteId"] = movimento.ClienteId.ToString("D");
+        if (movimento.VoucherId is { } voucher)
+        {
+            depois["voucherId"] = voucher.ToString("D");
+            depois["saldoDoVoucherAposCentavos"] = movimento.SaldoAposCentavos;
+        }
+        else
+        {
+            depois["dividaAposCentavos"] = movimento.SaldoAposCentavos;
+        }
+    }
+
     /// <summary>A refusal by the engine is a security fact: written on its own transaction after the unit of work rolled back (<c>acesso:negar</c>, result <c>negado</c>, the permission only, never the reason).</summary>
     public Task RegistrarNegacaoAsync(IRequestContext request, string tipoDoObjeto, Guid objetoId, CancellationToken cancellationToken = default) =>
+        NegacaoAsync(request, PagamentosPermissions.Estornar, tipoDoObjeto, objetoId, cancellationToken);
+
+    /// <summary>The refusal of a sale on credit, audited the same way as a refused refund.</summary>
+    public Task RegistrarNegacaoDeFiadoAsync(IRequestContext request, Guid comandaId, CancellationToken cancellationToken = default) =>
+        NegacaoAsync(request, FiadoPermissions.Vender, "comanda", comandaId, cancellationToken);
+
+    private Task NegacaoAsync(IRequestContext request, string permissao, string tipoDoObjeto, Guid objetoId, CancellationToken cancellationToken) =>
         audit.RecordDetachedAsync(
             request,
             new AuditEntry
@@ -425,7 +471,7 @@ public sealed class GestaoDePagamentos(
                 Result = AuditResult.Negado,
                 ObjectType = tipoDoObjeto,
                 ObjectId = objetoId.ToString("D"),
-                After = new JsonObject { ["permissao"] = PagamentosPermissions.Estornar },
+                After = new JsonObject { ["permissao"] = permissao },
             },
             cancellationToken);
 

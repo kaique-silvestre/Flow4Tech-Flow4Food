@@ -22,7 +22,7 @@ public static class RegrasDeMetodo
 
     public const string Personalizado = "personalizado";
 
-    /// <summary>Factory methods. Voucher and credit account start inactive and stay so until phase 2B gives them their rules (they cannot be turned on before).</summary>
+    /// <summary>Factory methods. Voucher (<c>vale</c>) and credit account (<c>conta-credito</c>) start inactive: the organization turns them on, and a line of one of them spends a customer's balance (<see cref="RegrasDeCredito"/>).</summary>
     public static IReadOnlyList<MetodoDeFabrica> Fabrica { get; } =
     [
         new("dinheiro", "Dinheiro", TipoDeMetodo.Dinheiro, true, 1),
@@ -33,9 +33,6 @@ public static class RegrasDeMetodo
         new("vale", "Vale", TipoDeMetodo.Outro, false, 6),
         new("conta-credito", "Conta crédito", TipoDeMetodo.Outro, false, 7),
     ];
-
-    /// <summary>False for the factory methods that wait for phase 2B (voucher and credit account).</summary>
-    public static bool LiberadoNestaFase(string? chave) => chave is not ("vale" or "conta-credito");
 
     /// <summary>The name trimmed, or null when empty or longer than <see cref="NomeMaximo"/> or with control characters.</summary>
     public static string? NomeValido(string? nome)

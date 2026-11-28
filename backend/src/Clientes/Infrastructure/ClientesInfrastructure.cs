@@ -74,9 +74,17 @@ internal sealed class ClientesDbContext(TenantTransaction transaction) : TenantD
 /// The customers on PostgreSQL. Joins the caller's unit of work; RLS filters by organization (no query names it). Contacts are stored normalized, so the duplicate check is an equality.
 /// No DELETE: the application credential cannot, a customer is anonymized instead.
 /// </summary>
-public sealed class PostgresClientesStore : IClientesStore, IConsultaDeVinculo
+public sealed class PostgresClientesStore : IClientesStore, IConsultaDeVinculo, IConsultaDeNomes
 {
     private const string Ativo = "ativo";
+
+    public async Task<IReadOnlyDictionary<Guid, string>> NomesAsync(Guid organizationId, IReadOnlyCollection<Guid> clienteIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(clienteIds);
+        await using var context = new ClientesDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = clienteIds.ToArray();
+        return await context.Clientes.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Nome, cancellationToken);
+    }
 
     public async Task InserirAsync(Guid organizationId, Cliente cliente, CancellationToken cancellationToken)
     {
@@ -191,6 +199,7 @@ public static class ClientesServices
         services.AddSingleton<PostgresClientesStore>();
         services.AddSingleton<IClientesStore>(p => p.GetRequiredService<PostgresClientesStore>());
         services.AddSingleton<IConsultaDeVinculo>(p => p.GetRequiredService<PostgresClientesStore>());
+        services.AddSingleton<IConsultaDeNomes>(p => p.GetRequiredService<PostgresClientesStore>());
         services.AddSingleton<GestaoDeClientes>();
         return services;
     }

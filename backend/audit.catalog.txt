@@ -51,6 +51,8 @@ conta:vincular-google
 convite:aceitar
 convite:criar
 convite:revogar
+fiado:definir-limite
+fiado:receber
 grupo-opcao:alterar
 grupo-opcao:criar
 mesa:criar
@@ -81,3 +83,4 @@ sessao:iniciar
 sessao:refresh-reutilizado
 sessao:revogar
 sessao:trocar-unidade
+voucher:emitir

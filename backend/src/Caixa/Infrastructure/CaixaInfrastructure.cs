@@ -182,8 +182,8 @@ internal sealed class CaixaDbContext(TenantTransaction transaction) : TenantDbCo
 /// <summary>
 /// The shifts on PostgreSQL. Joins the caller's unit of work (<see cref="TenantUnitOfWork.Require"/>); never filters on <c>organizacao_id</c> (RLS does). Opening is one
 /// <c>INSERT ... ON CONFLICT DO NOTHING</c> against the partial unique index, so two simultaneous opens cannot abort the transaction: the loser just gets zero rows. Movements and closing serialize on the
-/// shift row (<c>FOR UPDATE</c>), and the closing statement sums the movements AFTER that lock, in a fresh statement. The per-method expectation reads <c>pagamentos</c> and <c>metodos_pagamento</c> (schema of Pagamentos)
-/// by SQL, read-only, keyed by the shift id the payments already carry.
+/// shift row (<c>FOR UPDATE</c>), and the closing statement sums the movements AFTER that lock, in a fresh statement. The per-method expectation reads <c>pagamentos</c>, <c>estornos_pagamento</c>, the
+/// settlements of <c>lancamentos_fiado</c> and <c>metodos_pagamento</c> (schema of Pagamentos) by SQL, read-only, keyed by the shift id those rows already carry.
 /// </summary>
 public sealed class PostgresCaixaStore : ICaixaStore, IMovimentosDoCaixa
 {
@@ -392,6 +392,8 @@ public sealed class PostgresCaixaStore : ICaixaStore, IMovimentosDoCaixa
               SELECT metodo_id, aplicado_centavos + gorjeta_centavos AS valor FROM pagamentos WHERE turno_id = {turnoId} AND estado = 'confirmado' AND metodo_id IS NOT NULL
               UNION ALL
               SELECT metodo_id, valor_centavos AS valor FROM estornos_pagamento WHERE turno_id = {turnoId} AND metodo_id IS NOT NULL
+              UNION ALL
+              SELECT metodo_id, -valor_centavos AS valor FROM lancamentos_fiado WHERE turno_id = {turnoId} AND tipo = 'recebimento'
             ) x GROUP BY metodo_id
             """).ToListAsync(cancellationToken);
         return linhas.ToDictionary(l => l.Id, l => l.Valor);

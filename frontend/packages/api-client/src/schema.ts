@@ -1780,6 +1780,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clientes/{clienteId}/fiado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContaDeFiado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}/fiado/limite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirLimiteDeFiado"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/fiado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listContasDeFiado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}/fiado/recebimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receberFiado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clientes/{clienteId}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listVouchersDoCliente"];
+        put?: never;
+        post: operations["emitirVoucher"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/perfis/modelos": {
         parameters: {
             query?: never;
@@ -2374,6 +2454,17 @@ export interface components {
             unidadeIds: string[];
             perfilIds: string[];
         };
+        ContaDeFiadoDto: {
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: int64 */
+            limiteCentavos: number | string;
+            /** Format: int64 */
+            dividaCentavos: number | string;
+            /** Format: int64 */
+            disponivelCentavos: number | string;
+            lancamentos: components["schemas"]["LancamentoDeFiadoDto"][];
+        };
         ContaDto: {
             /** Format: int64 */
             consumoCentavos: number | string;
@@ -2518,6 +2609,10 @@ export interface components {
         DefinirGruposDoProdutoRequest: {
             grupoIds: null | string[];
         };
+        DefinirLimiteDeFiadoRequest: {
+            /** Format: int64 */
+            limiteCentavos: number | string;
+        };
         DefinirOverridesRequest: {
             regras: null | components["schemas"]["RegraDto"][];
         };
@@ -2554,6 +2649,17 @@ export interface components {
         DesfazerRodadaRequest: {
             /** Format: int32 */
             versao: number | string;
+        };
+        DevedorDeFiadoDto: {
+            /** Format: uuid */
+            clienteId: string;
+            nome: string;
+            /** Format: int64 */
+            limiteCentavos: number | string;
+            /** Format: int64 */
+            dividaCentavos: number | string;
+            /** Format: int64 */
+            disponivelCentavos: number | string;
         };
         DividirContaRequest: {
             /** Format: uuid */
@@ -2593,6 +2699,15 @@ export interface components {
             documento: null | string;
             /** @default false */
             confirmarDuplicidade: boolean;
+        };
+        EmitirVoucherRequest: {
+            /** Format: uuid */
+            voucherId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            motivo: string;
+            /** Format: date */
+            validade?: null | string;
         };
         ErroDeLinhaDto: {
             /** Format: int32 */
@@ -2682,6 +2797,9 @@ export interface components {
             /** Format: int64 */
             contadoCentavos: null | number | string;
             contagens?: null | components["schemas"]["ContagemRequest"][];
+        };
+        FiadoErro: {
+            codigo: string;
         };
         GarcomDto: {
             /** Format: uuid */
@@ -2805,6 +2923,28 @@ export interface components {
             /** Format: int32 */
             origemVersao: number | string;
         };
+        LancamentoDeFiadoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unidadeId: string;
+            tipo: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            dividaAposCentavos: number | string;
+            /** Format: uuid */
+            comandaId: null | string;
+            /** Format: uuid */
+            pagamentoId: null | string;
+            /** Format: uuid */
+            turnoId: null | string;
+            metodoNome: null | string;
+            /** Format: uuid */
+            operadorId: string;
+            /** Format: date-time */
+            registradoEm: string;
+        };
         LancarItemRequest: {
             /** Format: uuid */
             produtoId: string;
@@ -2835,6 +2975,10 @@ export interface components {
             divisaoId: null | string;
             /** Format: int32 */
             divisaoParte: null | number | string;
+            /** Format: uuid */
+            clienteId?: null | string;
+            /** Format: uuid */
+            voucherId?: null | string;
         };
         LoginRequest: {
             /** Format: uuid */
@@ -3159,6 +3303,14 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        ReceberFiadoRequest: {
+            /** Format: uuid */
+            recebimentoId: string;
+            /** Format: uuid */
+            metodoId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+        };
         ReceberLinhasRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -3171,6 +3323,10 @@ export interface components {
             recebidoCentavos: number | string;
             /** Format: int32 */
             versao: number | string;
+        };
+        RecebimentoDeFiadoDto: {
+            lancamento: components["schemas"]["LancamentoDeFiadoDto"];
+            conta: components["schemas"]["ContaDeFiadoDto"];
         };
         RecebimentoDto: {
             pagamentos: components["schemas"]["PagamentoDto"][];
@@ -3467,6 +3623,29 @@ export interface components {
         };
         VincularGoogleRequest: {
             senhaAtual: null | string;
+        };
+        VoucherDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int64 */
+            emitidoCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+            /** Format: date */
+            validade: null | string;
+            vencido: boolean;
+            motivo: string;
+            /** Format: uuid */
+            emitidoPor: string;
+            /** Format: date-time */
+            emitidoEm: string;
+        };
+        VoucherErro: {
+            codigo: string;
         };
     };
     responses: never;
@@ -10143,6 +10322,349 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClienteErro"];
+                };
+            };
+        };
+    };
+    getContaDeFiado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDeFiadoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+        };
+    };
+    definirLimiteDeFiado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirLimiteDeFiadoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDeFiadoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+        };
+    };
+    listContasDeFiado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevedorDeFiadoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receberFiado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceberFiadoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecebimentoDeFiadoDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecebimentoDeFiadoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+        };
+    };
+    listVouchersDoCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherErro"];
+                };
+            };
+        };
+    };
+    emitirVoucher: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmitirVoucherRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherErro"];
                 };
             };
         };

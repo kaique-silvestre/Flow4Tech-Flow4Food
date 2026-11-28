@@ -254,6 +254,91 @@ public sealed class DoisTenantsEndpointsTests : IClassFixture<DoisTenantsDatabas
         }
     }
 
+    /// <summary>
+    /// F4-0149: store credit and vouchers in each organization over the salão flow (a limit, a sale on credit and with a voucher on a second comanda, a settlement). Neither reads nor touches the other's
+    /// balances, by the routes or by naming the other's ids on its own comanda, and the four new tables answer each tenant only its rows (and nothing without a context).
+    /// </summary>
+    [Fact]
+    public async Task Store_credit_and_vouchers_run_in_each_organization_and_neither_reaches_the_others_balances()
+    {
+        await using var api = Api();
+        using var client = api.CreateClient();
+        var a = await NewTenantAsync(api);
+        var b = await NewTenantAsync(api);
+        var creditoA = await RunCreditoAsync(client, a);
+        var creditoB = await RunCreditoAsync(client, b);
+
+        foreach (var (intruso, alvo) in new[] { (creditoB, creditoA), (creditoA, creditoB) })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Get, $"/clientes/{alvo.ClienteId}/fiado", intruso.Token));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Put, $"/clientes/{alvo.ClienteId}/fiado/limite", intruso.Token, new { limiteCentavos = 1 }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/clientes/{alvo.ClienteId}/fiado/recebimentos", intruso.Token, new { recebimentoId = Guid.CreateVersion7(), metodoId = intruso.Dinheiro, valorCentavos = 100 }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Get, $"/clientes/{alvo.ClienteId}/vouchers", intruso.Token));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/clientes/{alvo.ClienteId}/vouchers", intruso.Token, new { voucherId = Guid.CreateVersion7(), valorCentavos = 100, motivo = "x" }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/comandas/{intruso.ComandaId}/recebimentos", intruso.Token, new { versao = intruso.Versao, linhas = new[] { new { pagamentoId = Guid.CreateVersion7(), metodoId = intruso.Fiado, recebidoCentavos = 100, clienteId = alvo.ClienteId } } }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/comandas/{intruso.ComandaId}/recebimentos", intruso.Token, new { versao = intruso.Versao, linhas = new[] { new { pagamentoId = Guid.CreateVersion7(), metodoId = intruso.Vale, recebidoCentavos = 100, voucherId = alvo.VoucherId } } }));
+            using var lista = await SendAsync(client, HttpMethod.Get, "/clientes/fiado", intruso.Token);
+            Assert.Equal(intruso.ClienteId, Assert.Single((await lista.Content.ReadFromJsonAsync<List<System.Text.Json.JsonElement>>())!).GetProperty("clienteId").GetGuid());
+        }
+
+        string[] tabelas = ["contas_fiado", "lancamentos_fiado", "vouchers", "lancamentos_voucher"];
+        foreach (var tenant in new[] { a, b })
+        {
+            Assert.Equal((1L, 2L, 700L), (await QueryAsync(tenant, "SELECT (SELECT count(*) FROM contas_fiado), (SELECT count(*) FROM lancamentos_fiado), (SELECT divida_centavos FROM contas_fiado)", r => (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2)))).Single());
+            Assert.Equal((1L, 2L, 300L), (await QueryAsync(tenant, "SELECT (SELECT count(*) FROM vouchers), (SELECT count(*) FROM lancamentos_voucher), (SELECT saldo_centavos FROM vouchers)", r => (r.GetInt64(0), r.GetInt64(1), r.GetInt64(2)))).Single());
+            foreach (var tabela in tabelas)
+            {
+                Assert.Equal(0L, (await QueryAsync(tenant, $"SELECT count(*) FROM {tabela} WHERE organizacao_id <> @o", r => r.GetInt64(0), ("o", tenant.Id))).Single());
+            }
+        }
+
+        await using var source = NpgsqlDataSource.Create(_db.AppConnection);
+        var descobertas = await ListTablesAsync();
+        foreach (var tabela in tabelas)
+        {
+            Assert.Contains(tabela, descobertas);
+            await using var command = source.CreateCommand($"SELECT count(*) FROM {tabela}");
+            Assert.True((long)(await command.ExecuteScalarAsync())! == 0, $"{tabela} returned rows without an organization context");
+        }
+    }
+
+    private sealed record Credito(string Token, Guid ClienteId, Guid VoucherId, Guid ComandaId, int Versao, Guid Dinheiro, Guid Fiado, Guid Vale);
+
+    /// <summary>After the salão flow: a new shift, the two methods on, a customer with a limit of R$ 50,00 and a voucher of R$ 8,00, R$ 10,00 sold on credit and R$ 5,00 spent from the voucher, R$ 3,00 settled.</summary>
+    private static async Task<Credito> RunCreditoAsync(HttpClient client, Tenant tenant)
+    {
+        var salao = await RunSalaoAsync(client, tenant);
+        Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, "/caixa/turnos", salao.Token, new { fundoCentavos = 1_000 }));
+        using var lidos = await SendAsync(client, HttpMethod.Get, "/pagamentos/metodos", salao.Token);
+        var metodos = (await lidos.Content.ReadFromJsonAsync<List<System.Text.Json.JsonElement>>())!.ToDictionary(m => m.GetProperty("chave").GetString()!, m => (Id: m.GetProperty("id").GetGuid(), Nome: m.GetProperty("nome").GetString()!));
+        foreach (var chave in new[] { "conta-credito", "vale" })
+        {
+            Assert.Equal(HttpStatusCode.OK, await StatusAsync(client, HttpMethod.Put, $"/pagamentos/metodos/{metodos[chave].Id}", salao.Token, new { nome = metodos[chave].Nome, ativo = true }));
+        }
+
+        using var cadastro = await SendAsync(client, HttpMethod.Post, "/clientes", salao.Token, new { nome = "Cliente do fiado", consentimento = new { concedido = true, finalidade = "relacionamento", versaoDoTexto = "v1" } });
+        Assert.Equal(HttpStatusCode.Created, cadastro.StatusCode);
+        var cliente = (await cadastro.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(client, HttpMethod.Put, $"/clientes/{cliente}/fiado/limite", salao.Token, new { limiteCentavos = 5_000 }));
+        var voucher = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, $"/clientes/{cliente}/vouchers", salao.Token, new { voucherId = voucher, valorCentavos = 800, motivo = "fidelidade" }));
+
+        using var aberta = await SendAsync(client, HttpMethod.Post, "/comandas", salao.Token, new { identificacao = "No fiado" });
+        var comanda = (await aberta.Content.ReadFromJsonAsync<ComandaCriadaDto>())!;
+        using var rodada = await SendAsync(client, HttpMethod.Post, $"/comandas/{comanda.Id}/rodadas", salao.Token, new { rodadaId = Guid.CreateVersion7(), versao = comanda.Versao, itens = new[] { new { produtoId = salao.ProdutoId, quantidade = 2, opcaoIds = new[] { salao.OpcaoId } } } });
+        Assert.Equal(HttpStatusCode.Created, rodada.StatusCode);
+        var versao = (await rodada.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("comandaVersao").GetInt32();
+        object[] linhas =
+        [
+            new { pagamentoId = Guid.CreateVersion7(), metodoId = metodos["conta-credito"].Id, recebidoCentavos = 1_000, clienteId = cliente },
+            new { pagamentoId = Guid.CreateVersion7(), metodoId = metodos["vale"].Id, recebidoCentavos = 500, voucherId = voucher },
+        ];
+        // Two lines in one receipt need pagamento:dividir, which the founder holds.
+        Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, $"/comandas/{comanda.Id}/recebimentos", salao.Token, new { versao, linhas }));
+        Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, $"/clientes/{cliente}/fiado/recebimentos", salao.Token, new { recebimentoId = Guid.CreateVersion7(), metodoId = metodos["dinheiro"].Id, valorCentavos = 300 }));
+        return new Credito(salao.Token, cliente, voucher, comanda.Id, versao + 1, metodos["dinheiro"].Id, metodos["conta-credito"].Id, metodos["vale"].Id);
+    }
+
     [Fact]
     public async Task The_salao_flow_runs_in_each_organization_and_one_cannot_see_or_touch_the_others_menu_comandas_or_payments()
     {

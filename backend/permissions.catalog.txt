@@ -39,6 +39,10 @@ comanda:ver-comandas-de-outros
 comanda:ver-historico
 conta:gerir-google
 convite:aceitar
+fiado:definir-limite
+fiado:receber
+fiado:vender
+fiado:ver
 mesa:gerenciar
 mesa:ver
 metodo-pagamento:gerenciar
@@ -74,3 +78,5 @@ sessao:ver-todas
 sistema:ver-versao
 usuario:convidar
 usuario:redefinir-acesso
+voucher:emitir
+voucher:ver
