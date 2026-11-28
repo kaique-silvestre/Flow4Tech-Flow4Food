@@ -2,12 +2,6 @@
 
 Cada item tem o ID do indice `docs/tickets.md` (status `pendente`). Ao comecar um, mude o status no indice, crie a branch/commit com o ID e, ao terminar, marque `feito` e apague o item daqui.
 
-## F4-0082 Actions em versoes com Node 24
-- O CI avisa: `actions/checkout@v4` e `actions/setup-dotnet@v4` (e as demais) usam Node 20, depreciado; hoje sao forcadas a Node 24 e funcionam.
-- Desde F4-0091 as actions estao fixadas por SHA: a troca de versao e feita trocando SHA e comentario juntos (procedimento em `docs/runbooks/sast.md`, "Pinned actions"); inclua o `codeql-action` (v3 -> v4).
-- Fazer: confirmar no GitHub as versoes novas de checkout, setup-dotnet, setup-node, pnpm/action-setup, upload-artifact; trocar no `.github/workflows/ci.yml`; push em `dev-v2` e ver o CI verde antes de levar para `main-v2`.
-- Risco baixo; nao e urgente.
-
 ## F4-0083 Protecao de branch (decisao e configuracao do dono)
 - Em Settings > Branches (ou rulesets), `main-v2`: exigir PR, exigir o check `gates`, bloquear push direto. `dev-v2`: permite push direto (o CI roda).
 - Sem isso a promocao staging -> production nao e protegida (Railway nao tem aprovacao manual).
