@@ -8,7 +8,7 @@ namespace Flow4Tech.Tests;
 
 public sealed class HealthEndpointsTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 

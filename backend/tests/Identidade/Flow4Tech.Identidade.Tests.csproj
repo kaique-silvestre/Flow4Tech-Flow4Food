@@ -13,6 +13,7 @@
     <ProjectReference Include="../../src/Identidade/Application/Flow4Tech.Identidade.Application.csproj" />
     <ProjectReference Include="../../src/Identidade/Infrastructure/Flow4Tech.Identidade.Infrastructure.csproj" />
     <!-- Same real-PostgreSQL fixture as the isolation tests (roles, migrations, app credential), compiled in rather than copied. -->
+    <Compile Include="../Isolation/PostgresDeTeste.cs" Link="Shared/PostgresDeTeste.cs" />
     <Compile Include="../Isolation/PostgresFixture.cs" Link="Shared/PostgresFixture.cs" />
   </ItemGroup>
 

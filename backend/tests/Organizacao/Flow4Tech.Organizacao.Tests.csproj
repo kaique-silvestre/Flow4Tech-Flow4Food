@@ -15,6 +15,7 @@
     <ProjectReference Include="../../src/Permissoes/Domain/Flow4Tech.Permissoes.Domain.csproj" />
     <ProjectReference Include="../../src/Permissoes/Application/Flow4Tech.Permissoes.Application.csproj" />
     <!-- Same real-PostgreSQL fixture as the isolation tests (roles, migrations, app credential), compiled in rather than copied. -->
+    <Compile Include="../Isolation/PostgresDeTeste.cs" Link="Shared/PostgresDeTeste.cs" />
     <Compile Include="../Isolation/PostgresFixture.cs" Link="Shared/PostgresFixture.cs" />
   </ItemGroup>
 
