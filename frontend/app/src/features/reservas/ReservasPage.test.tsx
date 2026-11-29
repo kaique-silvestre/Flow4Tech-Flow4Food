@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
 import { diaDoCalendario, type Reserva } from "./logica";
 
@@ -146,6 +146,30 @@ describe("reservations screen: the list", () => {
     vi.restoreAllMocks();
   });
 
+  it("says there is no connection, not an endless load, when it starts offline", async () => {
+    stubRede({ ...base(), "GET /reservas": () => new Promise<Response>(() => {}) });
+    await renderEm("/gestao/reservas");
+    await screen.findByRole("status", { name: "Carregando as reservas" });
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+
+    expect(await screen.findByText("Sem conexão. As reservas aparecem quando a conexão voltar.")).toBeVisible();
+    expect(screen.queryByRole("status", { name: "Carregando as reservas" })).toBeNull();
+    expect(screen.queryByText("Sem conexão. A lista pode estar desatualizada.")).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it("draws its own menu icon, not the one of Perfis", async () => {
+    stubRede(base([], [...TUDO, "perfil:ver"]));
+    await renderEm("/gestao/reservas");
+    const desenho = (nome: string) => screen.getByRole("link", { name: nome }).querySelector("svg")?.innerHTML;
+    await screen.findByRole("link", { name: "Reservas" });
+
+    expect(desenho("Reservas")).not.toBe(desenho("Perfis"));
+  });
+
   it("has the menu item for who may see reservations", async () => {
     stubRede(base());
     await renderEm("/gestao/reservas");
@@ -260,6 +284,78 @@ describe("reservations screen: booking", () => {
     expect(screen.getByText("Informe quantas pessoas, de 1 a 999.")).toBeVisible();
     expect(screen.getByText("Escolha o horário.")).toBeVisible();
     expect(chamadas.some((c) => c.method === "POST" && c.path === "/reservas")).toBe(false);
+  });
+
+  /** What the screen brought to the middle of the view (jsdom does not scroll). */
+  function espiarRolagem() {
+    const trazidos: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element, opcoes?: boolean | ScrollIntoViewOptions) {
+      if (typeof opcoes === "object" && opcoes.block === "center") {
+        trazidos.push(this);
+      }
+    };
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+    return trazidos;
+  }
+
+  it("takes who asked to book to the first field that is wrong", async () => {
+    const trazidos = espiarRolagem();
+    stubRede(base([]));
+    await renderEm("/gestao/reservas");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova reserva" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByLabelText("Nome")).toHaveFocus();
+    expect(trazidos).toContain(screen.getByLabelText("Nome"));
+
+    await userEvent.type(screen.getByLabelText("Nome"), "Carla");
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByLabelText("Pessoas")).toHaveFocus();
+  });
+
+  it("drops each message as soon as its value is fixed, the time one also when the date changes", async () => {
+    stubRede(base([]));
+    await renderEm("/gestao/reservas");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova reserva" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    await userEvent.type(screen.getByLabelText("Nome"), "Carla");
+    expect(screen.queryByText("Informe o nome.")).toBeNull();
+    expect(screen.getByText("Informe quantas pessoas, de 1 a 999.")).toBeVisible();
+
+    const ontem = diaDoCalendario(daqui(-24 * 60).getTime());
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: ontem } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "20:00" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByText("Escolha um horário que ainda não passou.")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: amanha } });
+    expect(screen.queryByText("Escolha um horário que ainda não passou.")).toBeNull();
+  });
+
+  it("drops the refusal of the server once the time it spoke about changes", async () => {
+    const trazidos = espiarRolagem();
+    stubRede({ ...base([]), "POST /reservas": recusa(409, "sobreposta") });
+    await renderEm("/gestao/reservas");
+    const folha = await preencher();
+    await userEvent.click(within(folha).getByRole("button", { name: "Reservar" }));
+    const titulo = await within(folha).findByText("Horário em conflito");
+    expect(trazidos.some((e) => e.contains(titulo))).toBe(true);
+
+    await userEvent.type(within(folha).getByLabelText("Nome"), " Dias");
+    expect(within(folha).getByText("Horário em conflito")).toBeVisible();
+    fireEvent.change(within(folha).getByLabelText("Horário"), { target: { value: "22:30" } });
+    expect(within(folha).queryByText("Horário em conflito")).toBeNull();
+  });
+
+  it("keeps the warning of the lost connection while the time changes: the booking may have been saved", async () => {
+    stubRede({ ...base([]), "POST /reservas": () => Promise.reject(new TypeError("sem rede")) });
+    await renderEm("/gestao/reservas");
+    const folha = await preencher();
+    await userEvent.click(within(folha).getByRole("button", { name: "Reservar" }));
+    await within(folha).findByRole("alert");
+    fireEvent.change(within(folha).getByLabelText("Horário"), { target: { value: "22:30" } });
+
+    expect(within(folha).getByRole("alert")).toHaveTextContent("Confira a lista antes de tentar de novo");
   });
 
   it("keeps the sheet and the fields on a conflict, naming the table and the time", async () => {
@@ -403,6 +499,10 @@ describe("reservations screen: arrival, cancel and no-show", () => {
 
     const janela = await screen.findByRole("dialog", { name: "Chegada antes da hora" });
     expect(janela).toHaveTextContent(horaDe(cedo));
+    expect(within(janela).getByRole("button", { name: "Abrir comanda agora" })).toHaveAttribute(
+      "data-variant",
+      "danger",
+    );
     await userEvent.click(within(janela).getByRole("button", { name: "Voltar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(chamadas.some((c) => c.method === "POST" && c.path.endsWith("/chegou"))).toBe(false);
@@ -439,10 +539,20 @@ describe("reservations screen: arrival, cancel and no-show", () => {
   });
 
   it("says the connection is gone and lets the arrival be tried again", async () => {
+    const trazidos: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      trazidos.push(this);
+    };
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
     stubRede({ ...base(), "POST /reservas/r1/chegou": () => Promise.reject(new TypeError("sem rede")) });
     await renderEm("/gestao/reservas");
     await userEvent.click(await screen.findByRole("button", { name: "Chegou, Ana Souza" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("Sem conexão");
+    // A refusal under a row low on the screen is brought into view.
+    expect(trazidos.some((e) => e.contains(alerta))).toBe(true);
     expect(screen.getByRole("button", { name: "Chegou, Ana Souza" })).toBeEnabled();
   });
 
@@ -464,6 +574,7 @@ describe("reservations screen: arrival, cancel and no-show", () => {
     await userEvent.click(abrir);
     const janela = await screen.findByRole("dialog");
     expect(janela).toHaveTextContent("Não dá para desfazer");
+    expect(within(janela).getByRole("button", { name: confirmar })).toHaveAttribute("data-variant", "danger");
     expect(chamadas.some((c) => c.method === "POST" && c.path.startsWith("/reservas"))).toBe(false);
 
     await userEvent.click(within(janela).getByRole("button", { name: confirmar }));

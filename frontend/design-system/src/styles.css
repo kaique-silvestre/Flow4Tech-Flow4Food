@@ -473,6 +473,8 @@ body {
   bottom: calc(-1 * (var(--f4-space-4) + env(safe-area-inset-bottom)));
   z-index: 1;
   display: flex;
+  /* Two long labels that do not fit side by side (a narrow phone, a spinner) stack instead of widening the sheet. */
+  flex-wrap: wrap;
   gap: var(--f4-space-2);
   margin: var(--f4-space-4) calc(-1 * var(--f4-space-4)) calc(-1 * (var(--f4-space-4) + env(safe-area-inset-bottom)));
   padding: var(--f4-space-3) var(--f4-space-4) calc(var(--f4-space-4) + env(safe-area-inset-bottom));

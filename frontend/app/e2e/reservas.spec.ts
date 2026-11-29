@@ -227,7 +227,8 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await expect(page.getByRole("status", { name: "Carregando as reservas" })).toBeVisible();
     await fotografar(page, "carregando");
     await context.setOffline(true);
-    await expect(page.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    await expect(page.getByText("Sem conexão. As reservas aparecem quando a conexão voltar.")).toBeVisible();
+    await expect(page.getByRole("status", { name: "Carregando as reservas" })).toHaveCount(0);
     await fotografar(page, "sem-conexao");
   });
 
@@ -490,11 +491,10 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
 
   test("shows the reserved table on the map and its sheet", async ({ page }) => {
     await abrir(page, {}, "/salao/mesas");
-    const linha = page.getByRole("button", { name: "Mesa 12, reservada, reserva às 19:00. Ver reserva" });
+    const linha = page.getByRole("button", { name: "Mesa 12, reserva às 19:00, reservada. Ver reserva" });
     await expect(linha).toBeVisible();
     await expect(page.getByRole("link", { name: "Ver reservas" })).toBeVisible();
-    // The free tables of the same map fail axe: asserted by the defect test below.
-    await fotografar(page, "mapa-reservada", "axe");
+    await fotografar(page, "mapa-reservada");
     await linha.click();
     const folha = page.getByRole("dialog", { name: "Mesa 12" });
     await expect(folha.getByRole("button", { name: "Abrir comanda sem a reserva" })).toBeVisible();
@@ -509,7 +509,7 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
   ] as const) {
     test(`shows the sheet of the reserved table with fewer rights: ${nome}`, async ({ page }) => {
       await abrir(page, { permissoes }, "/salao/mesas");
-      await page.getByRole("button", { name: /^Mesa 12, reservada/ }).click();
+      await page.getByRole("button", { name: /^Mesa 12, .*reservada/ }).click();
       await expect(page.getByRole("dialog", { name: "Mesa 12" })).toBeVisible();
       await fotografar(page, nome);
     });
@@ -532,36 +532,27 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await fotografar(page, "nova-comanda-mesa-reservada");
   });
 
-  test("defect: the refusal of a booking is not covered by the pinned footer", async ({ page }) => {
+  test("brings the refusal of a booking above the pinned footer", async ({ page }) => {
     const estado = await abrir(page);
     estado.escrita = erro("sobreposta");
     const folha = await preencher(page);
     await folha.getByRole("button", { name: "Reservar" }).click();
     const aviso = folha.locator(".f4-notice").filter({ hasText: "Horário em conflito" });
     await expect(aviso).toBeVisible();
-    // Only the line below is expected to fail.
-    test.fail(
-      largura < 500,
-      "FolhaDeReserva.tsx:28 and 149: `scrollIntoView({ block: 'nearest' })` stops with the end of the notice behind the sticky footer of the sheet (design-system styles.css:471)",
-    );
     await acimaDoRodape(folha, aviso);
   });
 
-  test("defect: Reservar from the end of the form shows what is missing", async ({ page }) => {
+  test("takes who pressed Reservar at the end of the form to what is missing", async ({ page }) => {
     await abrir(page);
     const folha = await novaReserva(page);
     await fimDaFolha(folha);
     await folha.getByRole("button", { name: "Reservar" }).click();
-    await expect(folha.getByText("Informe o nome.")).toBeAttached();
+    await expect(folha.getByLabel("Nome", { exact: true })).toBeFocused();
+    await acimaDoRodape(folha, folha.getByText("Informe o nome."));
     await fotografar(page, "nova-invalida-sem-rolar");
-    test.fail(
-      largura === 360,
-      "FolhaDeReserva.tsx:54-61: a refused form only marks the fields; nothing scrolls to or focuses the first one and no message shows by the footer",
-    );
-    await expect(folha.getByText("Informe o nome.")).toBeInViewport({ timeout: 3000 });
   });
 
-  test("defect: the footer fits the sheet while a no-show is being sent", async ({ page }) => {
+  test("fits the footer in the sheet while a no-show is being sent", async ({ page }) => {
     const estado = await abrir(page);
     estado.escrita = "pendente";
     await page.getByRole("button", { name: "Não compareceu, Família Souza" }).click();
@@ -569,21 +560,26 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await confirmacao.getByRole("button", { name: "Marcar não compareceu" }).click();
     await expect(confirmacao).toHaveAttribute("aria-busy", "true");
     await semAnimacao(page);
-    test.fail(
-      largura === 360,
-      "ReservasPage.tsx:94 with design-system styles.css:483: 'Voltar' and 'Marcar não compareceu' with the spinner do not wrap and the sheet scrolls sideways at 360",
-    );
     await semRolagemLateral(page);
+    await fotografar(page, "nao-compareceu-rodape");
   });
 
-  test("defect: the free tables of the map name themselves with what they show", async ({ page }) => {
+  test("brings the refusal of an arrival under a row into view", async ({ page }) => {
+    const estado = await abrir(page);
+    estado.escrita = erro("fora-do-horario");
+    const botao = page.getByRole("button", { name: /^Chegou, / }).first();
+    // The row sits at the bottom edge of the screen, where its refusal would be born out of view.
+    await botao.evaluate((e) => e.scrollIntoView({ block: "end" }));
+    await botao.click();
+    const aviso = page.getByRole("alert").filter({ hasText: "fora do horário de funcionamento" });
+    await expect(aviso).toBeInViewport({ ratio: 1 });
+    await fotografar(page, "chegou-recusada-no-fim");
+  });
+
+  test("names the tables of the map with what they show", async ({ page }) => {
     await abrir(page, {}, "/salao/mesas");
-    await expect(page.getByRole("button", { name: /^Mesa 12, reservada/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Mesa 12, .*reservada/ })).toBeVisible();
     await semAnimacao(page);
-    test.fail(
-      true,
-      "MapaDeMesasPage.tsx:106 (older than F4-0154): the accessible name 'Mesa 7, livre. Abrir comanda' leaves out the visible '4 lugares' (label-content-name-mismatch)",
-    );
     await axe(page);
   });
 

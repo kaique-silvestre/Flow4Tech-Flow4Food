@@ -10,7 +10,7 @@ import { nomeDaMesa } from "../mesas/tipos";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { buscaDeReservas } from "./dia";
-import { FolhaDeReserva } from "./FolhaDeReserva";
+import { aVista, FolhaDeReserva } from "./FolhaDeReserva";
 import {
   agrupar,
   chegadaAntecipada,
@@ -174,7 +174,11 @@ function Linha({ reserva, mesa, pode, emVoo, falha, onChegou, onPedir }: LinhaPr
           Ver comanda
         </Link>
       ) : null}
-      {falha ? <Notice tone="error">{falha}</Notice> : null}
+      {falha ? (
+        <div ref={aVista}>
+          <Notice tone="error">{falha}</Notice>
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -221,6 +225,9 @@ export function ReservasPage() {
   if (consulta.error instanceof Recusado) {
     return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
   }
+
+  // Offline with nothing read yet: say so, not an endless load.
+  const semLeitura = !online && consulta.data === undefined;
 
   const pode: Pode = {
     gerenciar: permissoes.pode("reserva:gerenciar"),
@@ -379,14 +386,20 @@ export function ReservasPage() {
         />
       </div>
 
-      {!online ? <Notice tone="info">Sem conexão. A lista pode estar desatualizada.</Notice> : null}
+      {!online ? (
+        <Notice tone="info">
+          {semLeitura
+            ? "Sem conexão. As reservas aparecem quando a conexão voltar."
+            : "Sem conexão. A lista pode estar desatualizada."}
+        </Notice>
+      ) : null}
       {aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null}
 
       <h3 className="agenda-subtitulo">{dia ? dataBr(dia) : "Hoje"}</h3>
 
-      {consulta.isPending ? <Skeleton rows={4} label="Carregando as reservas" /> : null}
+      {consulta.isPending && !semLeitura ? <Skeleton rows={4} label="Carregando as reservas" /> : null}
 
-      {consulta.isError && consulta.data === undefined ? (
+      {consulta.isError && consulta.data === undefined && !semLeitura ? (
         <Notice
           tone="error"
           action={
@@ -443,7 +456,7 @@ export function ReservasPage() {
             >
               Voltar
             </Button>
-            <Button loading={enviandoPedido} onClick={() => pedido && void agir(pedido)}>
+            <Button variant="danger" loading={enviandoPedido} onClick={() => pedido && void agir(pedido)}>
               {confirmacao?.confirmar}
             </Button>
           </>
