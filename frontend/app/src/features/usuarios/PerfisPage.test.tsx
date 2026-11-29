@@ -161,6 +161,21 @@ const limites = (nome: string) => within(screen.getByRole("group", { name: `Limi
 const barra = () => within(screen.getByRole("region", { name: "Alterações pendentes" }));
 
 describe("profile matrix: editing a profile", () => {
+  it("keeps the search of the permissions inside the detail of the profile, beside the list of profiles", async () => {
+    stubRede(base());
+    await renderEm("/gestao/perfis");
+
+    const detalhe = await screen.findByRole("region", { name: "Turno" });
+    const busca = within(detalhe).getByRole("searchbox", { name: "Buscar permissão" });
+    expect(within(detalhe).queryByRole("group", { name: "Perfis" })).toBeNull();
+
+    await userEvent.type(busca, "sangria");
+    await userEvent.click(screen.getByRole("button", { name: "Raiz" }));
+    // What was typed stays when the profile changes.
+    const outro = screen.getByRole("region", { name: "Raiz" });
+    expect(within(outro).getByRole("searchbox", { name: "Buscar permissão" })).toHaveValue("sangria");
+  });
+
   it("opens on the first editable profile, by area with how many are granted", async () => {
     stubRede(base());
     await renderEm("/gestao/perfis");
@@ -199,7 +214,10 @@ describe("profile matrix: editing a profile", () => {
     expect(barra().getByText("1 alteração")).toBeVisible();
     await userEvent.click(barra().getByRole("button", { name: "Salvar" }));
 
-    expect(await screen.findByText(/Perfil salvo/)).toBeVisible();
+    const aviso = await screen.findByText(/Perfil salvo/);
+    expect(aviso).toBeVisible();
+    // It takes the place of the save bar, after the permissions, where the person pressed Salvar.
+    expect(caixa("Sangria").compareDocumentPosition(aviso)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({
       regras: [...turno.regras, regra("caixa:sangria", { maxValorCentavos: 5000 })],
     });

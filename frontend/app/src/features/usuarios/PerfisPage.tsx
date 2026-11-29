@@ -65,6 +65,15 @@ export function PerfisPage() {
   const mostrar = (busca: { view?: "matriz"; perfil?: string }) =>
     void navigate({ to: "/gestao/perfis", search: busca, replace: true });
   const guardado = perfil ? { perfil } : {};
+  const campoDeBusca = (
+    <SearchField
+      className="comandas-busca"
+      label="Buscar permissão"
+      placeholder="Buscar permissão"
+      value={busca}
+      onChange={(e) => setBusca(e.target.value)}
+    />
+  );
 
   return (
     <section aria-labelledby="perfis-titulo">
@@ -92,19 +101,14 @@ export function PerfisPage() {
           Matriz comparativa
         </Chip>
       </div>
-      <SearchField
-        className="comandas-busca"
-        label="Buscar permissão"
-        placeholder="Buscar permissão"
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-      />
-
       {view === "matriz" ? (
-        <MatrizComparativa matriz={matriz} busca={busca.trim()} />
-      ) : escolhida ? (
         <>
-          <div className="pessoa-sheet-perfis" role="group" aria-label="Perfis">
+          {campoDeBusca}
+          <MatrizComparativa matriz={matriz} busca={busca.trim()} />
+        </>
+      ) : escolhida ? (
+        <div className="perfis-dois">
+          <div className="pessoa-sheet-perfis perfis-lista" role="group" aria-label="Perfis">
             {matriz.perfis.map((c) => (
               <Chip key={c.chave} selected={c === escolhida} onClick={() => mostrar({ perfil: c.chave })}>
                 {nomeDoPerfil(c)}
@@ -115,6 +119,7 @@ export function PerfisPage() {
             key={escolhida.chave}
             matriz={matriz}
             coluna={escolhida}
+            campoDeBusca={campoDeBusca}
             busca={busca.trim()}
             rascunho={rascunhos[escolhida.chave] ?? {}}
             onRascunho={(r) => setRascunhos((todos) => ({ ...todos, [escolhida.chave]: r }))}
@@ -122,7 +127,7 @@ export function PerfisPage() {
             salvando={emSalvamento[escolhida.chave] ?? false}
             onSalvando={(v) => setEmSalvamento((todos) => ({ ...todos, [escolhida.chave]: v }))}
           />
-        </>
+        </div>
       ) : null}
     </section>
   );
