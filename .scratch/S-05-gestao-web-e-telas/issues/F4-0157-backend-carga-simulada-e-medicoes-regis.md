@@ -5,7 +5,7 @@
 **Touches:** backend/src/**, backend/migrations/**, backend/tests/**
 **Nature:** backend
 **tdd-scope:** required
-**Status:** in-review (medições registradas; decisões do dono pendentes, ver abaixo)
+**Status:** done
 
 - [ ] Critérios: ver o item correspondente da spec (critérios 11 a 14 e 1 a 10 conforme o G). Para o G10: critério 13, medições registradas abaixo; a aprovação do cliente sobre o fluxo NÃO está coberta (F4-0158, dono).
 - [ ] Toda rota nova declara RequireSession e RequirePermission, audita na mesma unidade de trabalho e tem teste de caso permitido, negado e de outra organização. Não se aplica: este ticket não cria nem altera rota.
