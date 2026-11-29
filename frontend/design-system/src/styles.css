@@ -521,7 +521,7 @@ body {
   .f4-sheet[data-dialogo] {
     inset: 13vh 0 auto;
     width: min(540px, calc(100% - var(--f4-space-6)));
-    max-height: calc(87dvh - var(--f4-space-5));
+    max-height: calc(87dvh - var(--f4-space-6));
     margin: 0 auto;
     border-radius: var(--f4-radius-sheet);
   }
@@ -532,7 +532,7 @@ body {
   .f4-sheet[data-janela] {
     inset: 13vh auto auto calc(50% - 270px);
     width: 540px;
-    max-height: calc(87dvh - var(--f4-space-5));
+    max-height: calc(87dvh - var(--f4-space-6));
     border-radius: var(--f4-radius-sheet);
   }
 }

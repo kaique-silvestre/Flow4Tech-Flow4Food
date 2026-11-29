@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { colorTokens, motionTokens, radiusTokens, spacePx, spaceTokens, touch } from "./tokens";
@@ -30,6 +30,26 @@ describe("design tokens", () => {
     ]) {
       expect(dark, `--f4-${name} (dark)`).toMatch(new RegExp(`--f4-${name}: oklch\\(`));
     }
+  });
+
+  // An undefined var() makes the whole declaration invalid with no warning: a window lost its max-height that way (F4-0173).
+  it("uses only space tokens that exist, in every stylesheet of the front", () => {
+    const frente = join(import.meta.dirname, "..", "..");
+    const folhas = ["design-system/src", "app/src"].flatMap((pasta) =>
+      readdirSync(join(frente, pasta), { recursive: true, encoding: "utf8" })
+        .filter((f) => f.endsWith(".css"))
+        .map((f) => join(frente, pasta, f)),
+    );
+    expect(folhas.length).toBeGreaterThan(1);
+    const existentes: string[] = spaceTokens.map((n) => `--f4-space-${n}`);
+    const inexistentes = folhas.flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/var\((--f4-space-[\w-]+)/g)]
+        .map((m) => m[1] as string)
+        .filter((token) => !existentes.includes(token))
+        .map((token) => `${f}: ${token}`),
+    );
+
+    expect(inexistentes).toEqual([]);
   });
 
   it("follows the system dark theme unless the light theme is forced", () => {
