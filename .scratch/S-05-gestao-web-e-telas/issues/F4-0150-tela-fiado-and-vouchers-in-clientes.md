@@ -5,7 +5,7 @@
 **Touches:** frontend/app/src/**, frontend/app/e2e/**
 **Nature:** ui
 **tdd-scope:** required
-**Status:** done (falta revisão independente e visual; ver Pendências)
+**Status:** done
 
 Referência: protótipo `index.html#m=web&screen=clientes&ltab=fiado` e a aba Fiado da ficha. Spec história 18, critério 8 (fiado e voucher com saldo correto). Premissa não confirmada pelo dono: Caixa e Gerente vendem fiado, só o Gerente define limite e emite voucher. O servidor decide; a tela só esconde.
 
