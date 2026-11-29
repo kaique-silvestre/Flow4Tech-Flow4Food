@@ -1,6 +1,6 @@
 import { Button, Notice, Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { nomeExibido } from "../comandas/tipos";
 import { api } from "../sessao/sessao";
 import { type Cliente, useComandasParaVinculo } from "./consultas";
@@ -16,7 +16,6 @@ interface Aviso {
  * force is not linked to anything new: only the links that exist are listed, to be undone.
  */
 export function ComandasDoCliente({ cliente, vigente }: { cliente: Cliente; vigente: boolean }) {
-  const titulo = useId();
   const queryClient = useQueryClient();
   const consulta = useComandasParaVinculo();
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -49,10 +48,7 @@ export function ComandasDoCliente({ cliente, vigente }: { cliente: Cliente; vige
   }
 
   return (
-    <section className="agenda-secao" aria-labelledby={titulo}>
-      <h3 id={titulo} className="agenda-subtitulo">
-        Comandas
-      </h3>
+    <div className="agenda-form">
       <p className="agenda-nota">
         {vigente
           ? "Ligar o cliente a uma comanda é opcional."
@@ -110,6 +106,6 @@ export function ComandasDoCliente({ cliente, vigente }: { cliente: Cliente; vige
         </ul>
       ) : null}
       {aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null}
-    </section>
+    </div>
   );
 }

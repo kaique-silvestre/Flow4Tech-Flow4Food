@@ -72,6 +72,22 @@ const buscas = () =>
     .filter((url) => url.pathname === "/clientes")
     .map((url) => url.searchParams.get("busca"));
 
+const aba = (ficha: HTMLElement, nome: string) => userEvent.click(within(ficha).getByRole("tab", { name: nome }));
+const secaoDeComandas = async () => {
+  await userEvent.click(await screen.findByRole("tab", { name: "Comandas" }));
+  return screen.findByRole("list", { name: "Comandas abertas" });
+};
+
+/** Opens the confirmation of a one-way action from the Privacidade tab and returns its dialog. */
+async function pedir(ficha: HTMLElement, botao: string, janela: string) {
+  if (!within(ficha).queryByRole("button", { name: botao })) {
+    await aba(ficha, "Privacidade");
+  }
+
+  await userEvent.click(within(ficha).getByRole("button", { name: botao }));
+  return screen.findByRole("dialog", { name: janela });
+}
+
 const escritas = (chamadas: Chamada[]) => chamadas.filter((c) => c.method !== "GET" && c.path !== "/refresh");
 
 describe("clientes: the list", () => {
@@ -94,9 +110,9 @@ describe("clientes: the list", () => {
       within(tabela)
         .getAllByRole("columnheader")
         .map((c) => c.textContent),
-    ).toEqual(["Cliente", "Telefone", "E-mail", "Situação"]);
+    ).toEqual(["Cliente", "Contato", "Situação"]);
     const maria = within(tabela).getByRole("row", { name: /Dona Maria/ });
-    expect(maria).toHaveTextContent("31998712204");
+    expect(maria).toHaveTextContent("(31) 99871-2204");
     expect(maria).toHaveTextContent("maria@email.com");
     expect(maria).toHaveTextContent("Ativo");
     const rodrigo = within(tabela).getByRole("row", { name: /Rodrigo/ });
@@ -114,7 +130,7 @@ describe("clientes: the list", () => {
 
     const lista = await screen.findByRole("list", { name: "Clientes" });
     const maria = within(lista).getByRole("link", { name: /Dona Maria/ });
-    expect(maria).toHaveTextContent("31998712204 · maria@email.com");
+    expect(maria).toHaveTextContent("(31) 99871-2204 · maria@email.com");
     expect(maria).toHaveTextContent("Ativo");
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -406,6 +422,29 @@ describe("clientes: the record", () => {
     expect(router.state.location.search).toEqual({});
   });
 
+  it("is the centered window of the computer, and keeps what was typed when the tab changes", async () => {
+    rede();
+    const { ficha } = await abrir();
+    expect(ficha).toHaveAttribute("data-janela", "true");
+    await userEvent.type(within(ficha).getByLabelText("Nome"), " Souza");
+
+    await aba(ficha, "Privacidade");
+    expect(within(ficha).queryByRole("textbox")).toBeNull();
+    await aba(ficha, "Cadastro");
+
+    expect(within(ficha).getByLabelText("Nome")).toHaveValue("Dona Maria Souza");
+  });
+
+  it("opens from anywhere in the row of the table", async () => {
+    rede();
+    const { router } = await renderEm("/gestao/clientes");
+
+    await userEvent.click(await screen.findByRole("cell", { name: /maria@email\.com/ }));
+
+    await screen.findByRole("dialog", { name: "Dona Maria" });
+    expect(router.state.location.search).toEqual({ cliente: "k1" });
+  });
+
   it("says when the customer of the address does not exist", async () => {
     rede([], TUDO, {
       "GET /clientes/:id": jsonDoContrato("get", "/clientes/{clienteId}", 404, { codigo: "nao-encontrado" }),
@@ -427,7 +466,7 @@ describe("clientes: the record", () => {
 
     expect(await within(ficha).findByText("Cadastro salvo.")).toBeVisible();
     expect(escritas(chamadas).map((c) => c.body)).toEqual([
-      { nome: "Dona Maria", telefone: "31998712204", email: null, documento: null, confirmarDuplicidade: false },
+      { nome: "Dona Maria", telefone: "(31) 99871-2204", email: null, documento: null, confirmarDuplicidade: false },
     ]);
   });
 
@@ -463,6 +502,7 @@ describe("clientes: the record", () => {
     expect(ficha).toHaveTextContent(/não pode ser alterado por quem vê os dados mascarados/);
     expect(within(ficha).queryByRole("textbox")).toBeNull();
     expect(within(ficha).queryByRole("button", { name: "Salvar cadastro" })).toBeNull();
+    await aba(ficha, "Privacidade");
     expect(within(ficha).getByRole("button", { name: "Retirar consentimento" })).toBeVisible();
     expect(within(ficha).queryByRole("button", { name: "Anonimizar cliente" })).toBeNull();
   });
@@ -471,8 +511,9 @@ describe("clientes: the record", () => {
     rede([cliente()], ["cliente:ver", "cliente:ver-dados-pessoais"]);
     const { ficha } = await abrir();
 
-    expect(ficha).toHaveTextContent("31998712204");
+    expect(ficha).toHaveTextContent("(31) 99871-2204");
     expect(within(ficha).queryByRole("textbox")).toBeNull();
+    await aba(ficha, "Privacidade");
     expect(within(ficha).queryByRole("button", { name: "Retirar consentimento" })).toBeNull();
     expect(ficha).toHaveTextContent("Consentiu em 20/11/2026");
   });
@@ -491,10 +532,10 @@ describe("clientes: the record", () => {
     });
     const { ficha } = await abrir();
 
-    await userEvent.click(within(ficha).getByRole("button", { name: "Retirar consentimento" }));
+    const janela = await pedir(ficha, "Retirar consentimento", "Retirar o consentimento de Dona Maria");
     expect(escritas(chamadas)).toEqual([]);
-    expect(ficha).toHaveTextContent(/Não há como registrar de novo por aqui/);
-    await userEvent.click(within(ficha).getByRole("button", { name: "Confirmar retirada" }));
+    expect(janela).toHaveTextContent(/Não há como registrar de novo por aqui/);
+    await userEvent.click(within(janela).getByRole("button", { name: "Confirmar retirada" }));
 
     expect(await within(ficha).findByText("Consentimento retirado em 27/11/2026.")).toBeVisible();
     expect(within(ficha).queryByRole("textbox")).toBeNull();
@@ -520,12 +561,16 @@ describe("clientes: the record", () => {
     });
     const { ficha } = await abrir();
 
-    await userEvent.click(within(ficha).getByRole("button", { name: "Anonimizar cliente" }));
-    await userEvent.click(within(ficha).getByRole("button", { name: "Voltar" }));
+    const primeira = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");
+    await userEvent.click(within(primeira).getByRole("button", { name: "Voltar" }));
     expect(escritas(chamadas)).toEqual([]);
-    await userEvent.click(within(ficha).getByRole("button", { name: "Anonimizar cliente" }));
-    expect(ficha).toHaveTextContent(/não voltam/);
-    await userEvent.click(within(ficha).getByRole("button", { name: "Confirmar anonimização" }));
+    await vi.waitFor(() => expect(within(ficha).getByRole("button", { name: "Anonimizar cliente" })).toHaveFocus());
+    const janela = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");
+    expect(janela).toHaveTextContent(/não voltam/);
+    const confirmar = within(janela).getByRole("button", { name: "Confirmar anonimização" });
+    expect(confirmar).toHaveAttribute("data-variant", "danger");
+    expect(janela).toHaveAttribute("data-dialogo", "true");
+    await userEvent.click(confirmar);
 
     const depois = await screen.findByRole("dialog", { name: "Cliente anonimizado" });
     expect(depois).toHaveTextContent("Cadastro anonimizado: não se edita.");
@@ -537,8 +582,8 @@ describe("clientes: the record", () => {
     rede([cliente()], TUDO, { "POST /clientes/k1/anonimizar": new Response(null, { status: 403 }) });
     const { ficha } = await abrir();
 
-    await userEvent.click(within(ficha).getByRole("button", { name: "Anonimizar cliente" }));
-    await userEvent.click(within(ficha).getByRole("button", { name: "Confirmar anonimização" }));
+    const janela = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");
+    await userEvent.click(within(janela).getByRole("button", { name: "Confirmar anonimização" }));
 
     expect(await within(ficha).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
   });
@@ -552,8 +597,8 @@ describe("clientes: the record", () => {
     });
     const { ficha } = await abrir();
 
-    await userEvent.click(within(ficha).getByRole("button", { name: "Anonimizar cliente" }));
-    await userEvent.click(within(ficha).getByRole("button", { name: "Confirmar anonimização" }));
+    const janela = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");
+    await userEvent.click(within(janela).getByRole("button", { name: "Confirmar anonimização" }));
 
     expect(await within(ficha).findByRole("alert")).toHaveTextContent("Quite o fiado antes de anonimizar.");
     expect(within(ficha).getByRole("button", { name: "Anonimizar cliente" })).toBeEnabled();
@@ -586,13 +631,12 @@ describe("clientes: the optional link to a comanda", () => {
     permissoes = TUDO,
     c = cliente(),
   ) => rede([c], permissoes, { "GET /comandas": json(comandas), ...extra });
-  const secao = async () => screen.findByRole("list", { name: "Comandas abertas" });
 
   it("links an open comanda with its version", async () => {
     const chamadas = comComandas([comanda(7)], { "PUT /comandas/c7/cliente": json(comanda(7, { clienteId: "k1" })) });
     await renderEm("/gestao/clientes?cliente=k1");
 
-    await userEvent.click(within(await secao()).getByRole("button", { name: "Vincular Balcão 7 #7" }));
+    await userEvent.click(within(await secaoDeComandas()).getByRole("button", { name: "Vincular Balcão 7 #7" }));
 
     expect(await screen.findByText("Cliente vinculado à comanda #7.")).toBeVisible();
     expect(escritas(chamadas).map((c) => c.body)).toEqual([{ versao: 3, clienteId: "k1" }]);
@@ -603,7 +647,7 @@ describe("clientes: the optional link to a comanda", () => {
       "PUT /comandas/c7/cliente": json(comanda(7)),
     });
     await renderEm("/gestao/clientes?cliente=k1");
-    const lista = await secao();
+    const lista = await secaoDeComandas();
     expect(within(lista).getByRole("button", { name: "Substituir cliente Balcão 8 #8" })).toBeVisible();
     expect(lista).toHaveTextContent("Com outro cliente");
 
@@ -624,7 +668,7 @@ describe("clientes: the optional link to a comanda", () => {
     });
     await renderEm("/gestao/clientes?cliente=k1");
 
-    await userEvent.click(within(await secao()).getByRole("button", { name: "Vincular Balcão 7 #7" }));
+    await userEvent.click(within(await secaoDeComandas()).getByRole("button", { name: "Vincular Balcão 7 #7" }));
 
     expect(await screen.findByText("Esta comanda foi alterada. Confira e tente de novo.")).toBeVisible();
     await vi.waitFor(() => expect(leituras).toBe(2));
@@ -637,9 +681,9 @@ describe("clientes: the optional link to a comanda", () => {
     const chamadas = comComandas([comanda(7)], {}, permissoes);
     await renderEm("/gestao/clientes?cliente=k1");
     await screen.findByRole("dialog", { name: "Dona Maria" });
-    await screen.findByText(/Consentiu em/);
+    await screen.findByRole("tab", { name: "Privacidade" });
 
-    expect(screen.queryByRole("list", { name: "Comandas abertas" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Comandas" })).toBeNull();
     expect(chamadas.some((c) => c.path === "/comandas")).toBe(false);
   });
 
@@ -652,7 +696,7 @@ describe("clientes: the optional link to a comanda", () => {
     );
     await renderEm("/gestao/clientes?cliente=k1");
 
-    const lista = await secao();
+    const lista = await secaoDeComandas();
 
     expect(within(lista).getAllByRole("listitem")).toHaveLength(1);
     expect(within(lista).getByRole("button", { name: "Desvincular Balcão 7 #7" })).toBeVisible();
@@ -661,6 +705,7 @@ describe("clientes: the optional link to a comanda", () => {
   it("says when there is no open comanda", async () => {
     comComandas([]);
     await renderEm("/gestao/clientes?cliente=k1");
+    await userEvent.click(await screen.findByRole("tab", { name: "Comandas" }));
 
     expect(await screen.findByText("Nenhuma comanda aberta para vincular.")).toBeVisible();
   });

@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useId } from "react";
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
-  variant?: "primary" | "secondary";
+  /** `danger` is for what cannot be undone: outlined in the error color, never the filled accent. */
+  variant?: "primary" | "secondary" | "danger";
   /** A request is in flight: shows a spinner inside the button and ignores clicks. */
   loading?: boolean;
   /** An inline message under the button (a failed request); the button itself stays usable to retry. */

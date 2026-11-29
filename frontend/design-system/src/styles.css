@@ -166,7 +166,17 @@ body {
   border-color: var(--f4-border-strong);
 }
 
+.f4-btn[data-variant="danger"] {
+  background: var(--f4-surface);
+  color: var(--f4-error);
+  border-color: var(--f4-error);
+}
+
 @media (hover: hover) {
+  .f4-btn[data-variant="danger"]:hover:not(:disabled) {
+    background: var(--f4-hover);
+  }
+
   .f4-btn[data-variant="primary"]:hover:not(:disabled) {
     background: color-mix(in oklch, var(--f4-accent) 88%, black);
   }
@@ -420,6 +430,11 @@ body {
   background: var(--f4-scrim);
 }
 
+/* A sheet opened over another one (a confirmation): its scrim covers the first. */
+.f4-sheet ~ .f4-scrim {
+  z-index: 21;
+}
+
 .f4-sheet {
   position: fixed;
   z-index: 21;
@@ -483,6 +498,32 @@ body {
     max-height: none;
     margin: 0;
     border-radius: var(--f4-radius-sheet) 0 0 var(--f4-radius-sheet);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Full height: with little content the footer still sits at the bottom; the margin keeps its gap when the content is long. */
+  .f4-sheet > * {
+    flex-shrink: 0;
+  }
+
+  .f4-sheet > :has(+ .f4-sheet-footer) {
+    margin-bottom: var(--f4-space-4);
+  }
+
+  .f4-sheet-footer {
+    margin-top: auto;
+  }
+}
+
+/* Tablet and computer: a confirmation stays a small dialog, with its actions next to the warning. */
+@media (min-width: 500px) {
+  .f4-sheet[data-dialogo] {
+    inset: 13vh 0 auto;
+    width: min(540px, calc(100% - var(--f4-space-6)));
+    max-height: calc(87dvh - var(--f4-space-5));
+    margin: 0 auto;
+    border-radius: var(--f4-radius-sheet);
   }
 }
 
@@ -491,6 +532,7 @@ body {
   .f4-sheet[data-janela] {
     inset: 13vh auto auto calc(50% - 270px);
     width: 540px;
+    max-height: calc(87dvh - var(--f4-space-5));
     border-radius: var(--f4-radius-sheet);
   }
 }

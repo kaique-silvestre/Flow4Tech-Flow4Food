@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type CamposDoCliente, desde, mensagemDeErro, paraEnvio, situacaoDoCliente, validarCliente } from "./logica";
+import {
+  type CamposDoCliente,
+  desde,
+  formatarContato,
+  mensagemDeErro,
+  paraEnvio,
+  situacaoDoCliente,
+  validarCliente,
+} from "./logica";
 
 const campos = (parte: Partial<CamposDoCliente> = {}): CamposDoCliente => ({
   nome: "Dona Maria",
@@ -94,5 +102,30 @@ describe("mensagemDeErro", () => {
     [500, undefined, "Não foi possível concluir. Tente de novo."],
   ])("words %i %s", (status, codigo, texto) => {
     expect(mensagemDeErro(status, codigo)).toBe(texto);
+  });
+});
+
+describe("how a contact is read", () => {
+  it.each([
+    ["telefone", "31998712204", "(31) 99871-2204"],
+    ["telefone", "3132221000", "(31) 3222-1000"],
+    ["telefone", "5531998712204", "+55 (31) 99871-2204"],
+    ["documento", "41287069015", "412.870.690-15"],
+    ["documento", "12345678000190", "12.345.678/0001-90"],
+  ] as const)("formats %s %s", (tipo, valor, esperado) => {
+    expect(formatarContato(tipo, valor)).toBe(esperado);
+  });
+
+  it.each([
+    ["telefone", "***-**04"],
+    ["documento", "***-**15"],
+    ["telefone", "123"],
+    ["documento", ""],
+  ] as const)("leaves %s %j as it came", (tipo, valor) => {
+    expect(formatarContato(tipo, valor)).toBe(valor);
+  });
+
+  it("keeps an absent contact absent", () => {
+    expect(formatarContato("telefone", null)).toBeNull();
   });
 });

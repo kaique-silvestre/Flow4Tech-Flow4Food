@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -16,6 +16,8 @@ export interface BottomSheetProps {
   loading?: boolean;
   /** On the computer: a centered window (prototype `.qp`) instead of the side panel. The phone and the tablet ignore it. */
   janela?: boolean;
+  /** A short confirmation: a small dialog on the tablet and the computer, the bottom sheet on the phone. */
+  dialogo?: boolean;
 }
 
 /** Short tasks over the list (new comanda, send the round, close the bill). Radix Dialog gives the focus trap, Escape and the labelled dialog role. */
@@ -29,7 +31,15 @@ export function BottomSheet({
   error,
   loading = false,
   janela = false,
+  dialogo = false,
 }: BottomSheetProps) {
+  const falha = useRef<HTMLParagraphElement>(null);
+  // The message sits after the content: on a short screen the pinned footer would hide it. Centered, so it clears the footer.
+  useEffect(() => {
+    if (error) {
+      falha.current?.scrollIntoView?.({ block: "center" });
+    }
+  }, [error]);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -38,13 +48,14 @@ export function BottomSheet({
           className="f4-sheet"
           aria-busy={loading || undefined}
           data-janela={janela || undefined}
+          data-dialogo={dialogo || undefined}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <Dialog.Title className="f4-sheet-title">{title}</Dialog.Title>
           {description ? <Dialog.Description className="f4-sheet-desc">{description}</Dialog.Description> : null}
           {children}
           {error ? (
-            <p role="alert" className="f4-field-error">
+            <p ref={falha} role="alert" className="f4-field-error">
               {error}
             </p>
           ) : null}

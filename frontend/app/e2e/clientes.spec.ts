@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { semAnimacao, simularApi } from "./api-simulada";
 
 /**
- * F4-0148: clientes at /gestao/clientes on the computer (1440x900), the tablet (820x1180) and the phone (390x844), light and dark. The API is answered inside the browser (no backend); the answers of
+ * F4-0148: clientes at /gestao/clientes on the computer (1440x900), the tablet (820x1180) and the phones (390x844 and 360x740), light and dark. The API is answered inside the browser (no backend); the answers of
  * `/clientes` below stand in for the server only to the extent the screen needs (masking, the duplicate warning, the consent). It sets its own viewports, so it runs in one project only.
  * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=clientes.
  */
@@ -16,6 +16,7 @@ const tamanhos = [
   { width: 1440, height: 900 },
   { width: 820, height: 1180 },
   { width: 390, height: 844 },
+  { width: 360, height: 740 },
 ] as const;
 
 const TUDO = [
@@ -128,14 +129,25 @@ for (const tamanho of tamanhos) {
 
         await page.getByRole("link", { name: /Dona Maria/ }).click();
         const ficha = page.getByRole("dialog", { name: "Dona Maria" });
-        await expect(ficha.getByRole("list", { name: "Comandas abertas" })).toBeVisible();
+        await expect(ficha.getByRole("button", { name: "Salvar cadastro" })).toBeVisible();
         await shoot(page, "ficha");
         await axe(page);
+        await ficha.getByRole("tab", { name: "Comandas" }).click();
+        await expect(ficha.getByRole("list", { name: "Comandas abertas" })).toBeVisible();
+        await shoot(page, "ficha-comandas");
+        await axe(page);
+        await ficha.getByRole("tab", { name: "Privacidade" }).click();
+        await shoot(page, "ficha-privacidade");
+        await axe(page);
         await ficha.getByRole("button", { name: "Anonimizar cliente" }).click();
-        await ficha.getByRole("button", { name: "Confirmar anonimização" }).scrollIntoViewIfNeeded();
+        const confirmacao = page.getByRole("dialog", { name: "Anonimizar Dona Maria" });
+        await expect(confirmacao).toBeVisible();
         await shoot(page, "confirmar-anonimizacao");
         await axe(page);
         await page.keyboard.press("Escape");
+        await expect(confirmacao).toBeHidden();
+        await page.keyboard.press("Escape");
+        await expect(ficha).toBeHidden();
 
         await page.getByRole("button", { name: "Novo cliente" }).click();
         const novo = page.getByRole("dialog", { name: "Novo cliente" });
@@ -145,7 +157,8 @@ for (const tamanho of tamanhos) {
         await shoot(page, "novo");
         await novo.getByRole("button", { name: "Cadastrar cliente" }).click();
         await expect(novo.getByRole("list", { name: "Cadastros parecidos" })).toBeVisible();
-        await novo.getByRole("button", { name: "Abrir cadastro de Dona Maria" }).scrollIntoViewIfNeeded();
+        // No scroll from the test: the screen itself must bring the question into view.
+        await expect(novo.getByRole("button", { name: "Abrir cadastro de Dona Maria" })).toBeInViewport({ ratio: 1 });
         await shoot(page, "duplicidade");
         await axe(page);
       });
@@ -162,6 +175,124 @@ for (const tamanho of tamanhos) {
         await expect(page.getByRole("dialog", { name: "Dona Maria" }).getByText("***-**04")).toBeVisible();
         await shoot(page, "mascarado-ficha");
         await axe(page);
+      });
+
+      const abrirTela = async (page: Page, opcoes: Parameters<typeof simularClientes>[1], caminho = "") => {
+        await simularClientes(page, opcoes);
+        await page.goto(`/gestao/clientes${caminho}`);
+        await semAnimacao(page);
+      };
+      const responder = (page: Page, caminho: string, resposta: { status?: number; json?: unknown }) =>
+        page.route(
+          (url) => url.pathname === caminho,
+          (route) => route.fulfill(resposta),
+        );
+      const fotografar = async (page: Page, nome: string) => {
+        await shoot(page, nome);
+        await axe(page);
+      };
+
+      test("shows the skeleton while the list does not answer", async ({ page }) => {
+        await simularClientes(page);
+        await page.route(
+          (url) => url.pathname === "/clientes",
+          () => new Promise<void>(() => undefined),
+        );
+        await page.goto("/gestao/clientes");
+        await expect(page.getByRole("status", { name: "Carregando os clientes" })).toBeVisible();
+        await semAnimacao(page);
+        await fotografar(page, "carregando");
+      });
+
+      test("shows the empty organization", async ({ page }) => {
+        await simularClientes(page);
+        await responder(page, "/clientes", { json: [] });
+        await page.goto("/gestao/clientes");
+        await expect(page.getByText(/Nenhum cliente cadastrado/)).toBeVisible();
+        await semAnimacao(page);
+        await fotografar(page, "vazio");
+      });
+
+      test("says there is no permission", async ({ page }) => {
+        await abrirTela(page, { permissoes: ["comanda:ver"] });
+        await expect(page.getByText("Você não tem permissão para isso.")).toBeVisible();
+        await fotografar(page, "sem-permissao");
+      });
+
+      test("warns of the limit of the search", async ({ page }) => {
+        await simularClientes(page);
+        await responder(page, "/clientes", {
+          json: Array.from({ length: 50 }, (_, i) => ({ ...maria, id: `m${i}`, nome: `Cliente ${i + 1}` })),
+        });
+        await page.goto("/gestao/clientes");
+        const aviso = page.getByText(/Mostrando os primeiros 50/);
+        await aviso.scrollIntoViewIfNeeded();
+        await semAnimacao(page);
+        await fotografar(page, "limite");
+      });
+
+      test("shows a record without consent", async ({ page }) => {
+        await abrirTela(page, {}, "?cliente=k2");
+        const ficha = page.getByRole("dialog", { name: "Rodrigo Menezes" });
+        await expect(ficha).toBeVisible();
+        await fotografar(page, "retirado");
+      });
+
+      test("shows an anonymized record", async ({ page }) => {
+        await simularClientes(page);
+        await responder(page, "/clientes/k1", {
+          json: {
+            ...maria,
+            nome: "Cliente anonimizado",
+            telefone: null,
+            email: null,
+            documento: null,
+            estado: "anonimizado",
+          },
+        });
+        await page.goto("/gestao/clientes?cliente=k1");
+        await expect(page.getByText("Cadastro anonimizado: não se edita.")).toBeVisible();
+        await semAnimacao(page);
+        await fotografar(page, "anonimizado");
+      });
+
+      test("says the record was not found", async ({ page }) => {
+        await abrirTela(page, {}, "?cliente=sumiu");
+        await expect(page.getByText("Cliente não encontrado.")).toBeVisible();
+        await fotografar(page, "nao-encontrado");
+      });
+
+      test("refuses to register without the consent", async ({ page }) => {
+        await abrirTela(page, {});
+        await page.getByRole("button", { name: "Novo cliente" }).click();
+        const novo = page.getByRole("dialog", { name: "Novo cliente" });
+        await novo.getByLabel("Nome", { exact: true }).fill("Ana");
+        await novo.getByRole("button", { name: "Cadastrar cliente" }).click();
+        const alerta = novo.getByRole("alert");
+        await expect(alerta).toBeInViewport({ ratio: 1 });
+        // Above the pinned footer, not behind it.
+        const [mensagem, rodape] = await Promise.all([
+          alerta.boundingBox(),
+          novo.locator(".f4-sheet-footer").boundingBox(),
+        ]);
+        expect((mensagem?.y ?? 0) + (mensagem?.height ?? 0)).toBeLessThanOrEqual(rodape?.y ?? 0);
+        await fotografar(page, "sem-consentimento");
+      });
+
+      test("warns of a comanda changed on another device", async ({ page }) => {
+        await simularClientes(page);
+        await responder(page, "/comandas/c7/cliente", {
+          status: 409,
+          json: { codigo: "versao-desatualizada", versaoAtual: 3 },
+        });
+        await page.goto("/gestao/clientes?cliente=k1");
+        const ficha = page.getByRole("dialog", { name: "Dona Maria" });
+        await ficha.getByRole("tab", { name: "Comandas" }).click();
+        await ficha.getByRole("button", { name: /^Vincular Ana/ }).click();
+        const aviso = ficha.getByText("Esta comanda foi alterada. Confira e tente de novo.");
+        await aviso.scrollIntoViewIfNeeded();
+        await semAnimacao(page);
+        await fotografar(page, "conflito");
       });
 
       test("offers to try again when the list fails", async ({ page }) => {

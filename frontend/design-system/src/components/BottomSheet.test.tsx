@@ -24,6 +24,23 @@ describe("BottomSheet", () => {
     expect(screen.getByRole("button", { name: "Enviar agora" })).toBeVisible();
   });
 
+  it("brings a failure into view, and marks a short confirmation as a dialog", () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    const folha = (error?: string) => (
+      <BottomSheet open onOpenChange={() => undefined} title="Anonimizar" dialogo error={error} />
+    );
+    const { rerender } = render(folha());
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-dialogo", "true");
+    expect(rolar).not.toHaveBeenCalled();
+
+    rerender(folha("Falta o consentimento."));
+
+    expect(rolar).toHaveBeenCalledWith({ block: "center" });
+    expect(rolar.mock.contexts[0]).toBe(screen.getByRole("alert"));
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("renders nothing when closed", () => {
     render(<BottomSheet open={false} onOpenChange={() => undefined} title="Fechar conta" />);
 
