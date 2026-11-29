@@ -3,6 +3,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAgora } from "../comandas/agora";
 import { useMesas } from "../comandas/consultas";
+import { EstornoDaComanda } from "../comandas/EstornoAtalho";
 import { useFluxoDeComandas } from "../comandas/fluxo";
 import { duracao, estadoDaComanda, minutosAberta, tempoAberta } from "../comandas/lista";
 import { type Comanda, nomeExibido } from "../comandas/tipos";
@@ -24,13 +25,30 @@ import {
 
 const rota = getRouteApi("/app/gestao/comandas");
 
-function Cartoes({ comandas, agora }: { comandas: readonly Comanda[]; agora: number }) {
+interface VistaProps {
+  comandas: readonly Comanda[];
+  agora: number;
+  /** Opens the refund window of a comanda; absent for who cannot see payments. */
+  onEstornar: ((comanda: Comanda) => void) | undefined;
+}
+
+/** A quiet link-like action (prototype `.lnk`). The rest of its name says which comanda to who cannot see the card or row it sits in. */
+function BotaoDeEstorno({ comanda, onClick }: { comanda: Comanda; onClick: () => void }) {
+  return (
+    <button type="button" className="f4-row-action central-estorno" onClick={onClick}>
+      Estornar<span className="f4-visually-hidden"> pagamento da comanda {comanda.numeroTexto}</span>
+    </button>
+  );
+}
+
+function Cartoes({ comandas, agora, onEstornar }: VistaProps) {
   return (
     <ul className="comanda-list central-cartoes" aria-label="Comandas abertas">
       {comandas.map((comanda) => {
         const estado = estadoDaComanda(comanda, agora);
         return (
-          <li key={comanda.id}>
+          // With the refund, the comanda is one bordered block: the link and its action, never two things between cards.
+          <li key={comanda.id} className={onEstornar ? "central-cartao" : undefined}>
             <Link to="/salao/comanda/$comandaId" params={{ comandaId: comanda.id }} className="comanda-card">
               <span className="comanda-card-nome">
                 {nomeExibido(comanda)}
@@ -47,6 +65,7 @@ function Cartoes({ comandas, agora }: { comandas: readonly Comanda[]; agora: num
               </span>
               <StatusBadge status={estado.status} detail={estado.detalhe} icon />
             </Link>
+            {onEstornar ? <BotaoDeEstorno comanda={comanda} onClick={() => onEstornar(comanda)} /> : null}
           </li>
         );
       })}
@@ -54,7 +73,7 @@ function Cartoes({ comandas, agora }: { comandas: readonly Comanda[]; agora: num
   );
 }
 
-function Tabela({ comandas, agora }: { comandas: readonly Comanda[]; agora: number }) {
+function Tabela({ comandas, agora, onEstornar }: VistaProps) {
   return (
     <div className="central-rolagem">
       <table className="central-tabela">
@@ -69,6 +88,7 @@ function Tabela({ comandas, agora }: { comandas: readonly Comanda[]; agora: numb
             </th>
             <th scope="col">Tempo aberta</th>
             <th scope="col">Situação</th>
+            {onEstornar ? <th scope="col">Estorno</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -91,6 +111,11 @@ function Tabela({ comandas, agora }: { comandas: readonly Comanda[]; agora: numb
                 <td>
                   <StatusBadge status={estado.status} detail={estado.detalhe} icon />
                 </td>
+                {onEstornar ? (
+                  <td>
+                    <BotaoDeEstorno comanda={comanda} onClick={() => onEstornar(comanda)} />
+                  </td>
+                ) : null}
               </tr>
             );
           })}
@@ -116,6 +141,8 @@ export function CentralPage() {
   const online = useOnline();
   // Remounts the two typed fields when the filters are cleared (they hold their text themselves).
   const [rodada, setRodada] = useState(0);
+  const [estornando, setEstornando] = useState<Comanda | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [garcons, setGarcons] = useState<OpcaoDeGarcom[]>([]);
   const linhas = central.data?.comandas;
   useEffect(() => {
@@ -137,6 +164,13 @@ export function CentralPage() {
   const opcoesDeMesa = mesas.data ?? [];
   const dados = central.data;
   const filtrado = haFiltro(filtros);
+  // The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments offers the window and the server decides.
+  const estornar = permissoes.pode("pagamento:ver")
+    ? (comanda: Comanda) => {
+        setAviso(null);
+        setEstornando(comanda);
+      }
+    : undefined;
 
   return (
     <section className="central" aria-labelledby="central-titulo">
@@ -238,6 +272,8 @@ export function CentralPage() {
         </div>
       </div>
 
+      {aviso ? <Notice tone="info">{aviso}</Notice> : null}
+
       {central.isPending && pode ? <Skeleton rows={4} label="Carregando comandas" /> : null}
 
       {central.isError && dados === undefined ? (
@@ -268,10 +304,21 @@ export function CentralPage() {
 
       {dados && dados.comandas.length > 0 ? (
         filtros.vista === "tabela" ? (
-          <Tabela comandas={dados.comandas} agora={agora} />
+          <Tabela comandas={dados.comandas} agora={agora} onEstornar={estornar} />
         ) : (
-          <Cartoes comandas={dados.comandas} agora={agora} />
+          <Cartoes comandas={dados.comandas} agora={agora} onEstornar={estornar} />
         )
+      ) : null}
+
+      {estornando ? (
+        <EstornoDaComanda
+          comanda={estornando}
+          onFechar={() => setEstornando(null)}
+          onEstornado={(texto) => {
+            setEstornando(null);
+            setAviso(texto);
+          }}
+        />
       ) : null}
     </section>
   );

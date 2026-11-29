@@ -23,6 +23,10 @@ interface Props {
   bloqueio: string | null;
   /** Called after a refund was written, so the page refreshes the bill. */
   onEstornado: () => void;
+  /** Which comanda it is ("Ana, #7"), said when the window opens away from the comanda screen. */
+  comanda?: string;
+  /** A centered window on the computer: how the central and the caixa open it. */
+  janela?: boolean;
 }
 
 const quando = (iso: string) =>
@@ -32,7 +36,7 @@ const quando = (iso: string) =>
  * Refund of a payment of the comanda, total or partial, with a mandatory reason. The window lists the confirmed payments with what is still refundable; the value and the shift are decided by the
  * server (the limit of the profile is asked with the cents it measured, and a refusal never says what the limit is). It needs a connection and is never queued.
  */
-export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstornado }: Props) {
+export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstornado, comanda, janela = false }: Props) {
   const queryClient = useQueryClient();
   const pagamentos = useQuery({
     queryKey: ["comanda", comandaId, "pagamentos", "estorno"],
@@ -156,7 +160,8 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
       open={open}
       onOpenChange={onOpenChange}
       title="Estornar pagamento"
-      description="Devolve ao cliente. O pagamento original continua no registro e o estorno entra como lançamento negativo."
+      description={`${comanda ? `${comanda}. ` : ""}Devolve ao cliente. O pagamento original continua no registro e o estorno entra como lançamento negativo.`}
+      janela={janela}
       loading={enviando}
       footer={
         <div className="desconto-rodape">

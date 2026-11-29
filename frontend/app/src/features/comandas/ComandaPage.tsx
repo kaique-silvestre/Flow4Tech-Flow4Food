@@ -53,6 +53,7 @@ import {
   TrocarGarcomSheet,
 } from "./EdicaoSheets";
 import { EstornoSheet } from "./EstornoSheet";
+import { ESTORNO_SEM_CONEXAO } from "./estorno";
 import { FecharContaSheet } from "./FecharConta";
 import { CancelarItemSheet, EnviarRodadaSheet, RepetirRodadaSheet } from "./Folhas";
 import { useGarcons, useHistorico } from "./historico";
@@ -1256,7 +1257,7 @@ export function ComandaPage() {
           open={folhaEstorno}
           onOpenChange={setFolhaEstorno}
           comandaId={comandaId}
-          bloqueio={navigator.onLine ? null : "Sem conexão. Estornar precisa do servidor e não fica na fila."}
+          bloqueio={navigator.onLine ? null : ESTORNO_SEM_CONEXAO}
           onEstornado={() => {
             setAviso("Estorno feito.");
             void atualizarDados();

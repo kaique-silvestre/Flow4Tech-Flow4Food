@@ -6,6 +6,10 @@
   margin-bottom: var(--f4-space-3);
 }
 
+.caixa-estorno {
+  grid-column: 1 / -1;
+}
+
 .caixa-secao {
   margin-top: var(--f4-space-6);
 }
