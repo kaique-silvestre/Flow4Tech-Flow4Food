@@ -48,6 +48,8 @@
 }
 
 .perfis-rolagem {
+  /* Positioned: the visually hidden words of the cells stay inside the scrolling region instead of widening the page. */
+  position: relative;
   max-height: 70dvh;
 }
 
@@ -68,4 +70,37 @@
 
 .perfis-matriz thead th:first-child {
   z-index: 2;
+}
+
+.perfis-matriz thead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The permission code is never cut: it wraps at its hyphens and the column makes room for the longest piece. */
+.perfis-matriz code {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* Above 1100, the prototype's two panes: the profiles as a list that stays under the top bar, the detail beside it. */
+@media (min-width: 1101px) {
+  .perfis-dois {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--f4-space-4);
+  }
+
+  .perfis-lista {
+    position: sticky;
+    top: var(--app-cabecalho);
+    flex-direction: column;
+  }
+
+  .perfis-lista .f4-chip {
+    justify-content: flex-start;
+    border-radius: var(--f4-radius-md);
+  }
 }

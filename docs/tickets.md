@@ -114,6 +114,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0088 | Hook pre-commit roda gitleaks nos arquivos em staging (aviso se nao instalado) | governanca | - | - | `dev-v2` (commit direto) | - | feito |
 | F4-0089 | SBOM CycloneDX da imagem publicado como artefato do CI (gerado pelo Trivy) | governanca | `docs/runbooks/sast.md` | - | `dev-v2` (commit direto) | - | feito |
 | F4-0090 | SBOM e scan de vulnerabilidades do front (depende da decisao de hospedagem, F4-0084) | governanca | `docs/runbooks/sast.md` | `.scratch/governanca/pendencias.md` | - | - | pendente |
+| F4-0172 | Profiles screen review: two panes on the computer, save confirmation in view, matrix fits phones | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0172-perfis-revisao.md` | `fix/F4-0172-perfis-revisao` | - | done |
 | F4-0091 | Actions do CI fixadas por SHA de commit (com comentario da versao) | governanca | `docs/runbooks/sast.md` | - | `dev-v2` (commit direto) | - | feito |
 | F4-0092 | Imagens base do Dockerfile por digest e binarios gitleaks/Trivy verificados por SHA-256; corrige versao inexistente do Trivy | governanca | `docs/runbooks/sast.md` | - | `dev-v2` (commit direto) | - | feito |
 | F4-0093 | DAST no CI: OWASP ZAP em modo seguro contra a API do docker compose, guiado pelo openapi.json | governanca | `docs/runbooks/sast.md` | - | `dev-v2` (commit direto) | - | feito |

@@ -155,6 +155,25 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     await fotografar(page, "por-perfil-fim");
   });
 
+  test("puts the list of profiles beside the detail on the computer", async ({ page }) => {
+    test.skip(largura <= 1100, "below 1100 the profiles stay above the detail (prototype)");
+    await abrir(page);
+    const lista = page.getByRole("group", { name: "Perfis" });
+    const detalhe = page.getByRole("region", { name: "Gerente de turno" });
+    await expect(detalhe.getByRole("searchbox", { name: "Buscar permissão" })).toBeVisible();
+    const [daLista, doDetalhe] = await Promise.all([lista.boundingBox(), detalhe.boundingBox()]);
+    expect((daLista?.x ?? 0) + (daLista?.width ?? 0)).toBeLessThan(doDetalhe?.x ?? 0);
+    expect(Math.abs((daLista?.y ?? 0) - (doDetalhe?.y ?? 0))).toBeLessThanOrEqual(1);
+    // One profile per line, and the list stays in view under the top bar while the permissions scroll.
+    const esquerdas = await lista.getByRole("button").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().x));
+    expect(new Set(esquerdas).size).toBe(1);
+    await abrirGrupo(page, "Comandas");
+    await grupo(page, "Comandas").getByRole("checkbox").last().scrollIntoViewIfNeeded();
+    const conta = lista.getByRole("button", { name: "Conta", exact: true });
+    await expect(conta).toBeInViewport({ ratio: 1 });
+    await conta.click({ trial: true });
+  });
+
   test("shows limits, blocks and rules of one unit of an editable profile", async ({ page }) => {
     await abrir(page);
     await abrirGrupo(page, "Comandas");
@@ -241,27 +260,26 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
   });
 
   test("compares the profiles in the matrix", async ({ page }) => {
-    // The sideways scroll of the page in this view is asserted by the defect test below.
     await abrir(page, {}, "?view=matriz");
     const tabela = page.getByRole("table", { name: "Permissões por perfil" });
     await expect(tabela).toBeVisible();
-    await fotografar(page, "matriz", "rolagem");
+    await fotografar(page, "matriz");
     const regiao = page.getByRole("region", { name: "Matriz comparativa" });
     await regiao.scrollIntoViewIfNeeded();
-    await fotografar(page, "matriz-tabela", "rolagem");
+    await fotografar(page, "matriz-tabela");
     await regiao.evaluate((e) => e.scrollTo(e.scrollWidth, 0));
-    await fotografar(page, "matriz-direita", "rolagem");
+    await fotografar(page, "matriz-direita");
     await regiao.evaluate((e) => e.scrollTo(0, e.scrollHeight / 3));
-    await fotografar(page, "matriz-rolada", "rolagem");
+    await fotografar(page, "matriz-rolada");
     await regiao.focus();
-    await fotografar(page, "matriz-foco", "rolagem");
+    await fotografar(page, "matriz-foco");
 
     await page.getByRole("searchbox", { name: "Buscar permissão" }).fill("sangria");
     await expect(tabela.getByRole("row", { name: /Sangria/ })).toBeVisible();
-    await fotografar(page, "matriz-busca", "rolagem");
+    await fotografar(page, "matriz-busca");
     await page.getByRole("searchbox", { name: "Buscar permissão" }).fill("xyz");
     await expect(page.getByText("Nenhuma permissão com “xyz”.")).toBeVisible();
-    await fotografar(page, "matriz-sem-resultado", "rolagem");
+    await fotografar(page, "matriz-sem-resultado");
   });
 
   test("shows the skeleton while the matrix does not answer", async ({ page }) => {
@@ -421,19 +439,15 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     await fotografar(page, "atalho-em-pessoas");
   });
 
-  test("defect: the confirmation of the save is on screen where the person saved", async ({ page }) => {
+  test("confirms the save where the person saved", async ({ page }) => {
     await abrir(page);
     await alterarDuas(page);
     await barra(page).getByRole("button", { name: "Salvar" }).click();
     const aviso = page.getByText("Perfil salvo. Quem usa este perfil precisa entrar de novo.");
-    await expect(aviso).toBeAttached();
     await expect(barra(page)).toHaveCount(0);
+    await expect(aviso).toBeInViewport({ ratio: 1 });
     await semAnimacao(page);
-    test.fail(
-      true,
-      "EditorDePerfil.tsx:193 and 232-258: the bar leaves and the only confirmation renders at the top of the profile, out of view for who saved further down",
-    );
-    await expect(aviso).toBeInViewport({ timeout: 3000 });
+    await fotografar(page, "salvo-onde-salvou");
   });
 
   test("shows every column of the matrix beside the fixed permission column", async ({ page }) => {
@@ -456,26 +470,29 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     expect(await alvosMenoresQue44(page.getByRole("main"))).toEqual([]);
   });
 
-  test("defect: the matrix scrolls inside its region, not the page", async ({ page }) => {
+  test("scrolls the matrix inside its region, not the page", async ({ page }) => {
     await abrir(page, {}, "?view=matriz");
     await expect(page.getByRole("table", { name: "Permissões por perfil" })).toBeVisible();
     await semAnimacao(page);
-    test.fail(
-      largura < 500,
-      "MatrizComparativa.tsx:61 and central.css:29: the visually hidden words of the cells are absolute with no positioned ancestor inside the scrolling region, so they widen the page",
-    );
     await semRolagemLateral(page);
   });
 
-  test("defect: the profile names on top of the matrix are 44 px targets", async ({ page }) => {
+  test("shows every permission code of the matrix whole", async ({ page }) => {
     await abrir(page, {}, "?view=matriz");
     const regiao = page.getByRole("region", { name: "Matriz comparativa" });
     await expect(regiao).toBeVisible();
     await semAnimacao(page);
-    test.fail(
-      true,
-      "MatrizComparativa.tsx:34 with central.css:55: the link that opens a profile is only as tall as its text (F4-0156 criterion 4)",
-    );
+    const cortados = await regiao
+      .locator("tbody code")
+      .evaluateAll((codigos) => codigos.filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent));
+    expect(cortados).toEqual([]);
+  });
+
+  test("keeps the profile names on top of the matrix as 44 px targets", async ({ page }) => {
+    await abrir(page, {}, "?view=matriz");
+    const regiao = page.getByRole("region", { name: "Matriz comparativa" });
+    await expect(regiao).toBeVisible();
+    await semAnimacao(page);
     expect(await alvosMenoresQue44(regiao)).toEqual([]);
   });
 });
