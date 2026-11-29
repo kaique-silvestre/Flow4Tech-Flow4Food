@@ -1,7 +1,7 @@
 import { BottomSheet, Button, Chip, Notice, Skeleton, TextField, ToneBadge } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { dataBr } from "../agenda/logica";
 import { useMesas } from "../comandas/consultas";
 import type { Mesa } from "../comandas/tipos";
@@ -214,21 +214,6 @@ export function ReservasPage() {
     setDigitado(dia ?? "");
   }, [dia]);
 
-  // The sheets have no Radix trigger, so nothing returns the focus by itself: remember who opened the layer.
-  const abriuDe = useRef<HTMLElement | null>(null);
-  const lembrarFoco = () => {
-    abriuDe.current = document.activeElement as HTMLElement | null;
-  };
-  const comCamada = nova || pedido !== null;
-  useEffect(() => {
-    if (comCamada) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => abriuDe.current?.focus());
-    return () => window.clearTimeout(timer);
-  }, [comCamada]);
-
   if (permissoes.carregado && !permissoes.pode("reserva:ver")) {
     return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
   }
@@ -341,7 +326,6 @@ export function ReservasPage() {
               onChegou={(r) => {
                 const alvo: Pedido = { acao: "chegou", reserva: r };
                 if (chegadaAntecipada(r, Date.now())) {
-                  lembrarFoco();
                   setFalha(null);
                   setPedido(alvo);
                 } else {
@@ -349,7 +333,6 @@ export function ReservasPage() {
                 }
               }}
               onPedir={(alvo) => {
-                lembrarFoco();
                 setFalha(null);
                 setPedido(alvo);
               }}
@@ -369,7 +352,6 @@ export function ReservasPage() {
         {pode.gerenciar ? (
           <Button
             onClick={() => {
-              lembrarFoco();
               setAviso(null);
               setNova(true);
             }}
