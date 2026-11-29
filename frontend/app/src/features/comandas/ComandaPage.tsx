@@ -872,6 +872,15 @@ export function ComandaPage() {
                   .join(" · ") || undefined
               }
               priceCents={ehDeCortesia(i) ? 0 : i.unitarioCentavos}
+              promotion={
+                i.promocao && !ehDeCortesia(i)
+                  ? {
+                      name: i.promocao.nome,
+                      // The bill never takes more than the line (a quantity lowered after the launch keeps the recorded amount).
+                      discountCents: Math.min(i.promocao.descontoCentavos, i.unitarioCentavos * i.quantidade),
+                    }
+                  : undefined
+              }
               action={
                 podeAlterarItem || podeCancelar || (comandaAberta && acoesDeDesconto.length > 0) || ehDeCortesia(i) ? (
                   <>
