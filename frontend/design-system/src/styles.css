@@ -601,7 +601,8 @@ body {
 .f4-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  align-items: center;
+  /* Quantity and price sit on the first line of the name, however tall the note and the promotion make the row. */
+  align-items: baseline;
   column-gap: var(--f4-space-3);
   padding: var(--f4-space-3) 0;
   border-bottom: 1px solid var(--f4-border);
@@ -629,6 +630,15 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.f4-row-promo {
+  display: block;
+  color: var(--f4-success);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .f4-row-price {

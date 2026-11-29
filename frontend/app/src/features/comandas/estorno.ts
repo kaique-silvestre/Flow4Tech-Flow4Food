@@ -9,6 +9,8 @@ export const MOTIVOS_DE_ESTORNO = [
 
 export const LIMITE_DO_MOTIVO = 200;
 
+export const ESTORNO_SEM_CONEXAO = "Sem conexão. Estornar precisa do servidor e não fica na fila.";
+
 export type FormaDoEstorno = "total" | "parcial";
 
 /** A payment as the estorno window needs it: what it applied and what is still refundable (never less than zero). */

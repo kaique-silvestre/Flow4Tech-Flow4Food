@@ -26,6 +26,30 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
+.central-cartao {
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.central-cartao > .comanda-card {
+  border: 0;
+}
+
+.central-cartao > .central-estorno {
+  width: 100%;
+  padding: 0 var(--f4-space-4);
+  border-top: 1px solid var(--f4-border);
+  text-align: left;
+}
+
+/* Positioned: the button's hidden words stay inside it, so in the table's scroller they do not widen the page. */
+.central-estorno {
+  position: relative;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .central-rolagem {
   overflow-x: auto;
 }

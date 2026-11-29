@@ -10,7 +10,7 @@ import {
   ToneBadge,
 } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { ComandasDoCliente } from "./ComandasDoCliente";
@@ -156,9 +156,7 @@ function Confirmacao({
 function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Permissoes }) {
   const queryClient = useQueryClient();
   const guardar = useGuardar();
-  const botoes = useRef<HTMLDivElement>(null);
   const [pedindo, setPedindo] = useState<Risco | null>(null);
-  const devolverFoco = useRef<Risco | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const { consentimento } = cliente;
@@ -168,14 +166,6 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
       : []),
     ...(permissoes.pode("cliente:anonimizar") && cliente.estado === "ativo" ? (["anonimizar"] as const) : []),
   ];
-
-  // The window that asked is gone: the focus goes back to the button that opened it.
-  useEffect(() => {
-    if (pedindo === null && devolverFoco.current !== null) {
-      botoes.current?.querySelector<HTMLButtonElement>(`[data-risco="${devolverFoco.current}"]`)?.focus();
-      devolverFoco.current = null;
-    }
-  }, [pedindo]);
 
   async function confirmar(risco: Risco) {
     setEnviando(true);
@@ -209,15 +199,9 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
             : "Sem consentimento registrado."}
       </p>
       {disponiveis.length > 0 ? (
-        <div ref={botoes} className="agenda-acoes">
+        <div className="agenda-acoes">
           {disponiveis.map((risco) => (
-            <Button
-              key={risco}
-              variant={RISCOS[risco].gatilho}
-              data-risco={risco}
-              disabled={enviando}
-              onClick={() => setPedindo(risco)}
-            >
+            <Button key={risco} variant={RISCOS[risco].gatilho} disabled={enviando} onClick={() => setPedindo(risco)}>
               {RISCOS[risco].botao}
             </Button>
           ))}
@@ -228,10 +212,7 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
           risco={pedindo}
           nome={cliente.nome}
           enviando={enviando}
-          onVoltar={() => {
-            devolverFoco.current = pedindo;
-            setPedindo(null);
-          }}
+          onVoltar={() => setPedindo(null)}
           onConfirmar={() => void confirmar(pedindo)}
         />
       ) : null}

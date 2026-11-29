@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -20,6 +20,38 @@ export interface BottomSheetProps {
   dialogo?: boolean;
 }
 
+/** For each sheet on screen: the control that opened it, then whoever opened the sheet that control was in. */
+const cadeias = new WeakMap<Element, HTMLElement[]>();
+
+function quemAbriu(): HTMLElement[] {
+  const ativo = document.activeElement as HTMLElement | null;
+  const folha = ativo?.closest(".f4-sheet");
+  return ativo ? [ativo, ...((folha && cadeias.get(folha)) || [])] : [];
+}
+
+/**
+ * The first of the openers that can still take the focus, never one behind a sheet that stays open. Nothing happens when
+ * something else already holds the focus (the sheet that replaced this one, or a field the caller chose).
+ */
+function devolverFoco(cadeia: HTMLElement[]) {
+  if (document.activeElement && document.activeElement !== document.body) {
+    return;
+  }
+
+  const topo = [...document.querySelectorAll<HTMLElement>('.f4-sheet[data-state="open"]')].pop();
+  for (const alvo of cadeia) {
+    if (alvo.isConnected && (!topo || topo.contains(alvo))) {
+      alvo.focus();
+      // A disabled control ignores the call: try the one before it.
+      if (document.activeElement === alvo) {
+        return;
+      }
+    }
+  }
+
+  topo?.focus();
+}
+
 /** Short tasks over the list (new comanda, send the round, close the bill). Radix Dialog gives the focus trap, Escape and the labelled dialog role. */
 export function BottomSheet({
   open,
@@ -34,6 +66,22 @@ export function BottomSheet({
   dialogo = false,
 }: BottomSheetProps) {
   const falha = useRef<HTMLParagraphElement>(null);
+  // The callers hold the open state (no Radix trigger), so the sheet remembers who opened it. Read while rendering the
+  // opening: after the commit an autoFocus field inside the sheet already holds the focus.
+  const [abertura, setAbertura] = useState({ open: false, cadeia: [] as HTMLElement[] });
+  if (abertura.open !== open) {
+    setAbertura({ open, cadeia: open ? quemAbriu() : abertura.cadeia });
+  }
+  const { cadeia } = abertura;
+  // Stable while the sheet is open: Radix composes this ref with its own.
+  const registrar = useCallback(
+    (folha: HTMLDivElement | null) => {
+      if (folha) {
+        cadeias.set(folha, cadeia);
+      }
+    },
+    [cadeia],
+  );
   // The message sits after the content: on a short screen the pinned footer would hide it. Centered, so it clears the footer.
   useEffect(() => {
     if (error) {
@@ -45,7 +93,12 @@ export function BottomSheet({
       <Dialog.Portal>
         <Dialog.Overlay className="f4-scrim" />
         <Dialog.Content
+          ref={registrar}
           className="f4-sheet"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            devolverFoco(cadeia);
+          }}
           aria-busy={loading || undefined}
           data-janela={janela || undefined}
           data-dialogo={dialogo || undefined}
