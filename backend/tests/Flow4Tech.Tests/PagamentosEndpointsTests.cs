@@ -592,14 +592,20 @@ public sealed partial class ComandasEndpointsTests
         Assert.DoesNotContain("comanda:lancar-item", supervisor);
         Assert.Contains("caixa:abrir", dono);
         Assert.Contains("comanda:remover-taxa-servico", dono);
-        // Only the salão (store credit and vouchers included), the three profile permissions of the users screen and the menu import (its link needs it): nothing about settings or the other profile entries is offered to the phone app.
+        // The salão and the management screens (customers, reservations, promotions, store credit, vouchers), the three profile permissions of the users screen, the menu import and the settings entry of the agenda: nothing else is offered.
+        foreach (var tela in new[] { "cliente:ver", "reserva:ver", "promocao:ver", "organizacao:configurar" })
+        {
+            Assert.Contains(tela, dono);
+            Assert.DoesNotContain("organizacao:configurar", garcom);
+        }
+
         foreach (var credito in new[] { "fiado:vender", "fiado:definir-limite", "fiado:receber", "voucher:emitir" })
         {
             Assert.Contains(credito, dono);
             Assert.DoesNotContain(credito, garcom);
         }
 
-        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher):|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:importar$)", p));
+        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:importar$)", p));
         Assert.Equal(dono.Order(StringComparer.Ordinal).ToList(), dono);
 
         using var anonymous = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", null);
