@@ -116,12 +116,15 @@ const agendaRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
-/** The customers of the organization. The open record is in the address by its id only (never a name or a contact). */
+/** The customers of the organization. The tab and the open record are in the address, the record by its id only (never a name or a contact). */
 const clientesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/clientes",
-  validateSearch: ({ cliente }: Record<string, unknown>): { cliente?: string } =>
-    typeof cliente === "string" ? { cliente } : {},
+  validateSearch: ({ cliente, ltab, ktab }: Record<string, unknown>) => ({
+    ...(typeof cliente === "string" ? { cliente } : {}),
+    ...(ltab === "fiado" ? { ltab: "fiado" as const } : {}),
+    ...(ktab === "fiado" ? { ktab: "fiado" as const } : {}),
+  }),
   component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
 });
 

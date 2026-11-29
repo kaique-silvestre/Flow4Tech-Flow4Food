@@ -29,7 +29,8 @@
   display: block;
 }
 
-.clientes-telefone {
+.clientes-telefone,
+.clientes-tabela .central-num {
   white-space: nowrap;
 }
 
@@ -50,6 +51,11 @@
   color: var(--f4-ink-muted);
 }
 
+/* Names and money share the row: "Receber" goes under the situation instead of pushing the table sideways. */
+.clientes-fiado .clientes-situacao {
+  flex-wrap: wrap;
+}
+
 .clientes-cartoes .comanda-card-nome,
 .clientes-cartoes .comanda-card-meta {
   white-space: normal;
@@ -58,6 +64,33 @@
 
 .clientes-abas {
   margin-bottom: var(--f4-space-3);
+}
+
+/* The record has up to five tabs: one row in a 360px sheet, with the focus ring inside the tab so the scrolling list never cuts it. */
+.clientes-abas-ficha {
+  gap: 0;
+}
+
+.clientes-abas-ficha .f4-tab {
+  flex: 1 0 auto;
+  min-width: 44px;
+  padding: 0 var(--f4-space-1);
+}
+
+.clientes-abas-ficha .f4-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 380px) {
+  .clientes-abas-ficha .f4-tab {
+    padding: 0 2px;
+    font-size: var(--f4-text-meta);
+  }
+}
+
+.clientes-detalhe {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 .clientes-campos {
