@@ -457,6 +457,25 @@ describe("criar e agendar", () => {
     expect(chamadas.some((c) => c.method === "POST" && c.path === "/promocoes")).toBe(false);
   });
 
+  it("drops each message as soon as its value is fixed", async () => {
+    stubRede(base());
+    await renderEm("/gestao/promocoes");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova promoção" }));
+    const f = await folha("Nova promoção");
+    await userEvent.click(f.getByRole("button", { name: "Criar promoção" }));
+
+    await userEvent.type(f.getByLabelText("Nome"), "Quinta");
+    expect(f.queryByText("Dê um nome à regra.")).toBeNull();
+    expect(f.getByText("Escolha ao menos um produto.")).toBeVisible();
+    expect(f.getByText("Corrija os campos marcados.")).toBeVisible();
+
+    await userEvent.type(f.getByLabelText("Percentual (%)"), "10");
+    await userEvent.click(await f.findByRole("checkbox", { name: /Água/ }));
+    expect(f.queryByText("Escolha ao menos um produto.")).toBeNull();
+    expect(f.queryByText("Corrija os campos marcados.")).toBeNull();
+    expect(f.getByText(/^10% de desconto\./)).toBeVisible();
+  });
+
   it("warns about a conflict before saving, without blocking", async () => {
     const chamadas = stubRede(base({ "POST /promocoes": criada }));
     await renderEm("/gestao/promocoes");
@@ -605,6 +624,21 @@ describe("editar", () => {
       { versao: 1, percentual: 25 },
       { versao: 4, percentual: 25 },
     ]);
+  });
+
+  it("brings the conflict warning into view, however far down the form was", async () => {
+    const trazidos: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      trazidos.push(this.textContent ?? "");
+    };
+    stubRede(base({ "PUT /promocoes/happy": erro(409, "versao-desatualizada") }));
+    await renderEm("/gestao/promocoes");
+    const f = await abrir();
+    await userEvent.click(f.getByRole("button", { name: "Salvar" }));
+    await f.findByText(/Esta regra foi alterada em outro aparelho/);
+
+    expect(trazidos).toContainEqual(expect.stringMatching(/Esta regra foi alterada em outro aparelho\. Agora:/));
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 
   it("can drop what was typed and load the current version", async () => {
