@@ -29,7 +29,8 @@
   display: block;
 }
 
-.clientes-telefone {
+.clientes-telefone,
+.clientes-tabela .central-num {
   white-space: nowrap;
 }
 
@@ -50,6 +51,11 @@
   color: var(--f4-ink-muted);
 }
 
+/* Four columns of names and money on the tablet: "Receber" goes under the situation instead of pushing the table sideways. */
+.clientes-fiado .clientes-situacao {
+  flex-wrap: wrap;
+}
+
 .clientes-cartoes .comanda-card-nome,
 .clientes-cartoes .comanda-card-meta {
   white-space: normal;
@@ -57,7 +63,13 @@
 }
 
 .clientes-abas {
+  flex-wrap: wrap;
   margin-bottom: var(--f4-space-3);
+}
+
+.clientes-detalhe {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 .clientes-campos {

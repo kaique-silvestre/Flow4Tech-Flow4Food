@@ -15,8 +15,10 @@ import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { ComandasDoCliente } from "./ComandasDoCliente";
 import { type Cliente, chaveDoCliente, useCliente } from "./consultas";
+import { FiadoDoCliente } from "./FiadoDoCliente";
 import { AvisoDeDuplicidade, CamposDoCadastro, useFormularioDoCliente } from "./FormularioDoCliente";
 import { type CamposDoCliente, desde, formatarContato, mensagemDeErro, SEM_CONEXAO, situacaoDoCliente } from "./logica";
+import { VouchersDoCliente } from "./VouchersDoCliente";
 
 const paraCampos = (c: Cliente): CamposDoCliente => ({
   nome: c.nome,
@@ -241,13 +243,17 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
 function Ficha({
   cliente,
   permissoes,
+  abaInicial,
   onAbrir,
 }: {
   cliente: Cliente;
   permissoes: Permissoes;
+  abaInicial: "fiado" | undefined;
   onAbrir: (id: string) => void;
 }) {
-  const [aba, setAba] = useState("cadastro");
+  const verFiado = permissoes.pode("fiado:ver");
+  const verVouchers = permissoes.pode("voucher:ver");
+  const [aba, setAba] = useState<string>(abaInicial === "fiado" && verFiado ? abaInicial : "cadastro");
   const situacao = situacaoDoCliente(cliente);
   const podeEditar = permissoes.pode("cliente:editar") && situacao.vigente;
   // Saving replaces every contact: with masked values on the screen it would destroy what the person cannot see.
@@ -264,6 +270,8 @@ function Ficha({
         <TabList className="clientes-abas" aria-label="Seções do cadastro">
           <Tab value="cadastro">Cadastro</Tab>
           {vincula ? <Tab value="comandas">Comandas</Tab> : null}
+          {verFiado ? <Tab value="fiado">Fiado</Tab> : null}
+          {verVouchers ? <Tab value="vouchers">Vouchers</Tab> : null}
           <Tab value="privacidade">Privacidade</Tab>
         </TabList>
         {/* Stays mounted while another tab is on screen: what was typed is not lost. */}
@@ -284,6 +292,16 @@ function Ficha({
             <ComandasDoCliente cliente={cliente} vigente={situacao.vigente} />
           </TabPanel>
         ) : null}
+        {verFiado ? (
+          <TabPanel value="fiado">
+            <FiadoDoCliente cliente={cliente} vigente={situacao.vigente} permissoes={permissoes} />
+          </TabPanel>
+        ) : null}
+        {verVouchers ? (
+          <TabPanel value="vouchers">
+            <VouchersDoCliente cliente={cliente} vigente={situacao.vigente} permissoes={permissoes} />
+          </TabPanel>
+        ) : null}
         <TabPanel value="privacidade">
           <Privacidade cliente={cliente} permissoes={permissoes} />
         </TabPanel>
@@ -296,11 +314,13 @@ function Ficha({
 export function ClienteSheet({
   id,
   permissoes,
+  abaInicial,
   onFechar,
   onAbrir,
 }: {
   id: string;
   permissoes: Permissoes;
+  abaInicial: "fiado" | undefined;
   onFechar: () => void;
   onAbrir: (id: string) => void;
 }) {
@@ -320,7 +340,7 @@ export function ClienteSheet({
       }
     >
       {cliente ? (
-        <Ficha key={cliente.id} cliente={cliente} permissoes={permissoes} onAbrir={onAbrir} />
+        <Ficha key={cliente.id} cliente={cliente} permissoes={permissoes} abaInicial={abaInicial} onAbrir={onAbrir} />
       ) : consulta.isPending ? (
         <Skeleton label="Carregando o cadastro" />
       ) : consulta.isError ? (
