@@ -9,10 +9,11 @@ const vercel = JSON.parse(readFileSync(resolve(raiz, "frontend/app/vercel.json")
 const openapi = JSON.parse(readFileSync(resolve(raiz, "backend/src/Api/openapi.json"), "utf8")) as {
   paths: Record<string, unknown>;
 };
+const caddyfile = readFileSync(resolve(raiz, "frontend/app/Caddyfile"), "utf8");
+const prefixos = [...new Set(Object.keys(openapi.paths).map((p) => p.split("/")[1] ?? ""))].filter(Boolean);
 
 describe("vercel.json routes the API before the catch-all", () => {
   const indiceDoCoringa = vercel.rewrites.findIndex((r) => r.destination === "/index.html");
-  const prefixos = [...new Set(Object.keys(openapi.paths).map((p) => p.split("/")[1] ?? ""))].filter(Boolean);
 
   it("has a catch-all, and every API rewrite comes before it", () => {
     expect(indiceDoCoringa).toBeGreaterThan(0);
@@ -31,5 +32,19 @@ describe("vercel.json routes the API before the catch-all", () => {
       });
     expect(cobre(`/${prefixo}`)).toBe(true);
     expect(cobre(`/${prefixo}/x`)).toBe(true);
+  });
+});
+
+describe("the Caddyfile proxies the API before serving the shell", () => {
+  const fonte = /@api path_regexp (\S+)/.exec(caddyfile)?.[1];
+
+  it("declares the @api matcher", () => {
+    expect(fonte).toBeDefined();
+  });
+
+  it.each(prefixos)("proxies /%s to the API (the path and its sub-paths)", (prefixo) => {
+    const matcher = new RegExp(fonte as string);
+    expect(matcher.test(`/${prefixo}`)).toBe(true);
+    expect(matcher.test(`/${prefixo}/x`)).toBe(true);
   });
 });
