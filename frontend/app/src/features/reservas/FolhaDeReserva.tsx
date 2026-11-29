@@ -1,6 +1,7 @@
 import { BottomSheet, Button, Notice, TextField } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Mesa } from "../comandas/tipos";
 import { nomeDaMesa } from "../mesas/tipos";
 import { api } from "../sessao/sessao";
@@ -24,8 +25,11 @@ interface Props {
 
 const ID_DO_FORMULARIO = "reserva-nova";
 
-/** The refusal is the last thing of a long form: bring it above the footer when it appears. */
-const aVista = (elemento: HTMLElement | null) => elemento?.scrollIntoView?.({ block: "nearest" });
+/** Brings a refusal into view when it appears. Centered: the nearest edge is behind the pinned footer of a sheet (and behind the tab bar of the page). */
+export const aVista = (elemento: HTMLElement | null) => elemento?.scrollIntoView?.({ block: "center" });
+
+/** What a refusal of the server speaks about: changing one of these makes it stale. */
+const DO_PEDIDO: ReadonlySet<keyof Formulario> = new Set(["dia", "hora", "mesaId"]);
 
 /**
  * "Nova reserva": the sheet on the phone, the side panel on tablet and computer. It needs a connection (a booking is never queued). Any refusal keeps the sheet open with what was typed;
@@ -39,24 +43,40 @@ export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
     dia: dia !== undefined && dia > hoje ? dia : hoje,
   }));
   const [erros, setErros] = useState<Partial<Record<keyof Formulario, string>>>({});
-  const [falha, setFalha] = useState<{ texto: string; conflito: boolean } | null>(null);
+  /** `semResposta`: the line dropped and the booking may have been saved, so the warning stays whatever changes. */
+  const [falha, setFalha] = useState<{ texto: string; conflito: boolean; semResposta?: boolean } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const campo = (nome: keyof Formulario) => ({
     value: form[nome],
     error: erros[nome],
     onChange: (e: { target: { value: string } }) => {
-      const { value } = e.target;
-      setForm((atual) => ({ ...atual, [nome]: value }));
+      const novo = { ...form, [nome]: e.target.value };
+      setForm(novo);
+      // A marked field keeps its message only while it is still wrong (the time one also depends on the date).
+      const { erros: ainda } = validarReserva(novo, Date.now());
+      setErros((antes) => Object.fromEntries(Object.entries(ainda).filter(([marcado]) => marcado in antes)));
+      if (DO_PEDIDO.has(nome) && !falha?.semResposta) {
+        setFalha(null);
+      }
     },
   });
 
-  async function reservar(e: FormEvent) {
+  async function reservar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const formulario = e.currentTarget;
     const { erros: achados, corpo } = validarReserva(form, Date.now());
-    setErros(achados);
+    // Rendered at once, so the first wrong field can be found below.
+    flushSync(() => setErros(achados));
     setFalha(null);
-    if (!corpo || enviando) {
+    if (!corpo) {
+      const errado = formulario.querySelector<HTMLElement>('[aria-invalid="true"]');
+      errado?.scrollIntoView?.({ block: "center" });
+      errado?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (enviando) {
       return;
     }
 
@@ -82,6 +102,7 @@ export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
       setFalha({
         texto: "Sem conexão. Confira a lista antes de tentar de novo, para não reservar duas vezes.",
         conflito: false,
+        semResposta: true,
       });
       void queryClient.invalidateQueries({ queryKey: ["reservas"] });
     }

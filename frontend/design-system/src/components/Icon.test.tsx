@@ -14,6 +14,7 @@ const names: IconName[] = [
   "moon",
   "warn",
   "clock",
+  "calendar",
   "dot",
   "check",
   "logout",

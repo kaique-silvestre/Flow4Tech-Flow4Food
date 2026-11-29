@@ -48,7 +48,7 @@ const abas = [
   { to: "/gestao/agenda", label: "Agenda", icone: "clock", permissao: "organizacao:configurar", semCelular: true },
   { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
   { to: "/gestao/promocoes", label: "Promoções", icone: "dot", permissao: "promocao:ver", semCelular: true },
-  { to: "/gestao/reservas", label: "Reservas", icone: "check", permissao: "reserva:ver", semCelular: true },
+  { to: "/gestao/reservas", label: "Reservas", icone: "calendar", permissao: "reserva:ver", semCelular: true },
   { to: "/gestao/perfis", label: "Perfis", icone: "check", permissao: "perfil:ver", semCelular: true },
 ] as const;
 

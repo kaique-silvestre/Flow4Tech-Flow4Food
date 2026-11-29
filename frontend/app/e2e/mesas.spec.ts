@@ -90,7 +90,7 @@ test("a free table opens a comanda with one tap, then shows as occupied with its
   await expect(page.getByRole("group", { name: "Total da conta" })).toBeVisible();
 
   await page.getByRole("link", { name: "Mesas", exact: true }).click();
-  const ocupada = page.getByRole("button", { name: new RegExp(`^${nome}, ocupada`) });
+  const ocupada = page.getByRole("button", { name: new RegExp(`^${nome}, .*ocupada`) });
   await expect(ocupada).toBeVisible();
   await ocupada.click();
   const folha = page.getByRole("dialog", { name: nome });
@@ -116,7 +116,7 @@ test("a comanda moves to another table and the map follows, offering the move on
   await livre.click();
   await expect(page).toHaveURL(/\/salao\/comanda\//);
   await page.getByRole("link", { name: "Mesas", exact: true }).click();
-  await page.getByRole("button", { name: new RegExp(`^${origem}, ocupada`) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${origem}, .*ocupada`) }).click();
 
   await page
     .getByRole("dialog", { name: origem })
