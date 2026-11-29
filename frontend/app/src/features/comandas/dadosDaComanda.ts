@@ -98,5 +98,9 @@ export function paraItemDaConta(i: ItemDoServidor): ItemDaConta {
     tipo,
     motivoDoTipo: (i.motivoDoTipo as string | null | undefined) ?? null,
     valorDeTabelaCentavos: Number(i.valorDeTabelaCentavos ?? 0),
+    promocao:
+      i.promocaoId && i.promocaoNome
+        ? { nome: i.promocaoNome, descontoCentavos: Number(i.promocaoCentavos ?? 0) }
+        : null,
   };
 }

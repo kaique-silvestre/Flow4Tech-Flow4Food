@@ -18,6 +18,8 @@ export interface ItemDaConta {
   motivoDoTipo?: string | null;
   /** What one line of this item would cost at its frozen price (the server's number), before discounts. */
   valorDeTabelaCentavos?: number;
+  /** The promotion the server applied at launch, with what it took off the line; absent or null when none did. */
+  promocao?: { nome: string; descontoCentavos: number } | null;
 }
 
 export interface ContaDaComanda {

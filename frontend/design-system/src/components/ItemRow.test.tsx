@@ -24,6 +24,18 @@ describe("ItemRow", () => {
     expect(row.textContent).toContain(formatBRL(3750));
   });
 
+  it("says in words which promotion the line got and what it took off", () => {
+    renderRow({ promotion: { name: "Happy hour", discountCents: 750 } });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(/Promoção: Happy hour · −R\$\s*7,50/);
+  });
+
+  it("says nothing about a promotion on a plain line", () => {
+    renderRow();
+
+    expect(screen.getByRole("listitem")).not.toHaveTextContent("Promoção");
+  });
+
   it("renders the action and fires it", async () => {
     const onCancel = vi.fn();
     renderRow({

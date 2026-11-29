@@ -631,6 +631,15 @@ body {
   white-space: nowrap;
 }
 
+.f4-row-promo {
+  display: block;
+  color: var(--f4-success);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .f4-row-price {
   font-size: var(--f4-text-row);
   white-space: nowrap;

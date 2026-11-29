@@ -8,6 +8,8 @@ export interface ItemRowProps {
   modifier?: string | undefined;
   /** Unit price in cents; the row shows quantity times price. */
   priceCents: number;
+  /** The promotion the line got and what it takes off it: always in words, wrapping, never truncated. The price stays the one before it. */
+  promotion?: { name: string; discountCents: number } | undefined;
   /** `lancado` counts in the bill; `cancelado` is struck through and leaves the total. */
   state?: "lancado" | "cancelado";
   /** A write for this row is in flight. */
@@ -24,6 +26,7 @@ export function ItemRow({
   name,
   modifier,
   priceCents,
+  promotion,
   state = "lancado",
   loading = false,
   error,
@@ -37,6 +40,11 @@ export function ItemRow({
       <span className="f4-row-name">
         {name}
         {modifier ? <span className="f4-row-mod">{modifier}</span> : null}
+        {promotion ? (
+          <span className="f4-row-promo f4-num">
+            Promoção: {promotion.name} · −{formatBRL(promotion.discountCents)}
+          </span>
+        ) : null}
       </span>
       <span className="f4-row-price f4-num">{formatBRL(priceCents * quantity)}</span>
       {state === "cancelado" ? (
