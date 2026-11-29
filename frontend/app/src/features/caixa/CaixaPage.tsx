@@ -1,6 +1,7 @@
 import { Button, centsFromDigits, formatBRL, MoneyField, Notice, Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { EstornoDoCaixa } from "../comandas/EstornoAtalho";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import "./caixa.css";
@@ -19,6 +20,7 @@ export function CaixaPage() {
   const [erroAbrir, setErroAbrir] = useState<{ texto: string; atualizar: boolean } | null>(null);
   const [fechando, setFechando] = useState(false);
   const [movimento, setMovimento] = useState<TipoDeMovimento | null>(null);
+  const [estornando, setEstornando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const leitura = useLeituraDoCaixa();
@@ -174,6 +176,12 @@ export function CaixaPage() {
         <Button variant="secondary" onClick={() => setMovimento("sangria")}>
           Sangria
         </Button>
+        {/* The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments opens the window and the server decides. */}
+        {permissoes.pode("pagamento:ver") && permissoes.pode("comanda:ver") ? (
+          <Button variant="secondary" onClick={() => setEstornando(true)}>
+            Estornar pagamento
+          </Button>
+        ) : null}
       </div>
       {permissoes.pode("caixa:fechar") ? (
         <Button className="entry-submit" onClick={() => setFechando(true)}>
@@ -197,6 +205,15 @@ export function CaixaPage() {
           setAviso(mensagem);
         }}
       />
+      {estornando ? (
+        <EstornoDoCaixa
+          onFechar={() => setEstornando(false)}
+          onEstornado={(texto) => {
+            setEstornando(false);
+            setAviso(texto);
+          }}
+        />
+      ) : null}
       <FecharCaixaSheet
         resumo={resumo}
         open={fechando}

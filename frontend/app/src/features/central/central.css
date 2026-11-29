@@ -26,6 +26,16 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
+/* Positioned: the button's hidden words stay inside it, so in the table's scroller they do not widen the page. */
+.central-estorno {
+  position: relative;
+  margin-top: var(--f4-space-2);
+}
+
+.central-tabela .central-estorno {
+  margin: 0;
+}
+
 .central-rolagem {
   overflow-x: auto;
 }
