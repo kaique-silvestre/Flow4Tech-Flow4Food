@@ -110,6 +110,9 @@ for (const tamanho of tamanhos) {
 
       test.beforeEach(async ({ page }) => {
         test.skip(test.info().project.name !== "phone-390x844", "sets its own viewports: one project is enough");
+        // The browser job has a 20 minute limit: CI runs the computer in light; every size and theme runs locally or with `CAPTURAS=1`.
+        const amostra = tamanho.width === 1440 && tema === "light";
+        test.skip(!!process.env["CI"] && !process.env["CAPTURAS"] && !amostra, "full matrix: set CAPTURAS=1");
         await page.emulateMedia({ colorScheme: tema });
         await simularApi(page);
       });
