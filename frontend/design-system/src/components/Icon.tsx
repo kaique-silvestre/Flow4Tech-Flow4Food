@@ -10,6 +10,7 @@ export type IconName =
   | "moon"
   | "warn"
   | "clock"
+  | "calendar"
   | "dot"
   | "check"
   | "logout"
@@ -43,6 +44,12 @@ const PATHS: Record<IconName, string[]> = {
   moon: ["M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
   warn: ["M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", "M12 9v4", "M12 17h.01"],
   clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
+  calendar: [
+    "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+    "M8 3v4",
+    "M16 3v4",
+    "M3 11h18",
+  ],
   dot: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"],
   check: ["M20 6L9 17l-5-5"],
   chevron: ["M15 6l-6 6 6 6"],

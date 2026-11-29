@@ -8,11 +8,38 @@
   margin: 0;
 }
 
-/* Above 1100 the row reads in columns, as the prototype's table (DESIGN.md, list and detail). */
+.promo-cabeca {
+  display: none;
+}
+
+/* Above 1100 the list is the prototype's table: one set of columns for the headings and every row (DESIGN.md, list and detail). */
 @media (min-width: 1101px) {
-  .promo-linha {
-    grid-template-columns: 2fr 2fr 1fr auto;
+  .promo-tabela {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto auto;
+    column-gap: var(--f4-space-4);
+  }
+
+  .promo-tabela :is(.promo-cabeca, .gestao-lista, .promo-linha) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .promo-tabela .promo-linha {
     align-items: center;
     column-gap: var(--f4-space-4);
+  }
+
+  .promo-linha .gestao-topo {
+    display: contents;
+  }
+
+  .promo-cabeca {
+    padding-bottom: var(--f4-space-2);
+    border-bottom: 1px solid var(--f4-border-strong);
+    color: var(--f4-ink-muted);
+    font-size: var(--f4-text-meta);
+    font-weight: 600;
   }
 }

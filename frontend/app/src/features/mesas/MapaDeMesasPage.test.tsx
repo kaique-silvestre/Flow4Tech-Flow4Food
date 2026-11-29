@@ -73,16 +73,19 @@ describe("table map screen", () => {
     expect(await screen.findByRole("heading", { level: 3, name: /Salão/ })).toBeVisible();
     expect(screen.getByRole("heading", { level: 3, name: /Varanda/ })).toBeVisible();
     expect(screen.getByRole("heading", { level: 3, name: /Outras mesas/ })).toBeVisible();
-    const livre = screen.getByRole("button", { name: /Mesa 1, livre/ });
+    // Each name starts with what the row shows, in the same order (WCAG 2.5.3, label in name).
+    const livre = screen.getByRole("button", { name: "Mesa 1, 4 lugares, livre. Abrir comanda" });
     expect(within(livre).getByText("Livre")).toBeVisible();
     expect(within(livre).getByText("4 lugares")).toBeVisible();
-    const ocupada = screen.getByRole("button", { name: /Mesa 2, ocupada/ });
+    const ocupada = screen.getByRole("button", { name: "Mesa 2, há 12 min, ocupada. Ver comandas" });
     expect(within(ocupada).getByText("Ocupada")).toBeVisible();
     expect(within(ocupada).getByText("há 12 min")).toBeVisible();
-    const conta = screen.getByRole("button", { name: /V1, aguardando conta/ });
+    const conta = screen.getByRole("button", {
+      name: "V1, 2 comandas · há 1 h 10 min, aguardando conta. Ver comandas",
+    });
     expect(within(conta).getByText("Aguardando conta")).toBeVisible();
     expect(within(conta).getByText("2 comandas · há 1 h 10 min")).toBeVisible();
-    expect(screen.getByRole("button", { name: /Balcão, livre/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Balcão, .*livre\. Abrir comanda$/ })).toBeVisible();
   });
 
   it("opens a comanda on a free table with one tap and goes to it", async () => {
@@ -95,7 +98,7 @@ describe("table map screen", () => {
     });
     const { router } = await renderEm("/salao/mesas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 1, livre/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 1, .*livre/ }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/novo"));
     expect(chamadas.find((c) => c.method === "POST" && c.path === "/comandas")?.body).toEqual({
@@ -116,9 +119,9 @@ describe("table map screen", () => {
     await renderEm("/salao/mesas");
 
     expect((await screen.findAllByText("Livre")).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Mesa 1, livre/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Mesa 1, .*livre/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Balcão/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /Mesa 2, ocupada/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Mesa 2, .*ocupada/ })).toBeVisible();
   });
 
   it("opens the sheet of an occupied table with its comandas and the move action", async () => {
@@ -130,7 +133,7 @@ describe("table map screen", () => {
     });
     await renderEm("/salao/mesas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 2, ocupada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 2, .*ocupada/ }));
 
     const folha = await screen.findByRole("dialog", { name: "Mesa 2" });
     expect(within(folha).getByText("1 comanda aberta nesta mesa.")).toBeVisible();
@@ -149,7 +152,7 @@ describe("table map screen", () => {
     });
     await renderEm("/salao/mesas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 2, ocupada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 2, .*ocupada/ }));
 
     const folha = await screen.findByRole("dialog", { name: "Mesa 2" });
     expect(within(folha).getByRole("button", { name: "#7 · 2" })).toBeVisible();
@@ -160,7 +163,7 @@ describe("table map screen", () => {
     stubRede({ ...base, ...permissoes(...tudo), "GET /mesas/mapa": json(mapa), "GET /comandas": json([]) });
     await renderEm("/salao/mesas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 2, ocupada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 2, .*ocupada/ }));
 
     expect(await screen.findByText("As comandas desta mesa são de outra pessoa.")).toBeVisible();
   });
@@ -174,7 +177,7 @@ describe("table map screen", () => {
       "POST /comandas/c1/trocar-mesa": json(comanda("c1", 7, "m9", { versao: 4 })),
     });
     await renderEm("/salao/mesas");
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 2, ocupada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 2, .*ocupada/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Trocar de mesa a comanda #7" }));
 
     const folha = await screen.findByRole("dialog", { name: "Trocar de mesa" });
@@ -207,7 +210,7 @@ describe("table map screen", () => {
       },
     });
     await renderEm("/salao/mesas");
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 2, ocupada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Mesa 2, .*ocupada/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Trocar de mesa a comanda #7" }));
     const folha = await screen.findByRole("dialog", { name: "Trocar de mesa" });
     await userEvent.click(within(folha).getByRole("button", { name: /Balcão/ }));
@@ -301,7 +304,7 @@ describe("reserved table on the map", () => {
     const chamadas = rede(...tudo, "reserva:ver");
     await renderEm("/salao/mesas");
 
-    const linha = await screen.findByRole("button", { name: "Mesa 5, reservada, reserva às 20:00. Ver reserva" });
+    const linha = await screen.findByRole("button", { name: "Mesa 5, reserva às 20:00, reservada. Ver reserva" });
     expect(within(linha).getByText("Reservada")).toBeVisible();
     expect(within(linha).queryByText("Livre")).toBeNull();
     await userEvent.click(linha);
@@ -315,7 +318,7 @@ describe("reserved table on the map", () => {
   it("goes to the reservations from the sheet", async () => {
     rede(...tudo, "reserva:ver");
     const { router } = await renderEm("/salao/mesas");
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, reservada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, .*reservada/ }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Ver reservas" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/gestao/reservas"));
@@ -324,7 +327,7 @@ describe("reserved table on the map", () => {
   it("still lets a comanda be opened without the reservation", async () => {
     const chamadas = rede(...tudo);
     const { router } = await renderEm("/salao/mesas");
-    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, reservada/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Mesa 5, .*reservada/ }));
     const folha = await screen.findByRole("dialog");
     expect(within(folha).queryByRole("button", { name: "Ver reservas" })).toBeNull();
     await userEvent.click(within(folha).getByRole("button", { name: "Abrir comanda sem a reserva" }));

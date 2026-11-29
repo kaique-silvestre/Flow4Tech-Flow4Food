@@ -10,7 +10,7 @@ import {
   Switch,
   TextField,
 } from "@flow4tech/design-system";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { buscarProdutos, type Produto } from "../comandas/cardapio";
 import { api } from "../sessao/sessao";
 import { enviar } from "./dados";
@@ -188,7 +188,8 @@ export function EditorDePromocao({
   const formId = useId();
   const [base, setBase] = useState(regra);
   const [digitado, setForm] = useState<Formulario>(() => (regra ? formularioDaRegra(regra) : formularioNovo(tipo)));
-  const [erros, setErros] = useState<Erros>({});
+  /** What the last attempt to save pointed at and is still wrong. */
+  const [marcados, setMarcados] = useState<Erros>({});
   const [falha, setFalha] = useState<string | undefined>();
   const [mudouFora, setMudouFora] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -197,6 +198,21 @@ export function EditorDePromocao({
   // A product that left the menu since it was marked is no longer a choice: it could not be unmarked.
   const form = nova ? soDoCardapio(digitado, cardapio.produtos) : digitado;
   const combo = form.tipo === "combo";
+  // A fixed value drops its message for good: it only comes back on the next attempt, never under the fingers of who is typing.
+  const erros: Erros = Object.fromEntries(Object.entries(validar(form, nova)).filter(([campo]) => campo in marcados));
+  const faltando = Object.keys(erros).length;
+  if (faltando !== Object.keys(marcados).length) {
+    setMarcados(erros);
+  }
+
+  // Saving from the end of a long form: the warning that the rule changed sits at the top, so it is brought into view.
+  const aviso = useRef<HTMLDivElement>(null);
+  const outraVersao = mudouFora ? base : null;
+  useEffect(() => {
+    if (outraVersao) {
+      aviso.current?.scrollIntoView?.({ block: "center" });
+    }
+  }, [outraVersao]);
   const mudar = (parte: Partial<Formulario>) => setForm((atual) => ({ ...atual, ...parte }));
   const previa = regraDoFormulario(form, base);
   const disputa = previa ? conflitos(previa, regras, agora) : [];
@@ -204,13 +220,12 @@ export function EditorDePromocao({
 
   async function salvar() {
     const achados = validar(form, nova);
-    setErros(achados);
+    setMarcados(achados);
+    setFalha(undefined);
     if (Object.keys(achados).length > 0) {
-      setFalha("Corrija os campos marcados.");
       return;
     }
 
-    setFalha(undefined);
     setEnviando(true);
     const resposta = await enviar(() =>
       base === null
@@ -272,7 +287,7 @@ export function EditorDePromocao({
       title={nova ? (combo ? "Novo combo" : "Nova promoção") : `Editar ${nomeDoTipo}`}
       description="Vale para os próximos lançamentos. O que já foi lançado não muda."
       loading={enviando}
-      error={falha}
+      error={faltando > 0 ? "Corrija os campos marcados." : falha}
       footer={
         <>
           <Button variant="secondary" onClick={onFechar} disabled={enviando}>
@@ -284,24 +299,26 @@ export function EditorDePromocao({
         </>
       }
     >
-      {mudouFora && base ? (
-        <Notice
-          tone="warning"
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setForm(formularioDaRegra(base));
-                setErros({});
-                setMudouFora(false);
-              }}
-            >
-              Carregar a versão atual
-            </Button>
-          }
-        >
-          {`Esta regra foi alterada em outro aparelho. Agora: ${textoDaOferta(base, cardapio.produtos).valor} · ${textoDeQuando(base)} · ${base.ativo ? "ligada" : "desativada"}. Salvar de novo substitui pelo que está no formulário.`}
-        </Notice>
+      {outraVersao ? (
+        <div ref={aviso}>
+          <Notice
+            tone="warning"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setForm(formularioDaRegra(outraVersao));
+                  setMarcados({});
+                  setMudouFora(false);
+                }}
+              >
+                Carregar a versão atual
+              </Button>
+            }
+          >
+            {`Esta regra foi alterada em outro aparelho. Agora: ${textoDaOferta(outraVersao, cardapio.produtos).valor} · ${textoDeQuando(outraVersao)} · ${outraVersao.ativo ? "ligada" : "desativada"}. Salvar de novo substitui pelo que está no formulário.`}
+          </Notice>
+        </div>
       ) : null}
       <form
         id={formId}
@@ -464,7 +481,7 @@ export function EditorDePromocao({
 
         {oferta && previa ? (
           <p className="mov-resumo" aria-live="polite">
-            {`${oferta.valor} · ${oferta.nota}. ${textoDeQuando(previa)}.`}
+            {`${oferta.valor}${combo ? " ·" : ""} ${oferta.nota}. ${textoDeQuando(previa)}.`}
           </p>
         ) : null}
         {disputa.length > 0 ? (

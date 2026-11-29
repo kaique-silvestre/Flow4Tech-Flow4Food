@@ -91,19 +91,22 @@ export function MapaDeMesasPage() {
     const detalhe = detalheDaMesa(mesa, agora);
     const conteudo = (
       <>
-        <span className="f4-num mesa-nome">{nomeDaMesa(mesa)}</span>
-        {detalhe !== "" ? <span className="mesa-detalhe">{detalhe}</span> : null}
-        <SeloDaMesa status={mesa.status} />
+        {/* The spaces keep the visible words apart for who reads the text of the row (the grid does not draw them). */}
+        <span className="f4-num mesa-nome">{nomeDaMesa(mesa)}</span>{" "}
+        {detalhe !== "" ? <span className="mesa-detalhe">{detalhe}</span> : null} <SeloDaMesa status={mesa.status} />
       </>
     );
     const livre = mesa.status === "livre";
+    // The accessible name says what the row shows, in the same order (name, detail, state), then what the tap does.
+    const nomeAcessivel = (estado: string, acao: string) =>
+      `${[nomeDaMesa(mesa), detalhe, estado].filter(Boolean).join(", ")}. ${acao}`;
     if (livre && podeAbrir) {
       return (
         <button
           type="button"
           className="mesa-row"
           disabled={abrindo !== null}
-          aria-label={`${nomeDaMesa(mesa)}, livre. Abrir comanda`}
+          aria-label={nomeAcessivel("livre", "Abrir comanda")}
           onClick={() => void abrirNaMesa(mesa)}
         >
           {conteudo}
@@ -117,7 +120,7 @@ export function MapaDeMesasPage() {
         <button
           type="button"
           className="mesa-row"
-          aria-label={`${nomeDaMesa(mesa)}, reservada${detalhe === "" ? "" : `, ${detalhe}`}. Ver reserva`}
+          aria-label={nomeAcessivel("reservada", "Ver reserva")}
           onClick={() => setFolha(mesa.id)}
         >
           {conteudo}
@@ -132,7 +135,7 @@ export function MapaDeMesasPage() {
         <button
           type="button"
           className="mesa-row"
-          aria-label={`${nomeDaMesa(mesa)}, ${mesa.status === "ocupada" ? "ocupada" : "aguardando conta"}${detalhe === "" ? "" : `, ${detalhe}`}. Ver comandas`}
+          aria-label={nomeAcessivel(mesa.status === "ocupada" ? "ocupada" : "aguardando conta", "Ver comandas")}
           onClick={() => setFolha(mesa.id)}
         >
           {conteudo}

@@ -218,6 +218,25 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await expect(lista(page).getByRole("listitem")).toHaveCount(6);
   });
 
+  test("keeps the columns of the list aligned under their headings on the computer", async ({ page }) => {
+    test.skip(largura <= 1100, "below 1100 the rows stack");
+    await abrir(page);
+    await expect(lista(page).getByRole("listitem")).toHaveCount(6);
+    const colunas = [
+      ["Nome", ".gestao-nome"],
+      ["Oferta", ".gestao-preco"],
+      ["Quando e onde", "li > div.f4-num"],
+      ["Situação", ".gestao-selos"],
+    ] as const;
+    for (const [titulo, celulas] of colunas) {
+      const cabeca = await page.getByRole("main").getByText(titulo, { exact: true }).boundingBox();
+      const esquerdas = await lista(page)
+        .locator(celulas)
+        .evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().x)));
+      expect([...new Set(esquerdas)], titulo).toEqual([Math.round(cabeca?.x ?? -1)]);
+    }
+  });
+
   test("shows hover and keyboard focus on the list", async ({ page }) => {
     await abrir(page);
     await expect(lista(page)).toBeVisible();
@@ -363,6 +382,7 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await fotografar(page, "nova-promocao-invalida");
 
     await folha.getByLabel("Nome", { exact: true }).fill("Madrugada do chopp");
+    await expect(folha.getByText("Dê um nome à regra.")).toHaveCount(0);
     await folha.getByLabel("Percentual (%)").fill("15");
     await folha.getByRole("button", { name: "Todos os dias" }).click();
     await folha.getByRole("switch", { name: "Só em um horário" }).click();
@@ -583,7 +603,7 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     });
   }
 
-  test("defect: the conflict warning is on screen after saving from the end of the form", async ({ page }) => {
+  test("brings the conflict warning into view after saving from the end of the form", async ({ page }) => {
     const estado = await abrir(page);
     const folha = await editar(page, "Happy hour do chopp");
     estado.escrita = { status: 409, json: { codigo: "versao-desatualizada", versaoAtual: 4 } };
@@ -591,18 +611,11 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await fimDaFolha(folha);
     await folha.getByRole("button", { name: "Salvar" }).click();
     const aviso = folha.getByText(/alterada em outro aparelho\. Agora: 30%/);
-    await expect(aviso).toBeAttached();
-    await semAnimacao(page);
+    await expect(aviso).toBeInViewport({ ratio: 1 });
     await fotografar(page, "editar-conflito-do-fim");
-    // Only the line below is expected to fail: anything before it still has to pass.
-    test.fail(
-      true,
-      "EditorDePromocao.tsx:228-243 and 287-304: on 409 only `mudouFora` is set; the warning renders at the top of the sheet and nothing scrolls it into view",
-    );
-    await expect(aviso).toBeInViewport({ timeout: 3000 });
   });
 
-  test("defect: closing the sheet returns the focus to who opened it", async ({ page }) => {
+  test("returns the focus to who opened the sheet", async ({ page }) => {
     await abrir(page);
     const botao = page.getByRole("button", { name: "Nova promoção" });
     await botao.focus();
@@ -611,11 +624,7 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await expect(folha).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(folha).toBeHidden();
-    test.fail(
-      true,
-      "PromocoesPage.tsx:331-355: the sheet has no Radix trigger and the page does not give the focus back (ReservasPage.tsx:217-230 does); it falls to <body>",
-    );
-    await expect(botao).toBeFocused({ timeout: 3000 });
+    await expect(botao).toBeFocused();
   });
 
   test("keeps the controls of the screen and of the editor at 44 px", async ({ page }) => {

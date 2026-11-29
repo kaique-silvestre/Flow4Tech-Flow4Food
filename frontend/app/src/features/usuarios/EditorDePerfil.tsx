@@ -1,6 +1,6 @@
 import { Button, Chip, MoneyField, Notice, TextField, ToneBadge } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../sessao/sessao";
 import {
   agruparPermissoes,
@@ -113,6 +113,8 @@ function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: 
 export interface EditorProps {
   matriz: Matriz;
   coluna: Coluna;
+  /** The search of the permissions, held by the screen (the matrix shares it) and shown inside the detail. */
+  campoDeBusca: ReactNode;
   busca: string;
   rascunho: Rascunho;
   onRascunho: (rascunho: Rascunho) => void;
@@ -124,7 +126,7 @@ export interface EditorProps {
 
 /** The permissions of one profile (prototype "Por perfil"): areas that open, a box per permission, and a bar that saves the changes together. The server decides every save. */
 export function EditorDePerfil(props: EditorProps) {
-  const { matriz, coluna, busca, rascunho, onRascunho, podeGerir, salvando, onSalvando } = props;
+  const { matriz, coluna, campoDeBusca, busca, rascunho, onRascunho, podeGerir, salvando, onSalvando } = props;
   const queryClient = useQueryClient();
   const [soConcedidas, setSoConcedidas] = useState(false);
   const [erro, setErro] = useState<string | undefined>();
@@ -190,7 +192,7 @@ export function EditorDePerfil(props: EditorProps) {
       ) : modelo ? (
         <Notice tone="info">{`Acompanha o perfil ${nomeDoPerfil(modelo)}: o que vem dele muda junto e não se edita aqui.`}</Notice>
       ) : null}
-      {salvo ? <Notice tone="info">Perfil salvo. Quem usa este perfil precisa entrar de novo.</Notice> : null}
+      {campoDeBusca}
       <div className="pessoa-sheet-perfis">
         <Chip selected={soConcedidas} onClick={() => setSoConcedidas(!soConcedidas)}>
           Só as concedidas
@@ -230,6 +232,12 @@ export function EditorDePerfil(props: EditorProps) {
         })
       )}
 
+      {/* The confirmation takes the place of the save bar: pinned to the bottom, where the person pressed Salvar. */}
+      {salvo ? (
+        <div className="perfis-salvar">
+          <Notice tone="info">Perfil salvo. Quem usa este perfil precisa entrar de novo.</Notice>
+        </div>
+      ) : null}
       {editavel && coluna.id !== null && alteracoes > 0 ? (
         <section className="perfis-salvar" aria-label="Alterações pendentes">
           <p className="pessoas-lead">
