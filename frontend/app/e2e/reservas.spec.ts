@@ -1,0 +1,598 @@
+import type { components } from "@flow4tech/api-client";
+import { expect, type Page, test } from "@playwright/test";
+import { semAnimacao } from "./api-simulada";
+import {
+  acimaDoRodape,
+  alvosMenoresQue44,
+  axe,
+  emCadaTela,
+  fimDaFolha,
+  permitir,
+  type Resposta,
+  responder,
+  semRolagemLateral,
+} from "./capturas";
+
+/**
+ * F4-0154 captured by F4-0165: reservations at /gestao/reservas, and the reserved table on the table map and in "Nova comanda" (criterion C8). The answers below follow openapi.json.
+ * No prototype screen exists (authorial design over DESIGN.md).
+ */
+test.use({ serviceWorkers: "block", isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+type Reserva = components["schemas"]["ReservaDto"];
+
+const TUDO = [
+  "comanda:ver",
+  "comanda:abrir",
+  "comanda:lancar-item",
+  "produto:ver",
+  "mesa:ver",
+  "perfil:ver",
+  "organizacao:configurar",
+  "cliente:ver",
+  "promocao:ver",
+  "reserva:ver",
+  "reserva:gerenciar",
+  "reserva:chegou",
+];
+
+const mesa = (id: string, identificacao: string, status: string): components["schemas"]["MesaDto"] => ({
+  id,
+  unidadeId: "u1",
+  identificacao,
+  capacidade: 4,
+  ativa: true,
+  status,
+  areaId: "a1",
+});
+const MESAS = [mesa("m1", "12", "reservada"), mesa("m2", "7", "livre"), mesa("m3", "3", "livre")];
+const noMapa = (
+  m: components["schemas"]["MesaDto"],
+  reservadaPara: string | null,
+): components["schemas"]["MesaNoMapaDto"] => ({
+  id: m.id,
+  identificacao: m.identificacao,
+  capacidade: m.capacidade,
+  areaId: "a1",
+  status: m.status,
+  comandasAbertas: 0,
+  abertaDesde: null,
+  reservadaPara,
+});
+const MAPA: components["schemas"]["MapaDeMesasDto"] = {
+  areas: [
+    { id: "a1", nome: "Salão", mesas: MESAS.map((m) => noMapa(m, m.id === "m1" ? "2026-11-27T22:00:00Z" : null)) },
+  ],
+  semArea: [],
+};
+
+const reserva = (id: string, nome: string, horario: string, extra: Partial<Reserva> = {}): Reserva => ({
+  id,
+  mesaId: null,
+  nome,
+  telefone: null,
+  pessoas: 2,
+  horario,
+  diaOperacional: "2026-11-27",
+  observacao: null,
+  estado: "reservada",
+  comandaId: null,
+  ...extra,
+});
+// Times in UTC; the screen reads them in São Paulo (-03:00).
+const souza = reserva("v1", "Família Souza", "2026-11-27T22:00:00Z", {
+  mesaId: "m1",
+  telefone: "(31) 99871-2204",
+  pessoas: 6,
+  observacao: "Aniversário: vão trazer o bolo. Cadeira de criança.",
+});
+const RESERVAS: Reserva[] = [
+  souza,
+  reserva("v2", "Carlos Andrade", "2026-11-28T00:30:00Z", { mesaId: "m2", pessoas: 1 }),
+  reserva("v3", "Maria Aparecida dos Santos Albuquerque de Vasconcelos Figueiredo", "2026-11-28T03:30:00Z", {
+    telefone: "+55 31 99118-3345",
+    pessoas: 12,
+    observacao: "Chegam depois do show; querem a área de fora se não chover e uma mesa encostada na outra.",
+  }),
+  reserva("v4", "Bruna Lima", "2026-11-27T21:00:00Z", { mesaId: "m3", estado: "chegou", comandaId: "c7" }),
+  reserva("v5", "João Pedro", "2026-11-27T23:00:00Z", { estado: "cancelada", telefone: "31 3333-4444" }),
+  reserva("v6", "Rafaela Nunes", "2026-11-27T20:00:00Z", { estado: "nao-compareceu", pessoas: 4 }),
+];
+
+interface Opcoes {
+  permissoes?: readonly string[];
+  reservas?: Reserva[];
+  leitura?: Resposta;
+  mesas?: components["schemas"]["MesaDto"][];
+}
+
+/** `estado.leitura` replaces the answer of the list and `estado.escrita` the answer of a write; without them the mock behaves like the server. */
+async function simular(page: Page, { permissoes = TUDO, reservas = RESERVAS, leitura, mesas = MESAS }: Opcoes = {}) {
+  const estado: { reservas: Reserva[]; leitura: Resposta | undefined; escrita: Resposta | undefined } = {
+    reservas: structuredClone(reservas),
+    leitura,
+    escrita: undefined,
+  };
+  await permitir(page, permissoes);
+  await page.route(
+    (url) => url.pathname === "/mesas",
+    (route) => route.fulfill({ json: mesas }),
+  );
+  await page.route(
+    (url) => url.pathname === "/mesas/mapa",
+    (route) => route.fulfill({ json: MAPA }),
+  );
+  await page.route(
+    (url) => url.pathname === "/reservas" || url.pathname.startsWith("/reservas/"),
+    (route) => {
+      const url = new URL(route.request().url());
+      if (route.request().method() === "GET") {
+        const dia = url.searchParams.get("dia") ?? "2026-11-27";
+        return responder(route, estado.leitura ?? { json: estado.reservas.filter((r) => r.diaOperacional === dia) });
+      }
+
+      if (estado.escrita !== undefined) {
+        return responder(route, estado.escrita);
+      }
+
+      const [, , id, acao] = url.pathname.split("/");
+      if (id === undefined) {
+        const corpo = route.request().postDataJSON() as components["schemas"]["CriarReservaRequest"];
+        const nova = reserva("v9", corpo.nome ?? "", corpo.horario ?? "", {
+          ...(corpo as Partial<Reserva>),
+          diaOperacional: (corpo.horario ?? "").slice(0, 10),
+        });
+        estado.reservas.push(nova);
+        return responder(route, { status: 201, json: nova });
+      }
+
+      const novoEstado = acao === "chegou" ? "chegou" : acao === "cancelar" ? "cancelada" : "nao-compareceu";
+      estado.reservas = estado.reservas.map((r) =>
+        r.id === id ? { ...r, estado: novoEstado, comandaId: acao === "chegou" ? "c7" : null } : r,
+      );
+      const atual = estado.reservas.find((r) => r.id === id) as Reserva;
+      const chegada: components["schemas"]["ChegouDaReservaDto"] = { reserva: atual, comandaId: "c7", repetida: false };
+      return responder(route, { json: acao === "chegou" ? chegada : atual });
+    },
+  );
+  return estado;
+}
+
+async function abrir(page: Page, opcoes: Opcoes = {}, caminho = "/gestao/reservas") {
+  const estado = await simular(page, opcoes);
+  await page.goto(caminho);
+  return estado;
+}
+
+const aguardando = (page: Page) => page.getByRole("list", { name: "Aguardando" });
+const erro = (codigo: string, status = 409): Resposta => ({ status, json: { codigo } });
+
+emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
+  test("lists the day, waiting first, each state in a word", async ({ page }) => {
+    await abrir(page);
+    await expect(aguardando(page).getByRole("listitem")).toHaveCount(3);
+    for (const palavra of ["Aguardando", "Chegou", "Cancelada", "Não compareceu"]) {
+      await expect(page.getByRole("main").getByText(palavra, { exact: true }).first()).toBeVisible();
+    }
+
+    if (largura >= 500) {
+      await expect(page.getByRole("link", { name: "Reservas", exact: true })).toBeVisible();
+    }
+
+    await fotografar(page, "lista");
+    await page.getByRole("list", { name: "Encerradas" }).getByRole("listitem").last().scrollIntoViewIfNeeded();
+    await fotografar(page, "lista-fim");
+  });
+
+  test("shows hover and keyboard focus on the list", async ({ page }) => {
+    await abrir(page);
+    await page.getByRole("button", { name: "Chegou, Família Souza" }).hover();
+    await fotografar(page, "hover");
+    await page.mouse.move(0, 0);
+    await page.getByRole("button", { name: "Nova reserva" }).focus();
+    await page.keyboard.press("Tab");
+    await fotografar(page, "foco");
+  });
+
+  test("shows another day, with and without bookings", async ({ page }) => {
+    await abrir(
+      page,
+      {
+        reservas: [reserva("v7", "Turma da faculdade", "2026-12-04T23:00:00Z", { diaOperacional: "2026-12-04" })],
+      },
+      "/gestao/reservas?dia=2026-12-04",
+    );
+    await expect(aguardando(page)).toBeVisible();
+    await fotografar(page, "outro-dia");
+    await page.getByLabel("Outro dia").fill("2026-12-05");
+    await expect(page.getByText("Nenhuma reserva neste dia.")).toBeVisible();
+    await fotografar(page, "outro-dia-vazio");
+  });
+
+  test("shows the empty day to who manages", async ({ page }) => {
+    await abrir(page, { reservas: [] });
+    await expect(page.getByText(/Use Nova reserva para marcar a primeira/)).toBeVisible();
+    await fotografar(page, "vazio");
+  });
+
+  test("is read only without the rights to manage and to receive", async ({ page }) => {
+    await abrir(page, { permissoes: ["reserva:ver"] });
+    await expect(aguardando(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Nova reserva|Chegou,|Cancelar|Não compareceu)/ })).toHaveCount(0);
+    await fotografar(page, "so-leitura");
+  });
+
+  test("shows the skeleton while the list does not answer, with and without connection", async ({ page, context }) => {
+    await abrir(page, { leitura: "pendente" });
+    await expect(page.getByRole("status", { name: "Carregando as reservas" })).toBeVisible();
+    await fotografar(page, "carregando");
+    await context.setOffline(true);
+    await expect(page.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    await fotografar(page, "sem-conexao");
+  });
+
+  test("keeps the list on screen when the connection drops", async ({ page, context }) => {
+    await abrir(page);
+    await expect(aguardando(page)).toBeVisible();
+    await context.setOffline(true);
+    await expect(page.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    await fotografar(page, "sem-conexao-com-lista");
+  });
+
+  test("offers to try again when the list fails", async ({ page }) => {
+    const estado = await abrir(page, { leitura: { status: 500 } });
+    await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible({ timeout: 20_000 });
+    await fotografar(page, "erro");
+    estado.leitura = undefined;
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+    await expect(aguardando(page)).toBeVisible();
+  });
+
+  test("says there is no permission without the right to see", async ({ page }) => {
+    await abrir(page, { permissoes: ["comanda:ver"] });
+    await expect(page.getByText("Você não tem permissão para ver as reservas.")).toBeVisible();
+    await fotografar(page, "sem-permissao");
+  });
+
+  test("says there is no permission on a 403 of the list", async ({ page }) => {
+    await abrir(page, { leitura: { status: 403 } });
+    await expect(page.getByText("Você não tem permissão para ver as reservas.")).toBeVisible({ timeout: 20_000 });
+    await fotografar(page, "sem-permissao-403");
+  });
+
+  const novaReserva = async (page: Page) => {
+    await page.getByRole("button", { name: "Nova reserva" }).click();
+    const folha = page.getByRole("dialog", { name: "Nova reserva" });
+    await expect(folha.getByLabel("Mesa (opcional)")).toBeAttached();
+    return folha;
+  };
+  const preencher = async (page: Page) => {
+    const folha = await novaReserva(page);
+    await folha.getByLabel("Nome", { exact: true }).fill("Paula Ribeiro");
+    await folha.getByLabel("Telefone (opcional)").fill("31 98888-1234");
+    await folha.getByLabel("Pessoas").fill("4");
+    await folha.getByLabel("Horário").fill("21:00");
+    await folha.getByLabel("Mesa (opcional)").selectOption("m2");
+    await folha.getByLabel("Observação (opcional)").fill("Perto da janela");
+    return folha;
+  };
+
+  test("validates and creates a booking", async ({ page }) => {
+    await abrir(page);
+    const folha = await novaReserva(page);
+    await fotografar(page, "nova");
+    await folha.getByLabel("Telefone (opcional)").fill("abc");
+    await folha.getByLabel("Pessoas").fill("0");
+    await folha.getByRole("button", { name: "Reservar" }).click();
+    await expect(folha.getByText("Informe o nome.")).toBeAttached();
+    await folha.evaluate((e) => e.scrollTo(0, 0));
+    await fotografar(page, "nova-invalida");
+    await fimDaFolha(folha);
+    await fotografar(page, "nova-invalida-fim");
+
+    await folha.getByLabel("Nome", { exact: true }).fill("Paula Ribeiro");
+    await folha.getByLabel("Telefone (opcional)").fill("");
+    await folha.getByLabel("Pessoas").fill("4");
+    await folha.getByLabel("Horário").fill("12:00");
+    await folha.getByRole("button", { name: "Reservar" }).click();
+    await expect(folha.getByText("Escolha um horário que ainda não passou.")).toBeAttached();
+    await folha.getByText("Escolha um horário que ainda não passou.").scrollIntoViewIfNeeded();
+    await fotografar(page, "nova-horario-passado");
+
+    await folha.getByLabel("Horário").fill("21:00");
+    await fimDaFolha(folha);
+    await fotografar(page, "nova-preenchida");
+    await folha.getByRole("button", { name: "Reservar" }).click();
+    await expect(page.getByText("Reserva de Paula Ribeiro feita para 27/11 às 21:00.")).toBeVisible();
+    await expect(folha).toBeHidden();
+    await fotografar(page, "criada-aviso");
+  });
+
+  test("offers no table field when the unit has no tables", async ({ page }) => {
+    await abrir(page, { mesas: [] });
+    await page.getByRole("button", { name: "Nova reserva" }).click();
+    const folha = page.getByRole("dialog", { name: "Nova reserva" });
+    await expect(folha.getByLabel("Mesa (opcional)")).toHaveCount(0);
+    await fotografar(page, "nova-sem-mesas");
+  });
+
+  for (const [nome, resposta, texto] of [
+    ["criar-enviando", "pendente", undefined],
+    ["criar-sobreposta", erro("sobreposta"), /Mesa 7 já tem reserva a menos de 2 horas das 21:00/],
+    ["criar-fora-do-horario", erro("fora-do-horario"), /A unidade está fechada nesse horário/],
+    ["criar-mesas-desligadas", erro("mesas-desligadas"), /Reserve sem mesa/],
+    ["criar-404", erro("nao-encontrada", 404), /Essa mesa não existe mais/],
+    ["criar-400", erro("invalido", 400), /O horário não pode estar no passado/],
+    ["criar-403", { status: 403 }, /Você não tem permissão para isso/],
+    ["criar-erro", { status: 500 }, /Não foi possível salvar/],
+    ["criar-sem-conexao", "rede", /para não reservar duas vezes/],
+  ] as const) {
+    test(`keeps the sheet and says why: ${nome}`, async ({ page }) => {
+      const estado = await abrir(page);
+      estado.escrita = resposta;
+      const folha = await preencher(page);
+      await folha.getByRole("button", { name: "Reservar" }).click();
+      if (texto === undefined) {
+        await expect(folha).toHaveAttribute("aria-busy", "true");
+        await fimDaFolha(folha);
+      } else {
+        // Whether the footer covers it is the defect test below.
+        await expect(folha.locator(".f4-notice").filter({ hasText: texto })).toBeVisible();
+        await expect(folha.getByLabel("Nome", { exact: true })).toHaveValue("Paula Ribeiro");
+      }
+
+      await fotografar(page, nome);
+    });
+  }
+
+  test("opens the comanda when the guest arrives", async ({ page }) => {
+    await abrir(page);
+    await page.getByRole("button", { name: "Chegou, Família Souza" }).click();
+    await expect(page).toHaveURL(/\/salao\/comanda\/c7$/);
+    await expect(page.getByText("Chopp 300ml").first()).toBeVisible();
+    await fotografar(page, "chegou-comanda");
+  });
+
+  test("says the comanda was opened to who cannot see comandas", async ({ page }) => {
+    await abrir(page, { permissoes: ["reserva:ver", "reserva:chegou", "comanda:abrir"] });
+    await page.getByRole("button", { name: "Chegou, Família Souza" }).click();
+    await expect(page.getByText("Comanda aberta para Família Souza.")).toBeVisible();
+    await fotografar(page, "chegou-aviso");
+  });
+
+  test("shows the arrival in flight", async ({ page }) => {
+    const estado = await abrir(page);
+    estado.escrita = "pendente";
+    const botao = page.getByRole("button", { name: "Chegou, Família Souza" });
+    await botao.click();
+    await expect(botao).toBeDisabled();
+    await fotografar(page, "chegou-enviando");
+  });
+
+  for (const [nome, resposta, texto] of [
+    ["chegou-fora-do-horario", erro("fora-do-horario"), /A reserva continua aguardando/],
+    ["chegou-mesas-desligadas", erro("mesas-desligadas"), /Cancele e reserve de novo, sem mesa/],
+    ["chegou-mesa-indisponivel", erro("mesa-indisponivel"), /não está mais disponível/],
+    ["chegou-estado-invalido", erro("estado-invalido"), /já foi encerrada em outro aparelho/],
+    ["chegou-404", erro("nao-encontrada", 404), /Esta reserva não existe mais/],
+    ["chegou-403", { status: 403 }, /Você não tem permissão para isso/],
+    ["chegou-erro", { status: 500 }, /Não foi possível salvar/],
+    ["chegou-sem-conexao", "rede", /Tente de novo quando o sinal voltar/],
+  ] as const) {
+    test(`says why the guest could not be received: ${nome}`, async ({ page }) => {
+      const estado = await abrir(page);
+      estado.escrita = resposta;
+      await page.getByRole("button", { name: "Chegou, Família Souza" }).click();
+      const aviso = page.getByRole("alert").filter({ hasText: texto });
+      await expect(aviso).toBeVisible();
+      await aviso.scrollIntoViewIfNeeded();
+      await fotografar(page, nome);
+    });
+  }
+
+  test("asks before receiving a guest long before the booked time", async ({ page }) => {
+    const estado = await abrir(page);
+    const botao = page.getByRole("button", { name: "Chegou, Carlos Andrade" });
+    await botao.click();
+    const confirmacao = page.getByRole("dialog", { name: "Chegada antes da hora" });
+    await expect(confirmacao).toBeVisible();
+    await fotografar(page, "confirmar-chegada");
+    estado.escrita = erro("fora-do-horario");
+    await confirmacao.getByRole("button", { name: "Abrir comanda agora" }).click();
+    await acimaDoRodape(confirmacao, confirmacao.getByRole("alert"));
+    await fotografar(page, "confirmar-chegada-recusada");
+    await page.keyboard.press("Escape");
+    await expect(confirmacao).toBeHidden();
+    await expect(botao).toBeFocused();
+  });
+
+  for (const [prefixo, linha, titulo, confirmar, feito] of [
+    [
+      "cancelar",
+      "Cancelar reserva de Família Souza",
+      "Cancelar reserva",
+      "Cancelar reserva",
+      "Reserva de Família Souza cancelada.",
+    ],
+    [
+      "nao-compareceu",
+      "Não compareceu, Família Souza",
+      "Não compareceu",
+      "Marcar não compareceu",
+      "Reserva de Família Souza marcada como não compareceu.",
+    ],
+  ] as const) {
+    test(`confirms the move "${prefixo}", in flight and done`, async ({ page }) => {
+      const estado = await abrir(page);
+      const botao = page.getByRole("button", { name: linha });
+      await botao.click();
+      const confirmacao = page.getByRole("dialog", { name: titulo });
+      await expect(confirmacao).toBeVisible();
+      await fotografar(page, `confirmar-${prefixo}`);
+      await confirmacao.getByRole("button", { name: "Voltar" }).click();
+      await expect(botao).toBeFocused();
+
+      await botao.click();
+      estado.escrita = "pendente";
+      await confirmacao.getByRole("button", { name: confirmar }).click();
+      await expect(confirmacao).toHaveAttribute("aria-busy", "true");
+      // At 360 the footer of "Marcar não compareceu" is wider than the sheet while sending: asserted by the defect test below.
+      const estoura = largura === 360 && prefixo === "nao-compareceu";
+      await fotografar(page, `${prefixo}-enviando`, estoura ? "rolagem" : undefined);
+
+      await page.reload();
+      estado.escrita = undefined;
+      await page.getByRole("button", { name: linha }).click();
+      await confirmacao.getByRole("button", { name: confirmar }).click();
+      await expect(page.getByText(feito)).toBeVisible();
+      await expect(confirmacao).toBeHidden();
+      await fotografar(page, `${prefixo}-aviso`);
+    });
+
+    for (const [nome, resposta, texto] of [
+      [`${prefixo}-403`, { status: 403 }, "Você não tem permissão para isso."],
+      [`${prefixo}-sem-conexao`, "rede", "Sem conexão. Tente de novo quando o sinal voltar."],
+    ] as const) {
+      test(`keeps the confirmation and says why: ${nome}`, async ({ page }) => {
+        const estado = await abrir(page);
+        estado.escrita = resposta;
+        await page.getByRole("button", { name: linha }).click();
+        const confirmacao = page.getByRole("dialog", { name: titulo });
+        await confirmacao.getByRole("button", { name: confirmar }).click();
+        await acimaDoRodape(confirmacao, confirmacao.getByRole("alert").filter({ hasText: texto }));
+        await fotografar(page, nome);
+      });
+    }
+
+    test(`closes the confirmation of a booking already closed: ${prefixo}`, async ({ page }) => {
+      const estado = await abrir(page);
+      estado.escrita = erro("estado-invalido");
+      await page.getByRole("button", { name: linha }).click();
+      const confirmacao = page.getByRole("dialog", { name: titulo });
+      await confirmacao.getByRole("button", { name: confirmar }).click();
+      await expect(confirmacao).toBeHidden();
+      await expect(page.getByRole("alert").filter({ hasText: "já foi encerrada em outro aparelho" })).toBeVisible();
+      await fotografar(page, `${prefixo}-ja-encerrada`);
+    });
+  }
+
+  test("returns the focus to Nova reserva after Escape", async ({ page }) => {
+    await abrir(page);
+    const botao = page.getByRole("button", { name: "Nova reserva" });
+    await botao.focus();
+    await page.keyboard.press("Enter");
+    const folha = page.getByRole("dialog", { name: "Nova reserva" });
+    await expect(folha).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(folha).toBeHidden();
+    await expect(botao).toBeFocused();
+  });
+
+  test("shows the reserved table on the map and its sheet", async ({ page }) => {
+    await abrir(page, {}, "/salao/mesas");
+    const linha = page.getByRole("button", { name: "Mesa 12, reservada, reserva às 19:00. Ver reserva" });
+    await expect(linha).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ver reservas" })).toBeVisible();
+    // The free tables of the same map fail axe: asserted by the defect test below.
+    await fotografar(page, "mapa-reservada", "axe");
+    await linha.click();
+    const folha = page.getByRole("dialog", { name: "Mesa 12" });
+    await expect(folha.getByRole("button", { name: "Abrir comanda sem a reserva" })).toBeVisible();
+    await fotografar(page, "mapa-folha-reservada");
+    await folha.getByRole("button", { name: "Ver reservas" }).click();
+    await expect(page).toHaveURL(/\/gestao\/reservas$/);
+  });
+
+  for (const [nome, permissoes] of [
+    ["mapa-folha-sem-ver-reservas", ["mesa:ver", "comanda:ver", "comanda:abrir"]],
+    ["mapa-folha-sem-abrir", ["mesa:ver", "reserva:ver"]],
+  ] as const) {
+    test(`shows the sheet of the reserved table with fewer rights: ${nome}`, async ({ page }) => {
+      await abrir(page, { permissoes }, "/salao/mesas");
+      await page.getByRole("button", { name: /^Mesa 12, reservada/ }).click();
+      await expect(page.getByRole("dialog", { name: "Mesa 12" })).toBeVisible();
+      await fotografar(page, nome);
+    });
+  }
+
+  test("asks before a new comanda on a reserved table", async ({ page }) => {
+    await abrir(page, {}, "/salao");
+    await page.getByRole("button", { name: "Nova comanda" }).first().click();
+    const folha = page.getByRole("dialog", { name: "Nova comanda" });
+    const campo = folha.getByLabel("Mesa ou nome");
+    if (await campo.isVisible()) {
+      await campo.fill("12");
+    } else {
+      await folha.getByRole("button", { name: "1", exact: true }).click();
+      await folha.getByRole("button", { name: "2", exact: true }).click();
+    }
+
+    await folha.getByRole("button", { name: "OK" }).click();
+    await expect(page.getByRole("dialog", { name: "Mesa 12 está reservada" })).toBeVisible();
+    await fotografar(page, "nova-comanda-mesa-reservada");
+  });
+
+  test("defect: the refusal of a booking is not covered by the pinned footer", async ({ page }) => {
+    const estado = await abrir(page);
+    estado.escrita = erro("sobreposta");
+    const folha = await preencher(page);
+    await folha.getByRole("button", { name: "Reservar" }).click();
+    const aviso = folha.locator(".f4-notice").filter({ hasText: "Horário em conflito" });
+    await expect(aviso).toBeVisible();
+    // Only the line below is expected to fail.
+    test.fail(
+      largura < 500,
+      "FolhaDeReserva.tsx:28 and 149: `scrollIntoView({ block: 'nearest' })` stops with the end of the notice behind the sticky footer of the sheet (design-system styles.css:471)",
+    );
+    await acimaDoRodape(folha, aviso);
+  });
+
+  test("defect: Reservar from the end of the form shows what is missing", async ({ page }) => {
+    await abrir(page);
+    const folha = await novaReserva(page);
+    await fimDaFolha(folha);
+    await folha.getByRole("button", { name: "Reservar" }).click();
+    await expect(folha.getByText("Informe o nome.")).toBeAttached();
+    await fotografar(page, "nova-invalida-sem-rolar");
+    test.fail(
+      largura === 360,
+      "FolhaDeReserva.tsx:54-61: a refused form only marks the fields; nothing scrolls to or focuses the first one and no message shows by the footer",
+    );
+    await expect(folha.getByText("Informe o nome.")).toBeInViewport({ timeout: 3000 });
+  });
+
+  test("defect: the footer fits the sheet while a no-show is being sent", async ({ page }) => {
+    const estado = await abrir(page);
+    estado.escrita = "pendente";
+    await page.getByRole("button", { name: "Não compareceu, Família Souza" }).click();
+    const confirmacao = page.getByRole("dialog", { name: "Não compareceu" });
+    await confirmacao.getByRole("button", { name: "Marcar não compareceu" }).click();
+    await expect(confirmacao).toHaveAttribute("aria-busy", "true");
+    await semAnimacao(page);
+    test.fail(
+      largura === 360,
+      "ReservasPage.tsx:94 with design-system styles.css:483: 'Voltar' and 'Marcar não compareceu' with the spinner do not wrap and the sheet scrolls sideways at 360",
+    );
+    await semRolagemLateral(page);
+  });
+
+  test("defect: the free tables of the map name themselves with what they show", async ({ page }) => {
+    await abrir(page, {}, "/salao/mesas");
+    await expect(page.getByRole("button", { name: /^Mesa 12, reservada/ })).toBeVisible();
+    await semAnimacao(page);
+    test.fail(
+      true,
+      "MapaDeMesasPage.tsx:106 (older than F4-0154): the accessible name 'Mesa 7, livre. Abrir comanda' leaves out the visible '4 lugares' (label-content-name-mismatch)",
+    );
+    await axe(page);
+  });
+
+  test("keeps the controls of the screen and of the sheet at 44 px", async ({ page }) => {
+    await abrir(page);
+    await expect(aguardando(page)).toBeVisible();
+    await semAnimacao(page);
+    expect(await alvosMenoresQue44(page.getByRole("main"))).toEqual([]);
+    const folha = await novaReserva(page);
+    expect(await alvosMenoresQue44(folha)).toEqual([]);
+  });
+});
