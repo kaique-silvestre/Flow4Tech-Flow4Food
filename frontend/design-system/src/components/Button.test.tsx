@@ -22,6 +22,12 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Voltar" })).toHaveAttribute("data-variant", "secondary");
   });
 
+  it("renders the danger variant, for what cannot be undone", () => {
+    render(<Button variant="danger">Anonimizar</Button>);
+
+    expect(screen.getByRole("button", { name: "Anonimizar" })).toHaveAttribute("data-variant", "danger");
+  });
+
   it("is reachable and activated with the keyboard (focus-visible target)", async () => {
     const onClick = vi.fn();
     render(<Button onClick={onClick}>OK</Button>);

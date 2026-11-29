@@ -58,6 +58,30 @@ export function validarCliente(campos: CamposDoCliente): ErrosDoCliente {
   return erros;
 }
 
+/** Anchored on the whole value: only an exact run of digits is rewritten. */
+const MASCARAS = {
+  telefone: [
+    [/^55(\d{2})(\d{4,5})(\d{4})$/, "+55 ($1) $2-$3"],
+    [/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3"],
+  ],
+  documento: [
+    [/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4"],
+    [/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5"],
+  ],
+} as const;
+
+/**
+ * How a contact is read on the screen. The server stores phone and document as digits only; what it masks ("***-**04") arrives already written and, like anything unexpected, comes back as it came.
+ */
+export function formatarContato(tipo: keyof typeof MASCARAS, valor: string | null): string | null {
+  if (valor === null) {
+    return null;
+  }
+
+  const mascara = MASCARAS[tipo].find(([formato]) => formato.test(valor));
+  return mascara ? valor.replace(mascara[0], mascara[1]) : valor;
+}
+
 export function paraEnvio(campos: CamposDoCliente) {
   return {
     nome: campos.nome.trim(),

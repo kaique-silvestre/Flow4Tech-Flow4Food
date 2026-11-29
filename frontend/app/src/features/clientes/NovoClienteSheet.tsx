@@ -36,6 +36,7 @@ export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
     <BottomSheet
       open
       onOpenChange={(aberta) => !aberta && onFechar()}
+      janela
       title="Novo cliente"
       description="Só o nome é obrigatório. Peça o documento apenas quando houver motivo (fiado ou nota com CPF)."
       error={formulario.falha}
@@ -52,6 +53,7 @@ export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
       }
     >
       <form id={id} className="agenda-form" onSubmit={(e) => void formulario.enviar(e)} noValidate>
+        <AvisoDeDuplicidade candidatos={formulario.candidatos} onAbrir={onAbrir} />
         <CamposDoCadastro formulario={formulario} />
         <p className="agenda-nota">{CONSENTIMENTO.texto}</p>
         <Switch
@@ -64,7 +66,6 @@ export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
             formulario.setFalha(undefined);
           }}
         />
-        <AvisoDeDuplicidade candidatos={formulario.candidatos} onAbrir={onAbrir} />
       </form>
     </BottomSheet>
   );

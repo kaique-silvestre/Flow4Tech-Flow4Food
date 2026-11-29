@@ -9,7 +9,7 @@ import "./clientes.css";
 import { usePermissoes } from "../sessao/permissoes";
 import { ClienteSheet } from "./ClienteSheet";
 import { type Cliente, LIMITE_DA_BUSCA, Recusado, useClientes } from "./consultas";
-import { SEM_PERMISSAO, situacaoDoCliente } from "./logica";
+import { formatarContato, SEM_PERMISSAO, situacaoDoCliente } from "./logica";
 import { NovoClienteSheet } from "./NovoClienteSheet";
 
 /** One request per pause in the typing, not one per letter. */
@@ -27,30 +27,46 @@ function Selo({ cliente }: { cliente: Cliente }) {
   return <ToneBadge tone={tom}>{texto}</ToneBadge>;
 }
 
-function Tabela({ clientes }: { clientes: Cliente[] }) {
+/** The whole row opens the record with the mouse; the name is the link the keyboard reaches. */
+function Tabela({ clientes, onAbrir }: { clientes: Cliente[]; onAbrir: (id: string) => void }) {
   return (
     <div className="central-rolagem">
       <table className="central-tabela clientes-tabela" aria-label="Clientes">
         <thead>
           <tr>
             <th scope="col">Cliente</th>
-            <th scope="col">Telefone</th>
-            <th scope="col">E-mail</th>
+            <th scope="col">Contato</th>
             <th scope="col">Situação</th>
           </tr>
         </thead>
         <tbody>
           {clientes.map((c) => (
-            <tr key={c.id}>
+            <tr
+              key={c.id}
+              onClick={(e) => {
+                if (!(e.target as Element).closest("a")) {
+                  onAbrir(c.id);
+                }
+              }}
+            >
               <td>
                 <Link to="/gestao/clientes" search={{ cliente: c.id }}>
                   {c.nome}
                 </Link>
               </td>
-              <td className="f4-num">{c.telefone ?? "Sem telefone"}</td>
-              <td>{c.email ?? "Sem e-mail"}</td>
               <td>
-                <Selo cliente={c} />
+                <span className="clientes-telefone f4-num">
+                  {formatarContato("telefone", c.telefone) ?? "Sem telefone"}
+                </span>
+                <span className="clientes-email">{c.email ?? "Sem e-mail"}</span>
+              </td>
+              <td>
+                <div className="clientes-situacao">
+                  <Selo cliente={c} />
+                  <span className="clientes-abrir" aria-hidden="true">
+                    ›
+                  </span>
+                </div>
               </td>
             </tr>
           ))}
@@ -62,14 +78,14 @@ function Tabela({ clientes }: { clientes: Cliente[] }) {
 
 function Cartoes({ clientes }: { clientes: Cliente[] }) {
   return (
-    <ul className="comanda-list" aria-label="Clientes">
+    <ul className="comanda-list clientes-cartoes" aria-label="Clientes">
       {clientes.map((c) => (
         <li key={c.id}>
           <Link to="/gestao/clientes" search={{ cliente: c.id }} className="comanda-card">
             <span className="comanda-card-nome">{c.nome}</span>
             <Selo cliente={c} />
             <span className="comanda-card-meta f4-num">
-              {[c.telefone, c.email].filter(Boolean).join(" · ") || "Sem contato"}
+              {[formatarContato("telefone", c.telefone), c.email].filter(Boolean).join(" · ") || "Sem contato"}
             </span>
           </Link>
         </li>
@@ -174,7 +190,7 @@ export function ClientesPage() {
         faixa === "celular" ? (
           <Cartoes clientes={clientes} />
         ) : (
-          <Tabela clientes={clientes} />
+          <Tabela clientes={clientes} onAbrir={abrir} />
         )
       ) : null}
       {clientes?.length === LIMITE_DA_BUSCA ? (

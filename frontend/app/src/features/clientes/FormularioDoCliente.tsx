@@ -1,9 +1,10 @@
 import { Button, Notice, TextField } from "@flow4tech/design-system";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Cliente } from "./consultas";
 import {
   type CamposDoCliente,
   type ErrosDoCliente,
+  formatarContato,
   mensagemDeErro,
   paraEnvio,
   SEM_CONEXAO,
@@ -85,12 +86,12 @@ export function CamposDoCadastro({ formulario }: { formulario: Formulario }) {
     onChange: (e: { target: { value: string } }) => mudar({ [nome]: e.target.value }),
   });
   return (
-    <>
+    <div className="clientes-campos">
       <TextField label="Nome" maxLength={120} {...campo("nome")} />
       <TextField label="Telefone (opcional)" inputMode="tel" hint="Com DDD." {...campo("telefone")} />
       <TextField label="E-mail (opcional)" inputMode="email" {...campo("email")} />
       <TextField label="CPF ou CNPJ (opcional)" inputMode="numeric" {...campo("documento")} />
-    </>
+    </div>
   );
 }
 
@@ -102,12 +103,19 @@ export function AvisoDeDuplicidade({
   candidatos: Cliente[] | null;
   onAbrir: (id: string) => void;
 }) {
+  const aviso = useRef<HTMLDivElement>(null);
+  // The question comes from the answer of the server: bring it, and "Abrir cadastro", into view.
+  useEffect(() => {
+    if (candidatos !== null) {
+      aviso.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [candidatos]);
   if (candidatos === null) {
     return null;
   }
 
   return (
-    <>
+    <div ref={aviso} className="clientes-duplicidade">
       <Notice tone="warning" title="Possível duplicidade">
         Já há cadastro com o mesmo telefone, e-mail ou documento. Abra o que existe ou confirme que é outra pessoa.
       </Notice>
@@ -115,13 +123,17 @@ export function AvisoDeDuplicidade({
         {candidatos.map((c) => (
           <li key={c.id} className="agenda-excecao">
             <b>{c.nome}</b>
-            <span>{[c.telefone, c.email, c.documento].filter(Boolean).join(" · ")}</span>
+            <span className="f4-num">
+              {[formatarContato("telefone", c.telefone), c.email, formatarContato("documento", c.documento)]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
             <Button variant="secondary" aria-label={`Abrir cadastro de ${c.nome}`} onClick={() => onAbrir(c.id)}>
               Abrir cadastro
             </Button>
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
