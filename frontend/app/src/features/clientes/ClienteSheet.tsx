@@ -267,7 +267,7 @@ function Ficha({
       </p>
       {anonimizado ? <Notice tone="info">Cadastro anonimizado: não se edita.</Notice> : null}
       <Tabs value={aba} onValueChange={setAba}>
-        <TabList className="clientes-abas" aria-label="Seções do cadastro">
+        <TabList className="clientes-abas clientes-abas-ficha" aria-label="Seções do cadastro">
           <Tab value="cadastro">Cadastro</Tab>
           {vincula ? <Tab value="comandas">Comandas</Tab> : null}
           {verFiado ? <Tab value="fiado">Fiado</Tab> : null}

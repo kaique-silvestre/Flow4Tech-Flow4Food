@@ -32,13 +32,18 @@ function Resumo({ contas }: { contas: Devedor[] }) {
   );
 }
 
-/** The whole row opens the record with the mouse; the name is the link the keyboard reaches. Who owes can be received from the row. */
+/**
+ * The whole row opens the record with the mouse; the name is the link the keyboard reaches. Who owes can be received from the row. On the tablet the limit goes under the name: with its own column the
+ * names broke into pieces.
+ */
 function Tabela({
   contas,
+  estreita,
   onAbrir,
   onReceber,
 }: {
   contas: Devedor[];
+  estreita: boolean;
   onAbrir: (id: string) => void;
   onReceber: ((id: string) => void) | null;
 }) {
@@ -48,9 +53,11 @@ function Tabela({
         <thead>
           <tr>
             <th scope="col">Cliente</th>
-            <th scope="col" className="central-num">
-              Limite
-            </th>
+            {estreita ? null : (
+              <th scope="col" className="central-num">
+                Limite
+              </th>
+            )}
             <th scope="col" className="central-num">
               Em aberto
             </th>
@@ -74,8 +81,9 @@ function Tabela({
                 <Link to="/gestao/clientes" search={fichaNoFiado(c.clienteId)}>
                   {c.nome}
                 </Link>
+                {estreita ? <span className="clientes-email f4-num">Limite {formatBRL(c.limiteCentavos)}</span> : null}
               </td>
-              <td className="central-num f4-num">{formatBRL(c.limiteCentavos)}</td>
+              {estreita ? null : <td className="central-num f4-num">{formatBRL(c.limiteCentavos)}</td>}
               <td className="central-num f4-num">{formatBRL(c.dividaCentavos)}</td>
               <td className="central-num f4-num">{formatBRL(c.disponivelCentavos)}</td>
               <td>
@@ -188,6 +196,7 @@ export function FiadoTab({ permissoes, onAbrir }: { permissoes: Permissoes; onAb
           ) : (
             <Tabela
               contas={visiveis}
+              estreita={faixa === "tablet"}
               onAbrir={onAbrir}
               onReceber={
                 recebe

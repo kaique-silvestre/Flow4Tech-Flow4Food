@@ -169,6 +169,22 @@ describe("fiado: the tab of the screen", () => {
     expect(screen.queryByRole("button", { name: "Novo cliente" })).toBeNull();
   });
 
+  it("puts the limit under the name on the tablet, so the name keeps room", async () => {
+    largura(820);
+    rede();
+    await renderEm("/gestao/clientes?ltab=fiado");
+
+    const tabela = await screen.findByRole("table", { name: "Fiado" });
+
+    expect(
+      within(tabela)
+        .getAllByRole("columnheader")
+        .map((c) => c.textContent),
+    ).toEqual(["Cliente", "Em aberto", "Disponível", "Situação"]);
+    const [cliente] = within(within(tabela).getByRole("row", { name: /Dona Maria/ })).getAllByRole("cell");
+    expect(cliente).toHaveTextContent("Dona MariaLimite R$ 300,00");
+  });
+
   it("searches the list by name on the device", async () => {
     const chamadas = rede();
     await renderEm("/gestao/clientes?ltab=fiado");
@@ -719,6 +735,15 @@ describe("vouchers", () => {
 
     expect(await within(janela).findByText("Nenhum voucher para este cliente.")).toBeVisible();
     expect(janela).not.toHaveTextContent("Saldo para usar");
+  });
+
+  it("offers no issue when the server refuses the list", async () => {
+    rede(GERENTE, { "GET /clientes/k1/vouchers": () => new Response(null, { status: 403 }) });
+
+    const janela = await noVoucher();
+
+    expect(await within(janela).findByText("Você não tem permissão para isso.")).toBeVisible();
+    expect(within(janela).queryByRole("button", { name: "Emitir voucher" })).toBeNull();
   });
 
   it("is issued only by who may", async () => {

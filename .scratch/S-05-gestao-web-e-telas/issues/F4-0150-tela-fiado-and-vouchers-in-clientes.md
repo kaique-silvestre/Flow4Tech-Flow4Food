@@ -24,13 +24,20 @@ Referência: protótipo `index.html#m=web&screen=clientes&ltab=fiado` e a aba Fi
 - O voucher não tem código curto para o cliente apresentar; a escolha no recebimento fica com o ticket do recebimento.
 - Do protótipo, sem backend: vencimento, "Vencido", prazo padrão, fiado ligado por unidade, motivo da troca de limite, nome de quem lançou.
 
+## Revisão visual (2026-11-29)
+Corrigido: janelas altas com "Fechar" na tela (F4-0173 incorporado, rodapé conferido no e2e); "Emitir voucher" some no 403; abas da ficha em uma linha com o anel de foco dentro da aba; no tablet o limite vai sob o nome na tabela do Fiado.
+
+Notas aceitas e não feitas:
+- Saldo da ficha (Limite, Em aberto, Disponível) e totais em lista, não em cartões como no protótipo.
+- No celular o cartão do Fiado não tem "Receber": abre a ficha, onde está o recebimento.
+
 ## Closeout
 files: frontend/app/src/features/clientes/ (credito, consultasDoCredito, DialogoDeCredito, DialogosDoFiado, FiadoTab, FiadoDoCliente, VouchersDoCliente, ClientesPage, ClienteSheet, clientes.css), src/router.tsx, e2e/fiado.spec.ts
-tests: clientes/credito.test.ts, clientes/Fiado.test.tsx; app 1031 passed (58 files), design-system 117, api-client 1
+tests: clientes/credito.test.ts, clientes/Fiado.test.tsx; app 1033 passed (58 files), design-system 118, api-client 1
 proved: regras por unidade; permissões, estados, limite, recebimento, voucher e foco por componente; layout, sem corte lateral, axe e console no navegador (API simulada)
-shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0150/ (336 geradas: 1440, 820, 390 e 360, claro e escuro; recorte versionado; saem de `PW_PORT=4181 pnpm --filter @flow4tech/app exec playwright test fiado.spec.ts --project=phone-390x844`)
-e2e: fiado.spec.ts 188 passed, 4 skipped; clientes.spec.ts (cópia temporária, sem tocar nas capturas do F4-0148) 96 passed; console clean
+shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0150/ (352 geradas: 1440, 820, 390 e 360, claro e escuro; recorte versionado; saem de `PW_PORT=4181 pnpm --filter @flow4tech/app exec playwright test fiado.spec.ts --project=phone-390x844`)
+e2e: fiado.spec.ts 196 passed, 4 skipped; clientes.spec.ts (cópia temporária, sem tocar nas capturas do F4-0148) 96 passed; console clean
 refs applied: protótipo clientes: abas Clientes e Fiado, resumo, busca e tabela Limite/Em aberto/Disponível/Situação com Receber; ficha com saldo, receber, alterar limite e extrato
 deviations from DESIGN.md: none (autoral: vouchers, sem referência no protótipo)
 not covered: API real (e2e com E2E_API); revisão visual; ver Pendências
-lint/typecheck: clean; arch:front e dead:front limpos; bundle entrada 140,0/141, total 259,5/265, CSS 9,7/10 kB
+lint/typecheck: clean; arch:front e dead:front limpos; bundle entrada 140,0/141, total 259,6/265, CSS 9,8/10 kB

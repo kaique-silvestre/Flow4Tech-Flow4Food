@@ -154,11 +154,12 @@ export function VouchersDoCliente({
   const consulta = useVouchers(cliente.id);
   const [emitindo, setEmitindo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const vouchers = consulta.error instanceof Recusado ? undefined : consulta.data;
+  const recusado = consulta.error instanceof Recusado;
+  const vouchers = recusado ? undefined : consulta.data;
   return (
     <div className="agenda-form">
       {vigente ? null : <p className="agenda-nota">Sem consentimento vigente, o cliente não recebe voucher.</p>}
-      {vigente && permissoes.pode("voucher:emitir") ? (
+      {vigente && !recusado && permissoes.pode("voucher:emitir") ? (
         <div className="agenda-acoes">
           <Button
             onClick={() => {

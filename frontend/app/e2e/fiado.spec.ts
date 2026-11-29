@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { semAnimacao, simularApi } from "./api-simulada";
 
 /**
@@ -170,10 +170,26 @@ async function axe(page: Page) {
   expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
-/** Nothing is cut or scrolls sideways: not the page, not a table, not the window on top. */
+/** No window runs past the screen: the buttons at its foot are there without scrolling anything. */
+async function rodapesNaTela(page: Page) {
+  for (const rodape of await page.locator(".f4-sheet-footer").all()) {
+    await expect(rodape).toBeInViewport({ ratio: 0.99 });
+  }
+}
+
+/** Scrolls the window to its end: the last row is reached and ends above the pinned footer. */
+async function ateOFim(janela: Locator) {
+  await janela.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  const ultima = janela.getByRole("listitem").last();
+  await expect(ultima).toBeInViewport({ ratio: 0.99 });
+  const [linha, rodape] = await Promise.all([ultima.boundingBox(), janela.locator(".f4-sheet-footer").boundingBox()]);
+  expect((linha?.y ?? 0) + (linha?.height ?? 0)).toBeLessThanOrEqual((rodape?.y ?? 0) + 1);
+}
+
+/** Nothing is cut or scrolls sideways: not the page, not a table, not a tab list, not the window on top. */
 async function semCorteLateral(page: Page) {
   const sobras = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll('[role="dialog"], .central-rolagem')]
+    [document.documentElement, ...document.querySelectorAll('[role="dialog"], [role="tablist"], .central-rolagem')]
       .map((e) => e.scrollWidth - e.clientWidth)
       .filter((sobra) => sobra > 0),
   );
@@ -209,6 +225,7 @@ for (const tamanho of tamanhos) {
         await semAnimacao(page);
         await page.screenshot({ path: join(shots, `${nome}-${tema}-${tamanho.width}x${tamanho.height}.png`) });
         await semCorteLateral(page);
+        await rodapesNaTela(page);
         await axe(page);
       };
       const naLista = async (page: Page, respostas: Record<string, Resposta> = {}, permissoes = GERENTE) => {
@@ -225,6 +242,12 @@ for (const tamanho of tamanhos) {
         await naLista(page);
         await expect(page.getByLabel("Resumo do fiado")).toBeVisible();
         await fotografar(page, "lista");
+        if (!celular) {
+          // The name keeps room beside the money: a short one stays on one line.
+          const linha = page.getByRole("row", { name: /Dona Maria/ });
+          expect((await linha.getByRole("cell").first().boundingBox())?.width).toBeGreaterThanOrEqual(200);
+          expect((await linha.getByRole("link").boundingBox())?.height).toBeLessThanOrEqual(45);
+        }
 
         const busca = page.getByRole("searchbox", { name: "Buscar cliente com fiado" });
         await busca.fill("xyz");
@@ -241,6 +264,28 @@ for (const tamanho of tamanhos) {
         await abrir.click();
         await expect(page.getByRole("dialog", { name: "Dona Maria" }).getByLabel("Saldo do fiado")).toBeVisible();
         await fotografar(page, "ficha");
+      });
+
+      test("keeps the tabs of the record in one row, with the focus ring whole", async ({ page }) => {
+        const ficha = await naFicha(page);
+        await expect(ficha.getByLabel("Saldo do fiado")).toBeVisible();
+        const abas = ficha.getByRole("tab");
+        await expect(abas).toHaveText(["Cadastro", "Comandas", "Fiado", "Vouchers", "Privacidade"]);
+        const alturas = await abas.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+        expect(new Set(alturas).size).toBe(1);
+        await ficha.getByRole("tab", { name: "Fiado" }).focus();
+        for (const [tecla, aba] of [
+          ["End", "Privacidade"],
+          ["Home", "Cadastro"],
+        ] as const) {
+          await page.keyboard.press(tecla);
+          const focada = ficha.getByRole("tab", { name: aba });
+          await expect(focada).toBeFocused();
+          await expect(focada).toBeInViewport({ ratio: 1 });
+          // Drawn inside the tab, so the list that scrolls cannot cut it.
+          await expect(focada).toHaveCSS("outline-offset", "-3px");
+          await fotografar(page, `ficha-foco-aba-${aba.toLowerCase()}`);
+        }
       });
 
       test("receives a debt from the list", async ({ page }) => {
@@ -358,8 +403,7 @@ for (const tamanho of tamanhos) {
         await janela.getByRole("button", { name: "Salvar limite" }).click();
         await expect(ficha.getByText("Limite do fiado: R$ 50,00.")).toBeVisible();
         await fotografar(page, "acima-do-limite");
-        await ficha.getByRole("list", { name: "Extrato do fiado" }).scrollIntoViewIfNeeded();
-        await ficha.getByRole("listitem").last().scrollIntoViewIfNeeded();
+        await ateOFim(ficha);
         await fotografar(page, "extrato");
       });
 
@@ -425,7 +469,7 @@ for (const tamanho of tamanhos) {
         await ficha.getByRole("tab", { name: "Vouchers" }).click();
         await expect(ficha.getByRole("list", { name: "Vouchers" })).toBeVisible();
         await fotografar(page, "vouchers");
-        await ficha.getByRole("listitem").last().scrollIntoViewIfNeeded();
+        await ateOFim(ficha);
         await fotografar(page, "vouchers-fim");
 
         await ficha.getByRole("button", { name: "Emitir voucher" }).click();
@@ -468,6 +512,10 @@ for (const tamanho of tamanhos) {
           await expect(
             texto ? ficha.getByText(texto) : ficha.getByRole("status", { name: "Carregando os vouchers" }),
           ).toBeVisible({ timeout: 20_000 });
+          if (nome === "vouchers-sem-permissao") {
+            await expect(ficha.getByRole("button", { name: "Emitir voucher" })).toHaveCount(0);
+          }
+
           await fotografar(page, nome);
         });
       }
