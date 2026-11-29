@@ -32,12 +32,12 @@ interface VistaProps {
   onEstornar: ((comanda: Comanda) => void) | undefined;
 }
 
-/** The short word on the button; the rest of the name says which comanda to who cannot see the card or row it sits in. */
+/** A quiet link-like action (prototype `.lnk`). The rest of its name says which comanda to who cannot see the card or row it sits in. */
 function BotaoDeEstorno({ comanda, onClick }: { comanda: Comanda; onClick: () => void }) {
   return (
-    <Button variant="secondary" className="central-estorno" onClick={onClick}>
+    <button type="button" className="f4-row-action central-estorno" onClick={onClick}>
       Estornar<span className="f4-visually-hidden"> pagamento da comanda {comanda.numeroTexto}</span>
-    </Button>
+    </button>
   );
 }
 
@@ -47,7 +47,8 @@ function Cartoes({ comandas, agora, onEstornar }: VistaProps) {
       {comandas.map((comanda) => {
         const estado = estadoDaComanda(comanda, agora);
         return (
-          <li key={comanda.id}>
+          // With the refund, the comanda is one bordered block: the link and its action, never two things between cards.
+          <li key={comanda.id} className={onEstornar ? "central-cartao" : undefined}>
             <Link to="/salao/comanda/$comandaId" params={{ comandaId: comanda.id }} className="comanda-card">
               <span className="comanda-card-nome">
                 {nomeExibido(comanda)}

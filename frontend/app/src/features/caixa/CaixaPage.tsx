@@ -178,7 +178,7 @@ export function CaixaPage() {
         </Button>
         {/* The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments opens the window and the server decides. */}
         {permissoes.pode("pagamento:ver") && permissoes.pode("comanda:ver") ? (
-          <Button variant="secondary" onClick={() => setEstornando(true)}>
+          <Button variant="secondary" className="caixa-estorno" onClick={() => setEstornando(true)}>
             Estornar pagamento
           </Button>
         ) : null}

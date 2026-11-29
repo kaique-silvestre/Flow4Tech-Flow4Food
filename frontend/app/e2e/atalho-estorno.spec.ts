@@ -132,13 +132,36 @@ for (const tamanho of tamanhos) {
         await semRolagemLateral(page);
         await axe(page);
 
+        // The button sits inside the one bordered block of its comanda, so it cannot be read as belonging to the card below.
+        const cartao = page
+          .getByRole("list", { name: "Comandas abertas" })
+          .getByRole("listitem")
+          .filter({ has: atalho });
+        expect(await cartao.evaluate((li) => getComputedStyle(li).borderTopStyle)).toBe("solid");
+        expect(await cartao.getByRole("link").evaluate((a) => getComputedStyle(a).borderTopStyle)).toBe("none");
+        const [bloco, botao] = [await cartao.boundingBox(), await atalho.boundingBox()];
+        expect(botao && bloco && botao.y + botao.height <= bloco.y + bloco.height).toBe(true);
+        expect(botao?.height).toBeGreaterThanOrEqual(44);
+        await atalho.evaluate((b) => b.scrollIntoView({ block: "center" }));
+        await shoot(page, "central-cartao-botao");
+
+        // Reached with the keyboard, so the ring is the one a person sees.
+        await cartao.getByRole("link").focus();
+        await page.keyboard.press("Tab");
+        await expect(atalho).toBeFocused();
+        expect(await atalho.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe("solid");
+        await shoot(page, "central-cartoes-foco");
+
         await page.getByRole("button", { name: "Tabela" }).click();
         await expect(page.getByRole("columnheader", { name: "Estorno" })).toBeVisible();
         await shoot(page, "central-tabela");
         await semRolagemLateral(page);
         await axe(page);
 
-        await atalho.focus();
+        await page.getByRole("table").getByRole("link", { name: /#7/ }).focus();
+        await page.keyboard.press("Tab");
+        await expect(atalho).toBeFocused();
+        expect(await atalho.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe("solid");
         await shoot(page, "central-foco");
         await page.keyboard.press("Enter");
         const janela = page.getByRole("dialog", { name: "Estornar pagamento" });
@@ -160,6 +183,14 @@ for (const tamanho of tamanhos) {
 
         const atalho = page.getByRole("button", { name: "Estornar pagamento" });
         await expect(atalho).toBeVisible();
+        // Across both columns of the actions, on one line.
+        const medidas = await atalho.evaluate((b) => ({
+          sobra: (b.parentElement?.clientWidth ?? 0) - b.clientWidth,
+          altura: b.clientHeight,
+        }));
+        expect(medidas.sobra).toBeLessThanOrEqual(2);
+        expect(medidas.altura).toBeLessThanOrEqual(52);
+        await atalho.evaluate((b) => b.scrollIntoView({ block: "center" }));
         await shoot(page, "caixa");
         await semRolagemLateral(page);
         await axe(page);
@@ -182,6 +213,57 @@ for (const tamanho of tamanhos) {
         await expect(janela.getByRole("alert")).toHaveText("Você não tem permissão para estornar este valor.");
         await shoot(page, "caixa-negado");
         await axe(page);
+      });
+
+      test("the picker says it is loading, empty, failed with a retry, and offline, axe strict", async ({ page }) => {
+        await simularEstorno(page);
+        let resposta: "pendente" | "vazia" | "erro" = "pendente";
+        await page.route(
+          (url) => url.pathname === "/comandas",
+          (route) => {
+            if (resposta === "pendente") {
+              // Never answered: the skeleton stays on screen.
+              return new Promise<void>(() => undefined);
+            }
+
+            return resposta === "vazia" ? route.fulfill({ json: [] }) : route.fulfill({ status: 500, body: "" });
+          },
+        );
+        const atalho = page.getByRole("button", { name: "Estornar pagamento" });
+        const escolha = page.getByRole("dialog", { name: "Estornar de qual comanda?" });
+        const abrir = async () => {
+          await page.goto("/salao/caixa");
+          await atalho.click();
+          await expect(escolha).toBeVisible();
+        };
+
+        await abrir();
+        await expect(escolha.getByRole("status", { name: "Carregando comandas" })).toBeVisible();
+        await shoot(page, "caixa-escolha-carregando");
+        await axe(page);
+
+        resposta = "vazia";
+        await abrir();
+        await expect(escolha.getByText("Nenhuma comanda aberta.")).toBeVisible();
+        await shoot(page, "caixa-escolha-vazia");
+        await axe(page);
+
+        resposta = "erro";
+        await abrir();
+        await expect(escolha.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+        await expect(escolha.getByText("Não foi possível carregar as comandas.")).toBeVisible();
+        await shoot(page, "caixa-escolha-erro");
+        await axe(page);
+
+        // The shift is on screen and the signal drops before the window opens.
+        await page.goto("/salao/caixa");
+        await expect(atalho).toBeVisible();
+        await page.context().setOffline(true);
+        await atalho.click();
+        await expect(escolha.getByText("Sem conexão. Estornar precisa do servidor e não fica na fila.")).toBeVisible();
+        await shoot(page, "caixa-escolha-sem-conexao");
+        await axe(page);
+        await page.context().setOffline(false);
       });
     });
   }

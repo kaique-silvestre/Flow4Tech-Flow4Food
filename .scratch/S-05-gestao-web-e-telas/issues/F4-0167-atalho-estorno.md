@@ -16,7 +16,14 @@
 
 ## Closeout
 files: comandas/{EstornoAtalho.tsx,EstornoSheet.tsx,estorno.ts,ComandaPage.tsx}, central/{CentralPage.tsx,central.css}, caixa/CaixaPage.tsx, docs/agents/salao.md
-tests: comandas/EstornoAtalho.test.tsx (11), e2e/atalho-estorno.spec.ts (16: 1440, 820, 390, 360, claro e escuro, axe)
-shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0167/ (72 geradas, recorte versionado)
+tests: comandas/EstornoAtalho.test.tsx (11), e2e/atalho-estorno.spec.ts (24: 1440, 820, 390, 360, claro e escuro, axe)
+shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0167/ (120 geradas, recorte versionado)
 deviations from DESIGN.md: none
 not covered: comanda fechada não pode ser estornada pela tela (nenhuma rota lista comandas fechadas nem os pagamentos do turno); caixa fechado não oferece o atalho; `pagamento:estornar` tem limite e não aparece em `/sessao/permissoes`, então quem vê pagamentos vê o botão e o servidor decide
+
+## Fix 1 (design review)
+cartao-botao-ambiguo → com estorno, o `li` é o cartão (borda única) e a ação fica dentro, separada por um divisor
+estados-sem-captura → capturas do seletor carregando, vazio, erro com "Tentar novamente" e sem conexão, e do botão no cartão em 360
+caixa-botao-meia-largura → "Estornar pagamento" ocupa as duas colunas, em uma linha
+botao-cartao-pesado → ação discreta como o `.lnk` do protótipo (`f4-row-action` sublinhada), no cartão e na tabela
+foco-sem-anel → capturas de foco feitas pelo teclado (Tab), com o anel conferido no teste
