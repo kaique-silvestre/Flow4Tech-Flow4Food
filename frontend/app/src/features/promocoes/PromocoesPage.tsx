@@ -307,23 +307,32 @@ export function PromocoesPage() {
               </Button>
             </>
           ) : (
-            <ul className="gestao-lista" aria-label="Promoções e combos">
-              {visiveis.map((regra) => (
-                <Linha
-                  key={regra.id}
-                  regra={regra}
-                  agora={agora}
-                  produtos={cardapio.data}
-                  unidade={unidade}
-                  disputa={disputas.get(regra.id) ?? []}
-                  gerencia={gerencia}
-                  emCurso={emCurso}
-                  erro={erros[regra.id]}
-                  onEditar={() => abrir(regra.tipo, regra)}
-                  onAtivar={() => void ativar(regra)}
-                />
-              ))}
-            </ul>
+            <div className="promo-tabela">
+              {/* Column headings of the computer table; each row already says what its values are. */}
+              <div className="promo-cabeca" aria-hidden="true">
+                <span>Nome</span>
+                <span>Oferta</span>
+                <span>Quando e onde</span>
+                <span>Situação</span>
+              </div>
+              <ul className="gestao-lista" aria-label="Promoções e combos">
+                {visiveis.map((regra) => (
+                  <Linha
+                    key={regra.id}
+                    regra={regra}
+                    agora={agora}
+                    produtos={cardapio.data}
+                    unidade={unidade}
+                    disputa={disputas.get(regra.id) ?? []}
+                    gerencia={gerencia}
+                    emCurso={emCurso}
+                    erro={erros[regra.id]}
+                    onEditar={() => abrir(regra.tipo, regra)}
+                    onAtivar={() => void ativar(regra)}
+                  />
+                ))}
+              </ul>
+            </div>
           )}
         </>
       )}
