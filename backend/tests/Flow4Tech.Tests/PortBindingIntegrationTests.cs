@@ -11,7 +11,7 @@ public sealed class PortBindingIntegrationTests : IAsyncLifetime
 {
     private const string TokenKey = "chave-de-teste-nao-usar-em-producao-0123456789";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 

@@ -44,7 +44,7 @@ public sealed class MesasEndpointsTests : IAsyncLifetime
     private static readonly Guid UnitB = Guid.Parse("0197b000-0000-7000-8000-0000000000b1");
     private static readonly Guid DonoB = Guid.Parse("0197b000-0000-7000-8000-0000000000e1");
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
     private string _appConnection = "";
 
     public async Task InitializeAsync()

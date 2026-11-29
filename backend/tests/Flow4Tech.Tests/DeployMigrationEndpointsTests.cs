@@ -11,7 +11,7 @@ namespace Flow4Tech.Tests;
 /// <summary>Deploy order end to end on a real database: migrate with the owner credential, then the API serves readiness with the restricted one.</summary>
 public sealed class DeployMigrationEndpointsTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 

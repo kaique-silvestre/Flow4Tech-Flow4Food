@@ -24,7 +24,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     // The whole run shares one server and test classes run in parallel; each test environment opens several pools.
     // The default max_connections (100) is exhausted (53300), so the test server gets a generous ceiling.
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine")
+    private readonly PostgreSqlContainer _container = PostgresDeTeste.Builder()
         .WithCommand("-c", "max_connections=600")
         .Build();
 

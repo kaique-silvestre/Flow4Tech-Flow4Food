@@ -1542,7 +1542,7 @@ public sealed class DoisTenantsEndpointsTests : IClassFixture<DoisTenantsDatabas
 /// <summary>One migrated PostgreSQL for the class; every test creates its own two organizations, so none depends on another.</summary>
 public sealed class DoisTenantsDatabase : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
 
     public string AppConnection { get; private set; } = "";
 

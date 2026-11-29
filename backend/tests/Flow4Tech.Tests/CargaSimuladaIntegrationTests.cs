@@ -24,7 +24,7 @@ public sealed class CargaFactAttribute : FactAttribute
 /// </summary>
 public sealed class CargaSimuladaIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 

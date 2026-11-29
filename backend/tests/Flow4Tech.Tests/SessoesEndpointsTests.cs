@@ -1435,7 +1435,7 @@ public sealed class LatenciaDaSessaoEndpointsTests(SessoesEndpointsDatabase db) 
 /// <summary>One migrated PostgreSQL for the class (every test creates its own accounts, so they do not depend on each other).</summary>
 public sealed class SessoesEndpointsDatabase : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
     private string _appConnection = "";
 
     public string AppConnection => _appConnection;

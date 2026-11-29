@@ -30,7 +30,7 @@ public sealed class PermissoesEndpointsTests : IAsyncLifetime
     private static readonly Guid Dono = Guid.Parse("0197a000-0000-7000-8000-0000000000d1");
     private static readonly Guid Comum = Guid.Parse("0197a000-0000-7000-8000-0000000000c1");
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
     private string _appConnection = "";
 
     public async Task InitializeAsync()
