@@ -5,7 +5,7 @@
 **Touches:** frontend/app/e2e/**, docs/tickets.md, .scratch/S-05-gestao-web-e-telas/**
 **Nature:** ui
 **tdd-scope:** none (so testes de navegador)
-**Status:** in-review
+**Status:** done
 
 ## Critérios de aceite
 - [x] Cada estado das tres telas capturado (carregando, vazio, erro, sem permissao, formularios, confirmacoes, recusas do servidor) em 1440x900, 820x1180, 390x844 e 360x740, claro e escuro.
