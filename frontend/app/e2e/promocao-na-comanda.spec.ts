@@ -91,6 +91,35 @@ for (const tamanho of tamanhos) {
         await expect(aviso).toBeVisible();
         await expect(aviso).toContainText(/−R\$\s*5,00/);
         await expect(conta.getByRole("listitem").filter({ hasText: "Batata frita" })).not.toContainText("Promoção");
+        // Quantity, product name and price sit on the same first baseline, however tall the promotion makes the row.
+        for (const linha of await conta.getByRole("listitem").all()) {
+          const bases = await linha.evaluate((li) =>
+            [".f4-row-qty", ".f4-row-name", ".f4-row-price"].map((seletor) => {
+              const trecho = document.createRange();
+              const texto = li.querySelector(seletor)?.firstChild as Node;
+              trecho.selectNodeContents(texto);
+              return trecho.getClientRects()[0]?.bottom ?? Number.NaN;
+            }),
+          );
+          expect(Math.max(...bases) - Math.min(...bases)).toBeLessThanOrEqual(1);
+        }
+        // The dot goes wherever the amount goes.
+        const topos = await aviso.evaluate((e) => {
+          const letras: { letra: string; topo: number }[] = [];
+          const andar = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+            const texto = no.textContent ?? "";
+            for (let i = 0; i < texto.length; i++) {
+              const trecho = document.createRange();
+              trecho.setStart(no, i);
+              trecho.setEnd(no, i + 1);
+              letras.push({ letra: texto.charAt(i), topo: Math.round(trecho.getBoundingClientRect().top) });
+            }
+          }
+
+          return [letras.find((l) => l.letra === "·")?.topo, letras.at(-1)?.topo];
+        });
+        expect(topos[0]).toBe(topos[1]);
         // Nothing of the sentence is cut: it wraps instead of ending in an ellipsis.
         expect(await aviso.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(

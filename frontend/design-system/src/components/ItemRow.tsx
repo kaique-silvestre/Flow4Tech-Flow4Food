@@ -42,7 +42,8 @@ export function ItemRow({
         {modifier ? <span className="f4-row-mod">{modifier}</span> : null}
         {promotion ? (
           <span className="f4-row-promo f4-num">
-            Promoção: {promotion.name} · −{formatBRL(promotion.discountCents)}
+            {/* The non-breaking space keeps the dot on the line of the amount. */}
+            Promoção: {promotion.name} ·{"\u00a0"}−{formatBRL(promotion.discountCents)}
           </span>
         ) : null}
       </span>

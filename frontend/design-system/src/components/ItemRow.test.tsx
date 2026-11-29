@@ -30,6 +30,13 @@ describe("ItemRow", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent(/Promoção: Happy hour · −R\$\s*7,50/);
   });
 
+  it("never lets a line break separate the dot from the amount", () => {
+    renderRow({ promotion: { name: "Happy hour", discountCents: 750 } });
+
+    // A non-breaking space between them.
+    expect(screen.getByRole("listitem").textContent).toContain("·\u00a0−R$");
+  });
+
   it("says nothing about a promotion on a plain line", () => {
     renderRow();
 

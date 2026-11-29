@@ -15,7 +15,11 @@
 
 ## Closeout
 files: ItemRow.tsx, styles.css, comandas/{ComandaPage.tsx,dadosDaComanda.ts,rodada.ts}, docs/agents/salao.md
-tests: ItemRow.test.tsx (+2), comandas/PromocaoNoItem.test.tsx (4), e2e/promocao-na-comanda.spec.ts (8: 1440, 820, 390, 360, claro e escuro, axe)
-shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0168/ (8 geradas, 2 versionadas)
+tests: ItemRow.test.tsx (+3), comandas/PromocaoNoItem.test.tsx (4), e2e/promocao-na-comanda.spec.ts (8: 1440, 820, 390, 360, claro e escuro, axe)
+shots: .scratch/S-05-gestao-web-e-telas/shots/F4-0168/ (8 geradas, 3 versionadas)
 deviations from DESIGN.md: none (token `success`, o mesmo de aberto/ok)
 not covered: prévia do `DescontoSheet` num item com promoção parte do valor cheio da linha (o servidor desconta do que sobrou, ADR-018); pré-conta, recibo e folhas de receber/dividir não repetem a promoção por linha
+
+## Fix 1 (design review)
+linha-desalinhada → `.f4-row` com `align-items: baseline` (protótipo, `.items li`); quantidade e preço na primeira linha do nome, conferido no e2e. Único usuário do `ItemRow`: a comanda (itens lançados e em preparo)
+ponto-separado-do-valor → espaço não separável entre "·" e o valor
