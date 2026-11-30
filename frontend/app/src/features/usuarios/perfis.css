@@ -44,7 +44,7 @@
 }
 
 [data-faixa="celular"] .perfis-salvar {
-  bottom: calc(57px + env(safe-area-inset-bottom));
+  bottom: var(--app-rodape, 0px);
 }
 
 .perfis-rolagem {

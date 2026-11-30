@@ -1,5 +1,7 @@
 /* Offline notice and queue: one amber banner, pinned under the top bar. */
 .fila {
+  /* Keeps the margin under the last banner inside the box, so the height the comanda panel reads is the whole of it. */
+  display: flow-root;
   position: sticky;
   top: var(--app-cabecalho, 0px);
   z-index: 2;

@@ -1,7 +1,7 @@
-import { StatusBadge, ToneBadge } from "@flow4tech/design-system";
+import { StatusBadge } from "@flow4tech/design-system";
 import type { StatusDaMesa } from "../comandas/tipos";
 
-/** The word and marker of a table status. "Reservada" takes the neutral tone: a square marker, unlike the ring, circle and triangle of the others. */
+/** The word and marker of a table status; each one, "Reservada" included, has its own shape. */
 export function SeloDaMesa({ status }: { status: StatusDaMesa }) {
-  return status === "reservada" ? <ToneBadge tone="neutral">Reservada</ToneBadge> : <StatusBadge status={status} />;
+  return <StatusBadge status={status} />;
 }

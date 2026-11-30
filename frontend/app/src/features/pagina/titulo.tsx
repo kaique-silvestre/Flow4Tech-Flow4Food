@@ -31,13 +31,8 @@ export function TituloDaTela({ reservaDeFoco = false, ...props }: PageHeaderProp
   const alvo = useContext(AlvoDoTituloContext);
   const ocupar = alvo?.ocupar;
   useLayoutEffect(() => ocupar?.(), [ocupar]);
-  const cabecalho = reservaDeFoco ? (
-    <div tabIndex={-1} data-foco-reserva>
-      <PageHeader {...props} />
-    </div>
-  ) : (
-    <PageHeader {...props} />
-  );
+  // The focus goes to the title itself: the phone header takes the wrappers out of its layout (`display: contents`), and such a box cannot be focused.
+  const cabecalho = <PageHeader {...props} focusFallback={reservaDeFoco} />;
   if (!alvo) {
     return cabecalho;
   }

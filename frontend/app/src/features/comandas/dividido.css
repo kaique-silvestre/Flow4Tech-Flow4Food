@@ -1,4 +1,5 @@
-/* Tablet (ADR-019): the list beside the open comanda in a 420px panel (prototype .sal-split); the panel scrolls on its own, below the header (--app-cabecalho, the minimum height the shell gives it). */
+/* Tablet (ADR-019): the list beside the open comanda in a 420px panel (prototype .sal-split); the panel scrolls on its own, below the top bar (--app-cabecalho, the minimum height the shell
+   gives it) and below the connection banner when there is one (--app-fila, its height, set by BarraDeFila). */
 .dividido {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
@@ -15,8 +16,9 @@
 
 .dividido-painel {
   position: sticky;
-  top: calc(var(--app-cabecalho) + var(--f4-space-4));
-  max-height: calc(100dvh - var(--app-cabecalho) - 2 * var(--f4-space-4));
+  top: calc(var(--app-cabecalho) + var(--app-fila, 0px) + var(--f4-space-4));
+  /* The floor keeps the panel usable when the opened queue takes most of a short window. */
+  max-height: max(240px, calc(100dvh - var(--app-cabecalho) - var(--app-fila, 0px) - 2 * var(--f4-space-4)));
   overflow-y: auto;
   padding: var(--f4-space-4);
   border: 1px solid var(--f4-border);

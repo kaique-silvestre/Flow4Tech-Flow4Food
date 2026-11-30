@@ -128,7 +128,26 @@
   padding: var(--app-topo-da-pagina, 20px) var(--app-margem) 0;
 }
 
-/* Header of the screen on the phone: title and theme, then unit, cash register and person. */
+/* A comanda open in the panel (tablet and computer): the panel has its own trail and needs the whole height, so the trail and the title of the page give up their room (the h1 stays for the
+   screen reader). The room around the split equals the offsets of the panel (dividido.css), so its round bar is on the screen before any scroll. */
+.app-shell[data-tela="painel"] .app-migalhas {
+  display: none;
+}
+
+.app-shell[data-tela="painel"] .app-pagina {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app-shell[data-tela="painel"] .app-content {
+  padding-block: var(--f4-space-4);
+}
+
+/* Header of the screen on the phone: title and theme, then unit, cash register and person, then the subtitle and the buttons of the screen. */
 .app-topo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -138,9 +157,20 @@
   padding: var(--f4-space-3) var(--f4-space-4) 10px;
 }
 
-.app-topo .app-titulo {
+/* The wrappers of the screen header leave the layout, so its parts are items of this grid and the context line fits between the title and the rest. */
+.app-topo :is(.app-titulo, .f4-page-header, .f4-page-header-text) {
+  display: contents;
+}
+
+.app-topo h1 {
   grid-column: 1;
   min-width: 0;
+}
+
+.app-topo :is(.f4-page-header-text > p, .f4-page-header-actions) {
+  grid-column: 1 / -1;
+  order: 2;
+  margin-top: var(--f4-space-2);
 }
 
 .app-topo .app-tema {
@@ -157,6 +187,7 @@
 
 .app-topo .app-contexto {
   grid-column: 1;
+  order: 1;
   margin-top: 2px;
 }
 

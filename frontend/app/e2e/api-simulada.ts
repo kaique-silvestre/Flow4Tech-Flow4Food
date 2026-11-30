@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** The API answered inside the browser (`page.route`), so the salão specs of the tablet and the computer run with no backend. */
 const base64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -172,4 +172,24 @@ export async function semAnimacao(page: Page) {
   await page.addStyleTag({
     content: "*, *::before, *::after { transition: none !important; animation: none !important; }",
   });
+}
+
+/** Phone (F4-0178): the unit line sits right under the title, before what the screen puts in its header (`depois`: subtitle or buttons); the theme button stays beside the first two. */
+export async function cabecalhoDoCelularEmOrdem(page: Page, titulo: string, depois: string) {
+  const topo = page.locator(".app-topo");
+  const caixaDe = async (parte: ReturnType<Page["locator"]>) => {
+    await expect(parte).toBeVisible();
+    return (await parte.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  };
+  const nome = await caixaDe(topo.getByRole("heading", { level: 1, name: titulo }));
+  const contexto = await caixaDe(topo.locator(".app-contexto"));
+  const resto = await caixaDe(topo.locator(depois));
+  const tema = await caixaDe(topo.getByRole("button", { name: /tema/ }));
+
+  expect(contexto.y, "the unit line starts under the title").toBeGreaterThanOrEqual(nome.y + nome.height - 1);
+  expect(resto.y, "the screen's own lines start under the unit line").toBeGreaterThanOrEqual(
+    contexto.y + contexto.height - 1,
+  );
+  expect(tema.x, "the theme button is beside the unit line").toBeGreaterThanOrEqual(contexto.x + contexto.width);
+  expect(tema.y + tema.height, "the theme button ends above the screen's lines").toBeLessThanOrEqual(resto.y + 1);
 }

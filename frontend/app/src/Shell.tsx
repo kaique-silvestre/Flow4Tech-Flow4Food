@@ -88,7 +88,10 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const contagem = useContagemDeComandas(!celular && permissoes.pode("comanda:ver"));
   const rota = useRouterState({ select: (s) => s.matches.at(-1)?.staticData });
   const titulo = rota?.titulo ?? "Salão";
-  const telaCheia = celular && rota?.telaCheiaNoCelular === true;
+  const comandaAberta = rota?.telaCheiaNoCelular === true;
+  const telaCheia = celular && comandaAberta;
+  // Tablet and computer: the open comanda is a panel beside the list, and the frame gives it the height of the window.
+  const comPainel = !celular && comandaAberta;
   const { alvo, definirNo, ocupado } = useAlvoDoTitulo();
   const variasUnidades = (useUnidades().data?.length ?? 0) > 1;
   const [trocando, setTrocando] = useState(false);
@@ -108,7 +111,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
           className="app-shell"
           data-faixa={faixa}
           data-menu={celular ? "inferior" : recolhido ? "trilho" : "completo"}
-          data-tela={telaCheia ? "cheia" : undefined}
+          data-tela={telaCheia ? "cheia" : comPainel ? "painel" : undefined}
         >
           {celular ? null : (
             <aside className="app-lateral">

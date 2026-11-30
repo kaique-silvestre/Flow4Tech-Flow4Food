@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { comanda, semAnimacao, simularApi, simularFluxo } from "./api-simulada";
 
 /**
@@ -57,6 +57,80 @@ for (const tema of ["light", "dark"] as const) {
     });
   });
 }
+
+/** Long enough to overflow both the list and the panel: the round bar and the sticky panel only prove anything then. */
+async function simularContaLonga(page: Page) {
+  await page.route(
+    (url) => url.pathname === "/comandas",
+    (route) =>
+      route.fulfill({ json: Array.from({ length: 20 }, (_, i) => comanda(i + 7, i ? `Mesa ${i}` : "Ana", 2500)) }),
+  );
+  await page.route(
+    (url) => url.pathname === "/cardapio/produtos",
+    (route) =>
+      route.fulfill({
+        json: Array.from({ length: 30 }, (_, i) => ({
+          id: i ? `p${i + 1}` : "p1",
+          categoriaId: "cat1",
+          codigo: `C${i}`,
+          nome: i ? `Produto ${i}` : "Chopp 300ml",
+          precoCentavos: 1250,
+          moeda: "BRL",
+          ativo: true,
+          versao: 1,
+        })),
+      }),
+  );
+}
+
+/** How far the foot of the button is below the foot of the window: zero or less means it is on the screen. */
+async function sobraAbaixoDaTela(page: Page, nome: string) {
+  const caixa = await page.getByRole("button", { name: nome, exact: true }).boundingBox();
+  return caixa ? Math.round(caixa.y + caixa.height) - (page.viewportSize()?.height ?? 0) : Number.NaN;
+}
+
+test.describe("the round bar of the comanda panel is on the screen (tablet and computer, F4-0178)", () => {
+  for (const [largura, altura] of [
+    [1440, 900],
+    [1280, 720],
+    [820, 1180],
+  ] as const) {
+    test(`right after opening and after staging, online and offline, at ${largura}x${altura}`, async ({
+      page,
+      context,
+    }) => {
+      // The tablet size runs on the touch project, the two computer sizes on the mouse one.
+      test.skip(page.viewportSize()?.width !== (largura === 820 ? 820 : 1440), "its own project");
+      await page.setViewportSize({ width: largura, height: altura });
+      await simularApi(page);
+      await simularContaLonga(page);
+      await page.goto("/salao/comanda/c7");
+      await expect(page.getByRole("button", { name: "Adicionar Produto 29" })).toBeAttached();
+      await semAnimacao(page);
+      await expect.poll(() => sobraAbaixoDaTela(page, "Repetir última rodada")).toBeLessThanOrEqual(0);
+      await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toHaveCount(1);
+
+      await page.getByRole("button", { name: "Adicionar Chopp 300ml" }).click();
+      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
+
+      await context.setOffline(true);
+      const aviso = page.getByRole("group", { name: "Conexão e ações pendentes" });
+      await expect(aviso).toBeVisible();
+      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
+      // Scrolled to the end, the stuck panel stays below the banner.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const painel = page.getByRole("region", { name: "Comanda aberta" });
+      await expect
+        .poll(async () => {
+          const [a, p] = await Promise.all([aviso.boundingBox(), painel.boundingBox()]);
+          return a && p ? Math.round(p.y - (a.y + a.height)) : Number.NaN;
+        })
+        .toBeGreaterThanOrEqual(0);
+      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
+      await context.setOffline(false);
+    });
+  }
+});
 
 test.describe("comandas list updates live over the stream (F4-0140)", () => {
   test("a comanda changed by someone else shows its new version with no reload", async ({ page }) => {

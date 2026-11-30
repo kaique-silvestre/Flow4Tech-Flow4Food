@@ -45,6 +45,20 @@ describe("the connection banner", () => {
     await userEvent.click(aviso);
     expect(aviso).toHaveAttribute("aria-expanded", "true");
   });
+
+  it("publishes its height on the column of the app while it is shown, for what sticks below it", async () => {
+    await comFilaOffline();
+    const coluna = document.querySelector<HTMLElement>(".app-coluna");
+    expect(coluna?.style.getPropertyValue("--app-fila")).toBe("");
+    window.dispatchEvent(new Event("offline"));
+    await screen.findByRole("group", { name: "Conexão e ações pendentes" });
+    expect(coluna?.style.getPropertyValue("--app-fila")).toBe("0px");
+
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
+    window.dispatchEvent(new Event("online"));
+
+    await vi.waitFor(() => expect(coluna?.style.getPropertyValue("--app-fila")).toBe(""));
+  });
 });
 
 describe("removing from the visible queue", () => {

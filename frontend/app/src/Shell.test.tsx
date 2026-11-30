@@ -380,6 +380,20 @@ describe("the navigation follows the band of the window", () => {
     expect(await screen.findByRole("navigation", { name: "Seções do salão" })).toHaveAttribute("data-menu", "completo");
   });
 
+  it("tablet: an open comanda is marked on the frame, which gives its panel the height of the window", async () => {
+    larguraDaJanela(820);
+    stubRede(pronta);
+    const { router } = await renderEm("/salao");
+    await titulo("Comandas");
+    expect(document.querySelector(".app-shell")).not.toHaveAttribute("data-tela");
+
+    await act(() => router.navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: "c1" } }));
+
+    expect(document.querySelector(".app-shell")).toHaveAttribute("data-tela", "painel");
+    // The title leaves the layout, never the page.
+    expect(await titulo("Comandas")).toBeInTheDocument();
+  });
+
   it("moves to the other navigation when the window is resized", async () => {
     larguraDaJanela(390);
     stubRede(pronta);

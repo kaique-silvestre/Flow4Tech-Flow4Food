@@ -22,6 +22,7 @@ describe("StatusBadge", () => {
     ["livre", "Livre"],
     ["ocupada", "Ocupada"],
     ["aguardando-conta", "Aguardando conta"],
+    ["reservada", "Reservada"],
   ])("says the table status %s in words too", (status, word) => {
     const { container } = render(<StatusBadge status={status} />);
 
@@ -40,7 +41,7 @@ describe("StatusBadge", () => {
     const forma = (status: string) =>
       css.match(new RegExp(`data-status="${status}"\\] \\.f4-badge-marker[^{]*\\{([^}]*)\\}`))?.[1];
 
-    // Open and occupied: a dot. Waiting: a square. Stalled: a diamond. Closed and free: a hollow ring.
+    // Open and occupied: a dot. Waiting: a square. Stalled: a diamond. Closed and free: a hollow ring. Reserved: a triangle.
     for (const status of ["aberta", "ocupada"]) {
       expect(forma(status)).toMatch(/border-radius: 50%/);
     }
@@ -49,6 +50,7 @@ describe("StatusBadge", () => {
       expect(forma(status)).not.toMatch(/rotate/);
     }
     expect(forma("parada")).toMatch(/transform: rotate\(45deg\)/);
+    expect(forma("reservada")).toMatch(/clip-path: polygon\(50% 0, 100% 100%, 0 100%\)/);
     for (const status of ["fechada", "livre"]) {
       expect(forma(status)).toMatch(/background: transparent;[^}]*box-shadow: inset/s);
     }

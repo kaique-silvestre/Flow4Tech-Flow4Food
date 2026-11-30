@@ -1,6 +1,6 @@
 import { type AcaoDaFila, Button, Notice, QueueList } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useOnline } from "./conexao";
 import { type AcaoDaFilaDeRodada, iniciarProcessador, removerAcao, tentarAgora, useFila } from "./fila";
 
@@ -28,6 +28,27 @@ function situacao(a: AcaoDaFilaDeRodada, online: boolean, agora: number): string
   return espera > 0 ? `${a.motivo ?? "Tentando de novo"} · próxima tentativa em ${espera} s` : (a.motivo ?? "Na fila");
 }
 
+/** Publishes the height of the banner on the column of the app (`--app-fila`) while it is on the screen: what sticks below it, the comanda panel, starts after it and ends inside the window. */
+function useAlturaDaFaixa() {
+  const [faixa, definirFaixa] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const coluna = faixa?.parentElement;
+    if (!faixa || !coluna) {
+      return undefined;
+    }
+
+    const medir = () => coluna.style.setProperty("--app-fila", `${faixa.getBoundingClientRect().height}px`);
+    medir();
+    const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    observador?.observe(faixa);
+    return () => {
+      observador?.disconnect();
+      coluna.style.removeProperty("--app-fila");
+    };
+  }, [faixa]);
+  return definirFaixa;
+}
+
 /**
  * The offline notice and the visible queue (docs/design/refs/salao/12-offline.png, 13-fila.png). It also runs the queue: when the signal returns the pending actions go out in order, and the
  * screens that show what they changed are refreshed.
@@ -40,6 +61,7 @@ export function BarraDeFila() {
   const [paraRemover, setParaRemover] = useState<string | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
+  const medirFaixa = useAlturaDaFaixa();
 
   useEffect(
     () =>
@@ -102,7 +124,7 @@ export function BarraDeFila() {
   const quantas = acoes.length === 1 ? "1 ação pendente" : `${acoes.length} ações pendentes`;
 
   return (
-    <div className="fila" role="group" aria-label="Conexão e ações pendentes">
+    <div ref={medirFaixa} className="fila" role="group" aria-label="Conexão e ações pendentes">
       {/* One banner for the state of the connection: with actions waiting it is also the button that shows them. */}
       {acoes.length > 0 ? (
         <Notice

@@ -16,6 +16,18 @@
   margin: 0 calc(var(--f4-space-4) * -1);
 }
 
+/* Phone, full screen: nothing sits under the comanda, so the button alone gets a solid bar with room below it (the round bar already has its own). */
+.app-shell[data-tela="cheia"] .comanda-barra:has(> .f4-btn) {
+  bottom: 0;
+  padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  background: var(--f4-bg);
+  border-top: 1px solid var(--f4-border);
+}
+
+.app-shell[data-tela="cheia"] .comanda-barra > .f4-btn {
+  margin-top: 0;
+}
+
 .enviar-lista {
   margin: 0 0 var(--f4-space-2);
   padding: 0;

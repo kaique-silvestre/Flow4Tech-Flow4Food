@@ -53,6 +53,16 @@
   transform: rotate(45deg);
 }
 
+/* Reserved: the warning color of the prototype on a triangle, so it is neither the square of waiting for the bill nor the ring of free. */
+.f4-badge[data-status="reservada"] {
+  --c: var(--f4-warning);
+  color: var(--f4-warning-ink);
+}
+
+.f4-badge[data-status="reservada"] .f4-badge-marker {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
 .f4-badge[data-status="fechada"],
 .f4-badge[data-status="livre"] {
   --c: var(--f4-info);

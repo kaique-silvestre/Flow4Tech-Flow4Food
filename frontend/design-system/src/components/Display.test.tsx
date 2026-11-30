@@ -31,6 +31,18 @@ describe("PageHeader", () => {
     expect(screen.getByRole("button", { name: "Nova comanda" }).parentElement).toHaveClass("f4-page-header-actions");
   });
 
+  it("makes the title itself the place to give the focus back to, only when asked", () => {
+    const { rerender } = render(<PageHeader title="Clientes" />);
+    const titulo = screen.getByRole("heading", { level: 1, name: "Clientes" });
+    expect(titulo).not.toHaveAttribute("tabindex");
+    expect(titulo).not.toHaveAttribute("data-foco-reserva");
+
+    rerender(<PageHeader title="Clientes" focusFallback />);
+    expect(titulo).toHaveAttribute("data-foco-reserva");
+    titulo.focus();
+    expect(titulo).toHaveFocus();
+  });
+
   it("can sit one level down and carry a title alone", () => {
     const { container } = render(<PageHeader as="h2" title="Fiado" />);
 

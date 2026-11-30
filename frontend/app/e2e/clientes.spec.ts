@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { semAnimacao, simularApi } from "./api-simulada";
+import { cabecalhoDoCelularEmOrdem, semAnimacao, simularApi } from "./api-simulada";
 
 /**
  * F4-0148: clientes at /gestao/clientes on the computer (1440x900), the tablet (820x1180) and the phones (390x844 and 360x740), light and dark. The API is answered inside the browser (no backend); the answers of
@@ -121,6 +121,10 @@ for (const tamanho of tamanhos) {
         await simularClientes(page);
         await page.goto("/gestao/clientes");
         await expect(page.getByRole("link", { name: /Dona Maria/ })).toBeVisible();
+        if (tamanho.width < 500) {
+          await cabecalhoDoCelularEmOrdem(page, "Clientes", ".f4-page-header-actions");
+        }
+
         await semAnimacao(page);
         await shoot(page, "lista");
         await axe(page);

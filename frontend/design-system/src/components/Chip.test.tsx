@@ -80,4 +80,12 @@ describe("Chip", () => {
     // The hover fill never replaces the fill of a pressed chip.
     expect(css).toMatch(/\.f4-chip\[aria-pressed="false"\]:hover:not\(:disabled\)/);
   });
+
+  it("frames a pressed chip in ink on the web, where its fill is the white of a sheet", () => {
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
+
+    expect(css).toMatch(
+      /@media \(min-width: 500px\) \{.*\.f4-chip\[aria-pressed="true"\] \{[^}]*border-color: var\(--f4-ink\);\s*box-shadow: inset 0 0 0 1px var\(--f4-ink\);/s,
+    );
+  });
 });

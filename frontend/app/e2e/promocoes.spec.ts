@@ -1,6 +1,6 @@
 import type { components } from "@flow4tech/api-client";
 import { expect, type Page, test } from "@playwright/test";
-import { semAnimacao } from "./api-simulada";
+import { cabecalhoDoCelularEmOrdem, semAnimacao } from "./api-simulada";
 import {
   acimaDoRodape,
   alvosMenoresQue44,
@@ -201,6 +201,8 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
 
     if (largura >= 500) {
       await expect(page.getByRole("link", { name: "Promoções" })).toBeVisible();
+    } else {
+      await cabecalhoDoCelularEmOrdem(page, "Promoções", ".f4-page-header-text p");
     }
 
     await fotografar(page, "lista");

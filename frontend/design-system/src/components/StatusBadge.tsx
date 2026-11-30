@@ -2,8 +2,8 @@ import { Icon, type IconName } from "./Icon";
 
 export type ComandaStatus = "aberta" | "aguardando-pagamento" | "parada" | "fechada";
 
-/** The derived status of a table on the map: free (hollow ring), occupied (filled circle), waiting for the bill (triangle). */
-export type MesaStatus = "livre" | "ocupada" | "aguardando-conta";
+/** The status of a table on the map: free (hollow ring), occupied (filled circle), waiting for the bill (square), reserved (triangle). */
+export type MesaStatus = "livre" | "ocupada" | "aguardando-conta" | "reservada";
 
 const WORDS: Record<ComandaStatus | MesaStatus, string> = {
   aberta: "Aberta",
@@ -13,6 +13,7 @@ const WORDS: Record<ComandaStatus | MesaStatus, string> = {
   livre: "Livre",
   ocupada: "Ocupada",
   "aguardando-conta": "Aguardando conta",
+  reservada: "Reservada",
 };
 
 export interface StatusBadgeProps {
@@ -31,9 +32,10 @@ const ICON_OF: Record<ComandaStatus | MesaStatus, IconName> = {
   livre: "dot",
   ocupada: "dot",
   "aguardando-conta": "clock",
+  reservada: "clock",
 };
 
-/** Status is never color alone: a marker whose SHAPE differs (circle, triangle, diamond, square) and always the word. */
+/** Status is never color alone: a marker whose SHAPE differs (circle, square, diamond, ring, triangle) and always the word. */
 export function StatusBadge({ status, detail, icon = false }: StatusBadgeProps) {
   return (
     <span className="f4-badge" data-status={status}>
