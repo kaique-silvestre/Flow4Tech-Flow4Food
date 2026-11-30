@@ -1,6 +1,6 @@
 import { formatBRL } from "@flow4tech/design-system";
 import { onlineManager } from "@tanstack/react-query";
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, renderEm, sessaoJson, stubRede } from "../../test-utils";
@@ -130,6 +130,15 @@ async function abrir(extra: Record<string, unknown> = {}, itens?: unknown[]) {
   await screen.findByRole("heading", { level: 2, name: "Ana" });
   return { chamadas, ...r };
 }
+
+/** The connection and queue banner of the computer window (the one of the shell is hidden behind it). */
+const avisoNaJanela = () =>
+  within(
+    within(screen.getByRole("dialog", { name: "Comanda aberta", hidden: true })).getByRole("group", {
+      name: "Conexão e ações pendentes",
+      hidden: true,
+    }),
+  );
 
 const rodadaOk = (versao = 3) =>
   json(
@@ -283,9 +292,9 @@ describe("sending a round", () => {
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
     expect(screen.queryByRole("region", { name: "Rodada não enviada" })).toBeNull();
-    // The queue is in the banner of the shell, behind the window of the comanda: "Fechar" goes back to it.
-    await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    // The window covers the banner of the shell: the queue opens inside the window, without closing it.
     const resumo = await screen.findByRole("button", { name: /1 ação pendente/ });
+    expect(screen.getByRole("dialog", { name: "Comanda aberta" })).toContainElement(resumo);
     await userEvent.click(resumo);
     const fila = screen.getByRole("list", { name: "Ações pendentes" });
     expect(fila).toHaveTextContent("Rodada · #7");
@@ -330,7 +339,7 @@ describe("sending a round", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Enviar agora" }));
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
-    expect(await screen.findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
+    expect(await avisoNaJanela().findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
   });
 
   it("keeps working offline: the round goes to the queue without calling the server, with the notice that nothing is lost", async () => {
@@ -345,9 +354,9 @@ describe("sending a round", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
-    expect(await screen.findByText("Sem conexão")).toBeVisible();
-    expect(screen.getByText(/Você pode seguir lançando\. Nada se perde\.$/)).toBeVisible();
-    expect(await screen.findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
+    await waitFor(() => expect(avisoNaJanela().getByText("Sem conexão")).toBeVisible());
+    expect(avisoNaJanela().getByText(/Você pode seguir lançando\. Nada se perde\.$/)).toBeVisible();
+    expect(avisoNaJanela().getByRole("button", { name: /1 ação pendente/ })).toBeVisible();
     expect(chamadas.slice(antes).filter((c) => c.method === "POST")).toHaveLength(0);
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   });
@@ -429,6 +438,41 @@ describe("sending a round", () => {
     expect(chamadas.find((c) => c.path === "/comandas/c1/rodadas" && c.method === "POST")?.body).toMatchObject({
       itens: [{ produtoId: "p1", quantidade: 3 }],
     });
+  });
+
+  /** A POST of a round that answers only when the test says so. */
+  function envioPreso() {
+    let responder: (resposta: Response | Error) => void = () => undefined;
+    const rota = () =>
+      new Promise<Response>((resolver, recusar) => {
+        responder = (r) => (r instanceof Error ? recusar(r) : resolver(r));
+      });
+    return { rota, responder: (r: Response | Error) => act(async () => responder(r)) };
+  }
+
+  it.each([
+    ["accepted", () => rodadaOk()],
+    ["queued", () => new TypeError("network")],
+  ])("keeps what is staged while a round is in flight and then %s", async (_, resposta) => {
+    const preso = envioPreso();
+    const { chamadas } = await abrir({ "POST /comandas/c1/rodadas": preso.rota });
+    const campo = screen.getByLabelText("Buscar produto");
+    await userEvent.type(campo, "2 chopp{Enter}");
+    await screen.findByRole("group", { name: "Chopp 300ml" });
+    await userEvent.type(campo, "{Enter}");
+    await vi.waitFor(() => expect(chamadas.some((c) => c.method === "POST" && c.path.endsWith("/rodadas"))).toBe(true));
+
+    await userEvent.type(campo, "batata{Enter}");
+    await screen.findByRole("group", { name: "Porção de batata" });
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+    await preso.responder(resposta());
+
+    const preparo = await screen.findByRole("list", { name: "Nova rodada" });
+    await vi.waitFor(() => expect(screen.getByRole("group", { name: "Chopp 300ml" })).toHaveTextContent("1"));
+    expect(within(preparo).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("2 itens não enviados");
+    const enviada = chamadas.find((c) => c.method === "POST" && c.path.endsWith("/rodadas"))?.body;
+    expect(enviada).toMatchObject({ itens: [{ produtoId: "p1", quantidade: 2 }] });
   });
 
   it("Enter on the empty field with nothing staged sends nothing", async () => {

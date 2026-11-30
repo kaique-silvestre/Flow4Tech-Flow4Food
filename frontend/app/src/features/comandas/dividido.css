@@ -50,6 +50,14 @@
   overflow-y: auto;
 }
 
+/* The connection and queue banner inside the window: it scrolls with nothing, so it does not stick. */
+.comanda-janela > .fila {
+  position: static;
+  flex: none;
+  padding: var(--f4-space-3) var(--f4-space-6) 0;
+  background: transparent;
+}
+
 /* Loading, a failure or the receipt in the panel or the window. */
 .comanda-estado-topo {
   display: flex;

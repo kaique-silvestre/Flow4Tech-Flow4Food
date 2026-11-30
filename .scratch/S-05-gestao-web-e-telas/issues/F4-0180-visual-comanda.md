@@ -10,5 +10,9 @@ Package 2.2 of `.scratch/S-05-gestao-web-e-telas/visual-F4-0175/plano.md`: files
 - Correções: folha "Conta fechada" derrubada pela lista ao vivo, barra sem fundo e três rolagens. `conta/AbaConta` e `comanda/Cliente` ficam como encaixes para F4-0189 e F4-0190.
 - Fora: `-1/+1` na linha lançada, faixa de observações rápidas e aviso ao fechar com rodada não enviada (ação ou dado que não existe).
 
-## Pendência anterior ao pacote (pede ticket próprio)
-- No tablet, abrir outra comanda pela lista mantém a rodada não enviada da anterior (`useRodada` e o ref de versão não zeram por `comandaId`); a rodada pode ir para a comanda errada.
+## Correções da revisão do Lote 1
+- O que se lança com a rodada em voo continua na rodada nova: o envio (ou a fila) tira só as quantidades que saíram.
+- Cabeçalho do celular e do painel: abaixo de 430 a trilha vira só a seta, com 12px ou mais entre nome e valor.
+- No tablet o "Desfazer" fica acima da barra do painel, sem cobrir "Repetir" nem "Fechar conta".
+- A janela do computador mostra o aviso de conexão e a fila, que o shell mostra atrás dela.
+- A tela da comanda recomeça a cada `comandaId`: no tablet, trocar de comanda descarta a rodada não enviada (como no celular e no computador ao fechar), em vez de levá-la para a outra conta.

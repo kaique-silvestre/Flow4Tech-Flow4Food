@@ -36,13 +36,18 @@ import { nomeExibido } from "./tipos";
 import { UltimaVezCard } from "./UltimaVezCard";
 import { uuidv7 } from "./uuid";
 
+export function ComandaPage() {
+  const { comandaId } = useParams({ from: "/app/lista/salao/comanda/$comandaId" });
+  // Each comanda has its own screen state: the staged round, the version of the writes and the open sheets never pass on to another one (the tablet switches bills without leaving the screen).
+  return <TelaDaComanda key={comandaId} comandaId={comandaId} />;
+}
+
 /**
  * The comanda screen (prototipos/index.html#m=web&open=3 and #m=mobile&c=12): on the computer a window with the round and the bill beside the menu; on the phone and the tablet the bill on top,
  * the menu below and the round bar at the foot. The staged round, the send sheet, the 8-second undo and the cancel of an item. Every write carries the comanda version the screen last saw;
  * a stale one is told and refreshed without losing what is staged.
  */
-export function ComandaPage() {
-  const { comandaId } = useParams({ from: "/app/lista/salao/comanda/$comandaId" });
+function TelaDaComanda({ comandaId }: { comandaId: string }) {
   const queryClient = useQueryClient();
   const navegar = useNavigate();
   const permissoes = usePermissoes();
@@ -281,6 +286,8 @@ export function ComandaPage() {
           </div>
         </AbaConta>
 
+        {/* Before the bar: on the tablet the undo sits right above it. */}
+        <DesfazerRodada rodada={rodada} pode={permissoes.pode("comanda:desfazer-rodada")} />
         {computador ? null : (
           <Barra
             faltaUnidades={faltaUnidades}
@@ -291,7 +298,6 @@ export function ComandaPage() {
           />
         )}
 
-        <DesfazerRodada rodada={rodada} pode={permissoes.pode("comanda:desfazer-rodada")} />
         <FolhasDaConta {...contexto} />
         <FolhasDaRodada rodada={rodada} previa={previa} nome={nomeExibido(comanda)} />
         {paraQuantos ? (

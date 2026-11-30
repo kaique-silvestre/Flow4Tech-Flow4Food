@@ -51,10 +51,11 @@ function useAlturaDaFaixa() {
 }
 
 /**
- * The offline notice and the visible queue (docs/design/refs/salao/12-offline.png, 13-fila.png). It also runs the queue: when the signal returns the pending actions go out in order, and the
- * screens that show what they changed are refreshed.
+ * The offline notice and the visible queue (docs/design/refs/salao/12-offline.png, 13-fila.png). The one of the shell also runs the queue: when the signal returns the pending actions go out in
+ * order, and the screens that show what they changed are refreshed. `naJanela` is the same banner inside a window that covers the shell (the comanda on the computer): it only shows and
+ * handles the queue, since the one behind it keeps running it.
  */
-export function BarraDeFila() {
+export function BarraDeFila({ naJanela = false }: { naJanela?: boolean }) {
   const queryClient = useQueryClient();
   const online = useOnline();
   const { acoes, mensagem } = useFila();
@@ -64,17 +65,19 @@ export function BarraDeFila() {
   const [agora, setAgora] = useState(() => Date.now());
   const medirFaixa = useAlturaDaFaixa();
 
-  useEffect(
-    () =>
-      iniciarProcessador((acao) => {
-        void queryClient.invalidateQueries({ queryKey: ["comanda", acao.comandaId] });
-        void queryClient.invalidateQueries({ queryKey: ["comandas"] });
-        void queryClient.invalidateQueries({ queryKey: ["caixa"] });
-        void queryClient.invalidateQueries({ queryKey: ["cardapio", "frequentes"] });
-        void queryClient.invalidateQueries({ queryKey: ["cardapio", "favoritos"] });
-      }),
-    [queryClient],
-  );
+  useEffect(() => {
+    if (naJanela) {
+      return undefined;
+    }
+
+    return iniciarProcessador((acao) => {
+      void queryClient.invalidateQueries({ queryKey: ["comanda", acao.comandaId] });
+      void queryClient.invalidateQueries({ queryKey: ["comandas"] });
+      void queryClient.invalidateQueries({ queryKey: ["caixa"] });
+      void queryClient.invalidateQueries({ queryKey: ["cardapio", "frequentes"] });
+      void queryClient.invalidateQueries({ queryKey: ["cardapio", "favoritos"] });
+    });
+  }, [naJanela, queryClient]);
 
   useEffect(() => {
     if (acoes.length === 0) {
@@ -125,7 +128,8 @@ export function BarraDeFila() {
   const quantas = acoes.length === 1 ? "1 ação pendente" : `${acoes.length} ações pendentes`;
 
   return (
-    <div ref={medirFaixa} className="fila" role="group" aria-label="Conexão e ações pendentes">
+    // The height is read only by what sits below the banner of the shell.
+    <div ref={naJanela ? undefined : medirFaixa} className="fila" role="group" aria-label="Conexão e ações pendentes">
       {/* One banner for the state of the connection: with actions waiting it is also the button that shows them. */}
       {acoes.length > 0 ? (
         <Notice

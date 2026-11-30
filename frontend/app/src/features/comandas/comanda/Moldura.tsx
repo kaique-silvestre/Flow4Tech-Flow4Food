@@ -1,5 +1,6 @@
 import { BottomSheet, Button, type Faixa, Kbd } from "@flow4tech/design-system";
 import { type ReactNode, useEffect, useRef } from "react";
+import { BarraDeFila } from "../../fila/BarraDeFila";
 
 /** "Fechar": back to the list. The Esc hint is drawn only where the key works (the computer window). */
 export function BotaoFechar({ onClick, comEsc }: { onClick: () => void; comEsc: boolean }) {
@@ -93,6 +94,8 @@ function Janela({ pendente, onFechar, children }: { pendente: boolean; onFechar:
       size="xl"
     >
       <section className="comanda-janela" aria-label="Comanda aberta">
+        {/* The window covers the banner of the shell: what it says, and the queue it opens, stay reachable here without closing (which would drop a staged round). */}
+        <BarraDeFila naJanela />
         {children}
       </section>
     </BottomSheet>

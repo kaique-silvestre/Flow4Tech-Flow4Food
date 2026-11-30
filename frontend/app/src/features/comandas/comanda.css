@@ -120,9 +120,10 @@
   font-size: 0.8125rem;
 }
 
+/* With the column gap, 12px at least stay between the name and the value: together they never read as one text. */
 .cab-toque .cab-total {
   grid-area: 1 / 3 / span 2;
-  padding-right: var(--f4-space-1);
+  padding-inline: var(--f4-space-2) var(--f4-space-1);
 }
 
 .cab-toque .cab-mais {
@@ -153,7 +154,8 @@
   font-weight: 500;
 }
 
-@container (max-width: 359px) {
+/* On the phone and in the 420px panel the name and the value need the room of the word "Comandas": only the arrow stays (the link keeps its name). */
+@container (max-width: 429px) {
   .cab-voltar span {
     position: absolute;
     width: 1px;
@@ -247,6 +249,14 @@
 
 .comanda-fechar-janela .f4-kbd {
   margin-left: var(--f4-space-1);
+}
+
+/* Tablet: the undo takes its own place above the bar of the panel, so it never covers "Repetir" or "Fechar conta", whatever the height of the bar. */
+.comanda[data-faixa="tablet"] > .f4-toast {
+  position: relative;
+  inset: auto;
+  flex: none;
+  margin: 0 auto var(--f4-space-2);
 }
 
 /* The bill. */

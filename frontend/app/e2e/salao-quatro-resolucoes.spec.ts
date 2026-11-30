@@ -117,7 +117,12 @@ test.describe("the actions of the round are on the screen, in the tablet panel a
       await expect.poll(() => sobraAbaixoDaTela(page, enviar)).toBeLessThanOrEqual(0);
 
       await context.setOffline(true);
-      const aviso = page.getByRole("group", { name: "Conexão e ações pendentes", includeHidden: true });
+      // The computer window covers the banner of the shell and shows its own.
+      const janelaAberta = page.getByRole("dialog", { name: "Comanda aberta" });
+      const aviso =
+        largura === 820
+          ? page.getByRole("group", { name: "Conexão e ações pendentes", includeHidden: true })
+          : janelaAberta.getByRole("group", { name: "Conexão e ações pendentes" });
       await expect(aviso).toBeVisible();
       await expect.poll(() => sobraAbaixoDaTela(page, enviar)).toBeLessThanOrEqual(0);
       // Scrolled to the end, the panel stays below the banner; the window stays whole inside the screen.

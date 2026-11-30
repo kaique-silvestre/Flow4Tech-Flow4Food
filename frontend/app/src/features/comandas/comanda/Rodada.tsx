@@ -17,6 +17,7 @@ import {
   type ItemEmPreparo,
   paraItensDaRodada,
   precoUnitario,
+  retirarEnviados,
   substituirItem,
   totalEmPreparo,
   unidades,
@@ -143,7 +144,8 @@ export function useRodada({
       detalhe: `${unidades(emPreparo)} ${unidades(emPreparo) === 1 ? "item" : "itens"} · ${formatBRL(total)}`,
     });
     rodadaEmEnvio.current = null;
-    setEmPreparo([]);
+    // The closure holds the round as it left; what was staged after that stays.
+    setEmPreparo((atual) => retirarEnviados(atual, emPreparo));
     setFolhaEnviar(false);
     setAviso(atrasoDaFila ? ATRAS_DA_FILA : SEM_CONEXAO_NA_FILA);
   }
@@ -193,7 +195,7 @@ export function useRodada({
       if (data) {
         versao.current = Number(data.comandaVersao);
         rodadaEmEnvio.current = null;
-        setEmPreparo([]);
+        setEmPreparo((atual) => retirarEnviados(atual, emPreparo));
         setFolhaEnviar(false);
         setDesfazer({ rodadaId, duracaoMs: Math.max(0, DURACAO_DO_DESFAZER_MS - (Date.now() - inicio)) });
         await atualizarDados();

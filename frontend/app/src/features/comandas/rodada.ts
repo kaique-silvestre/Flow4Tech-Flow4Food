@@ -151,6 +151,18 @@ export function definirQuantidade(
   return emPreparo.map((i) => (i.chave === chave ? { ...i, quantidade: Math.min(QUANTIDADE_MAXIMA, quantidade) } : i));
 }
 
+/** What stays staged once a round left (sent or queued): only the quantities that went are taken out, so what was added while it was in flight is not lost. */
+export function retirarEnviados(
+  emPreparo: readonly ItemEmPreparo[],
+  enviados: readonly ItemEmPreparo[],
+): ItemEmPreparo[] {
+  const foram = new Map(enviados.map((i) => [i.chave, i.quantidade]));
+  return emPreparo.flatMap((i) => {
+    const quantidade = i.quantidade - (foram.get(i.chave) ?? 0);
+    return quantidade > 0 ? [{ ...i, quantidade }] : [];
+  });
+}
+
 export function unidades(emPreparo: readonly ItemEmPreparo[]): number {
   return emPreparo.reduce((soma, i) => soma + i.quantidade, 0);
 }

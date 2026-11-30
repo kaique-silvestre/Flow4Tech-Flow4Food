@@ -86,6 +86,34 @@ describe("salão on the tablet band", () => {
     expect(screen.getByRole("list", { name: "Comandas abertas" })).toBeVisible();
   });
 
+  it("starts the other comanda clean: what was staged for one never reaches another", async () => {
+    stubRede({
+      "POST /refresh": json(sessaoJson()),
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "comanda:lancar-item", "produto:ver"] }),
+      "GET /comandas": json([comanda(7, "Ana"), comanda(8, "Bia")]),
+      "GET /comandas/:id/conta": json(conta),
+      "GET /comandas/:id/itens": json({ itens: [], consumoCentavos: 0 }),
+      "GET /cardapio/categorias": json([{ id: "cat1", nome: "Bebidas", ativa: true, versao: 1 }]),
+      "GET /cardapio/produtos": json([
+        { id: "p1", categoriaId: "cat1", codigo: "12", nome: "Chope", precoCentavos: 1400, ativo: true, versao: 1 },
+      ]),
+      "GET /cardapio/produtos/frequentes": json([]),
+      "GET /cardapio/produtos/favoritos": json([]),
+      "GET /cardapio/produtos/:id/grupos-opcao": json([]),
+    });
+    await renderEm("/salao/comanda/c7");
+    await userEvent.click(await screen.findByRole("button", { name: "Adicionar Chope" }));
+    expect(await screen.findByRole("list", { name: "Nova rodada" })).toBeVisible();
+
+    await userEvent.click(
+      within(screen.getByRole("list", { name: "Comandas abertas" })).getByRole("link", { name: /Bia/ }),
+    );
+
+    expect(await screen.findByRole("heading", { level: 2, name: "Bia" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Adicionar Chope" })).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Nova rodada" })).toBeNull();
+  });
+
   it("has no panel while no comanda is open", async () => {
     rede();
 
