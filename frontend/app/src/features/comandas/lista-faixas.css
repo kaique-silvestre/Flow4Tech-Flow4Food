@@ -1,20 +1,14 @@
-/* Tablet and computer: "Nova comanda" is a natural-size button at the top of the list, not the phone's fixed full-width bar. */
-.app-shell:not([data-faixa="celular"]) .comandas {
-  display: flex;
-  flex-direction: column;
+/* Tablet and computer: with no comanda open the list takes the whole width. The panel of the split then holds only its placeholder, which stays for who listens and takes no room. */
+.app-shell:not([data-faixa="celular"]) .dividido:has(> .dividido-painel > .comandas-vazio) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.app-shell:not([data-faixa="celular"]) .comandas-acao {
-  position: static;
-  order: -1;
-  align-self: flex-end;
-  margin: 0 0 var(--f4-space-3);
+.app-shell:not([data-faixa="celular"]) .dividido-painel:has(> .comandas-vazio) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   padding: 0;
-  border-top: 0;
-  background: none;
-}
-
-.app-shell:not([data-faixa="celular"]) .comandas-acao .entry-submit {
-  width: auto;
-  margin-top: 0;
+  border: 0;
 }

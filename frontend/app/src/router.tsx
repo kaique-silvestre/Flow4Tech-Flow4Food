@@ -55,7 +55,15 @@ const appLayout = createRoute({
   component: () => <Shell tabs={abas} />,
 });
 
-const salaoLayout = createRoute({ getParentRoute: () => appLayout, id: "lista", component: SalaoLayout });
+/** The filters and the view of the comandas screen (`?garcom=…&mesa=…&tempo=45&numero=12&vista=tabela`) live in the address, with or without a comanda open. */
+const buscaDoSalao = (bruto: Record<string, unknown>) => paraBusca(lerFiltros(bruto));
+
+const salaoLayout = createRoute({
+  getParentRoute: () => appLayout,
+  id: "lista",
+  validateSearch: buscaDoSalao,
+  component: SalaoLayout,
+});
 const salaoRoute = createRoute({
   getParentRoute: () => salaoLayout,
   path: "/salao",
@@ -117,16 +125,17 @@ const maisRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/mais/MaisPage"), "MaisPage"),
 });
 
-/** The manager's central de comandas: the app's own route (the management lives in the app, /gestao), a separate download like every screen but the list. */
+/** The old address of the central de comandas, now part of /salao: saved links keep their filters and view. */
 const centralRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/comandas",
-  staticData: { titulo: "Central de comandas", grupo: "Operação" },
-  validateSearch: (bruto: Record<string, unknown>) => paraBusca(lerFiltros(bruto)),
-  component: lazyRouteComponent(() => import("./features/central/CentralPage"), "CentralPage"),
+  validateSearch: buscaDoSalao,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/salao", search, replace: true });
+  },
 });
 
-/** The opening agenda of the unit, for who may configure the organization: desk work, the app's own route like the central. */
+/** The opening agenda of the unit, for who may configure the organization: desk work, the app's own route (/gestao). */
 const agendaRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/agenda",
@@ -147,7 +156,7 @@ const clientesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
 });
 
-/** Promotions and combos of the unit, desk work like the central. */
+/** Promotions and combos of the unit, desk work. */
 const promocoesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/promocoes",

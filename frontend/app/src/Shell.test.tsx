@@ -198,6 +198,12 @@ describe("salão shell (signed in)", () => {
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Mudar para o tema escuro" })).toHaveFocus();
     await userEvent.tab();
+    expect(await screen.findByRole("searchbox", { name: "Buscar comanda" })).toHaveFocus();
+    for (const filtro of within(screen.getByRole("group", { name: "Filtrar comandas" })).getAllByRole("button")) {
+      await userEvent.tab();
+      expect(filtro).toHaveFocus();
+    }
+    await userEvent.tab();
     expect(await screen.findByRole("button", { name: "Nova comanda" })).toHaveFocus();
     await userEvent.tab();
     expect(await screen.findByRole("link", { name: "Comandas" })).toHaveFocus();
@@ -464,7 +470,7 @@ describe("the navigation follows the band of the window", () => {
       within(within(nav).getByRole("list", { name: nome }))
         .getAllByRole("link")
         .map((l) => l.querySelector(".app-tab-rotulo")?.textContent);
-    await vi.waitFor(() => expect(grupo("Operação")).toEqual(["Comandas", "Central"]));
+    await vi.waitFor(() => expect(grupo("Operação")).toEqual(["Comandas"]));
     expect(grupo("Gestão")).toEqual(["Caixa"]);
     expect(grupo("Administração")).toEqual(["Usuários", "Perfis e permissões"]);
     expect(within(nav).queryByRole("link", { name: "Mais" })).toBeNull();
@@ -649,12 +655,5 @@ describe("the stylesheet and the band constants agree", () => {
 
   it("widens the full menu at the constant of the design system", () => {
     expect(css).toContain(`@media (min-width: ${CORTE_COMPUTADOR_PLENO}px)`);
-  });
-
-  it("drops the phone's fixed Nova comanda bar outside the phone band", () => {
-    const regra = css.match(/\.app-shell:not\(\[data-faixa="celular"\]\) \.comandas-acao \{([^}]*)\}/);
-
-    expect(regra?.[1]).toMatch(/position:\s*static/);
-    expect(regra?.[1]).toMatch(/border-top:\s*0/);
   });
 });

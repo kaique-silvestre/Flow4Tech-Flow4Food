@@ -1,31 +1,77 @@
 import { BottomSheet, Button, Chip, Keypad, TextField } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import { api } from "../sessao/sessao";
-import { acharMesaPorNumero, type Comanda, type Mesa, paraComanda } from "./tipos";
+import { acharMesaPorNumero, type Comanda, type Mesa, nomeExibido, paraComanda } from "./tipos";
 
 const MAXIMO_DIGITOS = 3;
 const CHIPS_VISIVEIS = 6;
+const TRILHA = ["Comandas", "Nova comanda"] as const;
+
+/** What the computer's window draws: one field for a number or a name, and the free tables. */
+export interface PropsDaJanela {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  usaMesas: boolean;
+  livres: readonly Mesa[];
+  texto: string;
+  onTexto: (texto: string) => void;
+  mesaEscolhida: Mesa | undefined;
+  onMesa: (id: string) => void;
+  /** The table the typed number refers to, when there is one. */
+  mesaDigitada: Mesa | undefined;
+  podeConfirmar: boolean;
+  onConfirmar: () => void;
+  enviando: boolean;
+  erro: string | undefined;
+}
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mesas: readonly Mesa[];
   comandas: readonly Comanda[];
-  /** Computer: a centered window with a text field already focused (prototype `.qp`, N): digits are a table or comanda number, anything else is a name; Enter confirms. */
-  janela?: boolean;
+  /** Computer: the centered window with a text field already focused (prototype `.qp`, N), handed in by the web screen so the phone does not download it. */
+  Janela?: ComponentType<PropsDaJanela> | undefined;
 }
 
 type Etapa = "teclado" | "nome" | "ocupada";
 
+/** What the keypad says will happen on OK, under the number. */
+function situacaoDaEntrada(usaMesas: boolean, numero: string, mesa: Mesa | undefined, haLivres: boolean): string {
+  if (numero === "") {
+    if (!usaMesas) {
+      return "Digite o número da comanda";
+    }
+
+    return haLivres ? "Digite o número ou toque numa mesa livre" : "Digite o número da mesa";
+  }
+
+  if (!usaMesas) {
+    return `Comanda ${numero} será aberta agora`;
+  }
+
+  if (!mesa) {
+    return `Não há mesa com o número ${numero}`;
+  }
+
+  if (mesa.status === "livre") {
+    return `Mesa ${mesa.identificacao} será aberta agora`;
+  }
+
+  const estado = mesa.status === "reservada" ? "está reservada" : "já está ocupada";
+  return `Mesa ${mesa.identificacao} ${estado}: o OK pergunta antes de abrir`;
+}
+
 /**
- * New comanda by keypad (docs/design/refs/salao/04.png): a huge entry, free-table chips when the unit uses tables, 12 keys, "Dar um nome" and an OK that stays off until there is a value.
+ * New comanda by keypad (prototype `#m=mobile&sheet=keypad`): a huge entry, free-table chips when the unit uses tables, 12 keys, "Dar um nome" and an OK that stays off until there is a value.
  * With tables the entry names a table ("Mesa 12"); without them it names the comanda ("Comanda 7"). An occupied table asks before opening another comanda on it.
  */
-export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela = false }: Props) {
+export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, Janela }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const janela = Janela !== undefined;
   const usaMesas = mesas.length > 0;
   const [etapa, setEtapa] = useState<Etapa>("teclado");
   const [digitos, setDigitos] = useState("");
@@ -47,7 +93,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
     }
   }, [open]);
 
-  const livres = mesas.filter((m) => m.status === "livre").slice(0, CHIPS_VISIVEIS);
+  const livres = usaMesas ? mesas.filter((m) => m.status === "livre").slice(0, CHIPS_VISIVEIS) : [];
   const mesaPorChip = mesas.find((m) => m.id === mesaEscolhida);
   const numerico = /^\d+$/.test(texto.trim());
   const digitosEf = janela ? (numerico ? texto.trim() : "") : digitos;
@@ -75,7 +121,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
           queryClient.invalidateQueries({ queryKey: ["mesas"] }),
         ]);
         onOpenChange(false);
-        await navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: comanda.id } });
+        await navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: comanda.id }, search: true });
       } else if (response.status === 409) {
         setErro("Esta unidade não usa mesas. Atualize a tela.");
         await queryClient.invalidateQueries({ queryKey: ["mesas"] });
@@ -115,6 +161,13 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
     await abrir({ mesaId: mesaAlvo.id });
   }
 
+  function escolherMesa(id: string) {
+    setMesaEscolhida((atual) => (atual === id ? null : id));
+    setDigitos("");
+    setTexto("");
+    setErro(undefined);
+  }
+
   const existentes = mesaAlvo ? comandas.filter((c) => c.mesaId === mesaAlvo.id) : [];
 
   if (etapa === "ocupada" && mesaAlvo) {
@@ -124,6 +177,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
         open={open}
         onOpenChange={onOpenChange}
         janela={janela}
+        trail={TRILHA}
         title={`Mesa ${mesaAlvo.identificacao} ${reservada ? "está reservada" : "já está ocupada"}`}
         description={
           reservada
@@ -153,7 +207,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
                 className="ocupada-item"
                 onClick={() => {
                   onOpenChange(false);
-                  void navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: c.id } });
+                  void navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: c.id }, search: true });
                 }}
               >
                 {c.numeroTexto} · {c.identificacao}
@@ -170,101 +224,54 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
       <BottomSheet
         open={open}
         onOpenChange={onOpenChange}
+        trail={["Comandas", "Dar um nome"]}
         title="Dar um nome"
-        description="Por exemplo, o nome de quem pediu."
+        description="Para balcão, reserva ou grupo. Aparece assim na lista."
         error={erro}
         loading={enviando}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEtapa("teclado")} disabled={enviando}>
-              Voltar
-            </Button>
-            <Button loading={enviando} disabled={!podeConfirmar} onClick={() => void confirmar()}>
-              OK
-            </Button>
-          </>
-        }
       >
-        <TextField
-          label="Nome da comanda"
-          value={nome}
-          maxLength={40}
-          autoFocus
-          autoComplete="off"
-          onChange={(e) => setNome(e.target.value)}
-        />
+        <div className="nova-nome">
+          <TextField
+            label="Nome da comanda"
+            placeholder="Ex.: Dona Lúcia"
+            value={nome}
+            maxLength={40}
+            autoFocus
+            autoComplete="off"
+            onChange={(e) => setNome(e.target.value)}
+          />
+          <Button loading={enviando} disabled={!podeConfirmar} onClick={() => void confirmar()}>
+            OK
+          </Button>
+        </div>
+        <Button variant="secondary" className="nova-voltar" onClick={() => setEtapa("teclado")} disabled={enviando}>
+          Voltar ao teclado
+        </Button>
       </BottomSheet>
     );
   }
 
-  const chips =
-    usaMesas && livres.length > 0 ? (
-      <div className="nova-chips" role="group" aria-label="Mesas livres">
-        {livres.map((mesa) => (
-          <Chip
-            key={mesa.id}
-            selected={mesaEscolhida === mesa.id}
-            onClick={() => {
-              setMesaEscolhida((atual) => (atual === mesa.id ? null : mesa.id));
-              setDigitos("");
-              setTexto("");
-              setErro(undefined);
-            }}
-          >
-            {mesa.identificacao}
-          </Chip>
-        ))}
-      </div>
-    ) : null;
-
-  if (janela) {
+  if (Janela) {
     return (
-      <BottomSheet
+      <Janela
         open={open}
         onOpenChange={onOpenChange}
-        janela
-        title="Nova comanda"
-        description={
-          usaMesas
-            ? "Digite o número da mesa ou um nome e tecle Enter."
-            : "Digite o número da comanda ou um nome e tecle Enter."
-        }
-        error={erro}
-        loading={enviando}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
-              Cancelar
-            </Button>
-            <Button loading={enviando} disabled={!podeConfirmar} onClick={() => void confirmar()}>
-              OK
-            </Button>
-          </>
-        }
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (podeConfirmar && !enviando) {
-              void confirmar();
-            }
-          }}
-        >
-          <TextField
-            label={usaMesas ? "Mesa ou nome" : "Número ou nome"}
-            value={texto}
-            maxLength={40}
-            autoFocus
-            autoComplete="off"
-            onChange={(e) => {
-              setErro(undefined);
-              setMesaEscolhida(null);
-              setTexto(e.target.value);
-            }}
-          />
-        </form>
-        {chips}
-      </BottomSheet>
+        usaMesas={usaMesas}
+        livres={livres}
+        texto={texto}
+        onTexto={(valor) => {
+          setErro(undefined);
+          setMesaEscolhida(null);
+          setTexto(valor);
+        }}
+        mesaEscolhida={mesaPorChip}
+        onMesa={escolherMesa}
+        mesaDigitada={mesaDigitada}
+        podeConfirmar={podeConfirmar}
+        onConfirmar={() => void confirmar()}
+        enviando={enviando}
+        erro={erro}
+      />
     );
   }
 
@@ -272,8 +279,8 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
+      trail={TRILHA}
       title="Nova comanda"
-      description={usaMesas ? "Digite o número da mesa." : "Digite o número da comanda."}
       error={erro}
       loading={enviando}
       footer={
@@ -293,9 +300,26 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, janela =
         aria-live="polite"
         aria-label={`${rotulo} ${entrada === "" ? "em branco" : entrada}`}
       >
-        <span className="nova-rotulo">{rotulo}</span> {entrada === "" ? "—" : entrada}
+        {entrada === "" ? (
+          <span className="nova-vazio">{usaMesas ? "Número da mesa" : "Número da comanda"}</span>
+        ) : (
+          <>
+            <small>{rotulo}</small> {entrada}
+          </>
+        )}
       </p>
-      {chips}
+      <p className="nova-estado" aria-live="polite">
+        {situacaoDaEntrada(usaMesas, entrada, mesaAlvo, livres.length > 0)}
+      </p>
+      {livres.length > 0 ? (
+        <div className="nova-chips" role="group" aria-label="Mesas livres">
+          {livres.map((mesa) => (
+            <Chip key={mesa.id} selected={mesaEscolhida === mesa.id} onClick={() => escolherMesa(mesa.id)}>
+              {nomeExibido({ identificacao: mesa.identificacao, mesaId: mesa.id })}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
       <Keypad
         disabled={enviando}
         onDigit={(d) => {

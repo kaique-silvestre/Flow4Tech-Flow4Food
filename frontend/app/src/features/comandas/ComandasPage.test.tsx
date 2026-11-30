@@ -39,7 +39,10 @@ const mesas = [
   { id: "m12", unidadeId: "u1", identificacao: "12", capacidade: null, ativa: true, status: "ocupada" },
 ];
 
-describe("comanda list", () => {
+describe("comanda list on the phone", () => {
+  beforeEach(() => larguraDaJanela(390));
+  afterEach(() => larguraDaJanela(1024));
+
   it("shows the empty state and the single accent action", async () => {
     stubRede({ ...base, "GET /comandas": json([]), "GET /mesas": json(mesas) });
 
@@ -110,11 +113,12 @@ describe("comanda list", () => {
     });
     await renderEm("/salao");
 
-    const grupo = await screen.findByRole("group", { name: "Filtrar comandas" });
+    await screen.findByRole("button", { name: "Todas 4" });
+    const grupo = screen.getByRole("group", { name: "Filtrar comandas" });
     const chips = within(grupo)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(chips).toEqual(["Minhas 2", "Todas 4", "Abertas 3", "Aguardando 1"]);
+    expect(chips).toEqual(["Minhas 2", "Todas 4", "Abertas 3", "Aguardando pgto 1"]);
     expect(within(grupo).getByRole("button", { name: "Todas 4" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByRole("link", { name: /#\d/ })).toHaveLength(4);
 
@@ -122,7 +126,7 @@ describe("comanda list", () => {
     expect(screen.getAllByRole("link", { name: /#\d/ })).toHaveLength(2);
     expect(within(grupo).getByRole("button", { name: "Minhas 2" })).toHaveAttribute("aria-pressed", "true");
 
-    await userEvent.click(within(grupo).getByRole("button", { name: "Aguardando 1" }));
+    await userEvent.click(within(grupo).getByRole("button", { name: "Aguardando pgto 1" }));
     expect(screen.getAllByRole("link", { name: /#\d/ })).toHaveLength(1);
     expect(screen.getByRole("link", { name: /#2/ })).toBeVisible();
 
@@ -137,7 +141,8 @@ describe("comanda list", () => {
     stubRede({ ...base, "GET /comandas": json([minhaComanda(1), minhaComanda(2)]), "GET /mesas": json([]) });
     await renderEm("/salao");
 
-    const grupo = await screen.findByRole("group", { name: "Filtrar comandas" });
+    await screen.findByRole("button", { name: "Minhas 2" });
+    const grupo = screen.getByRole("group", { name: "Filtrar comandas" });
 
     expect(within(grupo).queryByRole("button", { name: /^Todas/ })).toBeNull();
     expect(within(grupo).getByRole("button", { name: "Minhas 2" })).toHaveAttribute("aria-pressed", "true");
@@ -147,7 +152,7 @@ describe("comanda list", () => {
     stubRede({ ...base, "GET /comandas": json([minhaComanda(1)]), "GET /mesas": json([]) });
     await renderEm("/salao");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Aguardando 0" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Aguardando pgto 0" }));
     expect(screen.getByText("Nenhuma comanda neste filtro.")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Ver todas" }));
 
@@ -311,9 +316,9 @@ describe("new comanda", () => {
       within(chips)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["1", "4"]);
-    await userEvent.click(within(chips).getByRole("button", { name: "1" }));
-    expect(within(chips).getByRole("button", { name: "1" })).toHaveAttribute("aria-pressed", "true");
+    ).toEqual(["Mesa 1", "Mesa 4"]);
+    await userEvent.click(within(chips).getByRole("button", { name: "Mesa 1" }));
+    expect(within(chips).getByRole("button", { name: "Mesa 1" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
 
     await vi.waitFor(() =>
@@ -342,7 +347,7 @@ describe("new comanda", () => {
     });
     await renderEm("/salao");
     const folha = await abrirFolha();
-    expect(within(folha).queryByRole("button", { name: "1", pressed: false })).toBeNull();
+    expect(within(folha).queryByRole("button", { name: "Mesa 1" })).toBeNull();
     await userEvent.click(teclado(folha).getByRole("button", { name: "1" }));
     await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
 
@@ -574,6 +579,9 @@ describe("new comanda window on the computer", () => {
 });
 
 describe("comanda list, live over SSE", () => {
+  beforeEach(() => larguraDaJanela(390));
+  afterEach(() => larguraDaJanela(1024));
+
   const chamadasDaLista = (chamadas: { method: string; path: string }[]) =>
     chamadas.filter((c) => c.method === "GET" && c.path === "/comandas").length;
 

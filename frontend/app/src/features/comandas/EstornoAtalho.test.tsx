@@ -72,27 +72,31 @@ async function estornarTudo(user: ReturnType<typeof userEvent.setup>) {
   await user.click(janela.getByRole("button", { name: "Estornar" }));
 }
 
-describe("refund shortcut of the central de comandas", () => {
+describe("refund shortcut of the comandas screen on the web", () => {
   const central = {
     "POST /refresh": json(sessaoJson()),
     "GET /mesas": json([]),
-    "GET /comandas/central": json({ comandas: abertas, total: 2 }),
+    "GET /comandas": json(abertas),
   };
 
-  it.each(["/gestao/comandas", "/gestao/comandas?vista=tabela"])(
-    "is absent for who cannot see payments (%s)",
-    async (rota) => {
-      stubRede({ ...central, "GET /sessao/permissoes": permissoes("comanda:ver") });
+  // The old address of the central de comandas still leads to it.
+  it.each(["/gestao/comandas", "/salao?vista=tabela"])("is absent for who cannot see payments (%s)", async (rota) => {
+    stubRede({ ...central, "GET /sessao/permissoes": permissoes("comanda:ver") });
+    const user = userEvent.setup();
 
-      await renderEm(rota);
+    await renderEm(rota);
 
-      await screen.findByRole("link", { name: /#7/ });
-      expect(screen.queryByRole("button", { name: /Estornar/ })).toBeNull();
-      expect(screen.queryByRole("columnheader", { name: "Estorno" })).toBeNull();
-    },
-  );
+    await screen.findByRole("link", { name: /#7/ });
+    const menu = screen.queryByRole("button", { name: "Ações da comanda #7" });
+    if (menu) {
+      await user.click(menu);
+    }
 
-  it.each(["/gestao/comandas", "/gestao/comandas?vista=tabela"])(
+    expect(screen.queryByRole("menuitem", { name: /Estornar/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Estornar/ })).toBeNull();
+  });
+
+  it.each(["/gestao/comandas", "/salao?vista=tabela"])(
     "opens the refund window of the comanda chosen and says it was done (%s)",
     async (rota) => {
       const chamadas = stubRede({
@@ -103,7 +107,8 @@ describe("refund shortcut of the central de comandas", () => {
       const user = userEvent.setup();
       await renderEm(rota);
 
-      await user.click(await screen.findByRole("button", { name: "Estornar pagamento da comanda #12" }));
+      await user.click(await screen.findByRole("button", { name: "Ações da comanda #12" }));
+      await user.click(screen.getByRole("menuitem", { name: "Estornar pagamento" }));
       expect(await screen.findByRole("dialog", { name: "Estornar pagamento" })).toHaveAccessibleDescription(
         /^Beto, #12\./,
       );

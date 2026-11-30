@@ -32,6 +32,8 @@ export interface Mesa {
   id: string;
   identificacao: string;
   status: StatusDaMesa;
+  /** Seats, when registered. */
+  capacidade?: number | null;
 }
 
 export function paraComanda(c: Record<string, unknown>): Comanda {
@@ -59,6 +61,7 @@ export function paraMesa(m: Record<string, unknown>): Mesa {
     id: String(m["id"]),
     identificacao: String(m["identificacao"]),
     status: statusDaMesa(m["status"]),
+    capacidade: m["capacidade"] == null ? null : Number(m["capacidade"]),
   };
 }
 
@@ -106,6 +109,6 @@ export function acharMesaPorNumero(mesas: readonly Mesa[], digitos: string): Mes
 }
 
 /** What the floor calls a comanda: the table it holds ("Mesa 6") or the name it was given ("Ana e Beto", "Comanda 7"). */
-export function nomeExibido(comanda: Comanda): string {
+export function nomeExibido(comanda: Pick<Comanda, "identificacao" | "mesaId">): string {
   return comanda.mesaId === null ? comanda.identificacao : `Mesa ${comanda.identificacao}`;
 }

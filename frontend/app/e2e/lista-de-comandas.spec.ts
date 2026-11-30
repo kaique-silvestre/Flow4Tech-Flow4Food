@@ -108,7 +108,7 @@ test("the list shows the context header, search, chips with tally and one card p
   const filtros = page.getByRole("group", { name: "Filtrar comandas" });
   await expect(filtros.getByRole("button", { name: /^Minhas [1-9]/ })).toHaveAttribute("aria-pressed", "true");
   await expect(filtros.getByRole("button", { name: /^Abertas [1-9]/ })).toBeVisible();
-  await expect(filtros.getByRole("button", { name: /^Aguardando [1-9]/ })).toBeVisible();
+  await expect(filtros.getByRole("button", { name: /^Aguardando pgto [1-9]/ })).toBeVisible();
   await expect(filtros.getByRole("button", { name: /^Todas/ })).toHaveCount(0);
 
   // Cards: value in reais, time open and who, and the state in words.
@@ -122,7 +122,7 @@ test("the list shows the context header, search, chips with tally and one card p
   // Neither the name nor the waiter line is cut by the state (at 360px it moves under the time line).
   const cortados = await page.evaluate(
     () =>
-      [...document.querySelectorAll<HTMLElement>(".comanda-card-nome, .comanda-card-meta")].filter(
+      [...document.querySelectorAll<HTMLElement>(".lista-nome, .lista-meta")].filter(
         (el) => el.scrollWidth > el.clientWidth,
       ).length,
   );

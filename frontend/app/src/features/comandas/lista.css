@@ -1,4 +1,4 @@
-/* Comandas list and new comanda */
+/* Comandas list of the phone and new comanda. The tablet and computer screen is in web/comandas-web.css. */
 .comandas-vazio {
   margin: 0 0 var(--f4-space-4);
   color: var(--f4-ink-muted);
@@ -6,6 +6,96 @@
 
 .comandas-busca {
   margin-bottom: var(--f4-space-3);
+}
+
+/* Phone (prototype #m=mobile&tab=com): search, chips that scroll sideways, one row per comanda. */
+.lista-busca {
+  margin-bottom: 10px;
+}
+
+.lista-chips {
+  display: flex;
+  flex: none;
+  gap: var(--f4-space-2);
+  /* The room above and below keeps the focus ring of a chip from being cut by the scroller; the margins give it back. */
+  margin: -4px calc(-1 * var(--f4-space-4)) var(--f4-space-2);
+  padding: 4px var(--f4-space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lista-chips .f4-chip {
+  flex: none;
+}
+
+.lista-cel {
+  display: grid;
+  gap: var(--f4-space-2);
+  /* The list ends this far above the action bar. */
+  margin: 0 0 var(--f4-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* Name and total on the first line; time open and waiter with the state in words on the second. */
+.lista-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--f4-space-3);
+  min-height: 76px;
+  padding: var(--f4-space-3) 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.lista-linha:active {
+  transform: scale(0.98);
+}
+
+.lista-linha:focus-visible {
+  outline: 3px solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+.lista-nome,
+.lista-total {
+  font-size: var(--f4-text-row);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: var(--f4-track-name);
+}
+
+.lista-nome,
+.lista-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-total {
+  text-align: right;
+}
+
+.lista-meta {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.lista-linha .f4-badge {
+  justify-self: end;
+}
+
+/* At 360px the total keeps its column and the state moves under the time line, so the name and the waiter stay readable. */
+@media (max-width: 380px) {
+  .lista-meta,
+  .lista-linha .f4-badge {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 
 /* Phone: the list fills the screen, so the action bar is at its foot even with nothing to show. */
@@ -25,9 +115,13 @@
   /* Above the tab bar: with a long list this bar sticks to the foot of the screen and must not sit under the tabs. */
   bottom: var(--app-rodape, 0px);
   margin: 0 calc(-1 * var(--f4-space-4));
-  padding: var(--f4-space-3) var(--f4-space-4);
+  padding: 10px var(--f4-space-4) var(--f4-space-3);
   border-top: 1px solid var(--f4-border);
   background: var(--f4-bg);
+}
+
+.lista-nova {
+  width: 100%;
 }
 
 .comanda-card:focus-visible {
@@ -48,25 +142,93 @@
   color: var(--f4-accent);
 }
 
+/* New comanda by keypad (prototype .kp__d, .kp__st, .kp__free). */
 .nova-entrada {
-  margin: var(--f4-space-2) 0 var(--f4-space-3);
-  font-size: 3rem;
-  line-height: 1.1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  min-height: 3.4rem;
+  margin: 0;
+  font-size: var(--f4-text-keypad);
+  line-height: 1.15;
   font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.nova-entrada small {
+  color: var(--f4-ink-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* The words of the empty entry shrink with the sheet so they stay on one line; muted, never the faint gray (2.9:1). */
+.nova-vazio {
+  align-self: center;
+  color: var(--f4-ink-muted);
+  font-size: min(11.3vw, var(--f4-text-keypad));
+  white-space: nowrap;
+}
+
+.nova-estado {
+  min-height: 1.4em;
+  margin: 0 0 var(--f4-space-2);
+  color: var(--f4-ink-muted);
+  font-size: 0.9375rem;
   text-align: center;
 }
 
-.nova-rotulo {
-  font-size: var(--f4-text-sheet-title);
-  font-weight: 500;
-  color: var(--f4-ink-muted);
-}
-
+/* One line of free tables that scrolls sideways, to the edges of the sheet. */
 .nova-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--f4-space-2);
-  margin-bottom: var(--f4-space-3);
+  margin: -4px calc(-1 * var(--f4-sheet-px)) var(--f4-space-2);
+  padding: 4px var(--f4-sheet-px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nova-chips .f4-chip {
+  flex: none;
+}
+
+/* Phone: the keys end right above "Dar um nome" and OK. */
+@media (max-width: 499px) {
+  .f4-sheet:has(.nova-entrada) .f4-sheet-footer {
+    margin-top: 2px;
+  }
+}
+
+/* "Dar um nome": the field with its OK beside it, and the way back under them. */
+.nova-nome {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.nova-nome .f4-field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.nova-nome .f4-field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.nova-nome .f4-input {
+  min-height: var(--f4-btn-h);
+}
+
+.nova-voltar {
+  align-self: flex-start;
+  margin-top: 10px;
 }
 
 .ocupada-lista {

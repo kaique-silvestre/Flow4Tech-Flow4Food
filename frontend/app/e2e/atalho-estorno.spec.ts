@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { semAnimacao, simularApi } from "./api-simulada";
 
 /**
- * F4-0167: the shortcut to the refund window from the central de comandas (cards and table) and from the caixa, on the computer, the tablet and the phones, light and dark. The API is answered
+ * F4-0167: the shortcut to the refund window from the comandas screen of the web (cards and table; the central de comandas until F4-0179) and from the caixa, on the computer, the tablet and the phones, light and dark. The API is answered
  * inside the browser (no backend). It sets its own viewports, so it runs in one project only. Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web.
  */
 test.use({ serviceWorkers: "block", isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
@@ -100,7 +100,7 @@ async function axe(page: Page) {
   expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
-/** The page never scrolls sideways (the central table has its own scroller). */
+/** The page never scrolls sideways (the table has its own scroller). */
 async function semRolagemLateral(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
@@ -122,48 +122,65 @@ for (const tamanho of tamanhos) {
         await simularApi(page);
       });
 
-      test("from the central, cards and table, to a refund done, axe strict", async ({ page }) => {
+      test("from the comandas screen, cards and table, to a refund done, axe strict", async ({ page }) => {
         await simularEstorno(page);
+        // The old address of the central de comandas leads to /salao, whatever the width.
         await page.goto("/gestao/comandas");
+        await expect(page).toHaveURL(/\/salao$/);
+        const lista = page.getByRole("list", { name: "Comandas abertas" });
+        await expect(lista).toBeVisible();
+        if (tamanho.width < 500) {
+          // The phone keeps its list: the refund is in the comanda and in the caixa.
+          await expect(page.getByRole("button", { name: /Ações da comanda/ })).toHaveCount(0);
+          await shoot(page, "celular-lista");
+          await semRolagemLateral(page);
+          await axe(page);
+          return;
+        }
 
-        const atalho = page.getByRole("button", { name: "Estornar pagamento da comanda #7" });
+        const atalho = page.getByRole("button", { name: "Ações da comanda #7" });
         await expect(atalho).toBeVisible();
         await shoot(page, "central-cartoes");
         await semRolagemLateral(page);
         await axe(page);
 
-        // The button sits inside the one bordered block of its comanda, so it cannot be read as belonging to the card below.
-        const cartao = page
-          .getByRole("list", { name: "Comandas abertas" })
-          .getByRole("listitem")
-          .filter({ has: atalho });
-        expect(await cartao.evaluate((li) => getComputedStyle(li).borderTopStyle)).toBe("solid");
-        expect(await cartao.getByRole("link").evaluate((a) => getComputedStyle(a).borderTopStyle)).toBe("none");
+        // The button sits inside the card of its comanda, so it cannot be read as belonging to the card below.
+        const cartao = lista.getByRole("listitem").filter({ has: atalho });
         const [bloco, botao] = [await cartao.boundingBox(), await atalho.boundingBox()];
-        expect(botao && bloco && botao.y + botao.height <= bloco.y + bloco.height).toBe(true);
-        // 44px is the touch target; from the tablet cut these sizes are driven by a mouse here (no touch) and take the web density (ADR-022).
-        expect(botao?.height).toBeGreaterThanOrEqual(tamanho.width < 500 ? 44 : 30);
+        expect(botao && bloco && botao.y >= bloco.y && botao.y + botao.height <= bloco.y + bloco.height).toBe(true);
+        // These sizes are driven by a mouse here (no touch) and take the web density (ADR-022).
+        expect(botao?.height).toBeGreaterThanOrEqual(30);
         await atalho.evaluate((b) => b.scrollIntoView({ block: "center" }));
         await shoot(page, "central-cartao-botao");
 
-        // Reached with the keyboard, so the ring is the one a person sees.
+        // Reached with the keyboard (card, pin, menu), so the ring is the one a person sees.
         await cartao.getByRole("link").focus();
+        await page.keyboard.press("Tab");
         await page.keyboard.press("Tab");
         await expect(atalho).toBeFocused();
         expect(await atalho.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe("solid");
-        await shoot(page, "central-cartoes-foco");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("menuitem", { name: "Estornar pagamento" })).toBeVisible();
+        await shoot(page, "central-cartoes-menu");
+        await axe(page);
+        await page.keyboard.press("Escape");
+        await expect(atalho).toBeFocused();
 
         await page.getByRole("button", { name: "Tabela" }).click();
-        await expect(page.getByRole("columnheader", { name: "Estorno" })).toBeVisible();
+        await expect(page.getByRole("columnheader", { name: "Total" })).toBeVisible();
         await shoot(page, "central-tabela");
         await semRolagemLateral(page);
         await axe(page);
 
-        await page.getByRole("table").getByRole("link", { name: /#7/ }).focus();
+        // The row is the keyboard stop; its menu comes right after it.
+        await page.getByRole("table").getByRole("row", { name: /#7/ }).focus();
         await page.keyboard.press("Tab");
         await expect(atalho).toBeFocused();
         expect(await atalho.evaluate((b) => getComputedStyle(b).outlineStyle)).toBe("solid");
         await shoot(page, "central-foco");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("ArrowDown");
+        await expect(page.getByRole("menuitem", { name: "Estornar pagamento" })).toBeFocused();
         await page.keyboard.press("Enter");
         const janela = page.getByRole("dialog", { name: "Estornar pagamento" });
         await expect(janela).toContainText("Ana, #7.");
