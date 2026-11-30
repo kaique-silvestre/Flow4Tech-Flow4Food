@@ -81,11 +81,16 @@ describe("Chip", () => {
     expect(css).toMatch(/\.f4-chip\[aria-pressed="false"\]:hover:not\(:disabled\)/);
   });
 
-  it("frames a pressed chip in ink on the web, where its fill is the white of a sheet", () => {
+  it("gives a pressed web chip the stronger border, and an ink frame only inside a sheet, where both fills are white", () => {
     const css = folha(join(import.meta.dirname, "..", "styles.css"));
+    const web = css.slice(css.indexOf("@media (min-width: 500px) {\n  .f4-chip {"));
 
-    expect(css).toMatch(
-      /@media \(min-width: 500px\) \{.*\.f4-chip\[aria-pressed="true"\] \{[^}]*border-color: var\(--f4-ink\);\s*box-shadow: inset 0 0 0 1px var\(--f4-ink\);/s,
+    const marcado = /\n {2}\.f4-chip\[aria-pressed="true"\] \{[^}]*\}/.exec(web)?.[0];
+    expect(marcado).toContain("border-color: var(--f4-border-strong);");
+    // No ring outside a sheet: it read as a focus that never left.
+    expect(marcado).not.toContain("box-shadow");
+    expect(web).toMatch(
+      /\n {2}\.f4-sheet \.f4-chip\[aria-pressed="true"\] \{\s*border-color: var\(--f4-ink\);\s*box-shadow: inset 0 0 0 1px var\(--f4-ink\);/,
     );
   });
 });

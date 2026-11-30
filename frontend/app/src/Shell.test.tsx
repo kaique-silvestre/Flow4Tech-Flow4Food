@@ -148,8 +148,46 @@ describe("salão shell (signed in)", () => {
 
     expect(await screen.findByRole("link", { name: "Voltar às comandas" })).toHaveAttribute("href", "/salao");
     expect(screen.queryByRole("navigation", { name: "Seções do salão" })).toBeNull();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([
+      screen.getByRole("heading", { level: 1, name: "Comanda" }),
+    ]);
     expect(screen.queryByRole("button", { name: /tema/ })).toBeNull();
+  });
+
+  it.each([
+    ["loading", () => new Promise<Response>(() => undefined), "status", "Carregando a comanda"],
+    ["a failed read", () => new Response(null, { status: 500 }), "alert", ""],
+  ] as const)("titles an open comanda with one h1 while it shows %s", async (_estado, resposta, papel, nome) => {
+    stubRede({ ...pronta, "GET /comandas/c1/conta": resposta, "GET /comandas/c1/itens": resposta });
+
+    await renderEm("/salao/comanda/c1");
+
+    expect(await screen.findByRole(papel, nome ? { name: nome } : {})).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Comanda"]);
+  });
+
+  it("orders the phone header as it is read: title, unit line, theme, then the subtitle and buttons of the screen", async () => {
+    stubRede({
+      ...pronta,
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "reserva:ver", "reserva:gerenciar"] }),
+      "GET /unidades": duasUnidades,
+      "GET /reservas": json([]),
+      "GET /mesas": json([]),
+    });
+    await renderEm("/gestao/reservas");
+
+    const nova = await screen.findByRole("button", { name: "Nova reserva" });
+    const partes = [
+      screen.getByRole("heading", { level: 1, name: "Reservas" }),
+      await screen.findByRole("button", { name: /trocar unidade/ }),
+      screen.getByRole("button", { name: /tema/ }),
+      nova,
+    ];
+
+    expect(nova.closest(".app-topo")).not.toBeNull();
+    for (const [antes, depois] of partes.slice(1).map((parte, i) => [partes[i] as HTMLElement, parte] as const)) {
+      expect(antes.compareDocumentPosition(depois)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
   });
 
   it("keeps the tab links reachable with the keyboard", async () => {

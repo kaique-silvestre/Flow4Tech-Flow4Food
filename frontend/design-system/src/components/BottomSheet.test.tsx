@@ -134,6 +134,14 @@ describe("BottomSheet shape", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("lets the header of a record wrap, so the title column keeps a floor beside any number of actions", () => {
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
+
+    expect(css).toMatch(/\n\.f4-sheet-head \{[^}]*flex-wrap: wrap;/);
+    expect(css).toMatch(/\n\.f4-sheet-heading \{\s*flex: 1 1 12rem;\s*min-width: 0;/);
+    expect(css).toMatch(/\n\.f4-sheet-actions \{[^}]*margin-left: auto;/);
+  });
+
   it("keeps the header flat while only one side of it is used", () => {
     render(<BottomSheet open onOpenChange={() => undefined} title="Produto" closeButton />);
 

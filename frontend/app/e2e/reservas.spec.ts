@@ -1,6 +1,6 @@
 import type { components } from "@flow4tech/api-client";
 import { expect, type Page, test } from "@playwright/test";
-import { semAnimacao } from "./api-simulada";
+import { cabecalhoDoCelularEmOrdem, semAnimacao, simularApi } from "./api-simulada";
 import {
   acimaDoRodape,
   alvosMenoresQue44,
@@ -166,6 +166,35 @@ async function abrir(page: Page, opcoes: Opcoes = {}, caminho = "/gestao/reserva
 
 const aguardando = (page: Page) => page.getByRole("list", { name: "Aguardando" });
 const erro = (codigo: string, status = 409): Resposta => ({ status, json: { codigo } });
+
+// Outside the capture matrix, which the CI job skips: this runs wherever the browser tests run.
+test.describe("the header of reservations on the phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("is tabbed in the order it is read: unit line, theme, then the button of the screen", async ({ page }) => {
+    test.skip(test.info().project.name !== "phone-390x844", "sets its own viewport: one project is enough");
+    await simularApi(page);
+    // Two units, so the unit line is a control.
+    await page.route(
+      (url) => url.pathname === "/unidades",
+      (route) =>
+        route.fulfill({
+          json: [
+            { id: "0197e2e0-0000-7000-8000-0000000000a1", nome: "Unidade Centro" },
+            { id: "0197e2e0-0000-7000-8000-0000000000a2", nome: "Unidade Praia" },
+          ],
+        }),
+    );
+    await abrir(page);
+    await expect(page.getByRole("button", { name: /trocar unidade/ })).toBeVisible();
+    await cabecalhoDoCelularEmOrdem(page, "Reservas", ".f4-page-header-actions");
+
+    for (const nome of [/trocar unidade/, /tema/, /^Nova reserva$/]) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: nome })).toBeFocused();
+    }
+  });
+});
 
 emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
   test("lists the day, waiting first, each state in a word", async ({ page }) => {

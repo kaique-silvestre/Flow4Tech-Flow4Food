@@ -127,11 +127,11 @@ test("keeps the list and says so when the connection drops", async ({ page, cont
 
   await context.setOffline(true);
 
-  await expect(page.getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+  await expect(page.getByText("Você pode seguir lançando. Nada se perde.")).toBeVisible();
   await expect(page.getByRole("link").filter({ hasText: /#\d+/ }).first()).toBeVisible();
   await shoot(page, "11-lista-sem-conexao");
   await context.setOffline(false);
-  await expect(page.getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toHaveCount(0);
+  await expect(page.getByText("Você pode seguir lançando. Nada se perde.")).toHaveCount(0);
 });
 
 test("the sheet has no horizontal scroll and every target is at least 44px", async ({ page }) => {

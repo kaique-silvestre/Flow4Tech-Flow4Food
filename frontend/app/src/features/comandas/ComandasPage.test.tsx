@@ -201,12 +201,13 @@ describe("comanda list", () => {
       window.dispatchEvent(new Event("offline"));
     });
 
-    expect(screen.getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+    expect(screen.getByText("Sem conexão")).toBeVisible();
+    expect(screen.getByText("Você pode seguir lançando. Nada se perde.")).toBeVisible();
     expect(screen.getByRole("link", { name: /#3/ })).toBeVisible();
     await act(async () => {
       window.dispatchEvent(new Event("online"));
     });
-    expect(screen.queryByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeNull();
+    expect(screen.queryByText("Você pode seguir lançando. Nada se perde.")).toBeNull();
   });
 
   it("shows a skeleton while loading and the error banner with retry", async () => {

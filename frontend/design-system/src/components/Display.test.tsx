@@ -181,12 +181,15 @@ describe("Toast", () => {
     vi.useFakeTimers();
     const sair = vi.fn();
     const { rerender } = render(<Toast message="Pagamento recebido" onExpire={sair} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Pagamento recebido");
+    const regiao = screen.getByRole("status");
+    expect(regiao).toHaveTextContent("Pagamento recebido");
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     rerender(<Toast message="Conta fechada" onExpire={sair} />);
+    // The same live region says the new message: a region mounted with its text may go unannounced.
+    expect(screen.getByRole("status")).toBe(regiao);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });

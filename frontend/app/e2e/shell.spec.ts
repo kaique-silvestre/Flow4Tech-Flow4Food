@@ -130,7 +130,8 @@ test.describe("the frame of the phone", () => {
 
     await expect(page.getByRole("link", { name: /comandas/i }).first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Seções do salão" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name: "Comanda", exact: true })).toBeAttached();
   });
 });
 

@@ -27,7 +27,8 @@ describe("the connection banner", () => {
     await comFilaOffline();
     window.dispatchEvent(new Event("offline"));
     const barra = await screen.findByRole("group", { name: "Conexão e ações pendentes" });
-    expect(within(barra).getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+    expect(within(barra).getByText("Sem conexão")).toHaveClass("f4-notice-title");
+    expect(within(barra).getByText("Você pode seguir lançando. Nada se perde.")).toHaveClass("f4-notice-text");
     expect(within(barra).queryByRole("button")).toBeNull();
 
     enfileirarRodada({
@@ -40,7 +41,10 @@ describe("the connection banner", () => {
 
     const aviso = await within(barra).findByRole("button", { name: /1 ação pendente/ });
     expect(aviso).toHaveAttribute("data-tone", "warning");
-    expect(aviso).toHaveTextContent("Sem conexão. Você pode seguir lançando. Nada se perde.");
+    expect(within(aviso).getByText("Sem conexão")).toHaveClass("f4-notice-title");
+    expect(within(aviso).getByText("1 ação pendente · Você pode seguir lançando. Nada se perde.")).toHaveClass(
+      "f4-notice-text",
+    );
     expect(within(barra).getAllByRole("status")).toHaveLength(1);
     await userEvent.click(aviso);
     expect(aviso).toHaveAttribute("aria-expanded", "true");

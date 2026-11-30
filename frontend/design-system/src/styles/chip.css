@@ -1,4 +1,4 @@
-/* Chip: on the phone a card that fills with the accent when pressed; from 500px a quiet outline, the pressed one raised on the surface inside an ink frame. */
+/* Chip: on the phone a card that fills with the accent when pressed; from 500px a quiet outline, the pressed one raised on the surface with a stronger border. */
 .f4-chip {
   box-sizing: border-box;
   display: inline-flex;
@@ -44,12 +44,16 @@
     font-size: var(--f4-text-body);
   }
 
-  /* An ink frame, twice as thick: the choice stays plain inside a sheet, where both fills are the same white. */
   .f4-chip[aria-pressed="true"] {
     background: var(--f4-surface);
+    border-color: var(--f4-border-strong);
+    color: var(--f4-ink);
+  }
+
+  /* Inside a sheet both fills are the same white: there the choice takes an ink frame, twice as thick. */
+  .f4-sheet .f4-chip[aria-pressed="true"] {
     border-color: var(--f4-ink);
     box-shadow: inset 0 0 0 1px var(--f4-ink);
-    color: var(--f4-ink);
   }
 }
 

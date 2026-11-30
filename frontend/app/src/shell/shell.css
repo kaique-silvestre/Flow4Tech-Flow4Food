@@ -74,6 +74,16 @@
   font-weight: 500;
 }
 
+/* The icons of the bar are quiet and small, as in the prototype; the buttons keep their size. */
+.app-topbar .f4-btn[data-icon] {
+  color: var(--f4-ink-muted);
+}
+
+.app-topbar .f4-icon {
+  width: 16px;
+  height: 16px;
+}
+
 .app-migalhas {
   padding: 14px var(--app-margem) 0;
 }
@@ -147,7 +157,7 @@
   padding-block: var(--f4-space-4);
 }
 
-/* Header of the screen on the phone: title and theme, then unit, cash register and person, then the subtitle and the buttons of the screen. */
+/* Header of the screen on the phone, in the order of the page: title, then unit, cash register and person with the theme button beside both, then the subtitle and the buttons of the screen. */
 .app-topo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -157,8 +167,8 @@
   padding: var(--f4-space-3) var(--f4-space-4) 10px;
 }
 
-/* The wrappers of the screen header leave the layout, so its parts are items of this grid and the context line fits between the title and the rest. */
-.app-topo :is(.app-titulo, .f4-page-header, .f4-page-header-text) {
+/* The wrappers of the screen header leave the layout, so its parts are items of this grid. */
+.app-topo :is(.app-titulo, .app-resto, .f4-page-header, .f4-page-header-text) {
   display: contents;
 }
 
@@ -169,7 +179,6 @@
 
 .app-topo :is(.f4-page-header-text > p, .f4-page-header-actions) {
   grid-column: 1 / -1;
-  order: 2;
   margin-top: var(--f4-space-2);
 }
 
@@ -187,7 +196,6 @@
 
 .app-topo .app-contexto {
   grid-column: 1;
-  order: 1;
   margin-top: 2px;
 }
 
@@ -228,6 +236,25 @@
   display: flex;
   flex-direction: column;
   padding: 6px var(--f4-space-4) var(--f4-space-4);
+}
+
+/* Whole screen on the phone (an open comanda): the room of the status bar stays on top while the screen scrolls, and what sticks at the top stops under it. */
+.app-shell[data-tela="cheia"] {
+  padding-top: 0;
+}
+
+.app-shell[data-tela="cheia"]::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  height: env(safe-area-inset-top);
+  background: var(--f4-bg);
+}
+
+.app-shell[data-tela="cheia"] .fila {
+  top: env(safe-area-inset-top);
 }
 
 .app-shell[data-tela="cheia"] .app-content {

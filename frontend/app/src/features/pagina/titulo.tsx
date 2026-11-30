@@ -2,25 +2,28 @@ import { PageHeader, type PageHeaderProps } from "@flow4tech/design-system";
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
-/** The place the shell keeps for the header of the screen: above the offline notice on every band (the sub line of the phone sits beside it). */
+/** The place the shell keeps for the header of the screen, above the offline notice on every band. */
 interface AlvoDoTitulo {
   no: HTMLElement | null;
+  /** Phone only: where the subtitle and the buttons go, after the unit line and the theme button, so the page is in the order it is read (and tabbed). */
+  resto: HTMLElement | null;
   /** A screen draws its own header there while the returned release has not been called. */
   ocupar: () => () => void;
 }
 
 export const AlvoDoTituloContext = createContext<AlvoDoTitulo | null>(null);
 
-/** The shell's side: the place to hand to the screens, and whether one of them filled it (when none did, the shell writes the title of the route). */
+/** The shell's side: the places to hand to the screens, and whether one of them filled them (when none did, the shell writes the title of the route). */
 export function useAlvoDoTitulo() {
   const [no, definirNo] = useState<HTMLElement | null>(null);
+  const [resto, definirResto] = useState<HTMLElement | null>(null);
   const [quantos, definirQuantos] = useState(0);
   const ocupar = useCallback(() => {
     definirQuantos((n) => n + 1);
     return () => definirQuantos((n) => n - 1);
   }, []);
-  const alvo = useMemo(() => ({ no, ocupar }), [no, ocupar]);
-  return { alvo, definirNo, ocupado: quantos > 0 };
+  const alvo = useMemo(() => ({ no, resto, ocupar }), [no, resto, ocupar]);
+  return { alvo, definirNo, definirResto, ocupado: quantos > 0 };
 }
 
 /**
@@ -37,5 +40,30 @@ export function TituloDaTela({ reservaDeFoco = false, ...props }: PageHeaderProp
     return cabecalho;
   }
 
-  return alvo.no ? createPortal(cabecalho, alvo.no) : null;
+  if (!alvo.no) {
+    return null;
+  }
+
+  if (!alvo.resto) {
+    return createPortal(cabecalho, alvo.no);
+  }
+
+  const { subtitle, actions, ...titulo } = props;
+  return (
+    <>
+      {createPortal(<PageHeader {...titulo} focusFallback={reservaDeFoco} />, alvo.no)}
+      {createPortal(
+        // The classes of the page header, so the subtitle and the buttons look the same on both sides of the split.
+        <div className="f4-page-header">
+          {subtitle ? (
+            <div className="f4-page-header-text">
+              <p>{subtitle}</p>
+            </div>
+          ) : null}
+          {actions ? <div className="f4-page-header-actions">{actions}</div> : null}
+        </div>,
+        alvo.resto,
+      )}
+    </>
+  );
 }

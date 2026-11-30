@@ -1,7 +1,9 @@
+import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { folha } from "../test-utils";
 import { type Column, DataTable, type Sort, Toolbar } from "./DataTable";
 import { Menu } from "./Menu";
 import { Pagination } from "./Pagination";
@@ -48,6 +50,12 @@ function Exemplo({ onRow, onMenu = () => undefined }: { onRow?: (l: Linha) => vo
 }
 
 describe("DataTable", () => {
+  it("never wraps an end-aligned cell, where the amounts are", () => {
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
+
+    expect(css).toMatch(/\.f4-table \[data-align="end"\] \{\s*text-align: right;\s*white-space: nowrap;/);
+  });
+
   it("is a named table with the totals line and the footer", () => {
     render(<Exemplo />);
 

@@ -39,6 +39,8 @@ type:
 
 space: 4 / 8 / 12 / 16 / 24 / 32 / 48. Screen side gutter 16. Row padding 12-14 vertical. Vary rhythm: tight inside a row, 24 between groups.
 
+pressed chip: on the phone it fills with the accent. From 500px it takes the prototype look (surface fill, ink text, border-strong), and only inside a sheet, where the pressed and the idle chip sit on the same white, it adds an ink frame twice as thick (F4-0177); outside a sheet that frame read as a focus ring that never left.
+
 radius: sm 12 (inputs inside sheets, small buttons), md 14 (buttons, fields, chips), lg 16 (cards, grouped blocks, windows), sheet 20 (top corners only), pill 999 (only what the prototype draws as a pill). Tabs are underlined and status badges have no pill (ADR-022). Nothing at or above 24 on cards or inputs.
 
 shadow: none on content. One level for a sheet over scrim: `0 -2px 8px` at 10% ink. On the web, the three levels of the prototype for what floats: menu `0 8px 24px` at 12%, popover `0 14px 40px` at 22%, window `0 16px 48px` at 28% (ADR-022). Content is separated by 1px borders.

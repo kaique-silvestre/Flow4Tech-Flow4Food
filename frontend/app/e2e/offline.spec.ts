@@ -72,7 +72,7 @@ test("rounds sent without a connection wait in the queue and arrive once, in ord
 
   // The connection drops; the screen says so and keeps working.
   await context.setOffline(true);
-  await expect(page.getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+  await expect(page.getByText("Você pode seguir lançando. Nada se perde.")).toBeVisible();
   await shoot(page, "13-sem-conexao");
 
   // First round: two chopps.

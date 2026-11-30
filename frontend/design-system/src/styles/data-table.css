@@ -88,8 +88,10 @@
   font-weight: 600;
 }
 
+/* Money and totals: an amount never breaks between the symbol and the figure. */
 .f4-table [data-align="end"] {
   text-align: right;
+  white-space: nowrap;
 }
 
 .f4-table [data-align="center"] {

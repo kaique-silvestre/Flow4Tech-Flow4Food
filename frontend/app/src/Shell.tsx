@@ -92,7 +92,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const telaCheia = celular && comandaAberta;
   // Tablet and computer: the open comanda is a panel beside the list, and the frame gives it the height of the window.
   const comPainel = !celular && comandaAberta;
-  const { alvo, definirNo, ocupado } = useAlvoDoTitulo();
+  const { alvo, definirNo, definirResto, ocupado } = useAlvoDoTitulo();
   const variasUnidades = (useUnidades().data?.length ?? 0) > 1;
   const [trocando, setTrocando] = useState(false);
   const unidade = sessao.status === "ativa" ? sessao.unidadeAtivaId : null;
@@ -148,7 +148,6 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             {celular && !telaCheia ? (
               <header className="app-topo">
                 {cabecalho}
-                <BotaoDeTema />
                 {contexto ? (
                   <p className="app-contexto">
                     {variasUnidades ? (
@@ -167,8 +166,12 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                     {caixa} · <strong>{contexto.usuario}</strong>
                   </p>
                 ) : null}
+                <BotaoDeTema />
+                <div ref={definirResto} className="app-resto" />
               </header>
             ) : null}
+            {/* The whole-screen comanda has no header: this is the one `h1` of the page, whatever the screen is showing (the comanda, loading, a failure). */}
+            {telaCheia ? <h1 className="f4-visually-hidden">Comanda</h1> : null}
             <BarraDeFila />
             {/* Keyed by the unit: a screen open when the unit changes starts over, live stream included. */}
             <main key={unidade} className="app-content">

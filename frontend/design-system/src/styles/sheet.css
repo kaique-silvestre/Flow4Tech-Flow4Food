@@ -61,14 +61,16 @@
   color: var(--f4-ink);
 }
 
+/* The actions drop to a line of their own before the title column gets narrower than its floor (a record on the phone). */
 .f4-sheet-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: var(--f4-space-2) 14px;
 }
 
 .f4-sheet-heading {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
@@ -76,6 +78,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--f4-space-2);
+  margin-left: auto;
 }
 
 .f4-sheet-title {

@@ -323,7 +323,7 @@ test("offline, the round with add-ons waits in the queue and reconnecting create
   await expect(page.getByRole("button", { name: `Opções de ${c.nome}` })).toBeVisible();
 
   await context.setOffline(true);
-  await expect(page.getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+  await expect(page.getByText("Você pode seguir lançando. Nada se perde.")).toBeVisible();
   await page.getByRole("button", { name: `Adicionar ${c.nome}` }).click();
   const folha = page.getByRole("dialog", { name: c.nome });
   await folha

@@ -336,7 +336,8 @@ describe("sending a round", () => {
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
-    expect(await screen.findByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+    expect(await screen.findByText("Sem conexão")).toBeVisible();
+    expect(screen.getByText(/Você pode seguir lançando\. Nada se perde\.$/)).toBeVisible();
     expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
     expect(chamadas.slice(antes).filter((c) => c.method === "POST")).toHaveLength(0);
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });

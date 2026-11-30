@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Button } from "./Button";
 import { Select } from "./Select";
 
@@ -14,15 +15,11 @@ export interface PaginationProps {
   label?: string;
 }
 
-/** The first, the last and the neighbours of the current one; `null` stands for the pages in between. */
-function paginasVisiveis(atual: number, ultima: number): (number | null)[] {
+/** The first, the last and the neighbours of the current one; `depoisDeVao` marks a page that follows the ones left out. */
+function paginasVisiveis(atual: number, ultima: number): { numero: number; depoisDeVao: boolean }[] {
   const todas = Array.from({ length: ultima }, (_, i) => i + 1);
-  if (ultima <= 7) {
-    return todas;
-  }
-
-  const perto = todas.filter((p) => p === 1 || p === ultima || Math.abs(p - atual) <= 1);
-  return perto.flatMap((p, i) => (i > 0 && p - (perto[i - 1] ?? p) > 1 ? [null, p] : [p]));
+  const perto = ultima <= 7 ? todas : todas.filter((p) => p === 1 || p === ultima || Math.abs(p - atual) <= 1);
+  return perto.map((numero, i) => ({ numero, depoisDeVao: numero - (perto[i - 1] ?? 0) > 1 }));
 }
 
 export function Pagination({
@@ -59,25 +56,20 @@ export function Pagination({
         <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           Anterior
         </Button>
-        {paginasVisiveis(page, ultima).map((p, i) =>
-          p === null ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: at most two gaps, told apart only by where they sit.
-            <span key={`vao-${i}`} aria-hidden="true">
-              …
-            </span>
-          ) : (
+        {paginasVisiveis(page, ultima).map(({ numero, depoisDeVao }) => (
+          <Fragment key={numero}>
+            {depoisDeVao ? <span aria-hidden="true">…</span> : null}
             <Button
-              key={p}
               variant="secondary"
               size="sm"
-              aria-label={`Página ${p}`}
-              aria-current={p === page ? "page" : undefined}
-              onClick={() => onPageChange(p)}
+              aria-label={`Página ${numero}`}
+              aria-current={numero === page ? "page" : undefined}
+              onClick={() => onPageChange(numero)}
             >
-              {p}
+              {numero}
             </Button>
-          ),
-        )}
+          </Fragment>
+        ))}
         <Button variant="secondary" size="sm" disabled={page >= ultima} onClick={() => onPageChange(page + 1)}>
           Próxima
         </Button>

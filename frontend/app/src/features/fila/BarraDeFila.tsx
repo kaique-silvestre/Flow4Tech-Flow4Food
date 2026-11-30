@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { useOnline } from "./conexao";
 import { type AcaoDaFilaDeRodada, iniciarProcessador, removerAcao, tentarAgora, useFila } from "./fila";
 
-const SEM_CONEXAO = "Sem conexão. Você pode seguir lançando. Nada se perde.";
+const SEM_CONEXAO = "Sem conexão";
+const NADA_SE_PERDE = "Você pode seguir lançando. Nada se perde.";
 
 /** Removing a payment that has not failed for good drops money the waiter took: it asks first. */
 function pedeConfirmacao(a: AcaoDaFilaDeRodada): boolean {
@@ -139,12 +140,12 @@ export function BarraDeFila() {
           expanded={aberta}
           onClick={() => setAberta((v) => !v)}
         >
-          {quantas}
+          {online ? quantas : `${quantas} · ${NADA_SE_PERDE}`}
         </Notice>
       ) : null}
       {!online && acoes.length === 0 ? (
-        <Notice tone="warning" icon="off">
-          {SEM_CONEXAO}
+        <Notice tone="warning" icon="off" title={SEM_CONEXAO}>
+          {NADA_SE_PERDE}
         </Notice>
       ) : null}
       {mensagem ? <Notice tone="info">{mensagem.texto}</Notice> : null}
