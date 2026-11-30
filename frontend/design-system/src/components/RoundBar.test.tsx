@@ -49,6 +49,48 @@ describe("RoundBar", () => {
   });
 });
 
+describe("RoundBar with nothing staged", () => {
+  const enviar = <button type="button">Enviar</button>;
+
+  it("gives the bar to repeating the round and closing the bill", () => {
+    render(
+      <RoundBar
+        itens={0}
+        totalCentavos={0}
+        action={enviar}
+        repeat={
+          <>
+            <button type="button">Repetir rodada</button>
+            <button type="button">Fechar conta</button>
+          </>
+        }
+        done={<button type="button">Fechar</button>}
+      />,
+    );
+
+    const barra = screen.getByRole("region", { name: "Ações da comanda" });
+    expect(barra).toHaveAttribute("data-state", "repeat");
+    expect(barra).toHaveTextContent("Repetir rodadaFechar conta");
+    expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
+  });
+
+  it("says that everything was sent when there is no round to repeat", () => {
+    render(<RoundBar itens={0} totalCentavos={0} action={enviar} done={<button type="button">Fechar conta</button>} />);
+
+    const barra = screen.getByRole("region", { name: "Ações da comanda" });
+    expect(barra).toHaveAttribute("data-state", "sent");
+    expect(barra).toHaveTextContent("Tudo enviado");
+    expect(screen.getByRole("button", { name: "Fechar conta" })).toBeVisible();
+  });
+
+  it("goes back to the staged bar as soon as something is staged", () => {
+    render(<RoundBar itens={2} totalCentavos={100} action={enviar} done={<button type="button">Fechar</button>} />);
+
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveAttribute("data-state", "staged");
+    expect(screen.queryByRole("button", { name: "Fechar" })).toBeNull();
+  });
+});
+
 describe("UndoToast", () => {
   it("offers the undo with the seconds left in words and runs a linear bar for the window", () => {
     const { container } = render(

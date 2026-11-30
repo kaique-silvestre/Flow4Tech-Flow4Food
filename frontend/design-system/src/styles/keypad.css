@@ -2,25 +2,24 @@
 .f4-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--f4-space-2);
+  gap: 10px;
 }
 
 .f4-key {
   box-sizing: border-box;
-  min-height: 64px;
+  min-height: 62px;
   border: 1px solid var(--f4-border);
   border-radius: var(--f4-radius-md);
-  background: var(--f4-surface);
+  background: var(--f4-bg);
   color: var(--f4-ink);
   font: inherit;
-  font-size: var(--f4-text-sheet-title);
+  font-size: 1.75rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .f4-key[data-kind="action"] {
-  font-size: var(--f4-text-secondary);
-  font-weight: 500;
+  font-size: 1rem;
   color: var(--f4-ink-muted);
 }
 
@@ -31,7 +30,8 @@
 }
 
 .f4-key:active:not(:disabled) {
-  transform: scale(0.98);
+  background: var(--f4-ink);
+  color: var(--f4-bg);
 }
 
 .f4-key:disabled {

@@ -14,9 +14,35 @@ export type IconName =
   | "dot"
   | "check"
   | "logout"
-  | "chevron";
+  | "chevron"
+  | "chevron-down"
+  | "back"
+  | "undo"
+  | "x"
+  | "off"
+  | "more"
+  | "kebab"
+  | "filter"
+  | "panel"
+  | "pencil"
+  | "pin"
+  /* The side menu of the web, one per screen. */
+  | "menu-comandas"
+  | "menu-mesas"
+  | "menu-cardapio"
+  | "menu-clientes"
+  | "menu-reservas"
+  | "menu-caixa"
+  | "menu-promocoes"
+  | "menu-usuarios"
+  | "menu-perfis"
+  | "menu-configuracoes";
 
-/** Stroke paths on a 24x24 grid, drawn once here so a screen never ships its own SVG. */
+/** A dot of radius `r` as a path, for the icons drawn filled. */
+const ponto = (x: number, y: number, r: number) =>
+  `M${x} ${y - r}a${r} ${r} 0 1 0 0 ${2 * r}a${r} ${r} 0 1 0 0 ${-2 * r}z`;
+
+/** Stroke paths drawn once here so a screen never ships its own SVG: a 24x24 grid, or the 16x16 grid of the prototype's web (`WEB`). */
 const PATHS: Record<IconName, string[]> = {
   search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M21 21l-4.3-4.3"],
   list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
@@ -54,7 +80,54 @@ const PATHS: Record<IconName, string[]> = {
   check: ["M20 6L9 17l-5-5"],
   chevron: ["M15 6l-6 6 6 6"],
   logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
+  "chevron-down": ["M6 9l6 6 6-6"],
+  back: ["M15 5l-7 7 7 7"],
+  undo: ["M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-3"],
+  x: ["M6 6l12 12", "M18 6L6 18"],
+  off: [
+    "M2 2l20 20",
+    "M8.5 16.4a5 5 0 0 1 7 0",
+    "M5 12.9a10 10 0 0 1 5-2.6",
+    "M19 12.9a10 10 0 0 0-2.5-1.9",
+    "M12 20h.01",
+  ],
+  more: [ponto(5, 12, 1.7), ponto(12, 12, 1.7), ponto(19, 12, 1.7)],
+  kebab: [ponto(8, 3.5, 1.2), ponto(8, 8, 1.2), ponto(8, 12.5, 1.2)],
+  filter: ["M2 4h12", "M4.5 8h7", "M7 12h2"],
+  panel: ["M4 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M6 3v10", "M10.5 6.5 9 8l1.5 1.5"],
+  pencil: ["M2.5 13.5l.7-3L10.8 3a1.4 1.4 0 0 1 2 2l-7.6 7.6z", "M9.5 4.3l2 2"],
+  pin: ["M9.5 2l4.5 4.5-2 .5-2.5 2.5.3 3.2-1 1L6 10l-3.5 3.5", "M6 10 3 7l1-1 3.2.3L9.7 3.8z"],
+  "menu-comandas": ["M3 4h10", "M3 8h10", "M3 12h6"],
+  "menu-mesas": ["M2 6h12", "M4 6v7", "M12 6v7"],
+  "menu-cardapio": ["M4 2h8v12H4z", "M6.5 5.5h3", "M6.5 8h3"],
+  "menu-clientes": ["M8 13.5S2.5 10 2.5 6A2.8 2.8 0 0 1 8 5.2 2.8 2.8 0 0 1 13.5 6c0 4-5.5 7.5-5.5 7.5Z"],
+  "menu-reservas": ["M3 4h10v9.5H3z", "M3 7h10", "M5.5 2.5v3", "M10.5 2.5v3"],
+  "menu-caixa": ["M2 5h12v8H2z", "M2 8h12"],
+  "menu-promocoes": ["M2.5 8.5 8 3h5v5l-5.5 5.5z", "M10.5 5.5h.01"],
+  "menu-usuarios": ["M8 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z", "M3 13.5c.5-2.5 2.5-3.5 5-3.5s4.5 1 5 3.5"],
+  "menu-perfis": ["M4 7h8v6.5H4z", "M5.5 7V5a2.5 2.5 0 0 1 5 0v2"],
+  "menu-configuracoes": ["M2 4.5h4", "M9 4.5h5", "M2 11.5h7", "M12 11.5h2", "M6 3v3", "M9 10v3"],
 };
+
+const WEB: ReadonlySet<IconName> = new Set<IconName>([
+  "kebab",
+  "filter",
+  "panel",
+  "pencil",
+  "pin",
+  "menu-comandas",
+  "menu-mesas",
+  "menu-cardapio",
+  "menu-clientes",
+  "menu-reservas",
+  "menu-caixa",
+  "menu-promocoes",
+  "menu-usuarios",
+  "menu-perfis",
+  "menu-configuracoes",
+]);
+
+const CHEIOS: ReadonlySet<IconName> = new Set<IconName>(["dot", "more", "kebab"]);
 
 export interface IconProps {
   name: IconName;
@@ -63,15 +136,16 @@ export interface IconProps {
 
 /** A decorative icon (`aria-hidden`): the word next to it carries the meaning, an icon never stands alone as the only sign. */
 export function Icon({ name, size = 20 }: IconProps) {
+  const web = WEB.has(name);
   return (
     <svg
       className="f4-icon"
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill={name === "dot" ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth={2}
+      viewBox={web ? "0 0 16 16" : "0 0 24 24"}
+      fill={CHEIOS.has(name) ? "currentColor" : "none"}
+      stroke={name === "more" || name === "kebab" ? "none" : "currentColor"}
+      strokeWidth={web ? 1.5 : 2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

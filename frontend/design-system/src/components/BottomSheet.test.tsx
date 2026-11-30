@@ -1,9 +1,14 @@
+import { join } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { BottomSheet } from "./BottomSheet";
+import { CORTE_TABLET } from "../faixa";
+import { folha } from "../test-utils";
+import { BottomSheet, SheetBody } from "./BottomSheet";
 import { Button } from "./Button";
+import { Menu } from "./Menu";
+import { Tab, TabList, TabPanel, Tabs } from "./Tabs";
 
 describe("BottomSheet", () => {
   it("is a labelled dialog with title, description, content and footer", () => {
@@ -72,6 +77,106 @@ describe("BottomSheet", () => {
 
     rerender(<BottomSheet open onOpenChange={() => undefined} title="Fechar conta" loading />);
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "true");
+  });
+});
+
+describe("BottomSheet shape", () => {
+  it("draws where it sits, and asks for a window size or the quick window only when told", () => {
+    const { rerender } = render(
+      <BottomSheet open onOpenChange={() => undefined} title="Nova comanda" trail={["Comandas", "Nova comanda"]} />,
+    );
+    const folhaAberta = screen.getByRole("dialog");
+    expect(folhaAberta.querySelector(".f4-sheet-trail")).toHaveTextContent("Comandas › Nova comanda");
+    expect(folhaAberta).not.toHaveAttribute("data-size");
+    expect(folhaAberta).not.toHaveAttribute("data-janela");
+    expect(folhaAberta.querySelector(".f4-sheet-head")).toBeNull();
+
+    rerender(<BottomSheet open onOpenChange={() => undefined} title="Nova comanda" size="xl" janela trail={[]} />);
+
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-size", "xl");
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-janela", "true");
+    expect(screen.getByRole("dialog").querySelector(".f4-sheet-trail")).toBeNull();
+  });
+
+  it("builds a record: header with what comes before and after the title, tabs, a body and the footer; Fechar closes", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <BottomSheet
+        open
+        onOpenChange={onOpenChange}
+        title="Dona Maria"
+        description="Cliente desde 2025"
+        size="ficha"
+        headerStart={<span>DM</span>}
+        headerEnd={<Button size="sm">Redefinir acesso</Button>}
+        closeButton
+        footer={<Button>Salvar</Button>}
+      >
+        <Tabs defaultValue="a" className="f4-sheet-tabs">
+          <TabList aria-label="Partes">
+            <Tab value="a">Cadastro</Tab>
+          </TabList>
+          <SheetBody>
+            <TabPanel value="a">Nome</TabPanel>
+          </SheetBody>
+        </Tabs>
+      </BottomSheet>,
+    );
+
+    const ficha = screen.getByRole("dialog", { name: "Dona Maria" });
+    expect(ficha).toHaveAccessibleDescription("Cliente desde 2025");
+    const cabecalho = ficha.querySelector<HTMLElement>(".f4-sheet-head");
+    expect(cabecalho).toHaveTextContent(/DM.*Dona Maria.*Redefinir acesso.*Fechar/);
+    expect(ficha.querySelector(".f4-sheet-body")).toHaveTextContent("Nome");
+
+    await userEvent.click(within(ficha).getByRole("button", { name: "Fechar" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps the header flat while only one side of it is used", () => {
+    render(<BottomSheet open onOpenChange={() => undefined} title="Produto" closeButton />);
+
+    expect(screen.getByRole("button", { name: "Fechar" })).toBeVisible();
+  });
+
+  it("lets Escape close an open menu before the sheet, and keeps the menu inside the window", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <BottomSheet open onOpenChange={onOpenChange} title="Comanda">
+        <Menu label="Mais ações" items={[{ label: "Renomear", onSelect: () => undefined }]} />
+      </BottomSheet>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByRole("menu"));
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Mais ações" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("is a bottom sheet on the phone and, from the tablet cut, a centered window in five sizes, never a side panel", () => {
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
+    const inicio = css.indexOf(`@media (min-width: ${CORTE_TABLET}px) {\n  .f4-sheet {`);
+    expect(inicio).toBeGreaterThan(-1);
+    const web = css.slice(inicio, css.indexOf("\n}", inicio));
+
+    expect(css.slice(0, inicio)).toMatch(/\.f4-sheet::before \{[^}]*width: 36px/s);
+    expect(web).toMatch(/inset: 0;[^}]*width: min\(440px[^}]*height: fit-content;[^}]*margin: auto/s);
+    for (const [tamanho, largura] of [
+      ["md", 600],
+      ["lg", 760],
+      ["xl", 1040],
+    ] as const) {
+      expect(web).toMatch(new RegExp(`data-size="${tamanho}"\\] \\{\\s*width: min\\(${largura}px`));
+    }
+    expect(web).toMatch(/data-size="ficha"\] \{[^}]*width: min\(820px[^}]*height: min\(760px/s);
+    expect(web).toMatch(/data-janela\] \{[^}]*inset: 13vh 0 auto;[^}]*width: min\(540px/s);
+    expect(web).not.toMatch(/left: auto|width: 420px/);
   });
 });
 

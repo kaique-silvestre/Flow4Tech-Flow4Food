@@ -113,7 +113,7 @@ for (const tema of ["light", "dark"] as const) {
       await shoot(page, `tablet-foco-painel-${tema}`);
     });
 
-    test("turns the new-comanda sheet into a 420 px side panel on the right", async ({ page }) => {
+    test("turns the new-comanda sheet into a 440 px window in the middle of the screen (ADR-022)", async ({ page }) => {
       await page.goto("/salao/comanda/c7");
       await page.getByRole("button", { name: "Nova comanda" }).click();
 
@@ -121,8 +121,10 @@ for (const tema of ["light", "dark"] as const) {
       await expect(folha).toBeVisible();
       await semAnimacao(page);
       const caixa = await folha.boundingBox();
-      expect(Math.round(caixa?.width ?? 0)).toBe(420);
-      expect(Math.round((caixa?.x ?? 0) + (caixa?.width ?? 0))).toBe(820);
+      expect(Math.round(caixa?.width ?? 0)).toBe(440);
+      expect(Math.round((caixa?.x ?? 0) + (caixa?.width ?? 0) / 2)).toBe(410);
+      // Centered in the height too: neither a full-height panel nor a bottom sheet.
+      expect(Math.abs((caixa?.y ?? 0) + (caixa?.height ?? 0) / 2 - 590)).toBeLessThanOrEqual(1);
       await shoot(page, `tablet-folha-${tema}`);
     });
   });

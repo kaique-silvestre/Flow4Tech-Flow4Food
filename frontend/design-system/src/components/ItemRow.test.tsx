@@ -85,6 +85,34 @@ describe("ItemRow", () => {
   });
 });
 
+describe("ItemRow slots", () => {
+  it("shows the code, the quiet facts and one action on the first line before the price", () => {
+    renderRow({
+      code: "11",
+      meta: "R$ 12,50 un.",
+      aside: <button type="button">Cancelar</button>,
+      action: <button type="button">Alterar</button>,
+    });
+
+    const linha = screen.getByRole("listitem");
+    expect(linha).toHaveTextContent("cód. 11");
+    expect(within(linha).getByText("R$ 12,50 un.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cancelar" }).closest(".f4-row-aside")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Alterar" }).closest(".f4-row-extra")).not.toBeNull();
+    const ordem = [...linha.children].map((e) => e.className.split(" ")[0]);
+    expect(ordem).toEqual(["f4-row-qty", "f4-row-name", "f4-row-aside", "f4-row-price", "f4-row-extra"]);
+  });
+
+  it("keeps the second line for the facts alone, and drops both actions of a cancelled item", () => {
+    const { unmount } = renderRow({ meta: "Marcos às 21:01" });
+    expect(screen.getByText("Marcos às 21:01").closest(".f4-row-extra")).not.toBeNull();
+    unmount();
+
+    renderRow({ state: "cancelado", aside: <button type="button">Cancelar</button> });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
 function Example({ min, max }: { min?: number; max?: number }) {
   const [value, setValue] = useState(2);
   return (

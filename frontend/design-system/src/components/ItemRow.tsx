@@ -17,8 +17,14 @@ export interface ItemRowProps {
   /** The write failed: the row says so and offers the retry. */
   error?: string | undefined;
   onRetry?: (() => void) | undefined;
-  /** Right-side action ("Cancelar"). */
+  /** The actions of the line, on a second line ("Cancelar"). */
   action?: ReactNode;
+  /** One action on the first line, before the price (the phone's "Cancelar"). */
+  aside?: ReactNode;
+  /** The short code of the product, after its name. */
+  code?: string | undefined;
+  /** Quiet facts on the second line, before the actions (unit price, who launched it). */
+  meta?: ReactNode;
 }
 
 export function ItemRow({
@@ -32,6 +38,9 @@ export function ItemRow({
   error,
   onRetry,
   action,
+  aside,
+  code,
+  meta,
 }: ItemRowProps) {
   const rowState = error ? "error" : loading ? "loading" : state;
   return (
@@ -39,6 +48,7 @@ export function ItemRow({
       <span className="f4-row-qty f4-num">{quantity}×</span>
       <span className="f4-row-name">
         {name}
+        {code ? <span className="f4-row-code">cód. {code}</span> : null}
         {modifier ? <span className="f4-row-mod">{modifier}</span> : null}
         {promotion ? (
           <span className="f4-row-promo f4-num">
@@ -47,10 +57,11 @@ export function ItemRow({
           </span>
         ) : null}
       </span>
+      {aside && state !== "cancelado" ? <span className="f4-row-aside">{aside}</span> : null}
       <span className="f4-row-price f4-num">{formatBRL(priceCents * quantity)}</span>
       {state === "cancelado" ? (
         <span className="f4-row-extra f4-visually-hidden">Cancelado</span>
-      ) : action || error ? (
+      ) : action || error || meta ? (
         <span className="f4-row-extra">
           {error ? (
             <>
@@ -64,7 +75,10 @@ export function ItemRow({
               ) : null}
             </>
           ) : (
-            action
+            <>
+              {meta ? <span className="f4-row-meta f4-num">{meta}</span> : null}
+              {action}
+            </>
           )}
         </span>
       ) : null}
@@ -80,7 +94,7 @@ export interface StepperProps {
   label: string;
 }
 
-/** Quantity stepper for a staged row: − and + at 44x44 with 8px between them. */
+/** Quantity stepper for a staged row: − and + (44px on touch, 30px with a mouse) with 8px between them. */
 export function Stepper({ value, onChange, min = 1, max = 999, label }: StepperProps) {
   return (
     <span className="f4-stepper" role="group" aria-label={label}>

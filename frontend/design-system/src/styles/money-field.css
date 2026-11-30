@@ -3,3 +3,9 @@
   font-size: var(--f4-text-sheet-title);
   font-weight: 600;
 }
+
+@media (min-width: 500px) {
+  .f4-money .f4-input {
+    font-size: var(--f4-text-row);
+  }
+}

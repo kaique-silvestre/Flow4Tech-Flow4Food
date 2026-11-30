@@ -1,5 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "./Button";
+import { Kbd } from "./Kbd";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -14,10 +16,20 @@ export interface BottomSheetProps {
   error?: string | undefined;
   /** A request is in flight: the sheet announces it as busy. */
   loading?: boolean;
-  /** On the computer: a centered window (prototype `.qp`) instead of the side panel. The phone and the tablet ignore it. */
+  /** From 500px: the quick window near the top of the screen (prototype `.qp`, 540px). The phone ignores it. */
   janela?: boolean;
-  /** A short confirmation: a small dialog on the tablet and the computer, the bottom sheet on the phone. */
+  /** A short confirmation (the smallest window, which is the default). */
   dialogo?: boolean;
+  /** Width of the window from 500px: 440 (default), 600, 760 or 1040px; `ficha` is the record, 820x760 with a header, tabs, a scrolling `SheetBody` and the footer as its save bar. The phone ignores it. */
+  size?: "sm" | "md" | "lg" | "xl" | "ficha";
+  /** Where the sheet sits ("Comandas", "Nova comanda"); drawn on the phone only. */
+  trail?: readonly string[] | undefined;
+  /** Before the title (the avatar of a record). */
+  headerStart?: ReactNode;
+  /** After the title: the actions of a record. */
+  headerEnd?: ReactNode;
+  /** A "Fechar" button with its Esc hint at the end of the header. */
+  closeButton?: boolean;
 }
 
 /** For each sheet on screen: the control that opened it, then whoever opened the sheet that control was in. */
@@ -52,7 +64,7 @@ function devolverFoco(cadeia: HTMLElement[]) {
   topo?.focus();
 }
 
-/** Short tasks over the list (new comanda, send the round, close the bill). Radix Dialog gives the focus trap, Escape and the labelled dialog role. */
+/** Short tasks over the list (new comanda, send the round, close the bill): a bottom sheet on the phone, a centered window from 500px. Radix Dialog gives the focus trap, Escape and the labelled dialog role. */
 export function BottomSheet({
   open,
   onOpenChange,
@@ -64,6 +76,11 @@ export function BottomSheet({
   loading = false,
   janela = false,
   dialogo = false,
+  size = "sm",
+  trail,
+  headerStart,
+  headerEnd,
+  closeButton = false,
 }: BottomSheetProps) {
   const falha = useRef<HTMLParagraphElement>(null);
   // The callers hold the open state (no Radix trigger), so the sheet remembers who opened it. Read while rendering the
@@ -88,6 +105,13 @@ export function BottomSheet({
       falha.current?.scrollIntoView?.({ block: "center" });
     }
   }, [error]);
+  const comCabecalho = size === "ficha" || headerStart || headerEnd || closeButton;
+  const titulo = (
+    <>
+      <Dialog.Title className="f4-sheet-title">{title}</Dialog.Title>
+      {description ? <Dialog.Description className="f4-sheet-desc">{description}</Dialog.Description> : null}
+    </>
+  );
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -99,13 +123,44 @@ export function BottomSheet({
             event.preventDefault();
             devolverFoco(cadeia);
           }}
+          // Escape inside an open menu closes the menu only.
+          onEscapeKeyDown={(event) => {
+            if ((event.target as Element).closest?.('[role="menu"]')) {
+              event.preventDefault();
+            }
+          }}
           aria-busy={loading || undefined}
+          data-size={size === "sm" ? undefined : size}
           data-janela={janela || undefined}
           data-dialogo={dialogo || undefined}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <Dialog.Title className="f4-sheet-title">{title}</Dialog.Title>
-          {description ? <Dialog.Description className="f4-sheet-desc">{description}</Dialog.Description> : null}
+          {trail && trail.length > 0 ? (
+            <p className="f4-sheet-trail">
+              {trail.slice(0, -1).map((parte) => `${parte} › `)}
+              <span>{trail.at(-1)}</span>
+            </p>
+          ) : null}
+          {comCabecalho ? (
+            <div className="f4-sheet-head">
+              {headerStart}
+              <div className="f4-sheet-heading">{titulo}</div>
+              {headerEnd || closeButton ? (
+                <div className="f4-sheet-actions">
+                  {headerEnd}
+                  {closeButton ? (
+                    <Dialog.Close asChild>
+                      <Button variant="secondary" size="sm">
+                        Fechar <Kbd aria-hidden="true">Esc</Kbd>
+                      </Button>
+                    </Dialog.Close>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            titulo
+          )}
           {children}
           {error ? (
             <p ref={falha} role="alert" className="f4-field-error">
@@ -117,4 +172,9 @@ export function BottomSheet({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/** The scrolling body of a record (`size="ficha"`): put the tab panels in it, under a `TabList` inside `<Tabs className="f4-sheet-tabs">`. */
+export function SheetBody({ children }: { children: ReactNode }) {
+  return <div className="f4-sheet-body">{children}</div>;
 }

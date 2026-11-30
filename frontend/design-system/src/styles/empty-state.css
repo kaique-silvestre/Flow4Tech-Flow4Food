@@ -1,0 +1,33 @@
+/* Empty state: plain text on the phone, a dashed card from 500px. */
+.f4-empty {
+  margin: var(--f4-space-12) var(--f4-space-2);
+}
+
+.f4-empty h2 {
+  margin: 0 0 var(--f4-space-2);
+  font-size: var(--f4-text-sheet-title);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.f4-empty p {
+  max-width: 34ch;
+  margin: 0 0 20px;
+  color: var(--f4-ink-muted);
+}
+
+@media (min-width: 500px) {
+  .f4-empty:not([data-plain]) {
+    margin: 0;
+    padding: 56px var(--f4-space-6);
+    border: 1px dashed var(--f4-border-strong);
+    border-radius: var(--f4-radius-lg);
+    background: var(--f4-surface);
+    text-align: center;
+  }
+
+  .f4-empty:not([data-plain]) p {
+    margin: 0 auto var(--f4-space-4);
+  }
+}

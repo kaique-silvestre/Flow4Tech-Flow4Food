@@ -1,15 +1,64 @@
-/* Skeleton rows */
+/* Skeleton: rows or cards in the shape of what is coming. */
 .f4-skeleton {
-  height: 56px;
+  --f4-sk-low: 0.25;
+  height: 76px;
   margin-bottom: var(--f4-space-2);
-  border-radius: var(--f4-radius-md);
-  background: linear-gradient(90deg, var(--f4-hover), var(--f4-surface-2), var(--f4-hover));
-  background-size: 200% 100%;
-  animation: f4-shimmer 1.4s linear infinite;
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-border);
+  opacity: 0.55;
+  animation: f4-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-@keyframes f4-shimmer {
-  to {
-    background-position: -200% 0;
+.f4-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--f4-space-3);
+}
+
+.f4-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  height: 158px;
+  padding: var(--f4-space-4);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.f4-skeleton-card .f4-skeleton {
+  width: 55%;
+  height: 20px;
+  margin: 0;
+  border-radius: 4px;
+}
+
+.f4-skeleton-card .f4-skeleton:nth-child(2) {
+  width: 40%;
+  height: 30px;
+}
+
+.f4-skeleton-card .f4-skeleton:nth-child(3) {
+  width: 80%;
+  height: 14px;
+}
+
+.f4-skeleton-card .f4-skeleton:nth-child(4) {
+  width: 65%;
+  height: 14px;
+}
+
+@media (min-width: 500px) {
+  .f4-skeleton {
+    --f4-sk-low: 0.45;
+    height: var(--f4-row-h);
+    border-radius: var(--f4-radius-sm);
+    opacity: 1;
+  }
+}
+
+@keyframes f4-skeleton-pulse {
+  50% {
+    opacity: var(--f4-sk-low);
   }
 }

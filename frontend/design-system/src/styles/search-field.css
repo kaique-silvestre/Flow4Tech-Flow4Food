@@ -7,14 +7,29 @@
 
 .f4-search-icon {
   position: absolute;
-  left: var(--f4-space-4);
+  left: 13px;
   display: flex;
   color: var(--f4-ink-muted);
   pointer-events: none;
 }
 
 .f4-search .f4-input {
-  padding-left: 48px;
+  padding-left: 42px;
+}
+
+@media (min-width: 500px) {
+  .f4-search-icon {
+    left: 10px;
+  }
+
+  .f4-search-icon .f4-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .f4-search .f4-input {
+    padding-left: 33px;
+  }
 }
 
 .f4-icon {

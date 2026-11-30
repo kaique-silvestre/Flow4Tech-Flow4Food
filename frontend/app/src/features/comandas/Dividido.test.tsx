@@ -120,10 +120,12 @@ describe("salão on the tablet band", () => {
 });
 
 describe("the stylesheet and the band constant agree", () => {
-  it("turns the bottom sheet into a side panel from the tablet cut", () => {
+  it("turns the bottom sheet into a centered window from the tablet cut (ADR-022)", () => {
     const sistema = folha(resolve(__dirname, "../../../../design-system/src/styles.css"));
 
-    expect(sistema).toMatch(new RegExp(`@media \\(min-width: ${CORTE_TABLET}px\\)\\s*\\{\\s*\\.f4-sheet\\s*\\{`));
+    expect(sistema).toMatch(
+      new RegExp(`@media \\(min-width: ${CORTE_TABLET}px\\)\\s*\\{\\s*\\.f4-sheet\\s*\\{[^}]*margin: auto`),
+    );
   });
 });
 

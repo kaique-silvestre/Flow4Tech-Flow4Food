@@ -4,16 +4,22 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--f4-space-3);
-  padding: var(--f4-space-3) var(--f4-space-4);
-  background: var(--f4-surface);
-  border-top: 1px solid var(--f4-border-strong);
-  border-radius: var(--f4-radius-lg) var(--f4-radius-lg) 0 0;
+  padding: var(--f4-space-2) var(--f4-space-3) 10px;
+  background: var(--f4-bg);
+  border-top: 1px solid var(--f4-border);
 }
 
 .f4-roundbar-text {
+  flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: var(--f4-text-secondary);
+  line-height: 1.2;
+}
+
+.f4-roundbar-text strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .f4-roundbar-note {
@@ -23,5 +29,21 @@
 }
 
 .f4-roundbar-action {
+  display: flex;
   flex: none;
+}
+
+.f4-roundbar-action > .f4-btn {
+  min-width: 132px;
+}
+
+/* Nothing staged: the actions share the bar, the first one takes the room. */
+.f4-roundbar-actions {
+  display: flex;
+  flex: 1;
+  gap: var(--f4-space-2);
+}
+
+.f4-roundbar-actions > :first-child {
+  flex: 1;
 }

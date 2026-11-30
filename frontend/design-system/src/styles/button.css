@@ -5,13 +5,14 @@
   align-items: center;
   justify-content: center;
   gap: var(--f4-space-2);
-  min-height: 44px;
-  padding: 0 var(--f4-space-4);
+  min-height: var(--f4-btn-h);
+  padding: 0 var(--f4-btn-px);
   border: 1px solid transparent;
   border-radius: var(--f4-radius-md);
   font: inherit;
-  font-size: var(--f4-text-row);
-  font-weight: 600;
+  font-size: var(--f4-btn-fs);
+  font-weight: var(--f4-btn-fw);
+  line-height: 1.2;
   cursor: pointer;
   transition:
     transform var(--f4-motion-fast) var(--f4-motion-ease),
@@ -19,7 +20,6 @@
 }
 
 .f4-btn[data-variant="primary"] {
-  min-height: 52px;
   background: var(--f4-accent);
   color: var(--f4-accent-ink);
 }
@@ -27,31 +27,69 @@
 .f4-btn[data-variant="secondary"] {
   background: var(--f4-surface);
   color: var(--f4-ink);
-  border-color: var(--f4-border-strong);
+  border-color: var(--f4-btn-border);
 }
 
 .f4-btn[data-variant="danger"] {
   background: var(--f4-surface);
   color: var(--f4-error);
-  border-color: var(--f4-error);
+  border-color: color-mix(in oklch, var(--f4-error) 55%, var(--f4-border));
+}
+
+.f4-btn[data-variant="ghost"] {
+  background: transparent;
+  color: var(--f4-ink-muted);
+}
+
+.f4-btn[data-size="sm"] {
+  min-width: var(--f4-btn-sm-h);
+  min-height: var(--f4-btn-sm-h);
+  padding: 0 var(--f4-btn-sm-px);
+  font-size: var(--f4-btn-sm-fs);
+  font-weight: 500;
+}
+
+/* An icon alone: a square as big as the smallest target of the screen. */
+.f4-btn[data-icon] {
+  flex: none;
+  width: var(--f4-hit-h);
+  min-height: var(--f4-hit-h);
+  padding: 0;
+}
+
+.f4-btn[data-icon][data-size="sm"] {
+  width: var(--f4-btn-sm-h);
+  min-height: var(--f4-btn-sm-h);
 }
 
 @media (hover: hover) {
+  .f4-btn[data-variant="primary"]:hover:not(:disabled) {
+    filter: brightness(0.93);
+  }
+
+  .f4-btn[data-variant="secondary"]:hover:not(:disabled),
   .f4-btn[data-variant="danger"]:hover:not(:disabled) {
     background: var(--f4-hover);
   }
 
-  .f4-btn[data-variant="primary"]:hover:not(:disabled) {
-    background: color-mix(in oklch, var(--f4-accent) 88%, black);
-  }
-
-  .f4-btn[data-variant="secondary"]:hover:not(:disabled) {
+  .f4-btn[data-variant="ghost"]:hover:not(:disabled) {
     background: var(--f4-hover);
+    color: var(--f4-ink);
   }
 }
 
 .f4-btn:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+@media (min-width: 500px) {
+  .f4-btn[data-variant="danger"] {
+    border-color: var(--f4-btn-border);
+  }
+
+  .f4-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
 }
 
 .f4-btn:disabled {

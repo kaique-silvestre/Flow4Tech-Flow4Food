@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { folha } from "../test-utils";
 import { Chip } from "./Chip";
 
 describe("Chip", () => {
@@ -69,5 +71,13 @@ describe("Chip", () => {
     render(<Chip>Todas</Chip>);
 
     expect(screen.getByRole("button", { name: "Todas" })).toBeVisible();
+  });
+
+  it("gives whatever is inside a pressed chip its color, so a quiet price stays readable on the accent fill", () => {
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
+
+    expect(css).toMatch(/\.f4-chip\[aria-pressed="true"\] \* \{\s*color: inherit;/);
+    // The hover fill never replaces the fill of a pressed chip.
+    expect(css).toMatch(/\.f4-chip\[aria-pressed="false"\]:hover:not\(:disabled\)/);
   });
 });

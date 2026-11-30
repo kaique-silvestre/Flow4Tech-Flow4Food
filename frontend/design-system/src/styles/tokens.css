@@ -1,4 +1,5 @@
-/* Tokens: OKLCH converted from the approved prototype (docs/design/DESIGN.md). Names are stable, values provisional. */
+/* Tokens: OKLCH converted from the approved prototype (docs/design/DESIGN.md). Names are stable, values provisional.
+   Type and shape change from 500px up; control heights change only with a fine pointer from 500px up (ADR-022). Both live on :root because sheets and menus are portals. */
 :root {
   --f4-bg: oklch(0.979 0.001 0);
   --f4-surface: oklch(1 0 0);
@@ -19,17 +20,57 @@
   --f4-error: oklch(0.554 0.162 14);
   --f4-error-soft: oklch(0.962 0.013 6);
   --f4-info: oklch(0.711 0.035 257);
+  --f4-paid-ink: oklch(0.508 0.032 260);
+  --f4-highlight: oklch(0.945 0.022 266);
+  /* The off track of a switch: 3:1 against its thumb and the page (WCAG 1.4.11), darker than the prototype's hairline gray. */
+  --f4-switch-off: oklch(0.63 0.026 262);
   --f4-scrim: oklch(0.208 0.04 266 / 0.45);
-  --f4-sheet-shadow: 0 -2px 8px oklch(0.208 0.04 266 / 0.1);
+  /* Only what floats over the page casts a shadow. */
+  --f4-shadow-menu: 0 8px 24px oklch(0.208 0.04 266 / 0.12);
+  --f4-shadow-popover: 0 14px 40px oklch(0.208 0.04 266 / 0.22);
+  --f4-shadow-window: 0 16px 48px oklch(0.208 0.04 266 / 0.28);
 
   --f4-font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type, phone (base 16px). */
+  --f4-text-label: 0.75rem;
   --f4-text-meta: 0.8125rem;
   --f4-text-secondary: 0.875rem;
   --f4-text-body: 1rem;
   --f4-text-row: 1.0625rem;
   --f4-text-sheet-title: 1.25rem;
+  --f4-text-record-title: 1.375rem;
   --f4-text-screen-title: 1.5rem;
+  --f4-text-total: 1.375rem;
+  --f4-text-indicator: 1.75rem;
   --f4-text-entry: 2rem;
+  --f4-text-keypad: 2.75rem;
+  --f4-leading: 1.4;
+  --f4-track-title: -0.025em;
+  --f4-track-heading: -0.02em;
+  --f4-track-name: -0.01em;
+
+  /* Controls: heights of the phone and of any touch screen (44px targets, 52px actions). */
+  --f4-btn-h: 52px;
+  --f4-btn-sm-h: 44px;
+  --f4-field-h: 48px;
+  --f4-chip-h: 44px;
+  --f4-tab-h: 46px;
+  --f4-row-h: 52px;
+  --f4-hit-h: 44px;
+  --f4-seg-h: 44px;
+  --f4-focus-w: 3px;
+  /* 16px keeps a touch browser from zooming into the field. */
+  --f4-field-fs: 1rem;
+
+  /* Controls: shape. */
+  --f4-btn-fs: 1.0625rem;
+  --f4-btn-fw: 600;
+  --f4-btn-px: 20px;
+  --f4-btn-sm-fs: 0.875rem;
+  --f4-btn-sm-px: 12px;
+  --f4-btn-border: var(--f4-border);
+  --f4-field-px: 14px;
+  --f4-sheet-field-bg: var(--f4-bg);
 
   --f4-space-1: 4px;
   --f4-space-2: 8px;
@@ -55,25 +96,27 @@
 :root[data-theme="dark"] {
   --f4-bg: oklch(0.177 0.009 264);
   --f4-surface: oklch(0.217 0.011 261);
-  --f4-surface-2: oklch(0.27 0.03 263);
+  --f4-surface-2: oklch(0.26 0.056 263);
   --f4-hover: oklch(0.25 0.012 262);
   --f4-ink: oklch(0.967 0.003 0);
   --f4-ink-muted: oklch(0.737 0.022 264);
-  --f4-ink-faint: oklch(0.55 0.02 264);
+  --f4-ink-faint: oklch(0.615 0.025 263);
   --f4-accent: oklch(0.727 0.143 257);
   --f4-accent-ink: oklch(0.187 0.043 266);
   --f4-border: oklch(0.288 0.016 264);
   --f4-border-strong: oklch(0.36 0.018 264);
   --f4-success: oklch(0.742 0.114 165);
-  --f4-success-soft: oklch(0.28 0.04 168);
+  --f4-success-soft: oklch(0.249 0.03 169);
   --f4-warning: oklch(0.774 0.13 81);
-  --f4-warning-ink: oklch(0.82 0.11 84);
-  --f4-warning-soft: oklch(0.3 0.045 84);
+  --f4-warning-ink: oklch(0.774 0.13 81);
+  --f4-warning-soft: oklch(0.259 0.031 88);
   --f4-error: oklch(0.725 0.145 12);
-  --f4-error-soft: oklch(0.29 0.05 12);
-  --f4-info: oklch(0.711 0.035 257);
+  --f4-error-soft: oklch(0.239 0.035 354);
+  --f4-info: oklch(0.708 0.021 263);
+  --f4-paid-ink: oklch(0.737 0.022 264);
+  --f4-highlight: oklch(0.289 0.063 263);
+  --f4-switch-off: oklch(0.615 0.025 263);
   --f4-scrim: oklch(0 0 0 / 0.6);
-  --f4-sheet-shadow: 0 -2px 8px oklch(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -81,25 +124,63 @@
   :root:not([data-theme="light"]) {
     --f4-bg: oklch(0.177 0.009 264);
     --f4-surface: oklch(0.217 0.011 261);
-    --f4-surface-2: oklch(0.27 0.03 263);
+    --f4-surface-2: oklch(0.26 0.056 263);
     --f4-hover: oklch(0.25 0.012 262);
     --f4-ink: oklch(0.967 0.003 0);
     --f4-ink-muted: oklch(0.737 0.022 264);
-    --f4-ink-faint: oklch(0.55 0.02 264);
+    --f4-ink-faint: oklch(0.615 0.025 263);
     --f4-accent: oklch(0.727 0.143 257);
     --f4-accent-ink: oklch(0.187 0.043 266);
     --f4-border: oklch(0.288 0.016 264);
     --f4-border-strong: oklch(0.36 0.018 264);
     --f4-success: oklch(0.742 0.114 165);
-    --f4-success-soft: oklch(0.28 0.04 168);
+    --f4-success-soft: oklch(0.249 0.03 169);
     --f4-warning: oklch(0.774 0.13 81);
-    --f4-warning-ink: oklch(0.82 0.11 84);
-    --f4-warning-soft: oklch(0.3 0.045 84);
+    --f4-warning-ink: oklch(0.774 0.13 81);
+    --f4-warning-soft: oklch(0.259 0.031 88);
     --f4-error: oklch(0.725 0.145 12);
-    --f4-error-soft: oklch(0.29 0.05 12);
-    --f4-info: oklch(0.711 0.035 257);
+    --f4-error-soft: oklch(0.239 0.035 354);
+    --f4-info: oklch(0.708 0.021 263);
+    --f4-paid-ink: oklch(0.737 0.022 264);
+    --f4-highlight: oklch(0.289 0.063 263);
+    --f4-switch-off: oklch(0.615 0.025 263);
     --f4-scrim: oklch(0 0 0 / 0.6);
-    --f4-sheet-shadow: 0 -2px 8px oklch(0 0 0 / 0.4);
     color-scheme: dark;
+  }
+}
+
+/* Tablet and computer (CORTE_TABLET, faixa.ts): the web type scale and shapes. */
+@media (min-width: 500px) {
+  :root {
+    --f4-text-body: 0.875rem;
+    --f4-text-row: 1rem;
+    --f4-text-screen-title: 1.75rem;
+    --f4-text-total: 1.625rem;
+    --f4-text-indicator: 2rem;
+    --f4-leading: 1.45;
+    --f4-btn-fs: 0.875rem;
+    --f4-btn-fw: 500;
+    --f4-btn-px: 14px;
+    --f4-btn-sm-fs: 0.8125rem;
+    --f4-btn-sm-px: 10px;
+    --f4-btn-border: var(--f4-border-strong);
+    --f4-field-px: 10px;
+    --f4-sheet-field-bg: var(--f4-surface);
+  }
+}
+
+/* The web density, with a mouse only: a touch screen of any width keeps the targets above. */
+@media (min-width: 500px) and (pointer: fine) {
+  :root {
+    --f4-btn-h: 34px;
+    --f4-btn-sm-h: 30px;
+    --f4-field-h: 34px;
+    --f4-chip-h: 30px;
+    --f4-tab-h: 42px;
+    --f4-row-h: 44px;
+    --f4-hit-h: 34px;
+    --f4-seg-h: 28px;
+    --f4-focus-w: 2px;
+    --f4-field-fs: 0.875rem;
   }
 }

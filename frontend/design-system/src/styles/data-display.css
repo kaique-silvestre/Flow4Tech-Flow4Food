@@ -1,0 +1,178 @@
+/* Small pieces of data: avatar, tag, section card and its log, key and value, amount, keyboard hint. */
+.f4-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: 50%;
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  font-size: var(--f4-text-label);
+  font-weight: 600;
+}
+
+.f4-avatar[data-size="md"] {
+  width: 34px;
+  height: 34px;
+}
+
+.f4-avatar[data-size="lg"] {
+  width: 44px;
+  height: 44px;
+  font-size: var(--f4-text-secondary);
+}
+
+.f4-avatar[data-square] {
+  border: 0;
+  border-radius: var(--f4-radius-sm);
+  background: var(--f4-surface-2);
+  color: var(--f4-accent);
+}
+
+.f4-tag {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: var(--f4-space-1);
+  padding: 1px var(--f4-space-2);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-surface);
+  color: var(--f4-ink-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* The accent text sits on the surface, not on the soft blue: 4.5:1 in both themes. */
+.f4-tag[data-tone="accent"] {
+  border-color: color-mix(in oklch, var(--f4-accent) 45%, var(--f4-border));
+  color: var(--f4-accent);
+}
+
+.f4-tag[data-tone="warning"] {
+  border-color: var(--f4-warning);
+  background: var(--f4-warning-soft);
+  color: var(--f4-warning-ink);
+}
+
+.f4-section {
+  min-width: 0;
+  padding: var(--f4-space-4) 18px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.f4-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--f4-space-2) var(--f4-space-3);
+  margin-bottom: 6px;
+}
+
+.f4-section h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.f4-section-head p {
+  margin: 2px 0 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.f4-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f4-log li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-2) 0;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.f4-log li:last-child {
+  border-bottom: 0;
+}
+
+.f4-log-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f4-log b {
+  font-weight: 600;
+}
+
+.f4-log small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.f4-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--f4-space-2) 20px;
+  margin: 0;
+}
+
+.f4-kv dt {
+  color: var(--f4-ink-muted);
+}
+
+.f4-kv dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.f4-amount {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.f4-amount small {
+  margin-right: var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.f4-amount[data-size="total"] {
+  font-size: var(--f4-text-total);
+  line-height: 1;
+  letter-spacing: var(--f4-track-title);
+}
+
+.f4-amount[data-size="total"] small {
+  font-size: var(--f4-text-secondary);
+  letter-spacing: 0;
+}
+
+.f4-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--f4-border);
+  border-radius: 4px;
+  background: var(--f4-bg);
+  color: var(--f4-ink-muted);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}

@@ -1,0 +1,56 @@
+/* Dropdown menu, fixed to the viewport so a table or a window never clips it. */
+.f4-menu {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: var(--f4-space-1);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  box-shadow: var(--f4-shadow-menu);
+  pointer-events: auto;
+}
+
+.f4-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  width: 100%;
+  min-height: var(--f4-hit-h);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--f4-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.f4-menu button:hover:not(:disabled),
+.f4-menu button:focus-visible {
+  background: var(--f4-hover);
+}
+
+.f4-menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+.f4-menu button[data-danger] {
+  color: var(--f4-error);
+}
+
+.f4-menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.f4-menu hr {
+  margin: var(--f4-space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--f4-border);
+}

@@ -1,0 +1,65 @@
+/* Indicator cards: two columns, four from the full computer width. */
+.f4-statgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--f4-space-3);
+}
+
+@media (min-width: 1280px) {
+  .f4-statgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.f4-stat {
+  container-type: inline-size;
+  min-width: 0;
+  padding: var(--f4-space-4) 18px 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  transition: background-color 900ms var(--f4-motion-ease);
+}
+
+.f4-stat[data-highlight] {
+  background: var(--f4-highlight);
+  transition: none;
+}
+
+.f4-stat p {
+  margin: 0;
+}
+
+.f4-stat-label {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.f4-stat .f4-stat-value {
+  margin-top: 6px;
+  /* A long amount in a narrow card (two columns at 360px) shrinks instead of overflowing. */
+  font-size: clamp(1.125rem, 17cqi, var(--f4-text-indicator));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: var(--f4-track-title);
+  overflow-wrap: anywhere;
+}
+
+.f4-stat[data-tone="warning"] .f4-stat-value {
+  color: var(--f4-warning-ink);
+}
+
+.f4-stat[data-tone="alert"] .f4-stat-value {
+  color: var(--f4-error);
+}
+
+.f4-stat .f4-stat-note {
+  margin-top: var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+/* The currency of an indicator is quieter than its digits. */
+.f4-stat .f4-amount small {
+  font-size: 0.55em;
+}

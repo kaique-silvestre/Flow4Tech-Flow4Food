@@ -141,7 +141,8 @@ for (const tamanho of tamanhos) {
         expect(await cartao.getByRole("link").evaluate((a) => getComputedStyle(a).borderTopStyle)).toBe("none");
         const [bloco, botao] = [await cartao.boundingBox(), await atalho.boundingBox()];
         expect(botao && bloco && botao.y + botao.height <= bloco.y + bloco.height).toBe(true);
-        expect(botao?.height).toBeGreaterThanOrEqual(44);
+        // 44px is the touch target; from the tablet cut these sizes are driven by a mouse here (no touch) and take the web density (ADR-022).
+        expect(botao?.height).toBeGreaterThanOrEqual(tamanho.width < 500 ? 44 : 30);
         await atalho.evaluate((b) => b.scrollIntoView({ block: "center" }));
         await shoot(page, "central-cartao-botao");
 

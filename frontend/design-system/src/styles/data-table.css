@@ -1,0 +1,195 @@
+/* Table in a card, with its toolbar above and its pagination at its foot. */
+.f4-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.f4-toolbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.f4-toolbar .f4-field {
+  margin-bottom: 0;
+}
+
+.f4-toolbar > .f4-search {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+.f4-table-card {
+  overflow: hidden;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.f4-table-scroll {
+  overflow-x: auto;
+}
+
+.f4-table-scroll:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -3px;
+}
+
+.f4-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.f4-table th,
+.f4-table td {
+  padding: 0 14px;
+  border-bottom: 1px solid var(--f4-border);
+  text-align: left;
+}
+
+.f4-table th:first-child,
+.f4-table td:first-child {
+  padding-left: 22px;
+}
+
+.f4-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.f4-table thead tr:last-child > * {
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.f4-table thead th {
+  height: 38px;
+  background: color-mix(in oklch, var(--f4-bg) 50%, var(--f4-surface));
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.f4-table td {
+  box-sizing: border-box;
+  height: var(--f4-row-h);
+  padding-block: 6px;
+}
+
+.f4-table[data-tall] td {
+  height: 60px;
+}
+
+.f4-table tfoot td {
+  border-top: 1px solid var(--f4-border);
+  font-weight: 600;
+}
+
+.f4-table [data-align="end"] {
+  text-align: right;
+}
+
+.f4-table [data-align="center"] {
+  text-align: center;
+}
+
+.f4-th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--f4-space-1);
+  min-height: var(--f4-btn-sm-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.f4-th-arrow {
+  width: 1ch;
+}
+
+.f4-table th[aria-sort] .f4-th-sort {
+  color: var(--f4-ink);
+}
+
+.f4-table tbody tr[tabindex] {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .f4-table tbody tr:hover {
+    background: var(--f4-hover);
+  }
+
+  .f4-th-sort:hover {
+    color: var(--f4-ink);
+  }
+}
+
+.f4-table tbody tr[data-selected] {
+  background: var(--f4-hover);
+  box-shadow: inset 3px 0 0 var(--f4-ink);
+}
+
+.f4-table tbody tr[data-off] {
+  color: var(--f4-ink-muted);
+}
+
+.f4-table tbody tr:focus-visible,
+.f4-th-sort:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -2px;
+}
+
+.f4-table-empty {
+  padding: var(--f4-space-6);
+  color: var(--f4-ink-muted);
+  text-align: center;
+}
+
+.f4-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3) var(--f4-space-4);
+  padding: 14px 22px;
+}
+
+.f4-table-card > .f4-pagination {
+  border-top: 1px solid var(--f4-border);
+}
+
+.f4-pagination-total {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--f4-ink-muted);
+}
+
+.f4-pagination .f4-field {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  margin: 0;
+}
+
+.f4-pagination .f4-field-label {
+  margin: 0;
+}
+
+.f4-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-1);
+}
+
+.f4-pager .f4-btn[aria-current="page"] {
+  border-color: var(--f4-accent);
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+}

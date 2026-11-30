@@ -1,36 +1,34 @@
-/* Notice */
+/* Notice: the banner of a state of the screen. */
 .f4-notice {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--f4-space-3);
   margin-bottom: var(--f4-space-4);
-  padding: var(--f4-space-3) var(--f4-space-4);
-  border-radius: var(--f4-radius-lg);
+  padding: 10px 14px;
+  border-radius: var(--f4-radius-md);
   border: 1px solid var(--f4-border);
+  color: var(--f4-ink);
 }
 
 .f4-notice[data-tone="info"] {
   background: var(--f4-surface-2);
+  border-color: color-mix(in oklch, var(--f4-accent) 45%, var(--f4-border));
 }
 
 .f4-notice[data-tone="warning"] {
-  background: var(--f4-warning-soft);
+  background: var(--f4-surface);
   color: var(--f4-warning-ink);
   border-color: var(--f4-warning);
 }
 
 .f4-notice[data-tone="error"] {
   background: var(--f4-error-soft);
-  color: var(--f4-error);
-  border-color: var(--f4-error);
+  border-color: color-mix(in oklch, var(--f4-error) 55%, var(--f4-border));
 }
 
-.f4-notice {
-  flex-wrap: wrap;
-}
-
-.f4-notice > div:first-child {
+.f4-notice-body {
   flex: 1 1 12rem;
 }
 
@@ -39,15 +37,53 @@
 }
 
 .f4-notice-action .f4-btn {
+  min-width: var(--f4-btn-sm-h);
+  min-height: var(--f4-btn-sm-h);
+  padding: 0 var(--f4-btn-sm-px);
+  font-size: var(--f4-btn-sm-fs);
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .f4-notice-title {
+  display: block;
   margin: 0;
   font-weight: 600;
 }
 
 .f4-notice-text {
+  display: block;
   margin: 0;
   font-size: var(--f4-text-secondary);
+}
+
+.f4-notice-title + .f4-notice-text {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+/* The whole banner is one button (the offline queue). */
+button.f4-notice {
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.f4-notice:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+button.f4-notice .f4-notice-body {
+  flex-basis: 0;
+}
+
+button.f4-notice .f4-notice-action {
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  text-decoration: underline;
 }

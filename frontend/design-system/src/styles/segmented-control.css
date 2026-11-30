@@ -1,0 +1,32 @@
+.f4-seg {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+}
+
+.f4-seg button {
+  min-width: var(--f4-seg-h);
+  min-height: var(--f4-seg-h);
+  padding: 0 var(--f4-space-3);
+  border: 0;
+  border-radius: var(--f4-radius-sm);
+  background: transparent;
+  color: var(--f4-ink-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.f4-seg button[aria-pressed="true"] {
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+}
+
+@media (hover: hover) {
+  .f4-seg button[aria-pressed="false"]:hover {
+    background: var(--f4-hover);
+  }
+}

@@ -1,30 +1,58 @@
-/* Chip */
+/* Chip: on the phone a card that fills with the accent when pressed; from 500px a quiet outline, the pressed one raised on the surface. */
 .f4-chip {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--f4-space-2);
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 var(--f4-space-4);
-  border: 1px solid var(--f4-border-strong);
-  border-radius: var(--f4-radius-pill);
+  min-width: var(--f4-chip-h);
+  min-height: var(--f4-chip-h);
+  padding: 0 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
   background: var(--f4-surface);
   color: var(--f4-ink);
   font: inherit;
-  font-size: var(--f4-text-secondary);
+  font-size: 0.9375rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .f4-chip[aria-pressed="true"] {
-  background: var(--f4-surface-2);
+  background: var(--f4-accent);
   border-color: var(--f4-accent);
-  font-weight: 600;
+  color: var(--f4-accent-ink);
+}
+
+.f4-chip-count {
+  min-width: 1ch;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+/* Whatever a screen writes inside (a count, the price of an add-on) takes the color of the pressed chip: a quiet gray on the accent fill is unreadable. */
+.f4-chip[aria-pressed="true"] * {
+  color: inherit;
+}
+
+@media (min-width: 500px) {
+  .f4-chip {
+    gap: 6px;
+    padding: 0 10px;
+    background: transparent;
+    color: var(--f4-ink-muted);
+    font-size: var(--f4-text-body);
+  }
+
+  .f4-chip[aria-pressed="true"] {
+    background: var(--f4-surface);
+    border-color: var(--f4-border-strong);
+    color: var(--f4-ink);
+  }
 }
 
 @media (hover: hover) {
-  .f4-chip:hover:not(:disabled) {
+  .f4-chip[aria-pressed="false"]:hover:not(:disabled) {
     background: var(--f4-hover);
   }
 }
@@ -40,16 +68,8 @@
 
 .f4-chip[data-state="error"] {
   border-color: var(--f4-error);
+}
+
+.f4-chip[data-state="error"][aria-pressed="false"] {
   color: var(--f4-error);
-}
-
-.f4-chip-count {
-  min-width: 1ch;
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
-  font-weight: 500;
-}
-
-.f4-chip[aria-pressed="true"] .f4-chip-count {
-  color: inherit;
 }

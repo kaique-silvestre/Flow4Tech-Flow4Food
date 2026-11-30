@@ -44,7 +44,7 @@
   margin: var(--f4-space-3) 0;
   padding: var(--f4-space-3);
   border-radius: var(--f4-radius-md, 12px);
-  background: var(--f4-surface-sunken, var(--f4-surface));
+  background: var(--f4-bg);
 }
 
 .fechar-troco-valor {

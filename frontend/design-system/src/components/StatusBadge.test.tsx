@@ -35,24 +35,25 @@ describe("StatusBadge", () => {
     expect(screen.getByText("Parada há 1h 12min")).toBeVisible();
   });
 
-  it("gives every status its own marker shape in the stylesheet", () => {
+  it("gives each kind of status its own marker shape in the stylesheet", () => {
     const css = folha(join(import.meta.dirname, "..", "styles.css"));
+    const forma = (status: string) =>
+      css.match(new RegExp(`data-status="${status}"\\] \\.f4-badge-marker[^{]*\\{([^}]*)\\}`))?.[1];
 
-    expect(css).toMatch(/data-status="aberta"\] \.f4-badge-marker[^{]*\{[^}]*border-radius: 50%/s);
-    expect(css).toMatch(
-      /data-status="aguardando-pagamento"\] \.f4-badge-marker[^{]*\{[^}]*clip-path: polygon\(50% 0, 100% 100%, 0 100%\)/s,
-    );
-    expect(css).toMatch(
-      /data-status="parada"\] \.f4-badge-marker \{[^}]*clip-path: polygon\(50% 0, 100% 50%, 50% 100%, 0 50%\)/s,
-    );
-    expect(css).toMatch(/data-status="fechada"\] \.f4-badge-marker \{[^}]*border-radius: 2px/s);
-    expect(css).toMatch(
-      /data-status="livre"\] \.f4-badge-marker \{[^}]*background: transparent;[^}]*box-shadow: inset/s,
-    );
-    expect(css).toMatch(/data-status="ocupada"\] \.f4-badge-marker[^{]*\{[^}]*border-radius: 50%/s);
-    expect(css).toMatch(
-      /data-status="aguardando-conta"\] \.f4-badge-marker[^{]*\{[^}]*clip-path: polygon\(50% 0, 100% 100%, 0 100%\)/s,
-    );
+    // Open and occupied: a dot. Waiting: a square. Stalled: a diamond. Closed and free: a hollow ring.
+    for (const status of ["aberta", "ocupada"]) {
+      expect(forma(status)).toMatch(/border-radius: 50%/);
+    }
+    for (const status of ["aguardando-pagamento", "aguardando-conta"]) {
+      expect(forma(status)).toMatch(/border-radius: 1px/);
+      expect(forma(status)).not.toMatch(/rotate/);
+    }
+    expect(forma("parada")).toMatch(/transform: rotate\(45deg\)/);
+    for (const status of ["fechada", "livre"]) {
+      expect(forma(status)).toMatch(/background: transparent;[^}]*box-shadow: inset/s);
+    }
+    // No pill: the badge has no fill of its own.
+    expect(css).not.toMatch(/\.f4-badge\[data-status[^{]*\{[^}]*background: var\(--f4-[a-z]+-soft\)/);
   });
 
   it("draws an icon instead of the shaped marker when asked, keeping the word and the elapsed time", () => {

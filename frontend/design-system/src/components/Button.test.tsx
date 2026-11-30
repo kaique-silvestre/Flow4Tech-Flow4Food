@@ -86,4 +86,21 @@ describe("Button", () => {
 
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it("renders the quiet, small and icon-only forms, and keeps the default without a size", () => {
+    const { rerender } = render(<Button>Filtros</Button>);
+    const botao = () => screen.getByRole("button", { name: "Filtros" });
+    expect(botao()).not.toHaveAttribute("data-size");
+    expect(botao()).not.toHaveAttribute("data-icon");
+
+    rerender(
+      <Button variant="ghost" size="sm" iconOnly aria-label="Filtros">
+        <svg aria-hidden="true" />
+      </Button>,
+    );
+
+    expect(botao()).toHaveAttribute("data-variant", "ghost");
+    expect(botao()).toHaveAttribute("data-size", "sm");
+    expect(botao()).toHaveAttribute("data-icon", "true");
+  });
 });

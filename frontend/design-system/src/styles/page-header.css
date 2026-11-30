@@ -1,0 +1,24 @@
+/* Page header: title and subtitle on the left, the actions at its foot on the right. */
+.f4-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+}
+
+.f4-page-header-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.f4-page-header p {
+  margin: var(--f4-space-1) 0 0;
+  color: var(--f4-ink-muted);
+}
+
+.f4-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}

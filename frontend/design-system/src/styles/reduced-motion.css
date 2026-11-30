@@ -14,9 +14,7 @@
   }
 
   .f4-btn:active:not(:disabled),
-  .f4-chip:active:not(:disabled),
-  .f4-tab:active:not(:disabled),
-  .f4-key:active:not(:disabled) {
+  .f4-chip:active:not(:disabled) {
     transform: none;
   }
 
