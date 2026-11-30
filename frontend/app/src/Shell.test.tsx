@@ -6,7 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enfileirarRodada, lerFila } from "./features/fila/fila";
 import { api } from "./features/sessao/sessao";
-import { abasVisiveis, salaoTabs } from "./Shell";
+import { abaAtiva, abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
+import { dataDoTopo } from "./shell/Topo";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "./test-utils";
 
 function larguraDaJanela(px: number) {
@@ -30,17 +31,32 @@ const pronta = {
   "GET /caixa/turnos/atual/resumo": new Response(null, { status: 404 }),
 };
 
+const duasUnidades = json([
+  { id: "0197e2e0-0000-7000-8000-0000000000a1", nome: "Unidade Centro" },
+  { id: "0197e2e0-0000-7000-8000-0000000000a2", nome: "Unidade Praia" },
+]);
+
+const titulo = (nome: string) => screen.findByRole("heading", { level: 1, name: nome });
+
 describe("salão shell (signed in)", () => {
-  it("sends the root to /salao and renders the title and both tabs", async () => {
+  it("sends the root to /salao and renders the title of the screen and the tabs, Mais last", async () => {
     stubRede(pronta);
 
     const { router } = await renderEm("/");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+    expect(await titulo("Comandas")).toBeVisible();
     expect(router.state.location.pathname).toBe("/salao");
-    expect(await screen.findByRole("navigation", { name: "Seções do salão" })).toBeVisible();
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+    await vi.waitFor(() =>
+      expect(
+        within(nav)
+          .getAllByRole("link")
+          .map((l) => l.textContent),
+      ).toEqual(["Comandas", "Caixa", "Mais"]),
+    );
     expect(screen.getByRole("link", { name: "Comandas" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Caixa" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Mais" })).not.toHaveAttribute("aria-current");
   });
 
   it("names the company, the unit and the person of the session under the title", async () => {
@@ -50,18 +66,28 @@ describe("salão shell (signed in)", () => {
 
     const contexto = await screen.findByText(/Bar do Zé/);
     await vi.waitFor(() =>
-      expect(contexto).toHaveTextContent("Bar do Zé · Unidade Centro · Sem turno aberto · Marina"),
+      expect(contexto).toHaveTextContent("Bar do Zé · Unidade Centro · Sem caixa aberto · Marina"),
     );
     expect(within(contexto).getByText("Marina")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /trocar unidade/ })).toBeNull();
   });
 
   it("leaves the context line out when the server does not answer it", async () => {
     stubRede({ ...pronta, "GET /sessao/contexto": new Response(null, { status: 500 }) });
 
     await renderEm("/salao");
-    await screen.findByRole("heading", { level: 1, name: "Salão" });
+    await titulo("Comandas");
 
     expect(screen.queryByText(/Bar do Zé/)).toBeNull();
+  });
+
+  it("writes one title per screen, with the one the screen declares in place of the route's", async () => {
+    stubRede(pronta);
+
+    await renderEm("/salao/caixa");
+
+    expect(await titulo("Caixa fechado")).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("switches the theme from the header, remembers it and offers the way back", async () => {
@@ -101,21 +127,111 @@ describe("salão shell (signed in)", () => {
     expect(screen.getByRole("link", { name: "Caixa" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("reaches the screens without a tab, and signing out, through Mais", async () => {
+    stubRede({ ...pronta, "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "produto:gerenciar"] }) });
+    const { router } = await renderEm("/salao");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Mais" }));
+
+    expect(await titulo("Mais")).toBeVisible();
+    expect(router.state.location.pathname).toBe("/salao/mais");
+    expect(await screen.findByRole("link", { name: "Cardápio" })).toHaveAttribute("href", "/salao/cardapio");
+    expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Sair" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Mais" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("gives an open comanda the whole screen, with the way back while it loads or fails", async () => {
+    stubRede(pronta);
+
+    await renderEm("/salao/comanda/c1");
+
+    expect(await screen.findByRole("link", { name: "Voltar às comandas" })).toHaveAttribute("href", "/salao");
+    expect(screen.queryByRole("navigation", { name: "Seções do salão" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("button", { name: /tema/ })).toBeNull();
+  });
+
   it("keeps the tab links reachable with the keyboard", async () => {
     stubRede(pronta);
     await renderEm("/salao");
-    await screen.findByRole("heading", { level: 1, name: "Salão" });
+    await titulo("Comandas");
 
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Mudar para o tema escuro" })).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByRole("button", { name: "Sair" })).toHaveFocus();
     await userEvent.tab();
     expect(await screen.findByRole("button", { name: "Nova comanda" })).toHaveFocus();
     await userEvent.tab();
     expect(await screen.findByRole("link", { name: "Comandas" })).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByRole("link", { name: "Caixa" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("link", { name: "Mais" })).toHaveFocus();
+  });
+});
+
+describe("changing the unit from the frame", () => {
+  const trocavel = {
+    ...pronta,
+    "GET /unidades": duasUnidades,
+    "POST /sessao/unidade-ativa": json({ unidadeAtivaId: "0197e2e0-0000-7000-8000-0000000000a2" }),
+  };
+  const abrir = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: /trocar unidade/ }));
+    return screen.findByRole("dialog", { name: "Trocar de unidade" });
+  };
+
+  it("asks the server, goes to the list and reads everything again for the new unit", async () => {
+    const chamadas = stubRede(trocavel);
+    const { router, queryClient } = await renderEm("/salao/caixa");
+    const folha = await abrir();
+    expect(within(folha).getByRole("radio", { name: "Unidade Centro" })).toBeChecked();
+    expect(within(folha).getByRole("button", { name: "Trocar" })).toBeDisabled();
+    await userEvent.click(within(folha).getByRole("radio", { name: "Unidade Praia" }));
+    queryClient.setQueryData(["da-unidade-anterior"], "centro");
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Trocar" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(router.state.location.pathname).toBe("/salao");
+    expect(queryClient.getQueryData(["da-unidade-anterior"])).toBeUndefined();
+    const troca = chamadas.findIndex((c) => c.path === "/sessao/unidade-ativa");
+    expect(chamadas[troca]?.body).toEqual({ unidadeDestinoId: "0197e2e0-0000-7000-8000-0000000000a2" });
+    await vi.waitFor(() => expect(chamadas.slice(troca).some((c) => c.path === "/comandas")).toBe(true));
+  });
+
+  it("refuses while an action waits to be sent, and sends nothing", async () => {
+    const chamadas = stubRede(trocavel);
+    await renderEm("/salao");
+    await titulo("Comandas");
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
+    enfileirarRodada({
+      rodadaId: "r-1",
+      comandaId: "c1",
+      itens: [{ produtoId: "p1", quantidade: 1, observacao: null }],
+      titulo: "Rodada · #7",
+      detalhe: "1 item",
+    });
+    const folha = await abrir();
+    await userEvent.click(within(folha).getByRole("radio", { name: "Unidade Praia" }));
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Trocar" }));
+
+    expect(await within(folha).findByRole("alert")).toHaveTextContent("Há ações pendentes de envio.");
+    expect(chamadas.some((c) => c.path === "/sessao/unidade-ativa")).toBe(false);
+    expect(lerFila()).toHaveLength(1);
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
+  });
+
+  it("keeps the window open with the server's refusal", async () => {
+    stubRede({ ...trocavel, "POST /sessao/unidade-ativa": new Response(null, { status: 403 }) });
+    await renderEm("/salao");
+    const folha = await abrir();
+    await userEvent.click(within(folha).getByRole("radio", { name: "Unidade Praia" }));
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Trocar" }));
+
+    expect(await within(folha).findByRole("alert")).toHaveTextContent("Não foi possível entrar nesta unidade.");
   });
 });
 
@@ -139,9 +255,9 @@ describe("abasVisiveis (the permission filter of the navigation)", () => {
   });
 
   it("hides a desk tab on the phone only", () => {
-    const central = [
-      { to: "/gestao/comandas", label: "Central", icone: "grid", permissao: "comanda:ver", semCelular: true },
-    ] as const;
+    const central: TabItem[] = [
+      { to: "/gestao/comandas", label: "Central", icone: "panel", permissao: "comanda:ver", semCelular: true },
+    ];
     const tudo = () => true;
 
     expect(abasVisiveis(central, tudo, true, "celular")).toEqual([]);
@@ -152,6 +268,26 @@ describe("abasVisiveis (the permission filter of the navigation)", () => {
 
   it("shows nothing while nothing is known", () => {
     expect(abasVisiveis(todas, () => false, true)).toEqual([]);
+  });
+});
+
+describe("abaAtiva (which menu entry the address belongs to)", () => {
+  it("keeps Comandas current on an open comanda, and only there", () => {
+    expect(abaAtiva("/salao", "/salao")).toBe(true);
+    expect(abaAtiva("/salao", "/salao/comanda/c1")).toBe(true);
+    expect(abaAtiva("/salao", "/salao/caixa")).toBe(false);
+  });
+
+  it("keeps a screen current on what opens inside it", () => {
+    expect(abaAtiva("/salao/cardapio", "/salao/cardapio/importar")).toBe(true);
+    expect(abaAtiva("/salao/caixa", "/salao/cardapio")).toBe(false);
+  });
+});
+
+describe("dataDoTopo", () => {
+  it("writes the day as the top bar shows it", () => {
+    expect(dataDoTopo(new Date(2026, 10, 30, 12).getTime())).toBe("Segunda, 30 nov");
+    expect(dataDoTopo(new Date(2026, 10, 28, 12).getTime())).toBe("Sábado, 28 nov");
   });
 });
 
@@ -202,12 +338,12 @@ describe("the navigation follows the band of the window", () => {
     const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
 
     expect(nav).toHaveAttribute("data-menu", "trilho");
-    expect(within(nav).getByRole("link", { name: "Comandas" })).toHaveAttribute("title", "Comandas");
+    expect(await within(nav).findByRole("link", { name: "Caixa" })).toHaveAttribute("title", "Caixa");
     expect(within(nav).getByRole("link", { name: "Caixa" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Expandir menu" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("tablet rail: each icon-only link carries its name as aria-label", async () => {
+  it("tablet rail: each icon-only link keeps its name", async () => {
     larguraDaJanela(820);
     stubRede(pronta);
     await renderEm("/salao");
@@ -215,7 +351,7 @@ describe("the navigation follows the band of the window", () => {
     const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
 
     for (const nome of ["Comandas", "Caixa"]) {
-      expect(within(nav).getByRole("link", { name: nome })).toHaveAttribute("aria-label", nome);
+      expect(await within(nav).findByRole("link", { name: nome })).toHaveTextContent(nome);
     }
   });
 
@@ -259,6 +395,77 @@ describe("the navigation follows the band of the window", () => {
     expect(screen.getByRole("navigation", { name: "Seções do salão" })).toHaveAttribute("data-menu", "completo");
   });
 
+  it("computer: groups the menu, with the organization above it and the person and the way out below", async () => {
+    larguraDaJanela(1440);
+    stubRede({
+      ...pronta,
+      "POST /logout": new Response(null, { status: 204 }),
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "caixa:ver", "perfil:ver"] }),
+    });
+    const { router } = await renderEm("/salao");
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+    const menu = screen.getByRole("complementary");
+
+    expect(await within(menu).findByText("Bar do Zé")).toBeVisible();
+    expect(within(menu).getByText("Unidade Centro")).toBeVisible();
+    const grupo = (nome: string) =>
+      within(within(nav).getByRole("list", { name: nome }))
+        .getAllByRole("link")
+        .map((l) => l.querySelector(".app-tab-rotulo")?.textContent);
+    await vi.waitFor(() => expect(grupo("Operação")).toEqual(["Comandas", "Central"]));
+    expect(grupo("Gestão")).toEqual(["Caixa"]);
+    expect(grupo("Administração")).toEqual(["Usuários", "Perfis e permissões"]);
+    expect(within(nav).queryByRole("link", { name: "Mais" })).toBeNull();
+
+    await userEvent.click(within(menu).getByRole("button", { name: "Marina: sua conta" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/entrar"));
+  });
+
+  it("computer: counts the open comandas beside Comandas and says how many are stalled", async () => {
+    larguraDaJanela(1440);
+    const comanda = (id: string, ultimaAtividadeEm: string) => ({
+      id,
+      numero: 1,
+      numeroTexto: "#1",
+      identificacao: id,
+      abertaEm: ultimaAtividadeEm,
+      versao: 1,
+      estado: "aberta",
+      garcomId: "conta-1",
+      ultimaAtividadeEm,
+    });
+    stubRede({
+      ...pronta,
+      "GET /comandas": json([
+        comanda("a", new Date().toISOString()),
+        comanda("b", new Date(Date.now() - 90 * 60_000).toISOString()),
+      ]),
+    });
+    await renderEm("/salao");
+
+    const link = await screen.findByRole("link", { name: "Comandas" });
+
+    await vi.waitFor(() => expect(link).toHaveAccessibleDescription("2 comandas abertas, 1 parada"));
+    expect(within(link).getByText("2")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("computer: says where the screen sits, with a link to the screen it belongs to", async () => {
+    larguraDaJanela(1440);
+    stubRede({
+      ...pronta,
+      "GET /sessao/permissoes": json({ permissoes: ["produto:gerenciar", "cardapio:importar"] }),
+    });
+    await renderEm("/salao/cardapio/importar");
+
+    const migalhas = await screen.findByRole("navigation", { name: "Você está em" });
+
+    expect(within(migalhas).getByText("Operação")).toBeVisible();
+    expect(within(migalhas).getByRole("link", { name: "Cardápio" })).toHaveAttribute("href", "/salao/cardapio");
+    expect(within(migalhas).getByText("Importar cardápio")).toHaveAttribute("aria-current", "page");
+  });
+
   it("hides the tabs the session may not use on every band", async () => {
     for (const largura of [390, 820, 1440]) {
       larguraDaJanela(largura);
@@ -266,29 +473,30 @@ describe("the navigation follows the band of the window", () => {
       const { unmount } = await renderEm("/salao");
       const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
 
-      expect(within(nav).getByRole("link", { name: "Comandas" })).toBeVisible();
+      expect(await within(nav).findByRole("link", { name: "Comandas" })).toBeVisible();
       expect(within(nav).queryByRole("link", { name: "Caixa" })).toBeNull();
       unmount();
     }
   });
 
-  it("the header names company, unit, shift and person on every band, and keeps the theme switch", async () => {
+  it("every band names company, unit, cash register and person, and keeps the theme switch", async () => {
     for (const largura of [390, 820, 1440]) {
       larguraDaJanela(largura);
       stubRede(aberto);
-      const { unmount } = await renderEm("/salao");
+      const { unmount, container } = await renderEm("/salao");
 
-      const contexto = await screen.findByText(/Bar do Zé/);
-
-      await vi.waitFor(() =>
-        expect(contexto).toHaveTextContent(/Unidade Centro · Turno aberto desde \d{2}:\d{2} · Marina/),
-      );
+      await vi.waitFor(() => {
+        expect(container).toHaveTextContent("Bar do Zé");
+        expect(container).toHaveTextContent("Unidade Centro");
+        expect(container).toHaveTextContent(/Caixa aberto desde \d{2}:\d{2}/);
+        expect(container).toHaveTextContent("Marina");
+      });
       expect(screen.getByRole("button", { name: "Mudar para o tema escuro" })).toBeVisible();
       unmount();
     }
   });
 
-  it("leaves the shift out when the caller has no say on the caixa", async () => {
+  it("leaves the cash register out when the caller has no say on it", async () => {
     stubRede({ ...pronta, "GET /sessao/permissoes": json({ permissoes: ["comanda:ver"] }) });
     await renderEm("/salao");
 
@@ -317,8 +525,8 @@ describe("nothing of one account stays for the next on the same phone", () => {
 
   it("the Sair button empties the queue, its storage and the query cache", async () => {
     stubRede({ ...pronta, "POST /logout": new Response(null, { status: 204 }) });
-    const { queryClient } = await renderEm("/salao");
-    await screen.findByRole("heading", { level: 1, name: "Salão" });
+    const { queryClient } = await renderEm("/salao/mais");
+    await titulo("Mais");
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
     fila();
     expect(lerFila()).toHaveLength(1);
@@ -340,14 +548,14 @@ describe("nothing of one account stays for the next on the same phone", () => {
         refrescos += 1;
         return refrescos === 1 ? json(sessaoJson()) : new Response(null, { status: 401 });
       },
-      "GET /unidades": new Response(null, { status: 401 }),
+      "GET /cardapio/produtos": new Response(null, { status: 401 }),
     });
     const { queryClient, router } = await renderEm("/salao");
-    await screen.findByRole("heading", { level: 1, name: "Salão" });
+    await titulo("Comandas");
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
     fila();
 
-    await api.GET("/unidades");
+    await api.GET("/cardapio/produtos");
 
     await vi.waitFor(() => expect(lerFila()).toEqual([]));
     expect(semDados(queryClient)).toBe(true);
@@ -357,8 +565,8 @@ describe("nothing of one account stays for the next on the same phone", () => {
 
   it("tells on the sign-in screen how many queued actions were discarded, and only once", async () => {
     stubRede({ ...pronta, "POST /logout": new Response(null, { status: 204 }), "POST /login": json(sessaoJson()) });
-    const { router } = await renderEm("/salao");
-    await screen.findByRole("heading", { level: 1, name: "Salão" });
+    const { router } = await renderEm("/salao/mais");
+    await titulo("Mais");
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
     fila();
     enfileirarRodada({
@@ -377,6 +585,7 @@ describe("nothing of one account stays for the next on the same phone", () => {
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+    await userEvent.click(await screen.findByRole("link", { name: "Mais" }));
     await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
     await screen.findByRole("heading", { level: 1, name: "Entrar" });
     expect(screen.queryByText(/descartadas/)).toBeNull();

@@ -20,7 +20,7 @@ async function entrarComo(page: Page, usuario: string) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 async function contar(page: Page, centavos: string) {
@@ -33,7 +33,7 @@ async function contar(page: Page, centavos: string) {
 /** A shift left open by an earlier run is closed first, so the flow always starts from the closed state. */
 async function comecarFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 2, name: "Caixa aberto" });
+  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {
@@ -78,7 +78,7 @@ test("the cashier opens the register with a float, sees the shift and closes it 
   await page.getByLabel("Fundo de troco").fill("10000");
   await expect(page.getByLabel("Fundo de troco")).toHaveValue(/100,00/);
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   await expect(page.getByText("Esperado na gaveta").locator("..")).toContainText("100,00");
   await expect(page.getByText("O fundo não é venda")).toBeVisible();
   await shoot(page, "10-caixa-aberto");
@@ -119,7 +119,7 @@ test("a second open from a stale screen is refused by the server and shown as an
   await comecarFechado(page);
   await page.getByLabel("Fundo de troco").fill("1000");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
 
   // The screen of another device still shows the register closed: the read answers "no shift" once, the open is real.
   await page.route(
@@ -136,7 +136,7 @@ test("a second open from a stale screen is refused by the server and shown as an
   await expect(page.getByRole("alert").filter({ hasText: "Você já tem um caixa aberto nesta unidade." })).toBeVisible();
   await shoot(page, "10-caixa-erro-ja-aberto");
   await page.getByRole("button", { name: "Atualizar" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
 
   const folha = await contar(page, "1000");
   await folha.getByRole("button", { name: "Fechar caixa" }).click();

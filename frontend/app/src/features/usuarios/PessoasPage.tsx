@@ -2,6 +2,7 @@ import { BottomSheet, Button, Chip, Notice, ToneBadge } from "@flow4tech/design-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api, contaDaSessao } from "../sessao/sessao";
 import {
@@ -149,10 +150,11 @@ export function PessoasPage() {
 
   return (
     <section aria-labelledby="pessoas-titulo">
-      <h2 id="pessoas-titulo" className="app-empty-title">
-        Pessoas
-      </h2>
-      <p className="pessoas-lead">Quem trabalha com você e o perfil de cada um.</p>
+      <TituloDaTela
+        titleId="pessoas-titulo"
+        title="Usuários"
+        subtitle="Quem trabalha com você e o perfil de cada um."
+      />
       <p className="comanda-voltar">
         <Link to="/gestao/perfis">Perfis e permissões</Link>
       </p>

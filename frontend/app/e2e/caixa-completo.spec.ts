@@ -23,7 +23,7 @@ async function entrarComo(page: Page, usuario: string) {
 
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 async function semHorizontal(page: Page) {
@@ -50,7 +50,7 @@ async function alvosPequenos(page: Page) {
 /** Leaves the shift of the signed-in cashier closed (a run that stopped halfway may have left it open). */
 async function comecarFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 2, name: "Caixa aberto" });
+  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {
@@ -67,7 +67,7 @@ async function comecarFechado(page: Page) {
 async function abrirCom(page: Page, fundo: string) {
   await page.getByLabel("Fundo de troco").fill(fundo);
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
 }
 
 test("the cashier supplies and withdraws, sees the movements of the shift and the expected cash follows", async ({

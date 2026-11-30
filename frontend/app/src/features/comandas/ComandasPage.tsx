@@ -89,8 +89,6 @@ export function ComandasPage() {
       <h2 id="comandas-titulo" className="f4-visually-hidden">
         {verTodas ? "Comandas abertas" : "Minhas comandas"}
       </h2>
-      {!online ? <Notice tone="info">Sem conexão. A lista pode estar desatualizada.</Notice> : null}
-
       {online && aoVivoCaiu ? (
         <Notice tone="info">
           <span className="app-topbar-acoes">

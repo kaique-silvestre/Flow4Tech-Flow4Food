@@ -149,7 +149,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
   test("opens the first editable profile with the areas closed", async ({ page }) => {
     await abrir(page);
     await expect(page.getByRole("heading", { name: "Gerente de turno" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Perfis", exact: true })).toHaveCount(largura >= 500 ? 1 : 0);
+    await expect(page.getByRole("link", { name: "Perfis e permissões" })).toHaveCount(largura >= 500 ? 1 : 0);
     await fotografar(page, "por-perfil");
     await page.locator("details.perfis-grupo").last().scrollIntoViewIfNeeded();
     await fotografar(page, "por-perfil-fim");
@@ -316,7 +316,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     test(`says there is no profile to edit: ${nome}`, async ({ page }) => {
       await abrir(page, { permissoes, perfis: [conta, dono] });
       await expect(page.getByText(/Ainda não há perfis para editar/)).toBeVisible();
-      await expect(page.getByRole("link", { name: "Criar perfis modelo em Pessoas" })).toHaveCount(
+      await expect(page.getByRole("link", { name: "Criar perfis modelo em Usuários" })).toHaveCount(
         nome === "so-padrao-gestor" ? 1 : 0,
       );
       await fotografar(page, nome);
@@ -433,7 +433,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     }
 
     await page.goto("/salao/pessoas");
-    const atalho = page.getByRole("link", { name: "Perfis e permissões" });
+    const atalho = page.getByRole("main").getByRole("link", { name: "Perfis e permissões" });
     await expect(atalho).toBeVisible();
     await expect(page.getByRole("list", { name: "Pessoas" })).toBeVisible();
     await fotografar(page, "atalho-em-pessoas");

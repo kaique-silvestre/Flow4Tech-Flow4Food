@@ -658,6 +658,8 @@ describe("clientes: the optional link to a comanda", () => {
   });
 
   it("warns of a comanda changed on another device and reloads it", async () => {
+    // The phone has no side menu, which reads the comandas on its own.
+    largura(390);
     let leituras = 0;
     comComandas([], {
       "GET /comandas": () => json([comanda(7, { versao: ++leituras })]),
@@ -678,6 +680,8 @@ describe("clientes: the optional link to a comanda", () => {
     ["without cliente:vincular", ["cliente:ver", "comanda:ver"]],
     ["without comanda:ver", ["cliente:ver", "cliente:vincular"]],
   ])("is absent %s", async (_nome, permissoes) => {
+    // The phone has no side menu, which reads the comandas on its own.
+    largura(390);
     const chamadas = comComandas([comanda(7)], {}, permissoes);
     await renderEm("/gestao/clientes?cliente=k1");
     await screen.findByRole("dialog", { name: "Dona Maria" });

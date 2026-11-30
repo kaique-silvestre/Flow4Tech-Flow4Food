@@ -105,7 +105,7 @@ flows:
 mobile: this slice IS mobile. Route `/salao`, installable PWA. At 360px secondary lines may truncate with an ellipsis but price and quantity never do.
 conflicts:
 - Prototype close sheet offers Pix, Crédito, Débito, Vale-refeição, "Pedir pagamento" and "Dividir igualmente": **base slice has cash only**; structure kept, the other buttons are not rendered (not shown as disabled), amount field gains the change line. They come back in Phase 2.8.
-- Prototype tab bar (Agora, Comandas, Calendário, Avisos, Mais): the app shows Comandas, Mesas, Caixa and "Mais" (Cardápio, Pessoas, Sair); Agora, Calendário and Avisos have no data and are not rendered (ADR-022).
+- Prototype tab bar (Agora, Comandas, Calendário, Avisos, Mais): the app shows Comandas, Mesas, Caixa and "Mais" (Cardápio, Usuários, Sair); Agora, Calendário and Avisos have no data and are not rendered (ADR-022).
 - Prototype caixa on mobile is "Em breve" (`05` U18, point 7) but roadmap 1.12 requires open and close in the slice: **no reference image**; designed from the base tokens and the U18 rules (float is not a sale, blind count hides the expected cash, difference shown in words).
 - No reference for login, unit selection, forced password change, comanda list, empty/skeleton/error states: **authorial mode** for these screens; the user can add refs under `docs/design/refs/salao/` or accept authorial.
 - The prototype's "dar um nome" and number-only entry both exist; with `Usar mesas` off the field reads "Comanda 7", not "Mesa 7" (`05` U4).

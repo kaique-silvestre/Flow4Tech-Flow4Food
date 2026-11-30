@@ -46,7 +46,7 @@ async function entrarComoDono(page: Page) {
   await page.getByLabel("Usuário ou e-mail").fill("dono@bar-a.test");
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 /** The waiter's side, straight through the API (another device): a comanda with 2 chopps (R$ 25,00; with the 10% fee R$ 27,50). */
@@ -262,7 +262,7 @@ async function entrarComoGarcom(page: Page) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 test("a waiter with no discount rule is offered neither discount, courtesy nor gift, not even in the menu", async ({

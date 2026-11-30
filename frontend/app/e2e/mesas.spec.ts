@@ -23,9 +23,15 @@ async function entrarComoGarcom2(page: Page) {
   await expect(page.getByRole("heading", { level: 2, name: "Minhas comandas" })).toBeVisible();
 }
 
+/** An open comanda has the whole phone screen, without the tab bar: back to the list first. */
+async function daComandaAoMapa(page: Page) {
+  await page.getByRole("link", { name: "Comandas", exact: true }).click();
+  await abrirMapa(page);
+}
+
 async function abrirMapa(page: Page) {
   await page.getByRole("link", { name: "Mesas", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Mesas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mesas" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: /Varanda/ })).toBeVisible();
 }
 
@@ -89,7 +95,7 @@ test("a free table opens a comanda with one tap, then shows as occupied with its
   await expect(page).toHaveURL(/\/salao\/comanda\//);
   await expect(page.getByRole("group", { name: "Total da conta" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Mesas", exact: true }).click();
+  await daComandaAoMapa(page);
   const ocupada = page.getByRole("button", { name: new RegExp(`^${nome}, .*ocupada`) });
   await expect(ocupada).toBeVisible();
   await ocupada.click();
@@ -115,7 +121,7 @@ test("a comanda moves to another table and the map follows, offering the move on
   const origem = (await livre.getAttribute("aria-label"))!.split(",")[0]!;
   await livre.click();
   await expect(page).toHaveURL(/\/salao\/comanda\//);
-  await page.getByRole("link", { name: "Mesas", exact: true }).click();
+  await daComandaAoMapa(page);
   await page.getByRole("button", { name: new RegExp(`^${origem}, .*ocupada`) }).click();
 
   await page

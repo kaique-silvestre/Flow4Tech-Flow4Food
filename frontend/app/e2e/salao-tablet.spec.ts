@@ -170,8 +170,9 @@ test.describe("salão on the phone stays one column (control)", () => {
       };
     });
     expect(ordem).toEqual({ domPreContaAntes: true, visualPreContaAntes: true });
-    const abas = await page.getByRole("navigation", { name: "Seções do salão" }).boundingBox();
-    expect(preConta && abas && preConta.y >= 0 && preConta.y + preConta.height <= abas.y).toBe(true);
+    // The open comanda has the whole screen: no tab bar, and the action is in view.
+    await expect(page.getByRole("navigation", { name: "Seções do salão" })).toHaveCount(0);
+    expect(preConta && preConta.y >= 0 && preConta.y + preConta.height <= 844).toBe(true);
     await shoot(page, "celular-comanda");
   });
 });

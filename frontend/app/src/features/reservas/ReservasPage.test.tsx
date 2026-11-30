@@ -167,7 +167,7 @@ describe("reservations screen: the list", () => {
     const desenho = (nome: string) => screen.getByRole("link", { name: nome }).querySelector("svg")?.innerHTML;
     await screen.findByRole("link", { name: "Reservas" });
 
-    expect(desenho("Reservas")).not.toBe(desenho("Perfis"));
+    expect(desenho("Reservas")).not.toBe(desenho("Perfis e permissões"));
   });
 
   it("has the menu item for who may see reservations", async () => {

@@ -96,8 +96,11 @@ for (const tema of ["light", "dark"] as const) {
     test("shows the agenda, saves the week, refuses a window past the rollover, axe strict", async ({ page }) => {
       await page.goto("/gestao/agenda");
 
-      await expect(page.getByRole("heading", { name: "Agenda de funcionamento" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Agenda" })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("heading", { name: "Horário de funcionamento" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Horário de funcionamento" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       await semAnimacao(page);
       await shoot(page, `agenda-${tema}`);
       await axe(page);

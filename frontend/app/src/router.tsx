@@ -11,11 +11,13 @@ import {
 import { useEffect } from "react";
 import { ErroDeRota } from "./ErroDeRota";
 import { lerFiltros, paraBusca } from "./features/central/filtros";
+import { VoltarNoCelular } from "./features/comandas/comanda/Estados";
 import { SalaoLayout, SalaoRota } from "./features/comandas/Dividido";
 import { EntryShell } from "./features/entrar/EntryShell";
 import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
-import { Shell, salaoTabs } from "./Shell";
+import { Shell } from "./Shell";
+import { abas } from "./shell/abas";
 
 /** When a session ends (button, expired, 401 after refresh) nothing the query cache holds (permissions, bills) stays for the next person on the device. */
 function RaizDaAplicacao() {
@@ -40,19 +42,6 @@ const indexRoute = createRoute({
   },
 });
 
-/** The tabs of the slice plus Cardápio (who manages products) and Pessoas (who may see profiles): absent, not disabled, for the rest. */
-const abas = [
-  ...salaoTabs,
-  { to: "/salao/cardapio", label: "Cardápio", icone: "book", permissao: "produto:gerenciar" },
-  { to: "/salao/pessoas", label: "Pessoas", icone: "users", permissao: "perfil:ver" },
-  { to: "/gestao/comandas", label: "Central", icone: "grid", permissao: "comanda:ver", semCelular: true },
-  { to: "/gestao/agenda", label: "Agenda", icone: "clock", permissao: "organizacao:configurar", semCelular: true },
-  { to: "/gestao/clientes", label: "Clientes", icone: "users", permissao: "cliente:ver", semCelular: true },
-  { to: "/gestao/promocoes", label: "Promoções", icone: "dot", permissao: "promocao:ver", semCelular: true },
-  { to: "/gestao/reservas", label: "Reservas", icone: "calendar", permissao: "reserva:ver", semCelular: true },
-  { to: "/gestao/perfis", label: "Perfis", icone: "check", permissao: "perfil:ver", semCelular: true },
-] as const;
-
 /** The app proper: only for a session that is fully ready (password set, unit chosen). Anything else is sent to the screen it still owes. */
 const appLayout = createRoute({
   getParentRoute: () => rootRoute,
@@ -63,49 +52,76 @@ const appLayout = createRoute({
       throw redirect({ to: destino });
     }
   },
-  component: () => <Shell title="Salão" tabs={abas} />,
+  component: () => <Shell tabs={abas} />,
 });
 
 const salaoLayout = createRoute({ getParentRoute: () => appLayout, id: "lista", component: SalaoLayout });
-const salaoRoute = createRoute({ getParentRoute: () => salaoLayout, path: "/salao", component: SalaoRota });
+const salaoRoute = createRoute({
+  getParentRoute: () => salaoLayout,
+  path: "/salao",
+  staticData: { titulo: "Comandas", grupo: "Operação" },
+  component: SalaoRota,
+});
 const comandaRoute = createRoute({
   getParentRoute: () => salaoLayout,
   path: "/salao/comanda/$comandaId",
+  staticData: { titulo: "Comandas", grupo: "Operação", telaCheiaNoCelular: true },
   component: lazyRouteComponent(() => import("./features/comandas/ComandaPage"), "ComandaPage"),
 });
 const caixaRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/caixa",
+  staticData: { titulo: "Caixa", grupo: "Gestão" },
+  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "turnos" | "aprovacoes" } =>
+    aba === "turnos" || aba === "aprovacoes" ? { aba } : {},
   component: lazyRouteComponent(() => import("./features/caixa/CaixaPage"), "CaixaPage"),
 });
 const mesasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/mesas",
+  staticData: { titulo: "Mesas", grupo: "Operação" },
   component: lazyRouteComponent(() => import("./features/mesas/MapaDeMesasPage"), "MapaDeMesasPage"),
 });
 
 const cardapioRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/cardapio",
+  staticData: { titulo: "Cardápio", grupo: "Operação" },
+  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "categorias" } => (aba === "categorias" ? { aba } : {}),
   component: lazyRouteComponent(() => import("./features/cardapio/CardapioPage"), "CardapioPage"),
 });
 
 const importarCardapioRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/cardapio/importar",
+  staticData: {
+    titulo: "Importar cardápio",
+    grupo: "Operação",
+    pai: { titulo: "Cardápio", to: "/salao/cardapio" },
+  },
   component: lazyRouteComponent(() => import("./features/cardapio/ImportarPage"), "ImportarPage"),
 });
 
 const pessoasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/pessoas",
+  staticData: { titulo: "Usuários", grupo: "Administração" },
   component: lazyRouteComponent(() => import("./features/usuarios/PessoasPage"), "PessoasPage"),
+});
+
+/** The phone's "Mais": what does not fit its tab bar, and signing out. */
+const maisRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/salao/mais",
+  staticData: { titulo: "Mais" },
+  component: lazyRouteComponent(() => import("./features/mais/MaisPage"), "MaisPage"),
 });
 
 /** The manager's central de comandas: the app's own route (the management lives in the app, /gestao), a separate download like every screen but the list. */
 const centralRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/comandas",
+  staticData: { titulo: "Central de comandas", grupo: "Operação" },
   validateSearch: (bruto: Record<string, unknown>) => paraBusca(lerFiltros(bruto)),
   component: lazyRouteComponent(() => import("./features/central/CentralPage"), "CentralPage"),
 });
@@ -114,6 +130,7 @@ const centralRoute = createRoute({
 const agendaRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/agenda",
+  staticData: { titulo: "Horário de funcionamento", grupo: "Administração" },
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
@@ -121,6 +138,7 @@ const agendaRoute = createRoute({
 const clientesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/clientes",
+  staticData: { titulo: "Clientes", grupo: "Operação" },
   validateSearch: ({ cliente, ltab, ktab }: Record<string, unknown>) => ({
     ...(typeof cliente === "string" ? { cliente } : {}),
     ...(ltab === "fiado" ? { ltab: "fiado" as const } : {}),
@@ -133,6 +151,7 @@ const clientesRoute = createRoute({
 const promocoesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/promocoes",
+  staticData: { titulo: "Promoções", grupo: "Gestão" },
   component: lazyRouteComponent(() => import("./features/promocoes/PromocoesPage"), "PromocoesPage"),
 });
 
@@ -140,6 +159,7 @@ const promocoesRoute = createRoute({
 const reservasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/reservas",
+  staticData: { titulo: "Reservas", grupo: "Operação" },
   validateSearch: buscaDeReservas,
   component: lazyRouteComponent(() => import("./features/reservas/ReservasPage"), "ReservasPage"),
 });
@@ -148,6 +168,7 @@ const reservasRoute = createRoute({
 const perfisRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/perfis",
+  staticData: { titulo: "Perfis e permissões", grupo: "Administração" },
   validateSearch: (bruto: Record<string, unknown>): { view?: "matriz"; perfil?: string } => ({
     ...(bruto["view"] === "matriz" ? { view: "matriz" as const } : {}),
     ...(typeof bruto["perfil"] === "string" ? { perfil: bruto["perfil"] } : {}),
@@ -194,6 +215,7 @@ const routeTree = rootRoute.addChildren([
     cardapioRoute,
     importarCardapioRoute,
     pessoasRoute,
+    maisRoute,
     centralRoute,
     agendaRoute,
     clientesRoute,
@@ -207,14 +229,18 @@ const routeTree = rootRoute.addChildren([
 /** Retrying a screen whose code did not download re-runs the route load (which downloads it again); resetting the boundary alone would show the same error. */
 function ErroDaTela({ error, reset }: { error: unknown; reset: () => void }) {
   const router = useRouter();
+  const comanda = router.state.location.pathname.startsWith("/salao/comanda/");
   return (
-    <ErroDeRota
-      error={error}
-      reset={() => {
-        reset();
-        void router.invalidate();
-      }}
-    />
+    <>
+      {comanda ? <VoltarNoCelular /> : null}
+      <ErroDeRota
+        error={error}
+        reset={() => {
+          reset();
+          void router.invalidate();
+        }}
+      />
+    </>
   );
 }
 
@@ -231,5 +257,13 @@ export function createAppRouter(history?: Parameters<typeof createRouter>[0]["hi
 declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
+  }
+
+  /** What the shell reads from the route on screen: its title and place in the menu, and whether the phone gives it the whole screen. */
+  interface StaticDataRouteOption {
+    titulo?: string;
+    grupo?: string;
+    pai?: { titulo: string; to: string };
+    telaCheiaNoCelular?: boolean;
   }
 }

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useOnline } from "./conexao";
 import { type AcaoDaFilaDeRodada, iniciarProcessador, removerAcao, tentarAgora, useFila } from "./fila";
 
+const SEM_CONEXAO = "Sem conexão. Você pode seguir lançando. Nada se perde.";
+
 /** Removing a payment that has not failed for good drops money the waiter took: it asks first. */
 function pedeConfirmacao(a: AcaoDaFilaDeRodada): boolean {
   return a.tipo === "pagamento" && a.estado !== "falhou";
@@ -97,15 +99,35 @@ export function BarraDeFila() {
     return null;
   }
 
+  const quantas = acoes.length === 1 ? "1 ação pendente" : `${acoes.length} ações pendentes`;
+
   return (
     <div className="fila" role="group" aria-label="Conexão e ações pendentes">
-      {!online ? <Notice tone="info">Sem conexão. Você pode seguir lançando. Nada se perde.</Notice> : null}
+      {/* One banner for the state of the connection: with actions waiting it is also the button that shows them. */}
+      {acoes.length > 0 ? (
+        <Notice
+          tone="warning"
+          icon={online ? "clock" : "off"}
+          title={online ? undefined : SEM_CONEXAO}
+          action={
+            <span className="fila-ver" aria-hidden="true">
+              {aberta ? "Ocultar" : "Ver"}
+            </span>
+          }
+          expanded={aberta}
+          onClick={() => setAberta((v) => !v)}
+        >
+          {quantas}
+        </Notice>
+      ) : null}
+      {!online && acoes.length === 0 ? (
+        <Notice tone="warning" icon="off">
+          {SEM_CONEXAO}
+        </Notice>
+      ) : null}
       {mensagem ? <Notice tone="info">{mensagem.texto}</Notice> : null}
       {acoes.length > 0 ? (
-        <div className="fila-resumo">
-          <Button variant="secondary" aria-expanded={aberta} onClick={() => setAberta((v) => !v)}>
-            {acoes.length === 1 ? "1 ação pendente" : `${acoes.length} ações pendentes`}
-          </Button>
+        <>
           {alvo ? (
             <Notice
               tone="warning"
@@ -125,7 +147,7 @@ export function BarraDeFila() {
           ) : null}
           {recusa ? <Notice tone="info">{recusa}</Notice> : null}
           {aberta ? <QueueList acoes={itens} onTentar={tentarAgora} onRemover={aoRemover} /> : null}
-        </div>
+        </>
       ) : null}
     </div>
   );

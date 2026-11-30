@@ -204,7 +204,7 @@ describe("unit choice", () => {
 });
 
 describe("the app behind the session", () => {
-  it("opens the comanda list for a ready session and signs out from the top bar", async () => {
+  it("opens the comanda list for a ready session and signs out from the account menu", async () => {
     stubRede({
       "POST /refresh": json(sessaoJson()),
       "GET /comandas": json([]),
@@ -214,7 +214,8 @@ describe("the app behind the session", () => {
     expect(await screen.findByText("Nenhuma comanda aberta. Toque em Nova comanda.")).toBeVisible();
     expect(router.state.location.pathname).toBe("/salao");
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole("button", { name: /sua conta$/i }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
   });

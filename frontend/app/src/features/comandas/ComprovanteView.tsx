@@ -2,6 +2,7 @@ import { Button, formatBRL, Notice, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useOnline } from "../fila/conexao";
+import { VoltarNoCelular } from "./comanda/Estados";
 import {
   buscarTexto,
   type Comprovante,
@@ -144,23 +145,31 @@ export function ReciboDaComanda({ comandaId, nome }: PaginaProps) {
   const online = useOnline();
 
   if (recibo.isPending) {
-    return <Skeleton rows={4} label="Carregando o recibo" />;
+    return (
+      <>
+        <VoltarNoCelular />
+        <Skeleton rows={4} label="Carregando o recibo" />
+      </>
+    );
   }
 
   if (recibo.isError) {
     return (
-      <Notice
-        tone="error"
-        action={
-          falhaDe(recibo.error) === "rede" || falhaDe(recibo.error) === "outro" ? (
-            <Button variant="secondary" onClick={() => void recibo.refetch()}>
-              Tentar novamente
-            </Button>
-          ) : undefined
-        }
-      >
-        {textoDaFalha(falhaDe(recibo.error), "recibo")}
-      </Notice>
+      <>
+        <VoltarNoCelular />
+        <Notice
+          tone="error"
+          action={
+            falhaDe(recibo.error) === "rede" || falhaDe(recibo.error) === "outro" ? (
+              <Button variant="secondary" onClick={() => void recibo.refetch()}>
+                Tentar novamente
+              </Button>
+            ) : undefined
+          }
+        >
+          {textoDaFalha(falhaDe(recibo.error), "recibo")}
+        </Notice>
+      </>
     );
   }
 

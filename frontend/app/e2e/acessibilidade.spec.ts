@@ -50,7 +50,7 @@ async function entrarComoCaixa(page: Page) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 test.describe("accessibility (axe-core)", () => {
@@ -78,7 +78,7 @@ test.describe("accessibility (axe-core)", () => {
       }
 
       await page.getByRole("link", { name: "Caixa" }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: /^Caixa (aberto|fechado)$/ })).toBeVisible();
       for (const tema of ["light", "dark"] as const) {
         await varrer(page, "caixa", tema);
       }

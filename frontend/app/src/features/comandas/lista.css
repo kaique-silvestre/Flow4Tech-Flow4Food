@@ -8,10 +8,22 @@
   margin-bottom: var(--f4-space-3);
 }
 
+/* Phone: the list fills the screen, so the action bar is at its foot even with nothing to show. */
+.app-shell[data-faixa="celular"] .comandas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.app-shell[data-faixa="celular"] .comandas-acao {
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--f4-space-4));
+}
+
 .comandas-acao {
   position: sticky;
-  /* Above the tab bar (56px plus its 1px border and the safe area): with a long list this bar sticks to the foot of the screen and must not sit under the tabs. */
-  bottom: calc(57px + env(safe-area-inset-bottom));
+  /* Above the tab bar: with a long list this bar sticks to the foot of the screen and must not sit under the tabs. */
+  bottom: var(--app-rodape, 0px);
   margin: 0 calc(-1 * var(--f4-space-4));
   padding: var(--f4-space-3) var(--f4-space-4);
   border-top: 1px solid var(--f4-border);

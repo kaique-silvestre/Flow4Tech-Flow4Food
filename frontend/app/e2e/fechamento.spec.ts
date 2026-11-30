@@ -29,7 +29,7 @@ async function entrarComo(page: Page, usuario: string) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 /** The waiter's side, straight through the API (another device): a comanda with 2 chopps (R$ 25,00; with the 10% fee R$ 27,50). */
@@ -79,18 +79,18 @@ async function shootNosTemas(page: Page, name: string) {
 async function abrirCaixaSeFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 2, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
   if (await fechado.isVisible()) {
     await page.getByLabel("Fundo de troco").fill("0");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
 }
 
 async function fecharTurnoSeAberto(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 2, name: "Caixa aberto" });
+  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {
@@ -164,7 +164,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   // Open the register with R$ 100,00 of float and come back.
   await page.getByLabel("Fundo de troco").fill("10000");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   folha = page.getByRole("dialog", { name: "Fechar conta" });
@@ -237,13 +237,13 @@ test("a payment taken with the signal cut waits in the queue and is registered o
   await entrarComo(page, "caixa");
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 2, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
   if (await fechado.isVisible()) {
     await page.getByLabel("Fundo de troco").fill("0");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   const folha = page.getByRole("dialog", { name: "Fechar conta" });
@@ -280,13 +280,13 @@ test("reopening the close sheet with a payment still in the queue is blocked: no
   await entrarComo(page, "caixa");
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 2, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
   if (await fechado.isVisible()) {
     await page.getByLabel("Fundo de troco").fill("0");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   let folha = page.getByRole("dialog", { name: "Fechar conta" });

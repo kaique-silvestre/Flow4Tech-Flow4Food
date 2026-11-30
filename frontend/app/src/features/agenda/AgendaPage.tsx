@@ -1,6 +1,7 @@
 import { Button, Icon, Notice, Switch, TextField, ToneBadge } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import "./agenda.css";
@@ -415,12 +416,11 @@ export function AgendaPage() {
 
   return (
     <section className="agenda" aria-labelledby="agenda-titulo">
-      <h1 id="agenda-titulo" className="agenda-titulo">
-        Agenda de funcionamento
-      </h1>
-      <p className="agenda-nota">
-        Fuso {dados.fuso}. O dia de trabalho vira às {dados.virada}.
-      </p>
+      <TituloDaTela
+        titleId="agenda-titulo"
+        title="Horário de funcionamento"
+        subtitle={`Fuso ${dados.fuso}. O dia de trabalho vira às ${dados.virada}.`}
+      />
       <Hoje dados={dados} />
       <Semana dados={dados} />
       <Excecoes dados={dados} />

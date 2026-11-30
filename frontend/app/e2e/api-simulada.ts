@@ -100,7 +100,9 @@ const respostas: Record<string, unknown> = {
   "GET /cardapio/produtos/frequentes": [],
   "GET /cardapio/produtos/favoritos": [],
 };
-const rotasDaApi = /^\/(login|refresh|logout|sessao|caixa|cardapio|comandas|mesas|configuracoes|pagamentos)(\/|$)/;
+// "unidades" is read by the frame of the app: left to the proxy, the fake token would be refused by a real API and end the session.
+const rotasDaApi =
+  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|mesas|configuracoes|pagamentos)(\/|$)/;
 
 export async function simularApi(page: Page) {
   await page.route(

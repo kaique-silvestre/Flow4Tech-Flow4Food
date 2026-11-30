@@ -45,7 +45,7 @@ async function entrarComoDono(page: Page) {
   await page.getByLabel("Usuário ou e-mail").fill("dono@bar-a.test");
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 /** The waiter's side, straight through the API (another device): a comanda with 2 chopps (R$ 25,00; with the 10% fee R$ 27,50). */
@@ -140,7 +140,7 @@ test("edit the item and the comanda, read the history, hit a conflict and cancel
   const confirmar = page.getByRole("dialog", { name: /Cancelar a comanda/ });
   await shootNosTemas(page, "edicao-cancelar-confirmar");
   await confirmar.getByRole("button", { name: "Cancelar comanda" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(`${nome} 2`) })).toHaveCount(0);
 });
 
@@ -173,5 +173,5 @@ test("a stale version on cancel is told and refreshes the bill", async ({ page, 
     .getByRole("dialog", { name: /Cancelar a comanda/ })
     .getByRole("button", { name: "Cancelar comanda" })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 });

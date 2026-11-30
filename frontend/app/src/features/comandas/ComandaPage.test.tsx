@@ -276,14 +276,14 @@ describe("sending a round", () => {
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
     expect(screen.queryByRole("region", { name: "Rodada não enviada" })).toBeNull();
-    const resumo = await screen.findByRole("button", { name: "1 ação pendente" });
+    const resumo = await screen.findByRole("button", { name: /1 ação pendente/ });
     await userEvent.click(resumo);
     const fila = screen.getByRole("list", { name: "Ações pendentes" });
     expect(fila).toHaveTextContent("Rodada · #7");
     expect(fila).toHaveTextContent("2 itens");
     await userEvent.click(within(fila).getByRole("button", { name: "Tentar agora" }));
 
-    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "1 ação pendente" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /1 ação pendente/ })).toBeNull());
     const ids = chamadas
       .filter((c) => c.path === "/comandas/c1/rodadas" && c.method === "POST")
       .map((c) => (c.body as { rodadaId: string }).rodadaId);
@@ -321,7 +321,7 @@ describe("sending a round", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Enviar agora" }));
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
-    expect(await screen.findByRole("button", { name: "1 ação pendente" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
   });
 
   it("keeps working offline: the round goes to the queue without calling the server, with the notice that nothing is lost", async () => {
@@ -337,7 +337,7 @@ describe("sending a round", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
     expect(await screen.findByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
-    expect(await screen.findByRole("button", { name: "1 ação pendente" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
     expect(chamadas.slice(antes).filter((c) => c.method === "POST")).toHaveLength(0);
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   });

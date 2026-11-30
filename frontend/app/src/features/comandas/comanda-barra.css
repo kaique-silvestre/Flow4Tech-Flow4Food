@@ -1,21 +1,13 @@
-/* The round bar sits at the foot of the screen, right above the tab bar, even when the lists are short. */
+/* The round bar sits at the foot of the screen even when the lists are short (on the phone the comanda has the whole screen). */
 .comanda {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  min-height: calc(
-    100dvh -
-    56px -
-    56px -
-    2 *
-    var(--f4-space-4) -
-    env(safe-area-inset-top) -
-    env(safe-area-inset-bottom)
-  );
 }
 
 .comanda-barra {
   position: sticky;
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: env(safe-area-inset-bottom);
   margin: auto calc(var(--f4-space-4) * -1) calc(var(--f4-space-4) * -1);
   padding: 0 var(--f4-space-4);
 }

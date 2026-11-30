@@ -2,6 +2,7 @@ import { Button, Notice, ToneBadge } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import {
   type Aplicacao,
@@ -178,9 +179,7 @@ export function ImportarPage() {
     const nada = estado.jaAplicada || semMudanca(estado.resumo);
     return (
       <section aria-labelledby="imp-titulo">
-        <h2 id="imp-titulo" className="app-empty-title">
-          {nada ? "Nada para mudar" : "Cardápio importado"}
-        </h2>
+        <TituloDaTela titleId="imp-titulo" title={nada ? "Nada para mudar" : "Cardápio importado"} />
         <p className="gestao-lead" role="status">
           {estado.jaAplicada
             ? "Esta planilha já tinha sido importada. Nada foi alterado."
@@ -206,9 +205,7 @@ export function ImportarPage() {
       <p className="imp-voltar">
         <Link to="/salao/cardapio">‹ Cardápio</Link>
       </p>
-      <h2 id="imp-titulo" className="app-empty-title">
-        Importar cardápio
-      </h2>
+      <TituloDaTela titleId="imp-titulo" title="Importar cardápio" />
       <p className="gestao-lead">
         Envie uma planilha CSV ou XLSX (até {Math.round(bytesMaximos / 1024 / 1024)} MB e {linhasMaximas} linhas). Você
         confere tudo antes de valer. A planilha nunca apaga nada.

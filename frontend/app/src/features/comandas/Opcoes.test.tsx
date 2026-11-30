@@ -316,7 +316,7 @@ describe("sending with add-ons", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Enviar$/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
-    expect(await screen.findByRole("button", { name: "1 ação pendente" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
     const guardada = lerFila()[0];
     expect(guardada?.itens).toEqual([
       { produtoId: "p1", quantidade: 1, observacao: "bem passado por fora", opcaoIds: ["o2", "o4"] },

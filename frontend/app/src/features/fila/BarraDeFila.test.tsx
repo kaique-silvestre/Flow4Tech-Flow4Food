@@ -18,9 +18,34 @@ const pronta = {
 async function comFilaOffline() {
   stubRede(pronta);
   await renderEm("/salao");
-  await screen.findByRole("heading", { level: 1, name: "Salão" });
+  await screen.findByRole("heading", { level: 1, name: "Comandas" });
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
 }
+
+describe("the connection banner", () => {
+  it("is one amber banner, and the button of the queue once an action waits", async () => {
+    await comFilaOffline();
+    window.dispatchEvent(new Event("offline"));
+    const barra = await screen.findByRole("group", { name: "Conexão e ações pendentes" });
+    expect(within(barra).getByText("Sem conexão. Você pode seguir lançando. Nada se perde.")).toBeVisible();
+    expect(within(barra).queryByRole("button")).toBeNull();
+
+    enfileirarRodada({
+      rodadaId: "r1",
+      comandaId: "c1",
+      itens: [{ produtoId: "p", quantidade: 1, observacao: null }],
+      titulo: "Rodada · #7",
+      detalhe: "1 item",
+    });
+
+    const aviso = await within(barra).findByRole("button", { name: /1 ação pendente/ });
+    expect(aviso).toHaveAttribute("data-tone", "warning");
+    expect(aviso).toHaveTextContent("Sem conexão. Você pode seguir lançando. Nada se perde.");
+    expect(within(barra).getAllByRole("status")).toHaveLength(1);
+    await userEvent.click(aviso);
+    expect(aviso).toHaveAttribute("aria-expanded", "true");
+  });
+});
 
 describe("removing from the visible queue", () => {
   it("asks before dropping a queued payment, and keeps it when the person declines", async () => {
@@ -33,7 +58,7 @@ describe("removing from the visible queue", () => {
       detalhe: "Dinheiro R$ 27,50",
     });
     const barra = await screen.findByRole("group", { name: "Conexão e ações pendentes" });
-    await userEvent.click(within(barra).getByRole("button", { name: "1 ação pendente" }));
+    await userEvent.click(within(barra).getByRole("button", { name: /1 ação pendente/ }));
 
     await userEvent.click(screen.getByRole("button", { name: "Remover Recebimento · Ana" }));
 
@@ -55,7 +80,7 @@ describe("removing from the visible queue", () => {
       titulo: "Rodada · #7",
       detalhe: "1 item",
     });
-    await userEvent.click(await screen.findByRole("button", { name: "1 ação pendente" }));
+    await userEvent.click(await screen.findByRole("button", { name: /1 ação pendente/ }));
 
     await userEvent.click(
       within(screen.getByRole("list", { name: "Ações pendentes" })).getByRole("button", {

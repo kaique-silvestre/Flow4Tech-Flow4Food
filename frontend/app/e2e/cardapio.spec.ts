@@ -82,12 +82,24 @@ async function entrar(page: Page, usuario: string) {
 
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
+}
+
+/** On the phone the screens without a tab are reached through "Mais". */
+async function pelasAbas(page: Page, tela: string) {
+  await page.getByRole("link", { name: "Mais" }).click();
+  await page.getByRole("link", { name: tela }).click();
+}
+
+/** By address: it also leaves from an open comanda, which has no tab bar on the phone. */
+async function sair(page: Page) {
+  await page.goto("/salao/mais");
+  await page.getByRole("button", { name: "Sair" }).click();
 }
 
 async function paraCardapio(page: Page) {
-  await page.getByRole("link", { name: "Cardápio" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Cardápio" })).toBeVisible();
+  await pelasAbas(page, "Cardápio");
+  await expect(page.getByRole("heading", { level: 1, name: "Cardápio" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "Acabou: Chopp 300ml" })).toBeVisible();
 }
 
@@ -144,7 +156,7 @@ test("the owner marks a product as 'acabou' on the phone and the waiter's grid s
 
   try {
     // The waiter signs in: the product that ran out is marked in the grid and cannot be added.
-    await page.getByRole("button", { name: "Sair" }).click();
+    await sair(page);
     await expect(page).toHaveURL(/\/salao\/entrar$/);
     await entrar(page, "garcom2");
     await page.getByText(nome).first().click();
@@ -161,7 +173,7 @@ test("the owner marks a product as 'acabou' on the phone and the waiter's grid s
     await axe(page, "grade-acabou");
   } finally {
     // Put it back, whatever happened above.
-    await page.getByRole("button", { name: "Sair" }).click();
+    await sair(page);
     await expect(page).toHaveURL(/\/salao\/entrar$/);
     await entrar(page, "dono@bar-a.test");
     await paraCardapio(page);
@@ -239,12 +251,12 @@ test("the states of the screen: loading, error, forbidden by the server, empty, 
     await segurada;
     await rota.fallback();
   });
-  await page.getByRole("link", { name: "Cardápio" }).click();
+  await pelasAbas(page, "Cardápio");
   await expect(page.getByRole("status", { name: "Carregando o cardápio" })).toBeVisible();
   await shoot(page, "49-cardapio-carregando");
   await semHorizontal(page);
   soltar();
-  await expect(page.getByRole("heading", { level: 2, name: "Cardápio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Cardápio" })).toBeVisible();
   await page.unroute("**/cardapio/produtos/gestao");
 
   // Error.
@@ -333,7 +345,9 @@ test("a person without the right to manage products has no tab and the direct ro
   await entrar(page, "garcom2");
   const abas = page.getByRole("navigation", { name: "Seções do salão" });
   await expect(abas.getByRole("link", { name: "Comandas" })).toBeVisible();
-  await expect(abas.getByRole("link", { name: "Cardápio" })).toHaveCount(0);
+  await abas.getByRole("link", { name: "Mais" }).click();
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Cardápio" })).toHaveCount(0);
   await page.goto("/salao/cardapio");
   await expect(page.getByText("Você não tem permissão para isso.")).toBeVisible();
   await shoot(page, "49-cardapio-sem-permissao");

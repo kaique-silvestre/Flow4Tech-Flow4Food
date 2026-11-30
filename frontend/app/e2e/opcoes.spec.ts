@@ -283,10 +283,9 @@ test("a product with no options still goes into the round in one tap, with no sh
   await page.getByRole("button", { name: "Adicionar Chopp 300ml" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Rodada não enviada" })).toContainText("1 item não enviado");
-  // The round bar is pinned just above the tab bar even with a short list.
+  // The round bar is pinned to the foot of the screen (the comanda has no tab bar) even with a short list.
   const barra = (await page.getByRole("region", { name: "Rodada não enviada" }).boundingBox())!;
-  const abas = (await page.getByRole("navigation", { name: "Seções do salão" }).boundingBox())!;
-  expect(Math.abs(barra.y + barra.height - abas.y)).toBeLessThan(4);
+  expect(Math.abs(barra.y + barra.height - page.viewportSize()!.height)).toBeLessThan(4);
   // Taps from the signed-in comanda screen to the server: add (1), Enviar (2), Enviar agora (3: the confirmation sheet of the existing flow).
   const tela = page.viewportSize();
   appendFileSync(

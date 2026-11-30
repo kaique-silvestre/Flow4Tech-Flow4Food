@@ -36,8 +36,8 @@ describe("agenda de funcionamento", () => {
     stubRede(base());
     await renderEm("/gestao/agenda");
 
-    expect(await screen.findByRole("heading", { name: "Agenda de funcionamento" })).toBeVisible();
-    expect(screen.getByText(/Hoje, 17\/11\/2026 · terça/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Horário de funcionamento" })).toBeVisible();
+    expect(await screen.findByText(/Hoje, 17\/11\/2026 · terça/)).toBeVisible();
     expect(screen.getByText("Aberto agora")).toBeVisible();
     const semana = screen.getByRole("list", { name: "Dias da semana" });
     const dias = within(semana).getAllByRole("listitem");
@@ -64,14 +64,17 @@ describe("agenda de funcionamento", () => {
   it("shows the menu item to who may configure", async () => {
     stubRede(base());
     await renderEm("/gestao/agenda");
-    expect(await screen.findByRole("link", { name: "Agenda" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("link", { name: "Horário de funcionamento" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("has no menu item for who may not, and the route says no", async () => {
     stubRede({ ...base(), "GET /sessao/permissoes": json({ permissoes: TODAS_AS_PERMISSOES }) });
     await renderEm("/gestao/agenda");
     expect(await screen.findByText("Você não tem permissão para isso.")).toBeVisible();
-    expect(screen.queryByRole("link", { name: "Agenda" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Horário de funcionamento" })).toBeNull();
   });
 
   it("answers a bare 403 as no permission", async () => {

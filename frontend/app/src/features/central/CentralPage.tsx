@@ -8,6 +8,7 @@ import { useFluxoDeComandas } from "../comandas/fluxo";
 import { duracao, estadoDaComanda, minutosAberta, tempoAberta } from "../comandas/lista";
 import { type Comanda, nomeExibido } from "../comandas/tipos";
 import { useOnline } from "../fila/conexao";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import "./central.css";
 import { useCentral } from "./consultas";
@@ -174,9 +175,7 @@ export function CentralPage() {
 
   return (
     <section className="central" aria-labelledby="central-titulo">
-      <h2 id="central-titulo" className="central-titulo">
-        Central de comandas
-      </h2>
+      <TituloDaTela titleId="central-titulo" title="Central de comandas" />
 
       {!online ? <Notice tone="info">Sem conexão. A lista pode estar desatualizada.</Notice> : null}
       {online && aoVivoCaiu ? (

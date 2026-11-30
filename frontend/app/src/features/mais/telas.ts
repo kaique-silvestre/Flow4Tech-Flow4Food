@@ -1,0 +1,19 @@
+/** The screens the phone reaches through "Mais" (owner decision, F4-0175 section 8 item 7); the side menu of the other bands lists them like any other. */
+export const telasDoMais = {
+  cardapio: {
+    to: "/salao/cardapio",
+    label: "Cardápio",
+    icone: "menu-cardapio",
+    iconeNoCelular: "book",
+    permissao: "produto:gerenciar",
+    semCelular: true,
+  },
+  usuarios: {
+    to: "/salao/pessoas",
+    label: "Usuários",
+    icone: "menu-usuarios",
+    iconeNoCelular: "users",
+    permissao: "perfil:ver",
+    semCelular: true,
+  },
+} as const;

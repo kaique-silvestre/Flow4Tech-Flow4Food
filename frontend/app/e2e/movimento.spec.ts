@@ -78,7 +78,7 @@ async function entrarComo(page: Page, quem: "dono" | "garcom2") {
 
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 interface ComandaDeTeste {

@@ -405,7 +405,7 @@ describe("pending differences for managers", () => {
   it("does not show or ask for them to anyone else", async () => {
     const chamadas = stubRede(aberto());
     await renderEm("/salao/caixa");
-    await screen.findByRole("heading", { level: 2, name: "Caixa aberto" });
+    await screen.findByRole("heading", { level: 1, name: "Caixa aberto" });
     expect(screen.queryByRole("heading", { name: "Diferenças para aprovar" })).toBeNull();
     expect(chamadas.some((c) => c.path === "/caixa/turnos/pendentes")).toBe(false);
   });

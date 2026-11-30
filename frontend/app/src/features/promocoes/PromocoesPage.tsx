@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAgora } from "../comandas/agora";
 import { useProdutos } from "../comandas/cardapio";
 import { useOnline } from "../fila/conexao";
+import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
@@ -235,13 +236,11 @@ export function PromocoesPage() {
 
   return (
     <section aria-labelledby="promo-titulo">
-      <h2 id="promo-titulo" className="app-empty-title">
-        Promoções
-      </h2>
-      <p className="gestao-lead">
-        Descontos e combos: quando valem, onde valem e em quais produtos. Entram sozinhos no lançamento quando estão na
-        janela.
-      </p>
+      <TituloDaTela
+        titleId="promo-titulo"
+        title="Promoções"
+        subtitle="Descontos e combos: quando valem, onde valem e em quais produtos. Entram sozinhos no lançamento quando estão na janela."
+      />
       {!online ? <Notice tone="info">Sem conexão. A lista pode estar desatualizada.</Notice> : null}
       {aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null}
       {gerencia ? (

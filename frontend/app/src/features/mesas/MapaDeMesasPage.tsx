@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useComandas } from "../comandas/consultas";
 import { paraComanda } from "../comandas/tipos";
 import { useOnline } from "../fila/conexao";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { useMapaDeMesas } from "./consultas";
@@ -169,9 +170,7 @@ export function MapaDeMesasPage() {
 
   return (
     <section className="mesas" aria-labelledby="mesas-titulo">
-      <h2 id="mesas-titulo" className="app-empty-title">
-        Mesas
-      </h2>
+      <TituloDaTela titleId="mesas-titulo" title="Mesas" />
       {podeVerReservas ? (
         <Link to="/gestao/reservas" className="f4-btn imp-link" data-variant="secondary">
           Ver reservas

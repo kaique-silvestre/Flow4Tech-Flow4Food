@@ -2,6 +2,7 @@ import { Button, Chip, Notice, SearchField, Skeleton } from "@flow4tech/design-s
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { CHAVE_DA_MATRIZ, EditorDePerfil } from "./EditorDePerfil";
@@ -77,17 +78,18 @@ export function PerfisPage() {
 
   return (
     <section aria-labelledby="perfis-titulo">
-      <h2 id="perfis-titulo" className="app-empty-title">
-        Perfis e permissões
-      </h2>
-      <p className="pessoas-lead">Um perfil é um conjunto de permissões com nome. O que a pessoa faz vem dele.</p>
+      <TituloDaTela
+        titleId="perfis-titulo"
+        title="Perfis e permissões"
+        subtitle="Um perfil é um conjunto de permissões com nome. O que a pessoa faz vem dele."
+      />
 
       {matriz.perfis.some((c) => c.editavel) ? null : (
         <div className="pessoas-modelos">
           <p>Ainda não há perfis para editar. Os perfis padrão só podem ser consultados.</p>
           {podeGerir ? (
             <p className="comanda-voltar">
-              <Link to="/salao/pessoas">Criar perfis modelo em Pessoas</Link>
+              <Link to="/salao/pessoas">Criar perfis modelo em Usuários</Link>
             </p>
           ) : null}
         </div>

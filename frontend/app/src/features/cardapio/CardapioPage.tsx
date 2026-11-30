@@ -2,6 +2,7 @@ import { Button, formatBRL, Notice, Switch, ToneBadge } from "@flow4tech/design-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { CHAVE_DA_GESTAO, carregarGestao, type DadosDaGestao, Recusado, type Resultado } from "./dados";
@@ -188,10 +189,11 @@ export function CardapioPage() {
 
   return (
     <section aria-labelledby="cardapio-titulo">
-      <h2 id="cardapio-titulo" className="app-empty-title">
-        Cardápio
-      </h2>
-      <p className="gestao-lead">Marque o que acabou, desative o que saiu do cardápio e ajuste preços.</p>
+      <TituloDaTela
+        titleId="cardapio-titulo"
+        title="Cardápio"
+        subtitle="Marque o que acabou, desative o que saiu do cardápio e ajuste preços."
+      />
 
       {permissoes.pode("cardapio:importar") ? (
         <Link to="/salao/cardapio/importar" className="f4-btn imp-link gestao-importar" data-variant="secondary">

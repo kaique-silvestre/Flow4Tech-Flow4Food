@@ -93,7 +93,7 @@ describe("profile matrix: states", () => {
     await renderEm("/gestao/perfis");
 
     expect(await screen.findByText(/Ainda não há perfis para editar/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Criar perfis modelo em Pessoas" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Criar perfis modelo em Usuários" })).toHaveAttribute(
       "href",
       "/salao/pessoas",
     );
@@ -399,13 +399,14 @@ describe("profile matrix: how to get there", () => {
     stubRede(base());
     await renderEm("/gestao/perfis");
 
-    expect(await screen.findByRole("link", { name: "Perfis" })).toHaveAttribute("href", "/gestao/perfis");
+    expect(await screen.findByRole("link", { name: "Perfis e permissões" })).toHaveAttribute("href", "/gestao/perfis");
   });
 
   it("is linked from the people screen, on every size", async () => {
     stubRede(base({ "GET /contas": json([]), "GET /perfis": json([]), "GET /unidades": json([]) }));
     await renderEm("/salao/pessoas");
 
-    expect(await screen.findByRole("link", { name: "Perfis e permissões" })).toHaveAttribute("href", "/gestao/perfis");
+    const tela = within(await screen.findByRole("main"));
+    expect(await tela.findByRole("link", { name: "Perfis e permissões" })).toHaveAttribute("href", "/gestao/perfis");
   });
 });

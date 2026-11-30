@@ -207,24 +207,20 @@ describe("refund shortcut of the caixa", () => {
   });
 
   it("offers to try again when the comandas do not load", async () => {
-    let falhou = false;
+    let voltou = false;
     stubRede({
       ...caixa,
-      "GET /comandas": () => {
-        if (falhou) {
-          return json(abertas);
-        }
-
-        falhou = true;
-        return json({}, { status: 500 });
-      },
+      // The menu of the shell reads the same list: it fails until the person asks again.
+      "GET /comandas": () => (voltou ? json(abertas) : json({}, { status: 500 })),
       "GET /sessao/permissoes": podeTudo,
     });
     const user = userEvent.setup();
     await renderEm("/salao/caixa");
     const escolha = await abrirEscolha(user);
 
-    await user.click(await escolha.findByRole("button", { name: "Tentar novamente" }));
+    const tentar = await escolha.findByRole("button", { name: "Tentar novamente" });
+    voltou = true;
+    await user.click(tentar);
 
     expect(await escolha.findByRole("button", { name: /Ana/ })).toBeVisible();
   });

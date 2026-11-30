@@ -1,0 +1,125 @@
+import type { Faixa, IconName } from "@flow4tech/design-system";
+import { telasDoMais } from "../features/mais/telas";
+
+/** The groups of the side menu, in order (prototype). */
+export const GRUPOS = ["Operação", "Gestão", "Administração"] as const;
+
+export interface TabItem {
+  to: string;
+  label: string;
+  /** The icon of the side menu (16px grid); the label stays (an icon alone is never the only sign). */
+  icone: IconName;
+  /** The icon of the phone tab bar (24px grid), for the screens that have a tab there. */
+  iconeNoCelular?: IconName;
+  grupo?: (typeof GRUPOS)[number];
+  /** The tab is absent (not disabled) for a caller who lacks it. */
+  permissao: string;
+  /** Absent too when the unit has no tables to show (it does not use them, or none is registered). */
+  requerMesas?: boolean;
+  /** No tab of its own on the phone, where the bottom bar has room for the waiter's tabs and "Mais" only. */
+  semCelular?: boolean;
+}
+
+const comandas: TabItem = {
+  to: "/salao",
+  label: "Comandas",
+  icone: "menu-comandas",
+  iconeNoCelular: "list",
+  grupo: "Operação",
+  permissao: "comanda:ver",
+};
+const mesas: TabItem = {
+  to: "/salao/mesas",
+  label: "Mesas",
+  icone: "menu-mesas",
+  iconeNoCelular: "grid",
+  grupo: "Operação",
+  permissao: "mesa:ver",
+  requerMesas: true,
+};
+const caixa: TabItem = {
+  to: "/salao/caixa",
+  label: "Caixa",
+  icone: "menu-caixa",
+  iconeNoCelular: "wallet",
+  grupo: "Gestão",
+  permissao: "caixa:ver",
+};
+
+/** The tabs of the first slice, the ones the phone bar holds; each later step shows or hides its tab by the caller's permission. */
+export const salaoTabs: readonly TabItem[] = [comandas, mesas, caixa];
+
+/** Every screen of the app, in the order the menu lists them inside each group. */
+export const abas: readonly TabItem[] = [
+  comandas,
+  {
+    to: "/gestao/comandas",
+    label: "Central",
+    icone: "filter",
+    grupo: "Operação",
+    permissao: "comanda:ver",
+    semCelular: true,
+  },
+  mesas,
+  { ...telasDoMais.cardapio, grupo: "Operação" },
+  {
+    to: "/gestao/clientes",
+    label: "Clientes",
+    icone: "menu-clientes",
+    grupo: "Operação",
+    permissao: "cliente:ver",
+    semCelular: true,
+  },
+  {
+    to: "/gestao/reservas",
+    label: "Reservas",
+    icone: "menu-reservas",
+    grupo: "Operação",
+    permissao: "reserva:ver",
+    semCelular: true,
+  },
+  caixa,
+  {
+    to: "/gestao/promocoes",
+    label: "Promoções",
+    icone: "menu-promocoes",
+    grupo: "Gestão",
+    permissao: "promocao:ver",
+    semCelular: true,
+  },
+  { ...telasDoMais.usuarios, grupo: "Administração" },
+  {
+    to: "/gestao/perfis",
+    label: "Perfis e permissões",
+    icone: "menu-perfis",
+    grupo: "Administração",
+    permissao: "perfil:ver",
+    semCelular: true,
+  },
+  {
+    to: "/gestao/agenda",
+    label: "Horário de funcionamento",
+    icone: "menu-configuracoes",
+    grupo: "Administração",
+    permissao: "organizacao:configurar",
+    semCelular: true,
+  },
+];
+
+/** The tabs this caller may see: the engine's answer (`pode`) decides, a tab they lack is absent, never disabled. Same list on every band: the band only changes where it is drawn. */
+export function abasVisiveis(
+  tabs: readonly TabItem[],
+  pode: (permissao: string) => boolean,
+  temMesas: boolean,
+  faixa?: Faixa,
+): readonly TabItem[] {
+  return tabs.filter(
+    (tab) => pode(tab.permissao) && (!tab.requerMesas || temMesas) && !(tab.semCelular && faixa === "celular"),
+  );
+}
+
+/** Whether the address belongs to the tab: the screen itself and what opens inside it (an open comanda belongs to Comandas). */
+export function abaAtiva(destino: string, caminho: string): boolean {
+  const dentro = destino === "/salao" ? "/salao/comanda/" : `${destino}/`;
+  return caminho === destino || caminho.startsWith(dentro);
+}

@@ -89,6 +89,8 @@ test.describe("sign in", () => {
     await page.reload();
     await expect(page.getByText("Nenhuma comanda aberta. Toque em Nova comanda.")).toBeVisible();
 
+    // On the phone signing out is in "Mais".
+    await page.getByRole("link", { name: "Mais" }).click();
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/salao\/entrar$/);
     await page.goto("/salao");

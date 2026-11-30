@@ -1,21 +1,21 @@
-/* Offline notice and queue */
+/* Offline notice and queue: one amber banner, pinned under the top bar. */
 .fila {
   position: sticky;
-  top: 56px;
+  top: var(--app-cabecalho, 0px);
   z-index: 2;
-  padding: var(--f4-space-3) var(--f4-space-4) 0;
+  padding: 0 var(--app-margem, var(--f4-space-4));
   background: var(--f4-bg);
 }
 
+.app-shell:not([data-faixa="celular"]) .fila {
+  padding-top: var(--f4-space-3);
+}
+
 .fila .f4-notice {
-  margin-bottom: var(--f4-space-2);
+  margin-bottom: 10px;
 }
 
-.fila-resumo {
-  margin-bottom: var(--f4-space-2);
-}
-
-.fila-resumo > .f4-btn {
-  width: 100%;
-  justify-content: space-between;
+/* The word that says what pressing the queue banner does. */
+.fila-ver {
+  display: inline-block;
 }

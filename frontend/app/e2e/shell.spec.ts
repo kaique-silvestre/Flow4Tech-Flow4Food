@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { lerSeed, SENHA } from "./seed";
 
@@ -21,23 +22,24 @@ async function entrarComoCaixa(page: Page) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 test.describe("salão shell (signed in)", () => {
   test.skip(!comApi, "needs the API running, the seed and E2E_API=1");
 
-  test("opens /salao with the title and the two tabs, in light and dark, and writes screenshots", async ({ page }) => {
+  test("opens /salao with the title and the tabs, in light and dark, and writes screenshots", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await entrarComoCaixa(page);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Comandas" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: "Caixa" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Mais" })).toBeVisible();
     await shoot(page, "shell-light");
 
     await page.emulateMedia({ colorScheme: "dark" });
-    await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
     await shoot(page, "shell-dark");
   });
 
@@ -53,7 +55,7 @@ test.describe("salão shell (signed in)", () => {
 
   test("has no horizontal scroll", async ({ page }) => {
     await entrarComoCaixa(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 
     const overflow = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
@@ -86,11 +88,49 @@ test.describe("salão shell (signed in)", () => {
     await expect(
       page
         .getByText("Caixa fechado. Abra o caixa para receber.")
-        .or(page.getByRole("heading", { level: 2, name: "Caixa aberto" })),
+        .or(page.getByRole("heading", { level: 1, name: "Caixa aberto" })),
     ).toBeVisible();
     const bar = await page.getByRole("navigation", { name: "Seções do salão" }).boundingBox();
     const viewport = page.viewportSize();
     expect(bar && viewport && Math.round(bar.y + bar.height)).toBe(viewport?.height);
+  });
+});
+
+test.describe("the frame of the phone", () => {
+  test.skip(!comApi, "needs the API running, the seed and E2E_API=1");
+
+  test("reaches signing out through Mais, and the frame passes the 44px and axe rules there", async ({ page }) => {
+    await entrarComoCaixa(page);
+
+    await page.getByRole("link", { name: "Mais" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Mais" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Mais" })).toHaveAttribute("aria-current", "page");
+    expect(
+      await page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>("a, button")]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0 && (r.width < 44 || r.height < 44)).length,
+      ),
+    ).toBe(0);
+    const resultado = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(resultado.violations.map((v) => v.id)).toEqual([]);
+    await shoot(page, "shell-mais");
+
+    await page.getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/salao\/entrar$/);
+  });
+
+  test("gives an open comanda the whole screen: no tab bar and no header, with the way back on it", async ({
+    page,
+  }) => {
+    await entrarComoCaixa(page);
+    await page.goto("/salao/comanda/0197e2e0-0000-7000-8000-00000000dead");
+
+    await expect(page.getByRole("link", { name: /comandas/i }).first()).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Seções do salão" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
   });
 });
 

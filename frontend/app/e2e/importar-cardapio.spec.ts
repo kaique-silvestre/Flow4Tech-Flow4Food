@@ -82,7 +82,7 @@ async function entrar(page: Page, usuario: string) {
 
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 const CABECALHO = "tipo;codigo;nome;preco;categoria;grupo;minimo;maximo";
@@ -98,9 +98,11 @@ test("the owner downloads the template, reads the errors by line, fixes the file
   test.setTimeout(40_000);
   const codigo = `I${Date.now() % 1000000}`;
   await entrar(page, "dono@bar-a.test");
+  // On the phone Cardápio is reached through "Mais".
+  await page.getByRole("link", { name: "Mais" }).click();
   await page.getByRole("link", { name: "Cardápio" }).click();
   await page.getByRole("link", { name: "Importar por planilha" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Importar cardápio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Importar cardápio" })).toBeVisible();
   await shoot(page, "70-importar-inicio");
   await semHorizontal(page);
   expect(await alvosPequenos(page)).toEqual([]);
@@ -133,7 +135,7 @@ test("the owner downloads the template, reads the errors by line, fixes the file
   await expect(page.getByText("Pronta")).toBeVisible();
   await shoot(page, "70-importar-previa");
   await page.getByRole("button", { name: "Confirmar importação" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Cardápio importado" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Cardápio importado" })).toBeVisible();
   await shoot(page, "70-importar-resultado");
   await semHorizontal(page);
   expect(await alvosPequenos(page)).toEqual([]);
@@ -169,7 +171,7 @@ test("offline at confirm keeps the file; the retry succeeds once the network is 
   await shoot(page, "70-importar-offline");
   await context.setOffline(false);
   await page.getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Cardápio importado" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Cardápio importado" })).toBeVisible();
 });
 
 test("who may not import is told so, without a reason", async ({ page }) => {

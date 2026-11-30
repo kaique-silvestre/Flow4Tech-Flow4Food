@@ -51,7 +51,7 @@ describe("pessoas screen", () => {
   it("shows the tab only to who may see profiles", async () => {
     stubRede(base());
     await renderEm("/salao/pessoas");
-    expect(await screen.findByRole("link", { name: "Pessoas" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "Usuários" })).toBeVisible();
   });
 
   it("has no Pessoas tab for who lacks perfil:ver, and the direct route says no without a reason", async () => {

@@ -39,7 +39,7 @@ async function entrarComo(page: Page, usuario: string) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 /** The waiter's side through the API (another device): a comanda with 2 chopps, R$ 25,00 (R$ 27,50 with the 10% fee). */
@@ -73,18 +73,18 @@ async function comandaDoGarcom(request: APIRequestContext, baseURL: string, nome
 async function abrirCaixaSeFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 2, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
   if (await fechado.isVisible()) {
     await page.getByLabel("Fundo de troco").fill("0");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
 }
 
 async function fecharTurnoSeAberto(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 2, name: "Caixa aberto" });
+  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {

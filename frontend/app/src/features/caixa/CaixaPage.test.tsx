@@ -74,7 +74,7 @@ describe("caixa screen", () => {
     expect(screen.getByLabelText("Fundo de troco")).toHaveValue(formatBRL(10_000));
     await userEvent.click(screen.getByRole("button", { name: "Abrir caixa" }));
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
     expect(chamadas.find((c) => c.path === "/caixa/turnos" && c.method === "POST")?.body).toEqual({
       fundoCentavos: 10_000,
     });
@@ -119,7 +119,7 @@ describe("caixa screen", () => {
 
     await renderEm("/salao/caixa");
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
     expect(screen.getByText(/^Aberto às \d{2}:\d{2}$/)).toBeVisible();
     const valores = screen.getByText("Fundo de troco").closest("dl")!;
     expect(valores.textContent).toContain(formatBRL(10_000));
@@ -222,7 +222,7 @@ describe("caixa screen", () => {
     falhar = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
-    expect(await screen.findByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   });
 
   it("hides, not disables, the actions the caller lacks", async () => {
@@ -243,7 +243,7 @@ describe("caixa screen", () => {
       ...abertoComMovimentos(),
     });
     await renderEm("/salao/caixa");
-    expect(await screen.findByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Fechar caixa" })).toBeNull();
   });
 

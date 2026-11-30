@@ -34,7 +34,7 @@ async function entrarComo(page: Page, usuario: string) {
   await page.getByLabel("Código da organização").fill(seed!.organizacaoA);
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
 /** Another device: garcom2 opens a comanda with 2 chopps (R$ 25,00; with the 10% fee R$ 27,50). */
@@ -152,13 +152,13 @@ test("the cashier closes a comanda and opens its receipt (second copy)", async (
 
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 2, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
   if (await fechado.isVisible()) {
     await page.getByLabel("Fundo de troco").fill("10000");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 2, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
   await abrirComanda(page, nome);
   await page.getByRole("button", { name: "Fechar conta" }).click();
   const folha = page.getByRole("dialog", { name: "Fechar conta" });

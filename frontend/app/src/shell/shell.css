@@ -6,6 +6,12 @@
   max-width: 480px;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
+  /* What the tab bar takes at the foot of the screen: a bar pinned to the foot sits above it. */
+  --app-rodape: 0px;
+}
+
+.app-shell[data-faixa="celular"]:not([data-tela="cheia"]) {
+  --app-rodape: calc(65px + env(safe-area-inset-bottom));
 }
 
 .app-coluna {
@@ -17,7 +23,9 @@
 
 .app-shell:not([data-faixa="celular"]) {
   --app-menu: 72px;
-  --app-cabecalho: 5rem;
+  /* The height of the top bar: what sticks below it uses this. */
+  --app-cabecalho: 59px;
+  --app-margem: 20px;
   display: grid;
   grid-template-columns: var(--app-menu) minmax(0, 1fr);
   max-width: none;
@@ -34,64 +42,122 @@
   .app-shell[data-menu="completo"] {
     --app-menu: 264px;
   }
+
+  .app-shell:not([data-faixa="celular"]) {
+    --app-margem: 28px;
+    --app-topo-da-pagina: 24px;
+  }
 }
 
+/* Top bar (tablet and computer). */
 .app-topbar {
   position: sticky;
   top: 0;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr auto;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
   align-items: center;
-  column-gap: var(--f4-space-2);
-  min-height: 56px;
-  padding: var(--f4-space-2) var(--f4-space-4);
+  gap: var(--f4-space-4);
+  min-height: var(--app-cabecalho);
+  padding: 7px var(--app-margem);
   background: var(--f4-bg);
   border-bottom: 1px solid var(--f4-border);
 }
 
-.app-topbar-acoes {
-  display: flex;
-  align-items: center;
-  gap: var(--f4-space-2);
+.app-topbar .app-contexto {
+  margin-left: auto;
+  font-size: var(--f4-text-meta);
 }
 
-.app-tema {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--f4-border-strong);
-  border-radius: var(--f4-radius-md);
-  background: var(--f4-surface);
+.app-topbar .app-contexto b {
   color: var(--f4-ink);
-  cursor: pointer;
+  font-weight: 500;
 }
 
-@media (hover: hover) {
-  .app-tema:hover {
-    background: var(--f4-hover);
+.app-migalhas {
+  padding: 14px var(--app-margem) 0;
+}
+
+.app-migalhas ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  line-height: 1.3;
+}
+
+.app-migalhas li + li::before {
+  content: "›" / "";
+  margin: 0 var(--f4-space-2);
+  color: var(--f4-ink-faint);
+}
+
+.app-migalhas a {
+  display: inline-block;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border-radius: var(--f4-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A finger needs the whole 44px of the link; the line keeps its height. */
+@media (pointer: coarse) {
+  .app-migalhas a {
+    padding: 14px 8px;
+    margin: -14px -8px;
   }
 }
 
-.app-tema:active {
-  transform: scale(0.98);
+.app-migalhas li[aria-current="page"] {
+  color: var(--f4-ink);
+  font-weight: 500;
 }
 
-.app-tema:focus-visible {
-  outline: 3px solid var(--f4-accent);
+.app-migalhas a:focus-visible,
+.app-unidade:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: 2px;
 }
 
-/* Company, unit and person under the title: one muted line that wraps instead of truncating (it is how the waiter knows where they are signed in). */
+.app-pagina {
+  padding: var(--app-topo-da-pagina, 20px) var(--app-margem) 0;
+}
+
+/* Header of the screen on the phone: title and theme, then unit, cash register and person. */
+.app-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  column-gap: var(--f4-space-3);
+  padding: var(--f4-space-3) var(--f4-space-4) 10px;
+}
+
+.app-topo .app-titulo {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.app-topo .app-tema {
+  grid-area: 1 / 2 / span 2;
+}
+
+/* Company, unit and person: one muted line that wraps instead of truncating (it is how the waiter knows where they are signed in). */
 .app-contexto {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--f4-ink-muted);
   font-size: var(--f4-text-secondary);
   line-height: 1.35;
+}
+
+.app-topo .app-contexto {
+  grid-column: 1;
+  margin-top: 2px;
 }
 
 .app-turno {
@@ -103,9 +169,44 @@
   font-weight: 600;
 }
 
+/* The unit is a control inside the line: a 44px target that does not push the lines apart. */
+.app-unidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: -12px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--f4-radius-sm);
+  background: none;
+  color: var(--f4-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
 .app-content {
   flex: 1;
-  padding: var(--f4-space-4);
+  padding: 20px var(--app-margem, var(--f4-space-4)) 40px;
+}
+
+/* Phone: a column, so a screen can push its action bar to the foot even with little to show. */
+.app-shell[data-faixa="celular"] .app-content {
+  display: flex;
+  flex-direction: column;
+  padding: 6px var(--f4-space-4) var(--f4-space-4);
+}
+
+.app-shell[data-tela="cheia"] .app-content {
+  padding-top: var(--f4-space-3);
+}
+
+.app-topbar-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
 }
 
 .app-empty {
@@ -124,142 +225,244 @@
   color: var(--f4-ink-muted);
 }
 
+/* Tab bar (phone). */
 .app-tabbar {
   position: sticky;
   bottom: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  padding: 0 0 env(safe-area-inset-bottom);
+  z-index: 3;
+  display: flex;
+  gap: var(--f4-space-1);
+  padding: 6px var(--f4-space-2) calc(6px + env(safe-area-inset-bottom));
   background: var(--f4-surface);
   border-top: 1px solid var(--f4-border);
 }
 
 .app-tab {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 48px;
-  margin: var(--f4-space-1);
+  min-width: 0;
+  min-height: 52px;
   border-radius: var(--f4-radius-md);
   color: var(--f4-ink-muted);
   text-decoration: none;
-  font-size: var(--f4-text-meta);
-  font-weight: 500;
+  font-size: var(--f4-text-label);
+  font-weight: 600;
 }
 
 .app-tab[aria-current="page"] {
   background: var(--f4-surface-2);
   color: var(--f4-accent);
-  font-weight: 600;
 }
 
 .app-tab:focus-visible {
-  outline: 3px solid var(--f4-accent);
+  outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: -3px;
 }
 
-.app-signout {
-  min-height: 44px;
-  padding: 0 var(--f4-space-3);
-  font-size: var(--f4-text-secondary);
-}
-
-/* In the side menu a tab is a row: icon at the start, label beside it. */
-.app-lateral-nav .app-tab {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: var(--f4-space-3);
-  min-height: 44px;
-  margin: 0;
-  padding: 0 var(--f4-space-3);
-  font-size: var(--f4-text-secondary);
-}
-
+/* Side menu. */
 .app-lateral {
   position: sticky;
   top: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--f4-space-2);
   height: 100dvh;
   padding: var(--f4-space-3);
   overflow: hidden auto;
-  background: var(--f4-surface);
+  background: var(--f4-bg);
   border-right: 1px solid var(--f4-border);
 }
 
-.app-marca {
+.app-org {
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
-  gap: var(--f4-space-3);
-  min-height: 44px;
-  margin: 0 0 var(--f4-space-2);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.app-marca-sinal {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--f4-radius-sm);
-  background: var(--f4-accent);
-  color: var(--f4-accent-ink);
-  font-size: var(--f4-text-secondary);
-}
-
-.app-lateral-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--f4-space-1);
-}
-
-.app-recolher {
-  display: flex;
   align-items: center;
-  gap: var(--f4-space-3);
-  min-height: 44px;
-  margin-top: auto;
-  padding: 0 var(--f4-space-3);
-  border: 0;
+  gap: 10px;
+  width: 100%;
+  min-height: 51px;
+  padding: var(--f4-space-2) 9px;
+  border: 1px solid var(--f4-border);
   border-radius: var(--f4-radius-md);
-  background: none;
-  color: var(--f4-ink-muted);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
   font: inherit;
-  font-size: var(--f4-text-secondary);
-  font-weight: 500;
+  text-align: left;
   white-space: nowrap;
+}
+
+button.app-org {
   cursor: pointer;
 }
 
+button.app-org:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -3px;
+}
+
+.app-org .f4-icon {
+  flex: none;
+  color: var(--f4-ink-muted);
+}
+
+.app-org-marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--f4-radius-sm);
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.app-org-marca::before {
+  content: attr(data-inicial);
+}
+
+.app-org-nomes {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-org-nomes > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.app-org-nomes b {
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+}
+
+.app-org-nomes span {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+.app-lateral-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-grupo {
+  margin: 22px var(--f4-space-2) 6px;
+  overflow: hidden;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.app-lateral-nav .app-tab {
+  position: relative;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--f4-space-2);
+  font-size: var(--f4-text-secondary);
+  font-weight: 500;
+}
+
+@media (min-width: 500px) and (pointer: fine) {
+  .app-lateral-nav .app-tab {
+    min-height: 36px;
+  }
+}
+
 @media (hover: hover) {
-  .app-recolher:hover {
+  button.app-org:hover,
+  .app-lateral-nav .app-tab:hover {
     background: var(--f4-hover);
     color: var(--f4-ink);
   }
 }
 
-.app-recolher:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: -3px;
+.app-lateral-nav .app-tab[aria-current="page"] {
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  box-shadow: inset 0 0 0 1px var(--f4-border);
 }
 
-.app-recolher .f4-icon {
+.app-tab-icone {
+  position: relative;
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 28px;
+  height: 20px;
 }
 
-.app-shell[data-menu="trilho"] .app-recolher .f4-icon {
-  transform: scaleX(-1);
+.app-tab-ponto {
+  position: absolute;
+  top: -2px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--f4-warning);
+  box-shadow: 0 0 0 2px var(--f4-bg);
 }
 
-/* The rail keeps the label for the screen reader and the pointer (title) and draws only the icon. */
+.app-lateral-nav .app-tab-rotulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-tab-contagem {
+  margin-left: auto;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+.app-usuario {
+  position: relative;
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--f4-space-2);
+  border-top: 1px solid var(--f4-border);
+}
+
+.app-usuario .f4-btn {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--f4-space-2) 0 46px;
+  color: var(--f4-ink);
+}
+
+.app-usuario .f4-avatar {
+  position: absolute;
+  bottom: 8px;
+  left: var(--f4-space-2);
+  pointer-events: none;
+}
+
+.app-usuario-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The rail keeps every word for the screen reader (and a title for the pointer) and draws only icons, marks and the count as a badge. */
 .app-shell[data-menu="trilho"] .app-tab-rotulo,
-.app-shell[data-menu="trilho"] .app-marca-nome {
+.app-shell[data-menu="trilho"] .app-org-nomes,
+.app-shell[data-menu="trilho"] .app-usuario-nome {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -268,27 +471,48 @@
   white-space: nowrap;
 }
 
+.app-shell[data-menu="trilho"] .app-org .f4-icon {
+  display: none;
+}
+
 .app-shell[data-menu="trilho"] .app-lateral {
-  align-items: center;
   padding-inline: var(--f4-space-2);
 }
 
-.app-shell[data-menu="trilho"] .app-lateral-nav,
-.app-shell[data-menu="trilho"] .app-tab,
-.app-shell[data-menu="trilho"] .app-recolher {
-  width: 100%;
+.app-shell[data-menu="trilho"] .app-org,
+.app-shell[data-menu="trilho"] .app-lateral-nav .app-tab,
+.app-shell[data-menu="trilho"] .app-usuario .f4-btn {
   justify-content: center;
+  padding-inline: 0;
 }
 
-.app-shell[data-menu="trilho"] .app-recolher {
-  padding: 0;
+.app-shell[data-menu="trilho"] .app-usuario .f4-avatar {
+  left: calc(50% - 14px);
 }
 
-.app-shell:not([data-faixa="celular"]) .app-topbar {
-  min-height: var(--app-cabecalho);
-  padding-inline: var(--f4-space-6);
+/* The group name becomes a rule between the groups. */
+.app-shell[data-menu="trilho"] .app-grupo {
+  height: 1px;
+  margin: 14px 10px var(--f4-space-2);
+  background: var(--f4-border);
+  font-size: 0;
 }
 
-.app-shell:not([data-faixa="celular"]) .app-content {
-  padding: var(--f4-space-6);
+.app-shell[data-menu="trilho"] .app-tab-contagem {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.app-shell[data-menu="trilho"] .app-recolher .f4-icon {
+  transform: scaleX(-1);
 }

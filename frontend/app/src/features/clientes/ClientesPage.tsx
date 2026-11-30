@@ -15,6 +15,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 // Layout rules the other desk screens already ship (title, table, sections, rows): reused so the stylesheet does not grow with a second copy of them.
 import "./clientes.css";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { ClienteSheet } from "./ClienteSheet";
 import { type Cliente, LIMITE_DA_BUSCA, Recusado, useClientes } from "./consultas";
@@ -198,21 +199,23 @@ export function ClientesPage() {
   );
   return (
     <section aria-labelledby="clientes-titulo">
-      <div className="central-barra">
-        <h2 id="clientes-titulo" className="central-titulo" tabIndex={-1} data-foco-reserva>
-          Clientes
-        </h2>
-        {podeCadastrar && aba === "cli" ? (
-          <Button
-            onClick={() => {
-              setCadastrado(null);
-              setCadastrando(true);
-            }}
-          >
-            Novo cliente
-          </Button>
-        ) : null}
-      </div>
+      <TituloDaTela
+        reservaDeFoco
+        titleId="clientes-titulo"
+        title="Clientes"
+        actions={
+          podeCadastrar && aba === "cli" ? (
+            <Button
+              onClick={() => {
+                setCadastrado(null);
+                setCadastrando(true);
+              }}
+            >
+              Novo cliente
+            </Button>
+          ) : null
+        }
+      />
       {podeVerFiado ? (
         <Tabs
           value={aba}

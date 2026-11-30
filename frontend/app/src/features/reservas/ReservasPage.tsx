@@ -7,6 +7,7 @@ import { useMesas } from "../comandas/consultas";
 import type { Mesa } from "../comandas/tipos";
 import { useOnline } from "../fila/conexao";
 import { nomeDaMesa } from "../mesas/tipos";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { buscaDeReservas } from "./dia";
@@ -348,21 +349,22 @@ export function ReservasPage() {
 
   return (
     <section className="agenda" aria-labelledby="reservas-titulo">
-      <div className="agenda-linha">
-        <h2 id="reservas-titulo" className="agenda-titulo reserva-quem">
-          Reservas
-        </h2>
-        {pode.gerenciar ? (
-          <Button
-            onClick={() => {
-              setAviso(null);
-              setNova(true);
-            }}
-          >
-            Nova reserva
-          </Button>
-        ) : null}
-      </div>
+      <TituloDaTela
+        titleId="reservas-titulo"
+        title="Reservas"
+        actions={
+          pode.gerenciar ? (
+            <Button
+              onClick={() => {
+                setAviso(null);
+                setNova(true);
+              }}
+            >
+              Nova reserva
+            </Button>
+          ) : null
+        }
+      />
 
       <div className="central-filtros">
         <Chip selected={dia === undefined} onClick={() => irPara(undefined)}>

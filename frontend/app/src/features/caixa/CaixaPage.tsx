@@ -2,6 +2,7 @@ import { Button, centsFromDigits, formatBRL, MoneyField, Notice, Skeleton } from
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { EstornoDoCaixa } from "../comandas/EstornoAtalho";
+import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import "./caixa.css";
@@ -79,10 +80,11 @@ export function CaixaPage() {
   if (leitura.data.tipo === "fechado") {
     return (
       <section className="caixa" aria-labelledby="caixa-titulo">
-        <h2 id="caixa-titulo" className="app-empty-title">
-          Caixa fechado
-        </h2>
-        <p className="caixa-lead">Caixa fechado. Abra o caixa para receber.</p>
+        <TituloDaTela
+          titleId="caixa-titulo"
+          title="Caixa fechado"
+          subtitle="Caixa fechado. Abra o caixa para receber."
+        />
         {permissoes.pode("caixa:abrir") ? (
           <form
             className="caixa-card"
@@ -128,10 +130,7 @@ export function CaixaPage() {
   const esperado = esperadoDaGaveta(resumo);
   return (
     <section className="caixa" aria-labelledby="caixa-titulo">
-      <h2 id="caixa-titulo" className="app-empty-title">
-        Caixa aberto
-      </h2>
-      <p className="caixa-lead">Aberto às {hora(turno.abertoEm)}</p>
+      <TituloDaTela titleId="caixa-titulo" title="Caixa aberto" subtitle={`Aberto às ${hora(turno.abertoEm)}`} />
       <dl className="caixa-card caixa-valores">
         <div>
           <dt>Fundo de troco</dt>

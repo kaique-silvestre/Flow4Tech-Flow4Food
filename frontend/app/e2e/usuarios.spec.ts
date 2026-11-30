@@ -75,12 +75,18 @@ async function entrar(page: Page, usuario: string) {
 
   await page.getByLabel("Senha").fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Salão" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
+}
+
+/** On the phone the screens without a tab are reached through "Mais". */
+async function pelaAbaMais(page: Page) {
+  await page.getByRole("link", { name: "Mais" }).click();
+  await page.getByRole("link", { name: "Usuários" }).click();
 }
 
 async function paraPessoas(page: Page) {
-  await page.getByRole("link", { name: "Pessoas" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Pessoas" })).toBeVisible();
+  await pelaAbaMais(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Usuários" })).toBeVisible();
 }
 
 test("the owner creates the model profiles, gives Garçom to a person, and that person signs in and sees only waiter actions", async ({
@@ -149,13 +155,16 @@ test("the owner creates the model profiles, gives Garçom to a person, and that 
   await expect(linha.first()).toContainText("Garçom");
 
   // That person signs in and sees only waiter actions: Comandas, no Caixa, no Pessoas.
+  await page.getByRole("link", { name: "Mais" }).click();
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/salao\/entrar$/);
   await entrar(page, "garcom");
   const abas = page.getByRole("navigation", { name: "Seções do salão" });
   await expect(abas.getByRole("link", { name: "Comandas" })).toBeVisible();
   await expect(abas.getByRole("link", { name: "Caixa" })).toHaveCount(0);
-  await expect(abas.getByRole("link", { name: "Pessoas" })).toHaveCount(0);
+  await abas.getByRole("link", { name: "Mais" }).click();
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Usuários" })).toHaveCount(0);
   await page.goto("/salao/pessoas");
   await expect(page.getByText("Você não tem permissão para isso.")).toBeVisible();
   await shoot(page, "47-pessoas-sem-permissao");
@@ -175,12 +184,12 @@ test("the states of the screen: loading, error, forbidden by the server, and no 
     }
     await rota.fallback();
   });
-  await page.getByRole("link", { name: "Pessoas" }).click();
+  await pelaAbaMais(page);
   await expect(page.getByRole("status", { name: "Carregando as pessoas" })).toBeVisible();
   await shoot(page, "47-pessoas-carregando");
   await semHorizontal(page);
   soltar();
-  await expect(page.getByRole("heading", { level: 2, name: "Pessoas" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Usuários" })).toBeVisible();
   await page.unroute("**/contas");
 
   // Error.

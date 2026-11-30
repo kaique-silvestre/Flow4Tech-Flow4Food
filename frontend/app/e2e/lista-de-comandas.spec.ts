@@ -42,8 +42,9 @@ async function novaComandaComChopp(page: Page, nome: string) {
 
 const abas = (page: Page) => page.getByRole("navigation", { name: "Seções do salão" });
 
+/** An open comanda has the whole phone screen, without the tab bar: the way back is its own link. */
 async function paraALista(page: Page) {
-  await abas(page).getByRole("link", { name: "Comandas" }).click();
+  await page.getByRole("link", { name: "Comandas", exact: true }).click();
   await expect(page.getByRole("group", { name: "Filtrar comandas" })).toBeVisible();
 }
 
@@ -95,10 +96,9 @@ test("the list shows the context header, search, chips with tally and one card p
   await folha.getByRole("button", { name: "Voltar" }).click();
   await paraALista(page);
 
-  // Context header: company, unit and person come from the session, with the theme button next to Sair.
+  // Context header: company, unit and person come from the session, beside the theme button.
   await expect(page.getByText("Bar A · Centro · Garcom de Teste")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mudar para o tema escuro" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
 
   // Search with an icon and the prototype's words.
   const busca = page.getByRole("searchbox", { name: "Buscar comanda" });
