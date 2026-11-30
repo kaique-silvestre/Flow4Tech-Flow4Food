@@ -14,8 +14,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 // Layout rules the other desk screens already ship (title, table, sections, rows): reused so the stylesheet does not grow with a second copy of them.
-import "../agenda/agenda.css";
-import "../central/central.css";
 import "./clientes.css";
 import { usePermissoes } from "../sessao/permissoes";
 import { ClienteSheet } from "./ClienteSheet";

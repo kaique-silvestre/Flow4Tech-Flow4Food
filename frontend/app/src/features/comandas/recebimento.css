@@ -1,11 +1,55 @@
-/* Receive with one or several methods (F4-0064). Tokens only; every chip and row is a 44px or larger touch target. */
-.receb-chips {
+/* Split sheet (F4-0062). */
+.div-partes {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--f4-space-2);
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: var(--f4-space-3);
 }
 
+.div-ajuda {
+  margin: 0 0 var(--f4-space-3);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.div-previa {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.div-previa li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-1) 0;
+}
+
+.div-previa-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--f4-space-1);
+  font-weight: 600;
+}
+
+.div-aviso {
+  margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+/* Split preview lives in the pinned footer: a compact grid so up to five parts stay in view with the reason and the confirm button. */
+.div-previa {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--f4-space-4);
+}
+
+.div-previa li {
+  font-size: var(--f4-text-secondary);
+}
+
+/* Receive with one or several methods (F4-0064). Tokens only; every row is a 44px or larger touch target. The method chips are shared with store credit: styles/legado.css. */
 .receb-linhas {
   margin: 0 0 var(--f4-space-3);
   padding: 0;

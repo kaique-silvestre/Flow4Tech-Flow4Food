@@ -1,0 +1,11 @@
+# Throwaway override for the visual audit stack (docker compose -p f4visual). Ports on loopback, seed output outside the repo.
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:15432:5432"
+  api:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  seed:
+    volumes: !override
+      - ${F4V_OUT:?set by stack.sh}/seed-out:/out

@@ -22,10 +22,6 @@ import {
   SELO,
   textoDePessoas,
 } from "./logica";
-import "../agenda/agenda.css";
-import "../cardapio/importacao.css";
-import "../central/central.css";
-import "../mesas/mesas.css";
 import "./reservas.css";
 
 const rota = getRouteApi("/app/gestao/reservas");

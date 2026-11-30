@@ -1,0 +1,46 @@
+/* Keypad */
+.f4-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--f4-space-2);
+}
+
+.f4-key {
+  box-sizing: border-box;
+  min-height: 64px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-sheet-title);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.f4-key[data-kind="action"] {
+  font-size: var(--f4-text-secondary);
+  font-weight: 500;
+  color: var(--f4-ink-muted);
+}
+
+@media (hover: hover) {
+  .f4-key:hover:not(:disabled) {
+    background: var(--f4-hover);
+  }
+}
+
+.f4-key:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.f4-key:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.f4-keypad[data-state="error"] {
+  outline: 2px solid var(--f4-error);
+  outline-offset: 4px;
+  border-radius: var(--f4-radius-md);
+}

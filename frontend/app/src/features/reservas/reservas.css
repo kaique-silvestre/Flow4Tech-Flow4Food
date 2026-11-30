@@ -1,4 +1,4 @@
-/* Reservas (/gestao/reservas). No prototype screen: the layout is the agenda's, central's and mesas' classes (imported by the page); only the guest column of a row is new. */
+/* Reservas (/gestao/reservas). No prototype screen: the layout is the agenda's, central's and mesas' classes (styles/legado.css); only the guest column of a row is new. */
 .reserva-quem {
   display: grid;
   flex: 1 1 12rem;

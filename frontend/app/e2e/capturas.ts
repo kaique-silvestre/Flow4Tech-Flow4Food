@@ -7,6 +7,7 @@ import { semAnimacao, simularApi } from "./api-simulada";
 /**
  * The scaffold of the capture specs of the management screens (F4-0165): computer 1440x900, tablet 820x1180 and phones 390x844 and 360x740, light and dark, the API answered inside the browser.
  * The specs set their own viewports, so they run in one project only. The clock and the time zone are fixed, so a screenshot says the same on any day.
+ * The sizes below 1000 px are touch screens; from 1000 px up the picture is of a mouse computer, without the touch the phone project would pass on (the web density depends on it).
  * In CI they are skipped unless `CAPTURAS=1`; locally: `PW_PORT=4182 pnpm --filter @flow4tech/app e2e promocoes reservas perfis --project=phone-390x844`.
  */
 const tamanhos = [
@@ -15,6 +16,9 @@ const tamanhos = [
   { width: 390, height: 844 },
   { width: 360, height: 740 },
 ] as const;
+
+/** CORTE_COMPUTADOR (design-system faixa.ts): from here up the screen is driven by a mouse. */
+const toque = (largura: number) => largura < 1000;
 
 /** Friday, 18:30 in São Paulo. */
 const AGORA = new Date("2026-11-27T18:30:00-03:00");
@@ -58,8 +62,15 @@ export async function semRolagemLateral(page: Page) {
   expect(sobras).toEqual([]);
 }
 
-/** The controls inside `onde` drawn shorter than 44 px (F4-0156 criterion 4, DESIGN.md touch targets). A checkbox is measured by its label. */
+/**
+ * The controls inside `onde` drawn shorter than 44 px (F4-0156 criterion 4, DESIGN.md touch targets). A checkbox is measured by its label.
+ * 44 px is the minimum of a touch screen only (ADR-022): at the computer sizes the test that asks is skipped.
+ */
 export function alvosMenoresQue44(onde: Locator): Promise<string[]> {
+  test.skip(
+    !toque(onde.page().viewportSize()?.width ?? 0),
+    "44 px is the touch minimum; the computer uses the web density",
+  );
   return onde.evaluate((raiz) =>
     [...raiz.querySelectorAll<HTMLElement>("a[href], button, input, select, summary")].flatMap((e) => {
       const alvo = e.matches('input[type="checkbox"]') ? (e.closest("label") ?? e) : e;
@@ -105,7 +116,13 @@ export function emCadaTela(tela: string, ticket: string, corpo: (cena: Cena) => 
   for (const tamanho of tamanhos) {
     for (const tema of ["light", "dark"] as const) {
       test.describe(`${tela} ${tamanho.width}, ${tema}`, () => {
-        test.use({ viewport: tamanho, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+        test.use({
+          viewport: tamanho,
+          locale: "pt-BR",
+          timezoneId: "America/Sao_Paulo",
+          // Computer: no touch and no mobile viewport, whatever the project says. Below it: touch, so `pointer: coarse` holds.
+          ...(toque(tamanho.width) ? { hasTouch: true } : { hasTouch: false, isMobile: false }),
+        });
 
         test.beforeEach(async ({ page }) => {
           test.skip(test.info().project.name !== "phone-390x844", "sets its own viewports: one project is enough");

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { folha } from "../test-utils";
 import { type ComandaStatus, type MesaStatus, StatusBadge } from "./StatusBadge";
 
 describe("StatusBadge", () => {
@@ -36,7 +36,7 @@ describe("StatusBadge", () => {
   });
 
   it("gives every status its own marker shape in the stylesheet", () => {
-    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
 
     expect(css).toMatch(/data-status="aberta"\] \.f4-badge-marker[^{]*\{[^}]*border-radius: 50%/s);
     expect(css).toMatch(

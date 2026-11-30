@@ -3,6 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../sessao/sessao";
 import type { ContaDaComanda, ItemDaConta } from "./rodada";
 
+/** What a refusal of a write of the comanda carries. */
+export type ErroDeApi =
+  | {
+      codigo?: string;
+      versaoAtual?: number | null;
+      ignorados?: { produtoNome: string; quantidade: number | string; motivo: string }[];
+    }
+  | undefined;
+
 export interface RegrasDeDesconto {
   desconto: boolean;
   cortesia: boolean;

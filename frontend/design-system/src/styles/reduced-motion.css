@@ -1,0 +1,34 @@
+/* Reduced motion (one block for the whole system). */
+@media (prefers-reduced-motion: reduce) {
+  .f4-switch-track,
+  .f4-switch-thumb {
+    transition: none;
+  }
+
+  .f4-switch[data-state="loading"] .f4-switch-label::after {
+    animation: none;
+  }
+
+  .f4-sheet {
+    animation: f4-fade var(--f4-motion-fast) linear;
+  }
+
+  .f4-btn:active:not(:disabled),
+  .f4-chip:active:not(:disabled),
+  .f4-tab:active:not(:disabled),
+  .f4-key:active:not(:disabled) {
+    transform: none;
+  }
+
+  .f4-skeleton {
+    animation: none;
+  }
+
+  .f4-toast-bar {
+    animation: none;
+  }
+
+  .f4-queue-item[data-estado="enviando"] .f4-queue-marcador {
+    animation: none;
+  }
+}

@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CORTE_TABLET } from "@flow4tech/design-system";
+import { folha } from "@flow4tech/design-system/test-utils";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,7 +121,7 @@ describe("salão on the tablet band", () => {
 
 describe("the stylesheet and the band constant agree", () => {
   it("turns the bottom sheet into a side panel from the tablet cut", () => {
-    const sistema = readFileSync(resolve(__dirname, "../../../../design-system/src/styles.css"), "utf8");
+    const sistema = folha(resolve(__dirname, "../../../../design-system/src/styles.css"));
 
     expect(sistema).toMatch(new RegExp(`@media \\(min-width: ${CORTE_TABLET}px\\)\\s*\\{\\s*\\.f4-sheet\\s*\\{`));
   });

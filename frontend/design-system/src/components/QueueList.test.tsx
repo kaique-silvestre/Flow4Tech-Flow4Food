@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { folha } from "../test-utils";
 import { type AcaoDaFila, QueueList } from "./QueueList";
 
 const acoes: AcaoDaFila[] = [
@@ -43,7 +43,7 @@ describe("QueueList", () => {
   });
 
   it("gives each state its own marker shape and stills the sending pulse under reduced motion", () => {
-    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
 
     expect(css).toMatch(
       /data-estado="pendente"\] \.f4-queue-marcador \{[^}]*clip-path: polygon\(50% 0, 100% 100%, 0 100%\)/s,

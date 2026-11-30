@@ -1,14 +1,4 @@
-/* Table map: rows grouped by area, like the comanda list (a divider per row, no cards) */
-.mesas-area {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--f4-space-3);
-  margin: var(--f4-space-6) 0 var(--f4-space-1);
-  font-size: var(--f4-text-body);
-  font-weight: 600;
-}
-
+/* Table map. The area heading, which reservations also use, is in styles/legado.css. */
 .mesas-area-conta {
   color: var(--f4-ink-muted);
   font-size: var(--f4-text-meta);

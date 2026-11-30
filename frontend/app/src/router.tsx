@@ -12,9 +12,10 @@ import { useEffect } from "react";
 import { ErroDeRota } from "./ErroDeRota";
 import { lerFiltros, paraBusca } from "./features/central/filtros";
 import { SalaoLayout, SalaoRota } from "./features/comandas/Dividido";
+import { EntryShell } from "./features/entrar/EntryShell";
 import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
-import { EntryShell, Shell, salaoTabs } from "./Shell";
+import { Shell, salaoTabs } from "./Shell";
 
 /** When a session ends (button, expired, 401 after refresh) nothing the query cache holds (permissions, bills) stays for the next person on the device. */
 function RaizDaAplicacao() {

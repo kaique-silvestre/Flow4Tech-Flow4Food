@@ -1,0 +1,15 @@
+/* Skeleton rows */
+.f4-skeleton {
+  height: 56px;
+  margin-bottom: var(--f4-space-2);
+  border-radius: var(--f4-radius-md);
+  background: linear-gradient(90deg, var(--f4-hover), var(--f4-surface-2), var(--f4-hover));
+  background-size: 200% 100%;
+  animation: f4-shimmer 1.4s linear infinite;
+}
+
+@keyframes f4-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

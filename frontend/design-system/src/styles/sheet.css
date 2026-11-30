@@ -1,0 +1,129 @@
+/* Bottom sheet */
+.f4-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--f4-scrim);
+}
+
+/* A sheet opened over another one (a confirmation): its scrim covers the first. */
+.f4-sheet ~ .f4-scrim {
+  z-index: 21;
+}
+
+.f4-sheet {
+  position: fixed;
+  z-index: 21;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: var(--f4-space-4) var(--f4-space-4) calc(var(--f4-space-4) + env(safe-area-inset-bottom));
+  background: var(--f4-surface);
+  border-radius: var(--f4-radius-sheet) var(--f4-radius-sheet) 0 0;
+  box-shadow: var(--f4-sheet-shadow);
+  animation: f4-sheet-in var(--f4-motion-base) var(--f4-motion-ease);
+}
+
+.f4-sheet-title {
+  margin: 0;
+  font-size: var(--f4-text-sheet-title);
+  line-height: 1.15;
+  text-wrap: balance;
+  font-weight: 600;
+}
+
+.f4-sheet-desc {
+  margin: var(--f4-space-1) 0 var(--f4-space-3);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+/* Pinned to the bottom of the scrolling sheet: the primary action stays reachable however long the content is. */
+.f4-sheet-footer {
+  position: sticky;
+  bottom: calc(-1 * (var(--f4-space-4) + env(safe-area-inset-bottom)));
+  z-index: 1;
+  display: flex;
+  /* Two long labels that do not fit side by side (a narrow phone, a spinner) stack instead of widening the sheet. */
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+  margin: var(--f4-space-4) calc(-1 * var(--f4-space-4)) calc(-1 * (var(--f4-space-4) + env(safe-area-inset-bottom)));
+  padding: var(--f4-space-3) var(--f4-space-4) calc(var(--f4-space-4) + env(safe-area-inset-bottom));
+  background: var(--f4-surface);
+  border-top: 1px solid var(--f4-border);
+}
+
+.f4-sheet-footer .f4-btn {
+  white-space: nowrap;
+}
+
+.f4-sheet-footer > * {
+  flex: 1;
+}
+
+/* Tablet and computer (CORTE_TABLET, faixa.ts; a test keeps both equal): the same sheet is a side panel, full height on the right. */
+@media (min-width: 500px) {
+  .f4-sheet {
+    top: 0;
+    left: auto;
+    width: 420px;
+    max-width: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: var(--f4-radius-sheet) 0 0 var(--f4-radius-sheet);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Full height: with little content the footer still sits at the bottom; the margin keeps its gap when the content is long. */
+  .f4-sheet > * {
+    flex-shrink: 0;
+  }
+
+  .f4-sheet > :has(+ .f4-sheet-footer) {
+    margin-bottom: var(--f4-space-4);
+  }
+
+  .f4-sheet-footer {
+    margin-top: auto;
+  }
+}
+
+/* Tablet and computer: a confirmation stays a small dialog, with its actions next to the warning. */
+@media (min-width: 500px) {
+  .f4-sheet[data-dialogo] {
+    inset: 13vh 0 auto;
+    width: min(540px, calc(100% - var(--f4-space-6)));
+    max-height: calc(87dvh - var(--f4-space-6));
+    margin: 0 auto;
+    border-radius: var(--f4-radius-sheet);
+  }
+}
+
+/* Computer (CORTE_COMPUTADOR): a sheet that asks for it is the prototype's centered window (.qp, 540px, top at 13vh). */
+@media (min-width: 1000px) {
+  .f4-sheet[data-janela] {
+    inset: 13vh auto auto calc(50% - 270px);
+    width: 540px;
+    max-height: calc(87dvh - var(--f4-space-6));
+    border-radius: var(--f4-radius-sheet);
+  }
+}
+
+@keyframes f4-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes f4-fade {
+  from {
+    opacity: 0;
+  }
+}

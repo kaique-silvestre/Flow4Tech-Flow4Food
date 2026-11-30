@@ -1,4 +1,4 @@
-/* Perfis e permissões (/gestao/perfis). Reference: prototipos/index.html#m=web&screen=perfis. The rest reuses usuarios.css and central.css. */
+/* Perfis e permissões (/gestao/perfis). Reference: prototipos/index.html#m=web&screen=perfis. The rest reuses usuarios.css and the table of styles/legado.css. */
 .perfis-grupo,
 .perfis-item {
   border-bottom: 1px solid var(--f4-border);

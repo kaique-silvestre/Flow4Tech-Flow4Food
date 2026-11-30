@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatBRL } from "../format";
+import { folha } from "../test-utils";
 import { RoundBar } from "./RoundBar";
 import { UndoToast } from "./UndoToast";
 
@@ -59,7 +59,7 @@ describe("UndoToast", () => {
     expect(screen.getByRole("button", { name: "Desfazer" })).toBeEnabled();
     const bar = container.querySelector<HTMLElement>(".f4-toast-bar");
     expect(bar?.style.animationDuration).toBe("8000ms");
-    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    const css = folha(join(import.meta.dirname, "..", "styles.css"));
     expect(css).toMatch(/\.f4-toast-bar \{[^}]*animation-timing-function: linear/s);
     const quieto = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/)?.[1];
     expect(quieto).toBeDefined();

@@ -24,7 +24,7 @@ import {
   textoDaFalhaDaDivisao,
 } from "./divisao";
 import type { FalhaDeMovimento } from "./movimento";
-import "./movimento.css";
+import "./recebimento.css";
 import type { ContaDaComanda, ItemDaConta } from "./rodada";
 import { uuidv7 } from "./uuid";
 

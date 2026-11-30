@@ -2,6 +2,7 @@
 
 - Status: accepted (ticket F4-0134; decisões do dono em 2026-11-15, ver a seção "Respostas do dono")
 - Date: 2026-11-15
+- Atualização: densidade, janelas e formato por faixa estão no ADR-022; os cortes e a navegação daqui continuam valendo.
 
 ## Context
 O S-05 (bloco R) faz o app todo funcionar em celular, tablet e computador com o mesmo conteúdo e a mesma função. Os 600 e 1024 px do rascunho 1 do spec eram provisórios. Regra do dono (2026-11-15): uso comercial, tamanhos padrão de mercado, sem aparelho de referência. Os limites reais saem do CSS do protótipo `.scratch/S-00-novo-sistema/prototipos/index.html` (`#m=mobile` e `#m=web`), a única referência visual (F4-0133).

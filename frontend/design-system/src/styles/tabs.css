@@ -1,0 +1,46 @@
+/* Tabs */
+.f4-tablist {
+  display: flex;
+  gap: var(--f4-space-2);
+  overflow-x: auto;
+  padding: var(--f4-space-1) 0;
+}
+
+.f4-tab {
+  box-sizing: border-box;
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--f4-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--f4-radius-pill);
+  background: transparent;
+  color: var(--f4-ink-muted);
+  font: inherit;
+  font-size: var(--f4-text-secondary);
+  cursor: pointer;
+}
+
+.f4-tab[data-state="active"] {
+  background: var(--f4-surface-2);
+  color: var(--f4-ink);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .f4-tab:hover:not(:disabled) {
+    background: var(--f4-hover);
+  }
+}
+
+.f4-tab:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.f4-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.f4-tab[data-error="true"] {
+  border-color: var(--f4-error);
+}

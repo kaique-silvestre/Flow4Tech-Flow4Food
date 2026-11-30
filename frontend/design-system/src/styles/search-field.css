@@ -1,0 +1,22 @@
+/* Search field: the magnifier sits inside the left edge, the input leaves room for it */
+.f4-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.f4-search-icon {
+  position: absolute;
+  left: var(--f4-space-4);
+  display: flex;
+  color: var(--f4-ink-muted);
+  pointer-events: none;
+}
+
+.f4-search .f4-input {
+  padding-left: 48px;
+}
+
+.f4-icon {
+  flex: none;
+}

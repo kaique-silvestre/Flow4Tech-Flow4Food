@@ -1,0 +1,58 @@
+/* Comanda screen */
+.comanda-topo {
+  margin-bottom: var(--f4-space-3);
+}
+
+.comanda-titulo-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+}
+
+.comanda-titulo-linha .app-empty-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comanda-total {
+  margin: 0;
+  font-size: var(--f4-text-sheet-title);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.comanda-conta {
+  margin-bottom: var(--f4-space-4);
+}
+
+.conta-itens {
+  max-height: 36dvh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.conta-taxa {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--f4-space-2) 0 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.picker-busca {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  margin-bottom: var(--f4-space-2);
+}
+
+.picker-busca .f4-input {
+  flex: 1;
+  min-width: 0;
+}

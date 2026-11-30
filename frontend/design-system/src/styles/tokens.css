@@ -1,0 +1,105 @@
+/* Tokens: OKLCH converted from the approved prototype (docs/design/DESIGN.md). Names are stable, values provisional. */
+:root {
+  --f4-bg: oklch(0.979 0.001 0);
+  --f4-surface: oklch(1 0 0);
+  --f4-surface-2: oklch(0.957 0.019 263);
+  --f4-hover: oklch(0.965 0.002 260);
+  --f4-ink: oklch(0.208 0.04 266);
+  --f4-ink-muted: oklch(0.508 0.032 260);
+  --f4-ink-faint: oklch(0.661 0.026 262);
+  --f4-accent: oklch(0.542 0.18 263);
+  --f4-accent-ink: oklch(1 0 0);
+  --f4-border: oklch(0.928 0.006 265);
+  --f4-border-strong: oklch(0.872 0.009 258);
+  --f4-success: oklch(0.524 0.086 170);
+  --f4-success-soft: oklch(0.957 0.014 169);
+  --f4-warning: oklch(0.674 0.133 77);
+  --f4-warning-ink: oklch(0.496 0.101 72);
+  --f4-warning-soft: oklch(0.96 0.028 87);
+  --f4-error: oklch(0.554 0.162 14);
+  --f4-error-soft: oklch(0.962 0.013 6);
+  --f4-info: oklch(0.711 0.035 257);
+  --f4-scrim: oklch(0.208 0.04 266 / 0.45);
+  --f4-sheet-shadow: 0 -2px 8px oklch(0.208 0.04 266 / 0.1);
+
+  --f4-font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f4-text-meta: 0.8125rem;
+  --f4-text-secondary: 0.875rem;
+  --f4-text-body: 1rem;
+  --f4-text-row: 1.0625rem;
+  --f4-text-sheet-title: 1.25rem;
+  --f4-text-screen-title: 1.5rem;
+  --f4-text-entry: 2rem;
+
+  --f4-space-1: 4px;
+  --f4-space-2: 8px;
+  --f4-space-3: 12px;
+  --f4-space-4: 16px;
+  --f4-space-6: 24px;
+  --f4-space-8: 32px;
+  --f4-space-12: 48px;
+
+  --f4-radius-sm: 12px;
+  --f4-radius-md: 14px;
+  --f4-radius-lg: 16px;
+  --f4-radius-sheet: 20px;
+  --f4-radius-pill: 999px;
+
+  --f4-motion-fast: 150ms;
+  --f4-motion-base: 250ms;
+  --f4-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --f4-bg: oklch(0.177 0.009 264);
+  --f4-surface: oklch(0.217 0.011 261);
+  --f4-surface-2: oklch(0.27 0.03 263);
+  --f4-hover: oklch(0.25 0.012 262);
+  --f4-ink: oklch(0.967 0.003 0);
+  --f4-ink-muted: oklch(0.737 0.022 264);
+  --f4-ink-faint: oklch(0.55 0.02 264);
+  --f4-accent: oklch(0.727 0.143 257);
+  --f4-accent-ink: oklch(0.187 0.043 266);
+  --f4-border: oklch(0.288 0.016 264);
+  --f4-border-strong: oklch(0.36 0.018 264);
+  --f4-success: oklch(0.742 0.114 165);
+  --f4-success-soft: oklch(0.28 0.04 168);
+  --f4-warning: oklch(0.774 0.13 81);
+  --f4-warning-ink: oklch(0.82 0.11 84);
+  --f4-warning-soft: oklch(0.3 0.045 84);
+  --f4-error: oklch(0.725 0.145 12);
+  --f4-error-soft: oklch(0.29 0.05 12);
+  --f4-info: oklch(0.711 0.035 257);
+  --f4-scrim: oklch(0 0 0 / 0.6);
+  --f4-sheet-shadow: 0 -2px 8px oklch(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --f4-bg: oklch(0.177 0.009 264);
+    --f4-surface: oklch(0.217 0.011 261);
+    --f4-surface-2: oklch(0.27 0.03 263);
+    --f4-hover: oklch(0.25 0.012 262);
+    --f4-ink: oklch(0.967 0.003 0);
+    --f4-ink-muted: oklch(0.737 0.022 264);
+    --f4-ink-faint: oklch(0.55 0.02 264);
+    --f4-accent: oklch(0.727 0.143 257);
+    --f4-accent-ink: oklch(0.187 0.043 266);
+    --f4-border: oklch(0.288 0.016 264);
+    --f4-border-strong: oklch(0.36 0.018 264);
+    --f4-success: oklch(0.742 0.114 165);
+    --f4-success-soft: oklch(0.28 0.04 168);
+    --f4-warning: oklch(0.774 0.13 81);
+    --f4-warning-ink: oklch(0.82 0.11 84);
+    --f4-warning-soft: oklch(0.3 0.045 84);
+    --f4-error: oklch(0.725 0.145 12);
+    --f4-error-soft: oklch(0.29 0.05 12);
+    --f4-info: oklch(0.711 0.035 257);
+    --f4-scrim: oklch(0 0 0 / 0.6);
+    --f4-sheet-shadow: 0 -2px 8px oklch(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+}

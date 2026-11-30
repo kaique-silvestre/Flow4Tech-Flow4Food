@@ -12,7 +12,6 @@ import { FolhaDaMesa } from "./FolhaDaMesa";
 import { SeloDaMesa } from "./SeloDaMesa";
 import { TrocarMesaSheet } from "./TrocarMesaSheet";
 import { detalheDaMesa, type MesaDoMapa, nomeDaMesa, semMesas, todasAsMesas } from "./tipos";
-import "../cardapio/importacao.css";
 import "./mesas.css";
 
 function useAgora(intervaloMs = 30_000) {

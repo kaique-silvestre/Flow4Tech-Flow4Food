@@ -1,0 +1,104 @@
+/* Item row */
+.f4-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  /* Quantity and price sit on the first line of the name, however tall the note and the promotion make the row. */
+  align-items: baseline;
+  column-gap: var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-bottom: 1px solid var(--f4-border);
+  min-height: 44px;
+}
+
+.f4-row-qty {
+  min-width: 2ch;
+  font-weight: 600;
+  font-size: var(--f4-text-row);
+}
+
+.f4-row-name {
+  min-width: 0;
+  font-size: var(--f4-text-row);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f4-row-mod {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f4-row-promo {
+  display: block;
+  color: var(--f4-success);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.f4-row-price {
+  font-size: var(--f4-text-row);
+  white-space: nowrap;
+}
+
+.f4-row-extra {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: var(--f4-space-3);
+  align-items: center;
+}
+
+.f4-row[data-state="cancelado"] .f4-row-name,
+.f4-row[data-state="cancelado"] .f4-row-price {
+  text-decoration: line-through;
+  color: var(--f4-ink-muted);
+}
+
+.f4-row[data-state="loading"] {
+  opacity: 0.6;
+}
+
+.f4-row[data-state="error"] {
+  background: var(--f4-error-soft);
+}
+
+.f4-row-action {
+  min-height: 44px;
+  padding: 0 var(--f4-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--f4-accent);
+  font: inherit;
+  font-size: var(--f4-text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.f4-stepper {
+  display: inline-flex;
+  gap: var(--f4-space-2);
+  align-items: center;
+}
+
+.f4-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-sm);
+  background: var(--f4-surface);
+  color: var(--f4-accent);
+  font: inherit;
+  font-size: var(--f4-text-sheet-title);
+  cursor: pointer;
+}
+
+.f4-stepper button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

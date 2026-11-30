@@ -1,0 +1,27 @@
+/* Round bar */
+.f4-roundbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-3) var(--f4-space-4);
+  background: var(--f4-surface);
+  border-top: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-lg) var(--f4-radius-lg) 0 0;
+}
+
+.f4-roundbar-text {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--f4-text-secondary);
+}
+
+.f4-roundbar-note {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.f4-roundbar-action {
+  flex: none;
+}

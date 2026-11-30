@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { folha } from "./test-utils";
 import { colorTokens, motionTokens, radiusTokens, spacePx, spaceTokens, touch } from "./tokens";
 
-const css = readFileSync(join(import.meta.dirname, "styles.css"), "utf8");
+const css = folha(join(import.meta.dirname, "styles.css"));
 const light = css.slice(css.indexOf(":root {"), css.indexOf(':root[data-theme="dark"]'));
 const dark = css.slice(css.indexOf(':root[data-theme="dark"]'), css.indexOf("@media (prefers-color-scheme: dark)"));
 

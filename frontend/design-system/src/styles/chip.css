@@ -1,0 +1,55 @@
+/* Chip */
+.f4-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--f4-space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--f4-space-4);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-secondary);
+  cursor: pointer;
+}
+
+.f4-chip[aria-pressed="true"] {
+  background: var(--f4-surface-2);
+  border-color: var(--f4-accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .f4-chip:hover:not(:disabled) {
+    background: var(--f4-hover);
+  }
+}
+
+.f4-chip:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.f4-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.f4-chip[data-state="error"] {
+  border-color: var(--f4-error);
+  color: var(--f4-error);
+}
+
+.f4-chip-count {
+  min-width: 1ch;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 500;
+}
+
+.f4-chip[aria-pressed="true"] .f4-chip-count {
+  color: inherit;
+}

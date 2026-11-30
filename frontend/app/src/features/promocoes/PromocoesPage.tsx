@@ -7,8 +7,6 @@ import { useOnline } from "../fila/conexao";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import "../cardapio/cardapio.css";
-import "../comandas/movimento.css";
 import "./promocoes.css";
 import { CHAVE_DAS_PROMOCOES, carregarPromocoes, enviar, Recusado } from "./dados";
 import { EditorDePromocao } from "./EditorDePromocao";

@@ -4,7 +4,7 @@ register: product
 direction: Minimalist (+ Technical touches: tabular figures, controlled density, explicit states)
 intensity: internal (transactional; identity comes from type, contrast, grid, data and states, never from effects)
 stack: React + Vite SPA, TanStack Router/Query, Tailwind over a project design system (`frontend/design-system`), Radix primitives, React Hook Form + Zod; tests: vitest + testing-library (logic, state, components), Playwright (critical flows and screenshots). Source: `.scratch/S-00-novo-sistema/04-arquitetura.md` A11 (decided; existing stack wins).
-viewports: 390x844 (primary: waiter phone), 360x740 (smallest supported), 1440x900 (web management, not used by the first slice)
+viewports: 390x844 (primary: waiter phone), 360x740 (smallest supported), 820x1180 (tablet), 1440x900 (computer)
 base source: derived from the approved prototype `.scratch/S-00-novo-sistema/prototipos/index.html` (tokens, components, flows), brief mode `--auto` (2026-11-05). Final font and palette stay open until real use on a device (`05-ux-design` U8): treat token VALUES as provisional, token NAMES as stable.
 
 ## Thesis
@@ -12,6 +12,9 @@ A calm, neutral phone tool that disappears while a waiter works one-handed in a 
 
 ## Scene
 A waiter standing between tables in a loud, dim-to-bright restaurant, phone in one hand and a tray in the other, glancing for under two seconds at a time: light and dark themes both ship, and every status carries a word or icon so it survives glare and low light.
+
+## Visual parity with the prototype (ADR-022, 2026-11-29)
+The prototype also rules density and shape; phone and touch lose no target. Decided by the owner (`.scratch/S-05-gestao-web-e-telas/visual-F4-0175/plano.md`, section 10) and built by the F4-0177 to F4-0195 packages: until a package lands, the code may still show the older measures. Rationale and the full list: `docs/adr/022-densidade-web-e-janelas.md`.
 
 ## Tokens
 All values below are OKLCH converted from the prototype hex values (`:root` and `[data-theme=dark]` in the prototype). Neutrals carry 0.005-0.04 chroma toward the brand hue (about 263).
@@ -30,30 +33,32 @@ color, dark (neutral grey, never brown):
 type:
 - family: Geist (one family for titles, UI and numbers), fallback `system-ui, -apple-system, "Segoe UI", sans-serif`. Self-host the font files (no Google Fonts request at runtime: the app must load on a weak connection).
 - `font-variant-numeric: tabular-nums` on every price, quantity, number and count; amounts always as `R$ 1.234,56`.
-- scale (fixed rem, ratio about 1.125-1.2, base 16px): 0.8125 (meta), 0.875 (secondary), 1 (body), 1.0625-1.125 (buttons and list rows), 1.25 (sheet title), 1.5 (screen title), 2 (keypad entry and big total only). Weights 400, 500, 600, 700. Line heights 1.35 body, 1.15 numerals and titles.
-- `text-wrap: balance` on titles; no display type above 2rem.
+- scale, phone (fixed rem, base 16px): 0.8125 (meta), 0.875 (secondary), 1 (body), 1.0625-1.125 (buttons and list rows), 1.25 (sheet title), 1.5 (screen title), 2 (big total), 2.75 (keypad entry). Line heights 1.35 body, 1.15 numerals and titles.
+- scale, web (from 500px, ADR-022, base 14px): 12 (label), 13 (meta, table heading, small button), 14 (body, button), 16 (name on a card), 20 (window title), 22 (record title), 26 (total on a card), 28 (page title), 32 (indicator), 44 (keypad entry). 11 only for the `kbd` hint.
+- Weights 400, 500, 600, 700. `text-wrap: balance` and slightly negative tracking on titles.
 
 space: 4 / 8 / 12 / 16 / 24 / 32 / 48. Screen side gutter 16. Row padding 12-14 vertical. Vary rhythm: tight inside a row, 24 between groups.
 
-radius: sm 12 (inputs inside sheets, small buttons), md 14 (buttons, fields), lg 16 (cards, grouped blocks), sheet 20 (top corners only), pill 999 (chips, tabs, status badges). Nothing at or above 24 on cards or inputs.
+radius: sm 12 (inputs inside sheets, small buttons), md 14 (buttons, fields, chips), lg 16 (cards, grouped blocks, windows), sheet 20 (top corners only), pill 999 (only what the prototype draws as a pill). Tabs are underlined and status badges have no pill (ADR-022). Nothing at or above 24 on cards or inputs.
 
-shadow: none on content. One level for a sheet over scrim: `0 -2px 8px` at 10% ink. Separation comes from 1px borders and the scrim, never both a border and a wide soft shadow on one element.
+shadow: none on content. One level for a sheet over scrim: `0 -2px 8px` at 10% ink. On the web, the three levels of the prototype for what floats: menu `0 8px 24px` at 12%, popover `0 14px 40px` at 22%, window `0 16px 48px` at 28% (ADR-022). Content is separated by 1px borders.
 
 motion: 150-250ms, ease-out-expo (`cubic-bezier(0.16, 1, 0.3, 1)`). Sheets slide on transform; button press `scale(0.98)`; undo countdown is a linear bar. `prefers-reduced-motion`: sheets crossfade, no scale, countdown stays but without animation of position. No page-load choreography.
 
-touch: minimum target 44px; primary buttons 52px high; keypad keys at least 64px high; quantity steppers 44x44 with 8px between them.
+touch (phone, and any coarse pointer): minimum target 44px; primary buttons 52px high; keypad keys at least 62px high; quantity steppers 44x44 with 8px between them.
+web density (`(min-width: 500px) and (pointer: fine)`, set on `:root`, ADR-022), touch / web: button 52/34, small button 44/30, field 48/34, chip 44/30, tab 46/42, list or table row 52/44, focus ring 3/2.
 
 ## Layout fingerprint
 shell: single column, safe-area aware. Sticky top bar (back, breadcrumb "Comandas > Mesa 12", running total, state badge with elapsed time). Content scrolls. Sticky bottom action bar for the one primary action of the screen, above the bottom tab bar when there is one. Bottom sheets for short tasks (new comanda keypad, send round, close bill). Tab bar at the bottom filtered by permission; the first slice shows only what the profile can use (Comandas, Caixa).
 composition: split working surface on the comanda screen: what is already on the bill on top (compact rows, 4 to 5 visible), the picker below (search, category tabs, frequent items) so the waiter never leaves the screen to add an item; the bill area shrinks as the picker is used.
-rhythm: dense inside rows (quantity, name with small modifier line, price on one baseline), generous around the primary action; 1px dividers instead of cards for lists; cards only for the grouped "last time at this table" suggestion and the totals block.
-responsive shift: 390 is the design size; 360 drops the third line of secondary text and keeps targets at 44px; above 480px the phone column is centered at 480px wide and the web management app takes over (not built in this slice).
+rhythm: dense inside rows (quantity, name with small modifier line, price on one baseline), generous around the primary action; on the phone, 1px dividers inside a list and cards where the prototype draws them; on the web, tables inside cards, indicator cards and sectioned cards as the prototype draws them (ADR-022).
+responsive shift: 390 is the design size; 360 drops the third line of secondary text and keeps targets at 44px; from 500px up the tablet and computer layouts take over (ADR-019, "Several screens and web management").
 
 ## Signature
 The **round bar** (barra de rodada): a sticky bar that appears the moment the first item is staged and reads "5 itens não enviados · R$ 96,50 · cozinha e bar só recebem ao enviar" with one accent button "Enviar". After sending, the same slot shows an 8-second **undo** countdown, and a persistent **pending-actions queue** chip when the connection drops ("Sem conexão. Nada se perde."). It is what separates "staged" from "sent" at a glance and carries the offline promise. It appears on the comanda screen only.
 
 ## Anti-references
-- The prototype's "Agora" home: four metric cards under a hero revenue number (hero-metric template, identical card grid). Not part of the waiter slice.
+- The prototype's "Agora" home: four metric cards under a hero revenue number (hero-metric template, identical card grid). The home is not built; the indicator cards of the prototype's Comandas, Mesas and Caixa screens on the web are not this anti-reference (ADR-022).
 - The floating dashed "configuration bubble" of the prototype: a design tool, never shipped.
 - The shell of the old Flow4Tech system (sidebar, top bar, KPI strip, card grid) on a phone.
 - A "bar" theme: wood, serif, cream or sand backgrounds, hand-drawn art.
@@ -62,8 +67,8 @@ The **round bar** (barra de rodada): a sticky bar that appears the moment the fi
 
 ## Explored and discarded
 - **Wizard** (open comanda, pick table, add items, send, as four full screens): discarded; breaks the "first item in under 10 seconds, each next item in two taps" goal.
-- **Side panel / large dialog over the list** for the comanda: discarded on a phone; the full screen with the split bill and picker won (the web keeps the panel question open, `05` U8).
-- **Item grid of product tiles**: discarded in favor of a dense list with a big `+` and `×N` per row; a tile grid hides price and code and makes the frequent list slower to scan.
+- **Side panel / large dialog over the list** for the comanda: discarded on a phone; the full screen with the split bill and picker won (computer: window; tablet: panel; ADR-022).
+- **Item grid of product tiles**: discarded on the phone in favor of a dense list with a big `+` and `×N` per row; a tile grid hides price and code and makes the frequent list slower to scan. The web comanda window uses the product grid of the prototype (ADR-022).
 - Winner: full-screen comanda with split bill and picker, bottom sheets for short tasks, sticky round bar.
 
 ---
@@ -100,7 +105,7 @@ flows:
 mobile: this slice IS mobile. Route `/salao`, installable PWA. At 360px secondary lines may truncate with an ellipsis but price and quantity never do.
 conflicts:
 - Prototype close sheet offers Pix, Crédito, Débito, Vale-refeição, "Pedir pagamento" and "Dividir igualmente": **base slice has cash only**; structure kept, the other buttons are not rendered (not shown as disabled), amount field gains the change line. They come back in Phase 2.8.
-- Prototype tab bar (Agora, Comandas, Calendário, Avisos, Mais): the slice ships Comandas and Caixa only; the rest are not rendered.
+- Prototype tab bar (Agora, Comandas, Calendário, Avisos, Mais): the app shows Comandas, Mesas, Caixa and "Mais" (Cardápio, Pessoas, Sair); Agora, Calendário and Avisos have no data and are not rendered (ADR-022).
 - Prototype caixa on mobile is "Em breve" (`05` U18, point 7) but roadmap 1.12 requires open and close in the slice: **no reference image**; designed from the base tokens and the U18 rules (float is not a sale, blind count hides the expected cash, difference shown in words).
 - No reference for login, unit selection, forced password change, comanda list, empty/skeleton/error states: **authorial mode** for these screens; the user can add refs under `docs/design/refs/salao/` or accept authorial.
 - The prototype's "dar um nome" and number-only entry both exist; with `Usar mesas` off the field reads "Comanda 7", not "Mesa 7" (`05` U4).
@@ -110,19 +115,20 @@ conflicts:
 ---
 
 ## Several screens and web management
-Source of every rule: the prototype `.scratch/S-00-novo-sistema/prototipos/index.html` (`#m=mobile`, `#m=web`); line numbers refer to that file. Breakpoints and rationale: ADR-019. Nothing here is invented beyond the prototype; gaps are in "Owner questions".
+Source of every rule: the prototype `.scratch/S-00-novo-sistema/prototipos/index.html` (`#m=mobile`, `#m=web`); line numbers refer to that file. Breakpoints and rationale: ADR-019. Nothing here is invented beyond the prototype; the gaps the owner answered are listed at the end.
 
 breakpoints (px, mobile-first): phone under 500 (l. 119, `max-width:499.98px`); tablet 500 to 999; computer 1000 and up, compact 1000 to 1279 and full from 1280 (l. 1048, 1050, 1943). No other number in any screen.
 navigation: phone = bottom tab bar (`.tabbar`, l. 2269, `#m=mobile`); tablet = rail 72 px (`body.rail`, l. 866); computer = sidebar 200 px compact (l. 1050) or 264 px full (l. 865), collapsible to the rail with `[` (l. 7369). The user's manual choice beats the automatic one (`flow.sidebar`, l. 8338).
-sheets, panels, dialogs: phone keeps bottom sheets (`#m=mobile&c=12&sheet=...`); tablet and computer open the comanda in the side panel, 420 px, 380 px at 1280 or less (l. 1010, 1048; `#m=web&open=3`), or in the large dialog opened by clicking the card or `N` (l. 1354, `#m=web`); the dialog stacks to one column at 900 or less (l. 1354). Short confirmations stay small dialogs.
-list and detail: at 1100 or less the board and split collapse to one column and the list header hides (l. 1879, 1943); above that the list and the detail sit side by side (`.sal-split`, 1fr + 340 px, l. 1880; `#m=web&view=table` for the table).
-density: `--density` and `--text-scale` scale padding and type (defined l. 81-82); content padding drops from 28 to 20 px at 1180 or less (l. 1051); the context block `.ctx` hides at 1180 or less (l. 1053). Phone touch targets stay 44 px.
+sheets, panels, windows (ADR-022): phone keeps bottom sheets (`#m=mobile&c=12&sheet=...`) with a handle and a breadcrumb; from 500 up every sheet is a centered window, `sm` 440, `md` 600, `lg` 760, `xl` 1040 or `ficha` 820x760 (header, tabs, body, save bar). The computer opens the comanda in a 1120x780 window over the list (`#m=web&open=3`); the tablet keeps the 420 px side panel (ADR-019), only while a comanda is open and overlaid on the list.
+shell (ADR-022): on the computer `/salao` and the central de comandas are one screen (`/gestao/comandas` redirects; its filters sit behind "Filtros"). The side menu is grouped, with "Usuários" and "Perfis e permissões"; Reservas (Operação) and Horário de funcionamento (Administração) stay as items. The floating web "+" button of the prototype is not built.
+behavior: where the prototype would act differently (free table, change of table, occupied table, closing the bill, repeating a round, "Ligada" in the promotion editor) the app keeps its behavior; the one change is Enter sending the round on the computer (keyboard below).
+list and detail: the prototype collapses the board and split to one column at 1100 or less (l. 1879, 1943) and puts list and detail side by side above it (`.sal-split`, 1fr + 340 px, l. 1880; `#m=web&view=table` for the table). The app maps the prototype's 900, 1100 and 1180 cuts to 1000 or 1280, or to a container query (ADR-022).
+density: the web measures are in "Tokens" above (ADR-022); `--density` and `--text-scale` of the prototype (l. 81-82) are not built. Content padding is the web one of the prototype, tighter below 1280 (l. 1051); the context block `.ctx` hides there (l. 1053). Phone and touch targets stay 44 px.
 keyboard (computer, `#m=web`, l. 31 and 7350-7374): `N` new comanda (table or name + Enter); in the dialog, typing "3 chope" + Enter adds the item, Enter with the search empty sends the round, `Esc` closes (innermost layer first: menu, then cancel, then dialog); `[` collapses the menu; `Ctrl+K` / `Cmd+K` opens the search palette. Single-key shortcuts are off while a field has focus or a modifier is held (l. 7366).
 focus: visible ring on every control (`:focus-visible`, 2px brand, l. 112); rows are keyboard targets with Enter or Space (l. 3877); arrow keys move inside menus and the picker (l. 3423, 7352); `Esc` returns focus to the control that opened the layer (l. 7372, `b.focus()`); `prefers-reduced-motion` removes animation (l. 123).
 
-Owner questions (the prototype does not decide):
-1. Between 900 and 999 px the prototype leaves the rail, the dialog goes to one column below 900: keep the rail up to 999 (ADR-019) or switch to the 200 px sidebar at 900?
-2. Tablet 500 to 999: comanda in the 420 px side panel or the large dialog? The prototype only shows both on the web.
-3. Phone shortcuts do not exist (no keyboard); confirm that `N`, `Ctrl+K` and `[` are computer only, and whether a tablet with a keyboard gets them.
-4. The prototype has no tablet-specific screen; confirm tablet = web layout with the rail, as ADR-019 assumes.
-
+Owner answers (the prototype does not decide):
+1. The rail stays up to 999 (ADR-019).
+2. Tablet 500 to 999: comanda in the 420 px side panel (ADR-019, kept by ADR-022).
+3. `N`, `Ctrl+K` and `[` are computer only (ADR-019).
+4. Tablet is the web layout with the rail (ADR-019).

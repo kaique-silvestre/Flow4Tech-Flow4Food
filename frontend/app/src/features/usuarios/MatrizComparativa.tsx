@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { agruparPermissoes, type Estado, type Matriz, nomeDoPerfil, situacaoNoPerfil } from "./matriz";
-import "../central/central.css";
 
 /** Symbol and word: the state never depends on color alone. */
 const SINAIS: Readonly<Record<Estado, readonly [string, string]>> = {
