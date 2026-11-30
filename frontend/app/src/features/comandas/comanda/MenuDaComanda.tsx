@@ -129,7 +129,7 @@ export function useMenuDaComanda({
         setFolhaCancelarComanda(false);
         await queryClient.invalidateQueries({ queryKey: ["comandas"] });
         void queryClient.invalidateQueries({ queryKey: ["mesas"] });
-        await navegar({ to: "/salao" });
+        await navegar({ to: "/salao", search: true });
         return;
       }
 

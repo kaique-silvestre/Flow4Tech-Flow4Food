@@ -79,7 +79,7 @@ export function Cabecalho({
     return (
       <header className="cab cab-toque">
         <p className="cab-trilha">
-          <Link to="/salao" className="cab-voltar">
+          <Link to="/salao" search={true} className="cab-voltar">
             <Icon name="back" size={24} />
             <span>Comandas</span>
           </Link>

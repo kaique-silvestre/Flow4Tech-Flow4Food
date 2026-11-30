@@ -483,7 +483,9 @@ export function FecharContaSheet({
     onOpenChange(false);
     if (fase.tipo === "fechada" || fase.tipo === "naFila") {
       // The comanda left the open list: the screen behind must not try to reload it.
-      void navegar({ to: "/salao" }).then(() => queryClient.invalidateQueries({ queryKey: ["comandas"] }));
+      void navegar({ to: "/salao", search: true }).then(() =>
+        queryClient.invalidateQueries({ queryKey: ["comandas"] }),
+      );
     }
   }
 

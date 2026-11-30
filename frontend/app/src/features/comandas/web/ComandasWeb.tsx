@@ -86,7 +86,7 @@ interface Props {
   busca: string;
   onBusca: (busca: string) => void;
   campoDeBusca: RefObject<HTMLInputElement | null>;
-  /** With a comanda open the page header gives up its room: the buttons come to the top of the list. */
+  /** With a comanda open in the tablet panel the page header gives up its room: the buttons come to the top of the list. The computer window keeps the header. */
   comandaAberta: boolean;
   nova: { open: boolean; onOpenChange: (open: boolean) => void; mesas: Mesa[]; comandas: Comanda[] };
 }
@@ -137,6 +137,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
       ? ordenarTabela(filtrada, ordemDaTabela, fixadas)
       : ordenarCartoes(filtrada, ordem, fixadas);
 
+  const semCabecalho = comandaAberta && !computador;
   const acoes = (
     <>
       <FiltrosPopover
@@ -222,9 +223,9 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
 
   return (
     <div className="cw">
-      <TituloDaTela title="Comandas" subtitle={unidade} actions={comandaAberta ? undefined : acoes} />
-      <div className="cw-corpo" data-painel={comandaAberta || undefined}>
-        {comandaAberta ? <div className="cw-acoes">{acoes}</div> : null}
+      <TituloDaTela title="Comandas" subtitle={unidade} actions={semCabecalho ? undefined : acoes} />
+      <div className="cw-corpo" data-painel={semCabecalho || undefined}>
+        {semCabecalho ? <div className="cw-acoes">{acoes}</div> : null}
         {aviso ? <Notice tone="info">{aviso}</Notice> : null}
         {fonte.isError && base === undefined ? (
           <Notice

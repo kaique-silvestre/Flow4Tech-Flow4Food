@@ -5,7 +5,9 @@ import { Link } from "@tanstack/react-router";
 export function VoltarNoCelular() {
   return useFaixa() === "celular" ? (
     <p className="comanda-voltar">
-      <Link to="/salao">Voltar às comandas</Link>
+      <Link to="/salao" search={true}>
+        Voltar às comandas
+      </Link>
     </p>
   ) : null;
 }
@@ -48,7 +50,14 @@ export function ErroDaComanda({ onTentarDeNovo }: { onTentarDeNovo: () => void }
 
 export function ComandaForaDaLista() {
   return (
-    <Notice tone="info" action={<Link to="/salao">Voltar às comandas</Link>}>
+    <Notice
+      tone="info"
+      action={
+        <Link to="/salao" search={true}>
+          Voltar às comandas
+        </Link>
+      }
+    >
       Esta comanda não está mais aberta ou não é sua.
     </Notice>
   );

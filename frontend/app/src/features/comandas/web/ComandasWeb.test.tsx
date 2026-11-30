@@ -291,7 +291,12 @@ describe("comandas on the web: table", () => {
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/c8"));
     expect(router.state.location.search).toEqual({ vista: "tabela" });
-    expect(primeira()).toHaveAttribute("data-selected", "true");
+    // The comanda window is modal on the computer: the table behind it is hidden from the accessibility tree.
+    expect(within(tabela).getAllByRole("row", { hidden: true })[1]).toHaveAttribute("data-selected", "true");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+    expect(router.state.location.search).toEqual({ vista: "tabela" });
   });
 
   it("opens a comanda from the menu of its row", async () => {
@@ -465,6 +470,16 @@ describe("comandas on the web: with a comanda open and the new comanda window", 
     expect(await screen.findByRole("table", { name: "Comandas abertas" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/salao/comanda/c7");
     expect(router.state.location.search).toEqual({ vista: "tabela" });
+  });
+
+  it("keeps Filtros and Nova comanda in the page header behind the computer window", async () => {
+    stubRede({ ...base, "GET /comandas": json([comanda(7)]) });
+    await renderEm("/salao/comanda/c7");
+
+    // Behind a modal window: out of the accessibility tree, still on the page.
+    const nova = await screen.findByRole("button", { name: "Nova comanda", hidden: true });
+    expect(nova.closest(".f4-page-header")).not.toBeNull();
+    expect(document.querySelector(".cw-acoes")).toBeNull();
   });
 
   it("says what Enter will do and offers the free tables with their seats", async () => {

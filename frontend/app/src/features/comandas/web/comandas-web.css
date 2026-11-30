@@ -25,10 +25,10 @@
   margin: 0;
 }
 
+/* On the left: the tablet panel covers the right side of the list (dividido.css). */
 .cw-acoes {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--f4-space-2);
 }
 

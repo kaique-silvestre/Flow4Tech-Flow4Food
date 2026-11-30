@@ -201,7 +201,7 @@ export function ReciboDaComanda({ comandaId, nome }: PaginaProps) {
         <Button loading={ocupado} disabled={!online} onClick={() => void compartilhar()}>
           Compartilhar
         </Button>
-        <Link to="/salao" className="f4-btn comp-voltar" data-variant="secondary">
+        <Link to="/salao" search={true} className="f4-btn comp-voltar" data-variant="secondary">
           Voltar às comandas
         </Link>
       </div>

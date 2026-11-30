@@ -131,7 +131,7 @@ export function ComandaPage() {
     },
   };
   const { emPreparo } = rodada;
-  const sair = () => void navegar({ to: "/salao" });
+  const sair = () => void navegar({ to: "/salao", search: true });
   const moldura = { faixa, pendente: emPreparo.length > 0, onFechar: sair };
   /** Whatever is on the screen instead of the comanda: nothing in it can be lost by closing. */
   const solta = (conteudo: ReactNode) => (
