@@ -1048,6 +1048,43 @@ describe("the window of the computer (ADR-022)", () => {
   });
 });
 
+describe("closing asked from a card of the list", () => {
+  const comFechamento = {
+    "GET /sessao/permissoes": json({
+      permissoes: [...PERMISSOES_DO_GARCOM, "comanda:fechar", "comanda:receber-pagamento"],
+    }),
+    "GET /caixa/turnos/atual": new Response(null, { status: 404 }),
+  };
+
+  it("opens the comanda with the closing sheet, once", async () => {
+    stubRede(rotas(comFechamento) as never);
+    const { router } = await renderEm("/salao");
+
+    await userEvent.click(await screen.findByRole("link", { name: "Fechar conta" }));
+
+    const folha = await screen.findByRole("dialog", { name: /^Fechar/ });
+    expect(router.state.location.pathname).toBe("/salao/comanda/c1");
+    // The request was consumed: nothing in the address or in the history entry asks again.
+    await vi.waitFor(() => expect(router.state.location.state.fecharConta).toBeUndefined());
+    expect(router.state.location.search).toEqual({});
+    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: /^Fechar/ })).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Comanda aberta" })).toBeVisible();
+  });
+
+  it("offers nothing on the card to who cannot close and receive", async () => {
+    stubRede(
+      rotas({
+        "GET /sessao/permissoes": json({ permissoes: [...PERMISSOES_DO_GARCOM, "comanda:fechar"] }),
+      }) as never,
+    );
+    await renderEm("/salao");
+
+    expect(await screen.findByRole("list", { name: "Comandas abertas" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Fechar conta" })).toBeNull();
+  });
+});
+
 describe("the comanda on the phone", () => {
   beforeEach(() => larguraDaJanela(390));
 

@@ -1,5 +1,6 @@
 import { formatBRL, Icon, Menu, StatusBadge } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import { useId } from "react";
 import { minutosAberta } from "../lista";
 import { type Comanda, nomeExibido } from "../tipos";
 import { useAcoesDaComanda } from "./acoes";
@@ -12,14 +13,17 @@ interface Props {
   onFixar: (id: string) => void;
   /** Opens the refund window of a comanda; absent for who cannot see payments. */
   onEstornar: ((comanda: Comanda) => void) | undefined;
+  /** This person may close a bill and receive it: each card offers "Fechar conta". */
+  podeFechar: boolean;
 }
 
 /**
- * One card per comanda (prototype `.cm`): number and name, total, time open (in the alert color and said in words after 90 minutes) and waiter. The whole card opens the comanda; pinning it and,
- * for who may see payments, its menu sit over it.
+ * One card per comanda (prototype `.cm`): number and name, total, time open (in the alert color and said in words after 90 minutes) and waiter. The whole card opens the comanda; pinning it,
+ * "Fechar conta" (opens the comanda with its closing sheet) and, for who may see payments, its menu sit over it.
  */
-export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar }: Props) {
+export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar, podeFechar }: Props) {
   const acoesDe = useAcoesDaComanda(onEstornar);
+  const id = useId();
   return (
     <ul className="cw-grade" aria-label="Comandas abertas">
       {comandas.map((comanda) => {
@@ -32,7 +36,9 @@ export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar }: Props
           <li key={comanda.id} className="cw-cartao" data-alerta={alerta || undefined}>
             <Link to="/salao/comanda/$comandaId" params={{ comandaId: comanda.id }} search className="cw-cartao-link">
               <span className="cw-cartao-topo">
-                <span className="cw-num f4-num">{comanda.numeroTexto}</span> <span className="cw-nome">{nome}</span>
+                <span id={`${id}-${comanda.id}`}>
+                  <span className="cw-num f4-num">{comanda.numeroTexto}</span> <span className="cw-nome">{nome}</span>
+                </span>
               </span>
               {comanda.consumoCentavos === null ? null : (
                 <span className="cw-valor f4-num">
@@ -47,8 +53,8 @@ export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar }: Props
                 </span>{" "}
                 {comanda.garcomNome ? <span>{comanda.garcomNome}</span> : null}
               </span>
-              {aguardando || onEstornar ? (
-                <span className="cw-pe" data-menu={onEstornar ? true : undefined}>
+              {aguardando || onEstornar || podeFechar ? (
+                <span className="cw-pe" data-menu={onEstornar ? true : undefined} data-fechar={podeFechar || undefined}>
                   {aguardando ? <StatusBadge status="aguardando-pagamento" /> : null}
                 </span>
               ) : null}
@@ -63,9 +69,25 @@ export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar }: Props
             >
               <Icon name="pin" size={14} />
             </button>
-            {onEstornar ? (
-              <div className="cw-cartao-menu">
-                <Menu label={`Ações da comanda ${comanda.numeroTexto}`} items={acoesDe(comanda)} />
+            {onEstornar || podeFechar ? (
+              <div className="cw-cartao-acoes">
+                {podeFechar ? (
+                  <Link
+                    to="/salao/comanda/$comandaId"
+                    params={{ comandaId: comanda.id }}
+                    search
+                    state={{ fecharConta: true }}
+                    className="f4-btn cw-fechar"
+                    data-variant="ghost"
+                    data-size="sm"
+                    aria-describedby={`${id}-${comanda.id}`}
+                  >
+                    Fechar conta
+                  </Link>
+                ) : null}
+                {onEstornar ? (
+                  <Menu label={`Ações da comanda ${comanda.numeroTexto}`} items={acoesDe(comanda)} />
+                ) : null}
               </div>
             ) : null}
           </li>

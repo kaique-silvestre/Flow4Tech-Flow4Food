@@ -220,10 +220,39 @@
   padding-right: calc(var(--f4-btn-sm-h) + var(--f4-space-2));
 }
 
-.cw-cartao-menu {
+/* "Fechar conta" takes a fixed width, so the foot of the card can keep its room: beside the state when both fit, under it when they do not. */
+.cw-pe[data-fechar] {
+  --cw-acoes-w: 7rem;
+
+  flex-wrap: wrap;
+  row-gap: var(--f4-space-1);
+  column-gap: var(--f4-space-2);
+  padding-right: 0;
+}
+
+.cw-pe[data-fechar][data-menu] {
+  --cw-acoes-w: calc(7rem + var(--f4-btn-sm-h));
+}
+
+.cw-pe[data-fechar]::after {
+  content: "";
+  width: var(--cw-acoes-w);
+  height: var(--f4-btn-sm-h);
+  margin-left: auto;
+}
+
+.cw-cartao-acoes {
   position: absolute;
   right: var(--f4-space-2);
   bottom: 14px;
+  display: flex;
+}
+
+.cw-cartao-acoes .cw-fechar {
+  width: 7rem;
+  padding-inline: 0;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .cw-fixar {
@@ -268,7 +297,7 @@
   }
 }
 
-/* Table */
+/* Table. It never scrolls sideways: the columns that matter least leave as the screen narrows, and long names and states wrap. */
 .cw-tabela .f4-table th:first-child,
 .cw-tabela .f4-table td:first-child {
   padding-left: 14px;
@@ -276,6 +305,62 @@
 
 .cw-tabela .f4-table td {
   white-space: nowrap;
+}
+
+.cw-tabela .f4-table td:is(.cw-col-comanda, .cw-col-garcom) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@container cw (max-width: 959px) {
+  .cw-tabela .cw-col-abertura {
+    display: none;
+  }
+
+  .cw-tabela .f4-table th,
+  .cw-tabela .f4-table td {
+    padding-inline: var(--f4-space-2);
+  }
+
+  .cw-tabela .f4-table th:first-child,
+  .cw-tabela .f4-table td:first-child {
+    padding-left: var(--f4-space-3);
+  }
+}
+
+@container cw (max-width: 719px) {
+  .cw-tabela .cw-col-garcom {
+    display: none;
+  }
+}
+
+/* The narrowest (a 500px tablet): name, state, time, value and menu share about 390px, in smaller letters. */
+@container cw (max-width: 559px) {
+  .cw-tabela .cw-col-numero {
+    display: none;
+  }
+
+  .cw-tabela .f4-table {
+    font-size: var(--f4-text-label);
+  }
+
+  .cw-tabela .f4-table th,
+  .cw-tabela .f4-table td {
+    padding-inline: var(--f4-space-1);
+  }
+
+  .cw-tabela .f4-table .cw-col-status {
+    padding-left: var(--f4-space-2);
+  }
+
+  .cw-tabela .f4-badge {
+    font-size: inherit;
+    white-space: normal;
+  }
+
+  .cw-tabela .f4-table td.cw-col-comanda {
+    overflow-wrap: anywhere;
+  }
 }
 
 /* The words only a screen reader gets are positioned: this keeps them inside the scroller, or they would widen the page. */
@@ -313,6 +398,12 @@
   box-shadow: var(--f4-shadow-popover);
   font-size: var(--f4-text-body);
   text-align: left;
+}
+
+/* In the tablet panel state "Filtros" is the leftmost button: its window opens to the right of it. */
+.cw-acoes .cw-popover {
+  right: auto;
+  left: 0;
 }
 
 .cw-popover .f4-field {

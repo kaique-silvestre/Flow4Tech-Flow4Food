@@ -212,3 +212,180 @@ for (const tema of ["light", "dark"] as const) {
     await expect(aviso).toHaveCount(0, { timeout: 10_000 });
   });
 }
+
+const provas = join(import.meta.dirname, "..", "e2e-results", "screenshots");
+
+/** The longest of each column, so the table has to give way where it can. */
+async function simularNomesLongos(page: Page) {
+  await page.route(
+    (url) => url.pathname === "/comandas",
+    (route) =>
+      route.fulfill({
+        json: [
+          { ...comanda(7, "Aniversário do Beto", 69400), garcomNome: "Garcom de Teste" },
+          {
+            ...comanda(12, "Confraternização da contabilidade", 1234567),
+            garcomNome: "Maria Aparecida dos Santos",
+            contaPedidaEm: new Date(Date.now() - 60_000).toISOString(),
+            abertaEm: new Date(Date.now() - 155 * 60_000).toISOString(),
+          },
+        ],
+      }),
+  );
+}
+
+/** The permissions of who closes and receives, on top of the waiter's. */
+async function simularQuemFecha(page: Page) {
+  await page.route(
+    (url) => url.pathname === "/sessao/permissoes",
+    (route) =>
+      route.fulfill({
+        json: {
+          permissoes: [
+            "comanda:ver",
+            "comanda:abrir",
+            "comanda:lancar-item",
+            "comanda:desfazer-rodada",
+            "comanda:fechar",
+            "comanda:receber-pagamento",
+            "produto:ver",
+            "pagamento:ver",
+          ],
+        },
+      }),
+  );
+}
+
+type Caixa = { x: number; y: number; width: number; height: number } | null;
+const seCruzam = (a: Caixa, b: Caixa) =>
+  Boolean(a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height);
+
+test.describe("the comandas screens give way instead of cutting or covering (Lote 1 review)", () => {
+  test("the table never scrolls sideways and keeps the total and the menu on the screen", async ({ page }) => {
+    const largura = page.viewportSize()?.width ?? 0;
+    test.skip(largura < 500, "the phone keeps its list");
+    await simularApi(page);
+    await simularNomesLongos(page);
+    for (const w of largura === 820 ? [500, 820, 999] : [1000, 1100, 1280, 1440]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.goto("/salao?vista=tabela");
+      const tabela = page.getByRole("table", { name: "Comandas abertas" });
+      await expect(tabela.getByRole("row")).toHaveCount(3);
+      const sobra = await page.locator(".cw-tabela .f4-table-scroll").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(sobra, `sideways scroll at ${w}`).toBe(0);
+      await expect(tabela.getByRole("columnheader", { name: /Total/ })).toBeVisible();
+      const menu = await page.getByRole("button", { name: "Ações da comanda #12" }).boundingBox();
+      expect(menu && menu.x + menu.width <= w).toBe(true);
+    }
+  });
+
+  test("the header keeps the name apart from the total", async ({ page }) => {
+    const largura = page.viewportSize()?.width ?? 0;
+    test.skip(largura >= 1000, "phone and tablet header");
+    await simularApi(page);
+    await simularNomesLongos(page);
+    await page.goto("/salao/comanda/c7");
+    const nome = page.getByRole("heading", { level: 2, name: "Aniversário do Beto" });
+    await expect(nome).toBeVisible();
+    const [a, b] = await Promise.all([nome.boundingBox(), page.locator(".cab-total strong").boundingBox()]);
+    expect(a && b && b.x - (a.x + a.width) >= 12).toBe(true);
+    // The word of the trail leaves its room to the name; the link keeps it as its name.
+    await expect(page.getByRole("link", { name: "Comandas" }).last()).toBeVisible();
+    expect(a?.width ?? 0).toBeGreaterThan(120);
+  });
+
+  for (const tema of ["light", "dark"] as const) {
+    test(`a card closes the bill: the window or panel opens with the closing sheet, ${tema}`, async ({ page }) => {
+      test.skip((page.viewportSize()?.width ?? 0) < 500, "cards of the tablet and the computer");
+      await page.emulateMedia({ colorScheme: tema });
+      await simularApi(page);
+      await simularQuemFecha(page);
+      await simularNomesLongos(page);
+      await page.goto("/salao");
+      const cartoes = page.getByRole("list", { name: "Comandas abertas" }).getByRole("listitem");
+      await expect(cartoes).toHaveCount(2);
+      for (const cartao of await cartoes.all()) {
+        const fechar = await cartao.getByRole("link", { name: "Fechar conta" }).boundingBox();
+        const menu = await cartao.getByRole("button", { name: /^Ações da comanda/ }).boundingBox();
+        const bloco = await cartao.boundingBox();
+        expect(fechar && bloco && fechar.x >= bloco.x && fechar.y + fechar.height <= bloco.y + bloco.height).toBe(true);
+        expect(seCruzam(fechar, menu)).toBe(false);
+        for (const texto of await cartao.locator(".cw-valor, .cw-meta, .f4-badge").all()) {
+          expect(seCruzam(fechar, await texto.boundingBox())).toBe(false);
+        }
+      }
+      await semAnimacao(page);
+      await page.screenshot({
+        path: join(provas, `lote1-cartoes-${tema}-${page.viewportSize()?.width ?? 0}.png`),
+      });
+      const resultado = await new AxeBuilder({ page }).withTags(wcag).analyze();
+      expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual(
+        [],
+      );
+
+      await cartoes.filter({ hasText: "Aniversário" }).getByRole("link", { name: "Fechar conta" }).click();
+      const folha = page.getByRole("dialog", { name: /^Fechar/ });
+      await expect(folha).toBeVisible();
+      await expect(page).toHaveURL(/\/salao\/comanda\/c7$/);
+      await semAnimacao(page);
+      await page.screenshot({
+        path: join(provas, `lote1-fechamento-${tema}-${page.viewportSize()?.width ?? 0}.png`),
+      });
+      await page.keyboard.press("Escape");
+      await expect(folha).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 2, name: "Aniversário do Beto" })).toBeVisible();
+      // Asked once: a reload shows the comanda alone.
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 2, name: "Aniversário do Beto" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: /^Fechar/ })).toHaveCount(0);
+    });
+  }
+
+  test("on the tablet the undo sits above the foot of the panel, and Filtros opens inside the screen", async ({
+    page,
+  }) => {
+    test.skip(page.viewportSize()?.width !== 820, "tablet project only");
+    await simularApi(page);
+    await simularQuemFecha(page);
+    await page.route(
+      (url) => url.pathname === "/comandas/c7/rodadas",
+      (route) =>
+        route.fulfill({
+          status: 201,
+          json: { id: "x", comandaId: "c7", enviadaEm: new Date().toISOString(), comandaVersao: 3, itens: [] },
+        }),
+    );
+    for (const w of [500, 820]) {
+      await page.setViewportSize({ width: w, height: 1180 });
+      await page.goto("/salao/comanda/c7");
+      await page.getByRole("button", { name: "Adicionar Chopp 300ml" }).click();
+      await page.getByRole("button", { name: "Enviar", exact: true }).click();
+      await page.getByRole("button", { name: "Enviar agora" }).click();
+      const desfazer = page.getByRole("status").filter({ hasText: "Rodada enviada" });
+      await expect(desfazer).toBeVisible();
+      await semAnimacao(page);
+      await page.screenshot({ path: join(provas, `lote1-desfazer-${w}.png`) });
+      const aviso = await desfazer.boundingBox();
+      for (const nome of ["Repetir última rodada", "Fechar conta"]) {
+        const botao = await page.locator(".comanda-barra").getByRole("button", { name: nome }).boundingBox();
+        expect(botao).not.toBeNull();
+        expect(seCruzam(aviso, botao), `${nome} at ${w}`).toBe(false);
+        expect(aviso && botao && aviso.y + aviso.height <= botao.y).toBe(true);
+      }
+    }
+
+    await page.getByRole("button", { name: /^Filtros/ }).click();
+    const filtros = page.getByRole("dialog", { name: "Filtros" });
+    await expect(filtros).toBeVisible();
+    const caixa = await filtros.boundingBox();
+    expect(caixa && caixa.x >= 0 && caixa.x + caixa.width <= 820).toBe(true);
+    // Nothing of the window is under the panel.
+    expect(
+      await filtros.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.left + 8, r.right - 8].every((x) => el.contains(document.elementFromPoint(x, r.top + 8)));
+      }),
+    ).toBe(true);
+    await page.screenshot({ path: join(provas, "lote1-filtros-820.png") });
+  });
+});

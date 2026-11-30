@@ -1,6 +1,6 @@
 import { Notice, useFaixa } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOnline } from "../fila/conexao";
 import { type EdicaoDaFila, enfileirarEdicao, useFila } from "../fila/fila";
@@ -138,6 +138,23 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
   const { emPreparo } = rodada;
   const sair = () => void navegar({ to: "/salao", search: true });
   const moldura = { faixa, pendente: emPreparo.length > 0, onFechar: sair };
+  const podeFechar = permissoes.pode("comanda:fechar") && permissoes.pode("comanda:receber-pagamento");
+
+  // "Fechar conta" of a card of the list: once the bill is on the screen the closing sheet opens, if the header would offer it. The request is consumed, so a reload or "back" does not repeat it.
+  const pediramFechar = useRouterState({ select: (s) => s.location.state.fecharConta === true });
+  const naTela = permissoes.carregado && Boolean(comanda && conta.data && itens.data);
+  const abrirFechamento = estadoDaConta.fechamento.setAberto;
+  const podeFecharAgora = podeFechar && emPreparo.length === 0;
+  useEffect(() => {
+    if (!pediramFechar || !naTela) {
+      return;
+    }
+
+    void navegar({ to: ".", search: true, replace: true });
+    if (podeFecharAgora) {
+      abrirFechamento(true);
+    }
+  }, [pediramFechar, naTela, podeFecharAgora, abrirFechamento, navegar]);
   /** Whatever is on the screen instead of the comanda: nothing in it can be lost by closing. */
   const solta = (conteudo: ReactNode) => (
     <Moldura {...moldura} pendente={false} solta>
@@ -178,7 +195,6 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
   const lancados = itens.data.filter((i) => i.estado === "lancado");
   const comandaAberta = conta.data.estado === "aberta";
   const acoesDoMenu = acoesDoMenuDaComanda(permissoes.pode, comandaAberta, estado.desconto.temDesconto);
-  const podeFechar = permissoes.pode("comanda:fechar") && permissoes.pode("comanda:receber-pagamento");
   const ultima = ultimaRodada(itens.data);
   const previa = previaDaRepeticao(ultima ?? [], produtos.data ?? []);
   const filaDaComanda = filaAgora.some((a) => a.comandaId === comandaId && a.estado !== "falhou");

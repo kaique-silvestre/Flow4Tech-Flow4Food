@@ -23,18 +23,21 @@ export function Tabela({ comandas, agora, ordem, onOrdenar, onEstornar }: Props)
   const colunas: (Column<Comanda> & { key: Coluna | "acoes" })[] = [
     {
       key: "numero",
+      className: "cw-col-numero",
       header: "Nº",
       sortable: true,
       cell: (c) => <span className="cw-num f4-num">{c.numeroTexto}</span>,
     },
     {
       key: "status",
+      className: "cw-col-status",
       header: "Status",
       sortable: true,
       cell: (c) => <StatusBadge status={c.contaPedidaEm === null ? "aberta" : "aguardando-pagamento"} />,
     },
     {
       key: "comanda",
+      className: "cw-col-comanda",
       header: "Comanda",
       sortable: true,
       cell: (c) => (
@@ -51,9 +54,10 @@ export function Tabela({ comandas, agora, ordem, onOrdenar, onEstornar }: Props)
         </Link>
       ),
     },
-    { key: "garcom", header: "Garçom", sortable: true, cell: (c) => c.garcomNome ?? "" },
+    { key: "garcom", className: "cw-col-garcom", header: "Garçom", sortable: true, cell: (c) => c.garcomNome ?? "" },
     {
       key: "abertura",
+      className: "cw-col-abertura",
       header: "Abertura",
       sortable: true,
       cell: (c) => {

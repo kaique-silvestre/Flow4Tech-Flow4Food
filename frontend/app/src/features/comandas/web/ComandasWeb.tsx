@@ -217,7 +217,14 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
         onEstornar={estornar}
       />
     ) : (
-      <Cartoes comandas={lista} agora={agora} fixadas={fixadas} onFixar={alternarFixada} onEstornar={estornar} />
+      <Cartoes
+        comandas={lista}
+        agora={agora}
+        fixadas={fixadas}
+        onFixar={alternarFixada}
+        onEstornar={estornar}
+        podeFechar={permissoes.pode("comanda:fechar") && permissoes.pode("comanda:receber-pagamento")}
+      />
     );
   }
 

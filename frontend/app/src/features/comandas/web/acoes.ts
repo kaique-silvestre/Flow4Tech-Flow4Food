@@ -2,6 +2,13 @@ import type { MenuItem } from "@flow4tech/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import type { Comanda } from "../tipos";
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** Asks the comanda screen to open the closing sheet ("Fechar conta" of a card); it is no part of the address. */
+    fecharConta?: boolean;
+  }
+}
+
 /** Opens a comanda from the screen of the web, keeping the filters and the view in the address. */
 export function useAbrirComanda() {
   const navigate = useNavigate();
