@@ -2,6 +2,7 @@ import { Button, Notice, Skeleton } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { EntryHeader, SairDaEntrada } from "../entrar/EntryParts";
 import { api, definirUnidadeAtiva, destinoDaSessao, lerSessao, sair } from "../sessao/sessao";
 
 export function UnidadePage() {
@@ -46,17 +47,19 @@ export function UnidadePage() {
 
   if (unidades.isPending) {
     return (
-      <section className="entry-form">
-        <h1 className="f4-title">Escolha a unidade</h1>
+      <section className="entry-card">
+        <EntryHeader title="Escolha a unidade" />
         <Skeleton rows={2} label="Carregando unidades" />
       </section>
     );
   }
 
+  const saida = <SairDaEntrada onClick={() => void aoSair()} />;
+
   if (unidades.isError) {
     return (
-      <section className="entry-form">
-        <h1 className="f4-title">Escolha a unidade</h1>
+      <section className="entry-card">
+        <EntryHeader title="Escolha a unidade" />
         <Notice
           tone="error"
           action={
@@ -67,30 +70,26 @@ export function UnidadePage() {
         >
           Não foi possível carregar as unidades.
         </Notice>
-        <Button variant="secondary" className="entry-secondary" onClick={() => void aoSair()}>
-          Sair
-        </Button>
+        {saida}
       </section>
     );
   }
 
   if (unidades.data.length === 0) {
     return (
-      <section className="entry-form">
-        <h1 className="f4-title">Sem unidade</h1>
+      <section className="entry-card">
+        <EntryHeader title="Sem unidade" />
         <p className="entry-lead">
           Você não está vinculado a nenhuma unidade. Fale com o responsável para liberar o seu acesso.
         </p>
-        <Button variant="secondary" className="entry-secondary" onClick={() => void aoSair()}>
-          Sair
-        </Button>
+        {saida}
       </section>
     );
   }
 
   return (
-    <section className="entry-form">
-      <h1 className="f4-title">Escolha a unidade</h1>
+    <section className="entry-card">
+      <EntryHeader title="Escolha a unidade" />
       <p className="entry-lead">Você trabalha em mais de uma. Dá para trocar depois.</p>
       {erro ? <Notice tone="error">{erro}</Notice> : null}
       <ul className="unit-list">
@@ -108,9 +107,7 @@ export function UnidadePage() {
           </li>
         ))}
       </ul>
-      <Button variant="secondary" className="entry-secondary" onClick={() => void aoSair()}>
-        Sair
-      </Button>
+      {saida}
     </section>
   );
 }

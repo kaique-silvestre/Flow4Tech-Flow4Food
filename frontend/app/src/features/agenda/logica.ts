@@ -87,6 +87,11 @@ export function textoDaJanela(janela: Janela | null): string {
 
 const SEMANA_DA_DATA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
 
+/** The line of the week an operating day falls on: 0 is Monday, the order of `DIAS`. */
+export function diaDaSemana(dia: string): number {
+  return (new Date(`${dia}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
 /** `2026-12-25` as `25/12/2026 · sexta` (the date is an operating day, no time zone is applied). */
 export function dataBr(dia: string): string {
   const [ano, mes, dd] = dia.split("-").map(Number) as [number, number, number];

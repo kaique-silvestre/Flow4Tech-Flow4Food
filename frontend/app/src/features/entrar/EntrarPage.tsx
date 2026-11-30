@@ -11,6 +11,7 @@ import {
   type ResultadoDeEntrada,
   useDescartadas,
 } from "../sessao/sessao";
+import { EntryHeader } from "./EntryParts";
 import { type EntrarValores, ehEmail, entrarSchema, organizacaoValida } from "./schema";
 
 const CHAVE_ORGANIZACAO = "f4.organizacao";
@@ -102,9 +103,8 @@ export function EntrarPage() {
 
   const bloqueado = espera > 0;
   return (
-    <form className="entry-form" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
-      <h1 className="f4-title">Entrar</h1>
-      <p className="entry-lead">Use o usuário que o responsável criou para você, ou o seu e-mail.</p>
+    <form className="entry-card" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
+      <EntryHeader title="Entrar" />
 
       {descartadas > 0 ? (
         <Notice tone="warning" title="Sessão encerrada">
@@ -165,9 +165,10 @@ export function EntrarPage() {
         {...form.register("senha")}
       />
 
-      <Button type="submit" loading={enviando} disabled={bloqueado} className="entry-submit">
+      <Button type="submit" loading={enviando} disabled={bloqueado} className="entry-go">
         Entrar
       </Button>
+      <p className="entry-hint">Use o usuário que o responsável criou para você, ou o seu e-mail.</p>
     </form>
   );
 }

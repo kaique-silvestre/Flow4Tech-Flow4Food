@@ -1,6 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { semAnimacao } from "./api-simulada";
 import { lerSeed, SENHA } from "./seed";
 
 const shots = join(import.meta.dirname, "..", "e2e-results", "screenshots");
@@ -35,6 +37,24 @@ async function alvosPequenos(page: Page) {
       .filter(({ r }) => r.width > 0 && (r.width < 44 || r.height < 44))
       .map(({ nome, r }) => `${nome} ${Math.round(r.width)}x${Math.round(r.height)}`),
   );
+}
+
+/** The entry card in both themes (axe strict), and no sideways scroll on the tablet either (the project is a phone). */
+async function cartaoAcessivel(page: Page) {
+  // A button halfway through its color transition has the text of one theme on the fill of the other.
+  await semAnimacao(page);
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  }
+
+  const antes = page.viewportSize();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await semHorizontal(page);
+  if (antes) {
+    await page.setViewportSize(antes);
+  }
 }
 
 async function entrarComo(page: Page, usuario: string, senha: string) {
@@ -152,6 +172,7 @@ test.describe("temporary password", () => {
     await shoot(page, "09-trocar-senha-erro");
     await semHorizontal(page);
     expect(await alvosPequenos(page)).toEqual([]);
+    await cartaoAcessivel(page);
 
     const nova = `nova senha do novato ${Date.now()}`;
     await page.getByLabel("Nova senha", { exact: true }).fill(nova);
@@ -186,6 +207,7 @@ test.describe("unit", () => {
     await shoot(page, "09-unidade");
     await semHorizontal(page);
     expect(await alvosPequenos(page)).toEqual([]);
+    await cartaoAcessivel(page);
     await page.goto("/salao");
     await expect(page).toHaveURL(/\/salao\/unidade$/);
 
@@ -200,6 +222,8 @@ test.describe("unit", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Sem unidade" })).toBeVisible();
     await shoot(page, "09-sem-unidade");
+    expect(await alvosPequenos(page)).toEqual([]);
+    await cartaoAcessivel(page);
     await page.getByRole("button", { name: "Sair" }).click();
 
     await expect(page).toHaveURL(/\/salao\/entrar$/);

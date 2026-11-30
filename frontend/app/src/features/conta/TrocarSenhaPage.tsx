@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod/mini";
+import { EntryHeader, SairDaEntrada } from "../entrar/EntryParts";
 import { aceitarSessao, api, destinoDaSessao, lerSessao, sair } from "../sessao/sessao";
 
 export const SENHA_MINIMO = 10;
@@ -77,9 +78,8 @@ export function TrocarSenhaPage() {
   }
 
   return (
-    <form className="entry-form" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
-      <h1 className="f4-title">Escolha sua senha</h1>
-      <p className="entry-lead">Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.</p>
+    <form className="entry-card" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
+      <EntryHeader title="Escolha sua senha" />
       {aviso ? <Notice tone="error">{aviso}</Notice> : null}
       <TextField
         label="Senha provisória"
@@ -103,17 +103,11 @@ export function TrocarSenhaPage() {
         error={form.formState.errors.confirmacao?.message}
         {...form.register("confirmacao")}
       />
-      <Button type="submit" loading={enviando} className="entry-submit">
+      <Button type="submit" loading={enviando} className="entry-go">
         Salvar senha
       </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        className="entry-secondary"
-        onClick={() => void sair().then(() => navigate({ to: "/salao/entrar" }))}
-      >
-        Sair
-      </Button>
+      <SairDaEntrada onClick={() => void sair().then(() => navigate({ to: "/salao/entrar" }))} />
+      <p className="entry-hint">Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.</p>
     </form>
   );
 }

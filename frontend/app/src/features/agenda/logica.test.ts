@@ -3,6 +3,7 @@ import {
   type AgendaDto,
   DIAS,
   dataBr,
+  diaDaSemana,
   mensagemDeErro,
   montarExcecoes,
   montarSemana,
@@ -87,6 +88,11 @@ describe("textos", () => {
     expect(textoDaJanela(janela("10:00", "10:00"))).toBe("o dia todo");
     expect(textoDaJanela(null)).toBe("fechado");
     expect(dataBr("2026-12-25")).toBe("25/12/2026 · sexta");
+  });
+
+  it("finds the line of the week of an operating day, Monday first", () => {
+    expect(diaDaSemana("2026-11-16")).toBe(0);
+    expect(diaDaSemana("2026-11-22")).toBe(6);
   });
 });
 

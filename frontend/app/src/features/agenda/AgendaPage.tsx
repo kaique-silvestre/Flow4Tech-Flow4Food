@@ -1,13 +1,15 @@
-import { Button, Icon, Notice, Switch, TextField, ToneBadge } from "@flow4tech/design-system";
+import { BottomSheet, Button, Notice, Select, Switch, TextField, ToneBadge, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
+import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import "./agenda.css";
 import {
   type AgendaDto,
   dataBr,
+  diaDaSemana,
   type ExcecaoDto,
   type Janela,
   type LinhaDaSemana,
@@ -67,11 +69,16 @@ function AvisoDaSecao({ aviso }: { aviso: Aviso | null }) {
   return aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null;
 }
 
+/** A refusal of a change made in a window is said inside it, which stays open with what was typed. */
+function falha(aviso: Aviso | null): string | undefined {
+  return aviso?.tom === "error" ? aviso.texto : undefined;
+}
+
 function Esqueleto() {
   return (
     <section role="status" aria-label="Carregando a agenda" aria-busy="true">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="f4-skeleton agenda-esqueleto" aria-hidden="true" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="f4-skeleton hor-esqueleto" aria-hidden="true" />
       ))}
     </section>
   );
@@ -79,12 +86,18 @@ function Esqueleto() {
 
 function Hoje({ dados }: { dados: AgendaDto }) {
   const queryClient = useQueryClient();
+  const formulario = useId();
   const [aberto, setAberto] = useState(false);
   const [fecha, setFecha] = useState("");
   const [motivo, setMotivo] = useState("");
   const [erroDeFormato, setErroDeFormato] = useState<string | undefined>();
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  function abrir() {
+    setAviso(null);
+    setAberto(true);
+  }
 
   async function estender(e: FormEvent) {
     e.preventDefault();
@@ -111,35 +124,59 @@ function Hoje({ dados }: { dados: AgendaDto }) {
   }
 
   return (
-    <section className="agenda-secao" aria-labelledby="agenda-hoje">
-      <h2 id="agenda-hoje" className="agenda-subtitulo">
-        Hoje, {dataBr(dados.diaOperacional)}
-      </h2>
-      <p className="agenda-linha">
-        {dados.abertoAgora ? (
-          <ToneBadge tone="success">Aberto agora</ToneBadge>
-        ) : (
-          <ToneBadge tone="alert">Fora do horário agora</ToneBadge>
-        )}
-        <span>
-          {dados.janelaDeHoje ? `Funciona ${textoDaJanela(dados.janelaDeHoje)}` : "Fechado hoje"}
-          {dados.estendidoAte ? ` · Estendido até ${dados.estendidoAte}` : ""}
-        </span>
-      </p>
-      <p className="agenda-nota">
-        {dados.abertoAgora
-          ? "Dentro do horário, o salão lança normalmente."
-          : "Fora do horário, abrir comanda e lançar rodada serão recusados pelo servidor. Fechar a conta continua liberado."}
-      </p>
-      {aberto ? (
-        <form className="agenda-form" onSubmit={(e) => void estender(e)} noValidate>
+    <section className="hor-bloco" aria-labelledby="agenda-hoje">
+      <div className="hor-cartao">
+        <div className="hor-hoje">
+          <div>
+            <h2 id="agenda-hoje">Hoje, {dataBr(dados.diaOperacional)}</h2>
+            <p>
+              {dados.janelaDeHoje ? `Funciona ${textoDaJanela(dados.janelaDeHoje)}` : "Fechado hoje"}
+              {dados.estendidoAte ? ` · Estendido até ${dados.estendidoAte}` : ""}
+            </p>
+          </div>
+          <div>
+            {dados.abertoAgora ? (
+              <ToneBadge tone="success">Aberto agora</ToneBadge>
+            ) : (
+              <ToneBadge tone="alert">Fora do horário agora</ToneBadge>
+            )}
+            <p>
+              {dados.abertoAgora
+                ? "Dentro do horário, o salão lança normalmente."
+                : "Fora do horário, abrir comanda e lançar rodada serão recusados pelo servidor. Fechar a conta continua liberado."}
+            </p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={abrir}>
+            Estender hoje
+          </Button>
+        </div>
+      </div>
+      <AvisoDaSecao aviso={aberto ? null : aviso} />
+      <BottomSheet
+        open={aberto}
+        onOpenChange={setAberto}
+        title="Estender hoje"
+        description="Só vale hoje, até a virada do dia."
+        error={falha(aviso)}
+        loading={enviando}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setAberto(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={formulario} loading={enviando}>
+              Estender
+            </Button>
+          </>
+        }
+      >
+        <form id={formulario} onSubmit={(e) => void estender(e)} noValidate>
           <TextField
             label="Novo fechamento"
             type="time"
             value={fecha}
             onChange={(e) => setFecha(e.target.value)}
             error={erroDeFormato}
-            hint="Só vale hoje, até a virada do dia."
           />
           <TextField
             label="Motivo (opcional)"
@@ -148,23 +185,8 @@ function Hoje({ dados }: { dados: AgendaDto }) {
             onChange={(e) => setMotivo(e.target.value)}
             autoComplete="off"
           />
-          <div className="agenda-acoes">
-            <Button type="submit" loading={enviando}>
-              Estender
-            </Button>
-            <Button variant="secondary" onClick={() => setAberto(false)}>
-              Cancelar
-            </Button>
-          </div>
         </form>
-      ) : (
-        <div className="agenda-acoes">
-          <Button variant="secondary" onClick={() => setAberto(true)}>
-            <Icon name="clock" /> Estender hoje
-          </Button>
-        </div>
-      )}
-      <AvisoDaSecao aviso={aviso} />
+      </BottomSheet>
     </section>
   );
 }
@@ -175,6 +197,7 @@ function Semana({ dados }: { dados: AgendaDto }) {
   const [erros, setErros] = useState<Record<number, string>>({});
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const hoje = diaDaSemana(dados.diaOperacional);
 
   const mudar = (i: number, parte: Partial<LinhaDaSemana>) =>
     setLinhas((atual) => atual.map((l, j) => (j === i ? { ...l, ...parte } : l)));
@@ -201,50 +224,53 @@ function Semana({ dados }: { dados: AgendaDto }) {
   }
 
   return (
-    <section className="agenda-secao" aria-labelledby="agenda-semana">
-      <h2 id="agenda-semana" className="agenda-subtitulo">
+    <section className="hor-bloco" aria-labelledby="agenda-semana">
+      <h2 id="agenda-semana" className="hor-titulo">
         Semana padrão
       </h2>
-      <p className="agenda-nota">
+      <p className="hor-nota">
         Abertura e fechamento de cada dia. Fechar depois da meia-noite vale como o mesmo dia de trabalho, até a virada
         das {dados.virada}. Abertura e fechamento iguais significam o dia todo.
       </p>
-      <ul className="agenda-lista" aria-label="Dias da semana">
-        {linhas.map((l, i) => (
-          <li key={l.dia} className="agenda-dia">
-            <b className="agenda-dia-nome">{l.dia}</b>
-            <Switch
-              label={l.aberto ? "Aberto" : "Fechado"}
-              aria-label={`${l.dia}: ${l.aberto ? "aberto" : "fechado"}`}
-              checked={l.aberto}
-              onCheckedChange={(aberto) => mudar(i, { aberto })}
-            />
-            {l.aberto ? (
-              <div className="agenda-horas">
-                <TextField
-                  label="Abre"
-                  aria-label={`${l.dia}: abre`}
-                  type="time"
-                  value={l.abre}
-                  onChange={(e) => mudar(i, { abre: e.target.value })}
-                  error={erros[i]}
-                />
-                <TextField
-                  label="Fecha"
-                  aria-label={`${l.dia}: fecha`}
-                  type="time"
-                  value={l.fecha}
-                  onChange={(e) => mudar(i, { fecha: e.target.value })}
-                />
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <div className="agenda-acoes">
-        <Button onClick={() => void salvar()} loading={enviando}>
-          Salvar semana
-        </Button>
+      <div className="hor-cartao">
+        <ul className="hor-lista" aria-label="Dias da semana">
+          {linhas.map((l, i) => (
+            <li key={l.dia} className="hor-dia" aria-current={i === hoje ? "date" : undefined}>
+              <b>{l.dia}</b>
+              <Switch
+                label={l.aberto ? "Aberto" : "Fechado"}
+                aria-label={`${l.dia}: ${l.aberto ? "aberto" : "fechado"}`}
+                checked={l.aberto}
+                onCheckedChange={(aberto) => mudar(i, { aberto })}
+              />
+              {l.aberto ? (
+                <div className="hor-horas">
+                  <TextField
+                    label="Abre"
+                    aria-label={`${l.dia}: abre`}
+                    type="time"
+                    value={l.abre}
+                    onChange={(e) => mudar(i, { abre: e.target.value })}
+                    error={erros[i]}
+                  />
+                  <span>às</span>
+                  <TextField
+                    label="Fecha"
+                    aria-label={`${l.dia}: fecha`}
+                    type="time"
+                    value={l.fecha}
+                    onChange={(e) => mudar(i, { fecha: e.target.value })}
+                  />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <div className="hor-rodape">
+          <Button size="sm" onClick={() => void salvar()} loading={enviando}>
+            Salvar semana
+          </Button>
+        </div>
       </div>
       <AvisoDaSecao aviso={aviso} />
     </section>
@@ -255,13 +281,20 @@ const NOVA: LinhaDeExcecao = { dia: "", fechado: true, abre: "", fecha: "" };
 
 function Excecoes({ dados }: { dados: AgendaDto }) {
   const queryClient = useQueryClient();
+  const formulario = useId();
   const existentes = montarExcecoes(dados.excecoes);
+  const [aberta, setAberta] = useState(false);
   const [nova, setNova] = useState<LinhaDeExcecao>(NOVA);
   const [motivo, setMotivo] = useState("");
   const [erroDeFormato, setErroDeFormato] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [enviando, setEnviando] = useState(false);
   const cheio = existentes.length >= MAXIMO_DE_EXCECOES;
+
+  function abrir() {
+    setAviso(null);
+    setAberta(true);
+  }
 
   async function gravar(lista: ExcecaoDto[], ok: string, motivoDoEnvio: string | null) {
     setEnviando(true);
@@ -290,88 +323,116 @@ function Excecoes({ dados }: { dados: AgendaDto }) {
     // A second exception on the same date replaces the first (one rule per day).
     const lista = paraExcecoes([...existentes.filter((x) => x.dia !== nova.dia), nova]);
     if (await gravar(lista, "Exceção salva.", motivo.trim() || null)) {
+      setAberta(false);
       setNova(NOVA);
       setMotivo("");
     }
   }
 
   return (
-    <section className="agenda-secao" aria-labelledby="agenda-excecoes">
-      <h2 id="agenda-excecoes" className="agenda-subtitulo">
+    <section className="hor-bloco" aria-labelledby="agenda-excecoes">
+      <h2 id="agenda-excecoes" className="hor-titulo">
         Exceções por data
       </h2>
-      <p className="agenda-nota">
+      <p className="hor-nota">
         Feriados e horários especiais valem só na data e vencem a semana padrão. Datas que já passaram saem sozinhas ao
         salvar. {existentes.length} de {MAXIMO_DE_EXCECOES} exceções.
       </p>
-      {existentes.length > 0 ? (
-        <ul className="agenda-lista" aria-label="Exceções cadastradas">
-          {existentes.map((x) => (
-            <li key={x.dia} className="agenda-excecao">
-              <b>{dataBr(x.dia)}</b>
-              <span>{textoDaJanela(x.fechado ? null : { abre: x.abre, fecha: x.fecha })}</span>
-              <Button
-                variant="secondary"
-                aria-label={`Remover exceção de ${dataBr(x.dia).split(" · ")[0]}`}
-                disabled={enviando}
-                onClick={() =>
-                  void gravar(paraExcecoes(existentes.filter((y) => y.dia !== x.dia)), "Exceção removida.", null)
-                }
-              >
-                Remover
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="agenda-nota">Nenhuma exceção cadastrada.</p>
-      )}
-      <form className="agenda-form" onSubmit={(e) => void adicionar(e)} noValidate>
-        <TextField
-          label="Data"
-          type="date"
-          value={nova.dia}
-          onChange={(e) => setNova({ ...nova, dia: e.target.value })}
-          error={erroDeFormato === "Escolha a data." ? erroDeFormato : undefined}
-        />
-        <Switch
-          label="Fechado nesse dia"
-          checked={nova.fechado}
-          onCheckedChange={(fechado) => setNova({ ...nova, fechado })}
-        />
-        {nova.fechado ? null : (
-          <div className="agenda-horas">
-            <TextField
-              label="Abre às"
-              type="time"
-              value={nova.abre}
-              onChange={(e) => setNova({ ...nova, abre: e.target.value })}
-              error={erroDeFormato && erroDeFormato !== "Escolha a data." ? erroDeFormato : undefined}
-            />
-            <TextField
-              label="Fecha às"
-              type="time"
-              value={nova.fecha}
-              onChange={(e) => setNova({ ...nova, fecha: e.target.value })}
-            />
-          </div>
+      <div className="hor-cartao">
+        {existentes.length > 0 ? (
+          <ul className="hor-lista" aria-label="Exceções cadastradas">
+            {existentes.map((x) => (
+              <li key={x.dia} className="hor-excecao">
+                <b>{dataBr(x.dia)}</b>
+                <ToneBadge tone={x.fechado ? "neutral" : "warning"}>
+                  {textoDaJanela(x.fechado ? null : { abre: x.abre, fecha: x.fecha })}
+                </ToneBadge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remover exceção de ${dataBr(x.dia).split(" · ")[0]}`}
+                  disabled={enviando}
+                  onClick={() =>
+                    void gravar(paraExcecoes(existentes.filter((y) => y.dia !== x.dia)), "Exceção removida.", null)
+                  }
+                >
+                  Remover
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hor-vazio">Nenhuma exceção cadastrada.</p>
         )}
-        <TextField
-          label="Motivo (opcional)"
-          value={motivo}
-          maxLength={200}
-          onChange={(e) => setMotivo(e.target.value)}
-          autoComplete="off"
-          hint="Fica no histórico da alteração."
-        />
-        <div className="agenda-acoes">
-          <Button type="submit" loading={enviando} disabled={cheio}>
-            Adicionar exceção
+        <div className="hor-rodape">
+          <Button size="sm" disabled={cheio} onClick={abrir}>
+            Nova exceção
           </Button>
+          {cheio ? <p className="hor-nota">Limite atingido: remova uma exceção para incluir outra.</p> : null}
         </div>
-        {cheio ? <p className="agenda-nota">Limite atingido: remova uma exceção para incluir outra.</p> : null}
-      </form>
-      <AvisoDaSecao aviso={aviso} />
+      </div>
+      <AvisoDaSecao aviso={aberta ? null : aviso} />
+      <BottomSheet
+        open={aberta}
+        onOpenChange={setAberta}
+        title="Nova exceção"
+        description="Vale só para a data escolhida e vence a semana padrão."
+        error={falha(aviso)}
+        loading={enviando}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setAberta(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={formulario} loading={enviando} disabled={cheio}>
+              Adicionar exceção
+            </Button>
+          </>
+        }
+      >
+        <form id={formulario} onSubmit={(e) => void adicionar(e)} noValidate>
+          <TextField
+            label="Data"
+            type="date"
+            value={nova.dia}
+            onChange={(e) => setNova({ ...nova, dia: e.target.value })}
+            error={erroDeFormato === "Escolha a data." ? erroDeFormato : undefined}
+          />
+          <Select
+            label="O que acontece nesse dia"
+            value={nova.fechado ? "fechado" : "especial"}
+            onChange={(e) => setNova({ ...nova, fechado: e.target.value === "fechado" })}
+          >
+            <option value="fechado">Fica fechado</option>
+            <option value="especial">Horário especial</option>
+          </Select>
+          {nova.fechado ? null : (
+            <div className="hor-dupla">
+              <TextField
+                label="Abre às"
+                type="time"
+                value={nova.abre}
+                onChange={(e) => setNova({ ...nova, abre: e.target.value })}
+                error={erroDeFormato && erroDeFormato !== "Escolha a data." ? erroDeFormato : undefined}
+              />
+              <TextField
+                label="Fecha às"
+                type="time"
+                value={nova.fecha}
+                onChange={(e) => setNova({ ...nova, fecha: e.target.value })}
+              />
+            </div>
+          )}
+          <TextField
+            label="Motivo (opcional)"
+            value={motivo}
+            maxLength={200}
+            onChange={(e) => setMotivo(e.target.value)}
+            autoComplete="off"
+            hint="Fica no histórico da alteração."
+          />
+        </form>
+      </BottomSheet>
     </section>
   );
 }
@@ -379,12 +440,15 @@ function Excecoes({ dados }: { dados: AgendaDto }) {
 /**
  * Agenda de funcionamento at /gestao/agenda: the weekly default, the exceptions by date and "estender hoje" of the active unit. The server decides what is allowed and when a launch is blocked
  * (409 fora-do-horario); this screen only collects the times and words the answers.
- * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes&ctab=op (section "Horário de funcionamento", cfAgendaHtml).
+ * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes&ctab=agenda (section "Horário de funcionamento", cfAgendaHtml).
  */
 export function AgendaPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("organizacao:configurar");
   const consulta = useQuery({ queryKey: ["agenda"], queryFn: carregar, enabled: pode });
+  const unidade = useContextoDaSessao()?.unidade;
+  // The phone header already names the unit under the title.
+  const noCelular = useFaixa() === "celular";
 
   if (!permissoes.carregado || (pode && consulta.isPending)) {
     return <Esqueleto />;
@@ -415,10 +479,10 @@ export function AgendaPage() {
   }
 
   return (
-    <section className="agenda" aria-labelledby="agenda-titulo">
+    <section className="hor" aria-labelledby="agenda-titulo">
       <TituloDaTela
         titleId="agenda-titulo"
-        title="Horário de funcionamento"
+        title={unidade && !noCelular ? `${unidade} · Horário de funcionamento` : "Horário de funcionamento"}
         subtitle={`Fuso ${dados.fuso}. O dia de trabalho vira às ${dados.virada}.`}
       />
       <Hoje dados={dados} />

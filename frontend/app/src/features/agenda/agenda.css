@@ -1,25 +1,199 @@
-/* Agenda de funcionamento (/gestao/agenda): only what is its own. The layout classes that reservations and customers also use are in styles/legado.css. */
-.agenda-secao {
-  display: grid;
-  gap: var(--f4-space-3);
-  padding-top: var(--f4-space-4);
-  border-top: 1px solid var(--f4-border);
+/* Agenda de funcionamento (/gestao/agenda): cards of the prototype (`.cf-card`, `.cf-row`, `.cfa-r`, `.cfa-x`). Fields, switches, buttons, badges and windows are the design system's. */
+.hor h2,
+.hor p {
+  margin: 0;
 }
 
-.agenda-dia {
+.hor .f4-notice {
+  margin: var(--f4-space-3) 0 0;
+}
+
+.hor-esqueleto {
+  height: 78px;
+}
+
+/* `clip` keeps the tint of the row of today inside the rounded corners without making a scroll box. */
+.hor-cartao {
+  container-type: inline-size;
+  overflow: clip;
+  padding: 4px 0;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.hor .hor-titulo {
+  margin: 18px 4px 6px;
+  color: var(--f4-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hor .hor-nota {
+  margin: 0 4px var(--f4-space-2);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.hor-hoje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: var(--f4-space-2) 20px;
+  align-items: center;
+  padding: 14px 20px;
+}
+
+.hor-hoje h2 {
+  font-size: var(--f4-text-secondary);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.hor-hoje p {
+  margin-top: 2px;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.hor-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hor-dia {
+  display: grid;
+  grid-template-columns: 110px 130px minmax(0, 1fr);
+  gap: var(--f4-space-1) 14px;
+  align-items: center;
+  min-height: 55px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.hor-dia[aria-current] {
+  background: var(--f4-surface-2);
+}
+
+.hor-dia b,
+.hor-excecao b {
+  font-weight: 600;
+}
+
+.hor-dia .f4-switch {
+  justify-self: start;
+  min-height: var(--f4-btn-sm-h);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 400;
+}
+
+.hor-horas {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-1) var(--f4-space-2);
+}
+
+/* Label, field and message become items of the row: the message takes a line of its own, and the label stays for the screen reader. */
+.hor-horas .f4-field {
+  display: contents;
+}
+
+.hor-horas .f4-field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The small right padding leaves room for "PM" where the device writes 12-hour times. */
+.hor-horas .f4-input {
+  width: 112px;
+  padding-right: 4px;
+}
+
+/* A touch screen keeps the 16px text, so the field is wider; two of them still fit a 360px phone. */
+@media (pointer: coarse) {
+  .hor-horas .f4-input {
+    width: 128px;
+    padding-left: 10px;
+  }
+}
+
+.hor-horas .f4-field-error {
+  order: 1;
+  flex-basis: 100%;
+}
+
+.hor-excecao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--f4-space-1) 14px;
+  align-items: center;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+/* The words of the window are the screen's own ("fechado"); the card writes them with a capital. */
+.hor-excecao .f4-badge > span:last-child::first-letter {
+  text-transform: uppercase;
+}
+
+.hor .hor-vazio {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--f4-border);
+  color: var(--f4-ink-muted);
+}
+
+.hor-rodape {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--f4-space-3);
-  padding: var(--f4-space-3) 0;
-  border-bottom: 1px solid var(--f4-border);
+  padding: 12px 18px;
 }
 
-.agenda-dia-nome {
-  min-width: 5.5rem;
+.hor .hor-rodape .hor-nota {
+  margin: 0;
 }
 
-.agenda-esqueleto {
-  height: 56px;
-  margin-bottom: var(--f4-space-3);
+.hor-dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--f4-space-3);
+}
+
+/* A narrow card (the phone): one column in "Hoje", the times of a day under its name and switch, the badge of an exception under its date. */
+@container (max-width: 520px) {
+  .hor-hoje {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .hor-dia {
+    grid-template-columns: 1fr auto;
+  }
+
+  .hor-horas {
+    grid-column: 1 / -1;
+  }
+
+  .hor-excecao {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hor-excecao .f4-badge {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+
+  .hor-excecao .f4-btn {
+    grid-area: 1 / 2 / span 2;
+  }
 }

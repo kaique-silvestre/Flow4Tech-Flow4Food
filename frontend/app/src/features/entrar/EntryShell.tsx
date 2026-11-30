@@ -12,11 +12,8 @@ export function EntryShell() {
     }
   }, [sessao.status, navigate]);
   return (
-    <div className="entry-shell">
-      <p className="entry-brand">Flow4Tech Salão</p>
-      <main className="entry-main">
-        <Outlet />
-      </main>
-    </div>
+    <main className="entry-shell">
+      <Outlet />
+    </main>
   );
 }

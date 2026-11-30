@@ -7,7 +7,7 @@ import { semAnimacao, simularApi } from "./api-simulada";
 /**
  * F4-0144: the agenda de funcionamento at /gestao/agenda on the computer (1440x900), light and dark. The API is answered inside the browser (no backend);
  * the answers of `/agenda` below stand in for the server only to the extent the screen needs (it refuses a window that closes past the 05:00 rollover, like the real one).
- * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes&ctab=op.
+ * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes&ctab=agenda.
  */
 test.use({ serviceWorkers: "block" });
 
@@ -124,13 +124,19 @@ for (const tema of ["light", "dark"] as const) {
       await page.getByRole("heading", { name: "Exceções por data" }).waitFor();
       await semAnimacao(page);
 
+      const nova = page.getByRole("button", { name: "Nova exceção" });
+      await nova.click();
       await page.getByLabel("Data", { exact: true }).fill("2026-11-20");
-      await page.getByRole("switch", { name: "Fechado nesse dia" }).click();
+      await page.getByLabel("O que acontece nesse dia").selectOption({ label: "Horário especial" });
       await page.getByLabel("Abre às").fill("14:00");
       await page.getByLabel("Fecha às").fill("03:00");
       await page.getByLabel("Motivo (opcional)").fill("Jogo no telão");
+      await shoot(page, `excecao-formulario-${tema}`);
+      await axe(page);
       await page.getByRole("button", { name: "Adicionar exceção" }).click();
       await expect(page.getByText("Exceção salva.")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(nova).toBeFocused();
       await expect(page.getByRole("list", { name: "Exceções cadastradas" }).getByRole("listitem")).toHaveCount(2);
       await shoot(page, `excecao-${tema}`);
       await axe(page);
@@ -138,11 +144,36 @@ for (const tema of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Estender hoje" }).click();
       await page.getByLabel("Novo fechamento").fill("01:00");
       await shoot(page, `estender-formulario-${tema}`);
+      await axe(page);
       await page.getByRole("button", { name: "Estender", exact: true }).click();
       await expect(page.getByText("Hoje estendido.")).toBeVisible();
       await expect(page.getByText(/Estendido até 01:00/)).toBeVisible();
       await shoot(page, `estendido-${tema}`);
       await axe(page);
+    });
+
+    test("does not scroll sideways on the tablet and the small phone, with a window open too", async ({ page }) => {
+      const sobra = () =>
+        page.evaluate(() =>
+          [document.documentElement, ...document.querySelectorAll(".f4-sheet")]
+            .filter((e) => e.scrollWidth > e.clientWidth)
+            .map((e) => `${e.className || e.tagName}: ${e.scrollWidth} > ${e.clientWidth}`),
+        );
+      for (const viewport of [
+        { width: 820, height: 1180 },
+        { width: 360, height: 740 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto("/gestao/agenda");
+        await page.getByRole("button", { name: "Nova exceção" }).waitFor();
+        await semAnimacao(page);
+        expect(await sobra()).toEqual([]);
+
+        await page.getByRole("button", { name: "Nova exceção" }).click();
+        await page.getByLabel("O que acontece nesse dia").selectOption({ label: "Horário especial" });
+        expect(await sobra()).toEqual([]);
+        await axe(page);
+      }
     });
   });
 }
