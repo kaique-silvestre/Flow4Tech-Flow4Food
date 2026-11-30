@@ -98,6 +98,8 @@ test("edit the item and the comanda, read the history, hit a conflict and cancel
   await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
 
   // The item: one more chopp and a note. The edit goes through the queue and the bill follows.
+  // On the phone "Alterar" shows after a tap on the name of the line (F4-0180).
+  await page.getByRole("button", { name: "Ações de Chopp 300ml" }).click();
   await page.getByRole("button", { name: "Alterar Chopp 300ml" }).click();
   const folhaItem = page.getByRole("dialog", { name: "Alterar item" });
   await folhaItem.getByRole("button", { name: "Aumentar Chopp 300ml" }).click();

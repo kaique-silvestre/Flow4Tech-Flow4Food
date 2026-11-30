@@ -206,7 +206,8 @@ describe("item sheet", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Água" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // On the computer the only dialog on the screen is the window of the comanda itself.
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("1 item não enviado");
   });
 
@@ -289,7 +290,7 @@ describe("sending with add-ons", () => {
   it("the round goes with the add-ons by id and the note, nothing else about them", async () => {
     const chamadas = await prepararRodada({ "POST /comandas/c1/rodadas": rodadaOk });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Enviar$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     const enviar = await screen.findByRole("dialog", { name: "Enviar rodada" });
     expect(enviar).toHaveTextContent("Ao ponto, Queijo");
     expect(enviar).toHaveTextContent(formatBRL(3400));
@@ -313,10 +314,11 @@ describe("sending with add-ons", () => {
       window.dispatchEvent(new Event("offline"));
     });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Enviar$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
-    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
+    // The banner of the shell sits behind the window of the comanda.
+    expect(await screen.findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
     const guardada = lerFila()[0];
     expect(guardada?.itens).toEqual([
       { produtoId: "p1", quantidade: 1, observacao: "bem passado por fora", opcaoIds: ["o2", "o4"] },
@@ -346,7 +348,7 @@ describe("sending with add-ons", () => {
       "POST /comandas/c1/rodadas": json({ codigo: "opcao-inativa" }, { status: 409 }),
     });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Enviar$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
     expect(

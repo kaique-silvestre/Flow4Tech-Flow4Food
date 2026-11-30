@@ -13,6 +13,8 @@ import {
 } from "./rodada";
 
 interface EnviarProps {
+  /** What the floor calls the comanda ("Mesa 12"): the sheet says where it sits. */
+  nome: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itens: readonly ItemEmPreparo[];
@@ -23,12 +25,13 @@ interface EnviarProps {
 }
 
 /** The send sheet (docs/design/refs/salao/03.png): where it goes, the undo window, the itemized round, Voltar and the accent Enviar agora. */
-export function EnviarRodadaSheet({ open, onOpenChange, itens, enviando, erro, onEnviar }: EnviarProps) {
+export function EnviarRodadaSheet({ nome, open, onOpenChange, itens, enviando, erro, onEnviar }: EnviarProps) {
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Enviar rodada"
+      trail={[nome, "Enviar rodada"]}
       description={`Vai para a cozinha e o bar. Você pode desfazer por ${DURACAO_DO_DESFAZER_MS / 1000} segundos.`}
       error={erro}
       loading={enviando}

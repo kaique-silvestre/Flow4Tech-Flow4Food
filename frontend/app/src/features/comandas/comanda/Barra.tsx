@@ -1,77 +1,74 @@
-import { Button, RoundBar } from "@flow4tech/design-system";
+import { Button, Icon, RoundBar } from "@flow4tech/design-system";
 
-interface Props {
-  comandaAberta: boolean;
-  contaPedida: boolean;
-  podeFechar: boolean;
-  lancar: boolean;
-  /** Units staged and not sent: with any, closing waits and the bar offers to send them. */
-  faltaUnidades: number;
-  totalEmPreparoCentavos: number;
-  temUltima: boolean;
+/** "Repetir última rodada", when there is one; it waits while an earlier action of this comanda is in the queue and needs the menu loaded. */
+export interface Repeticao {
+  onRepetir: () => void;
   filaDaComanda: boolean;
   /** The menu is loaded: repeating needs it. */
   comCardapio: boolean;
-  onPreConta: () => void;
-  onFechar: () => void;
-  onEnviar: () => void;
-  onRepetir: () => void;
 }
 
-/** The foot of the comanda: pre-bill, closing, and the round bar or "repeat the last round". */
-export function Barra({
-  comandaAberta,
-  contaPedida,
-  podeFechar,
-  lancar,
-  faltaUnidades,
-  totalEmPreparoCentavos,
-  temUltima,
+export function BotaoRepetir({
+  onRepetir,
   filaDaComanda,
   comCardapio,
-  onPreConta,
-  onFechar,
-  onEnviar,
-  onRepetir,
-}: Props) {
+  size,
+  variant,
+}: Repeticao & { size?: "sm"; variant?: "secondary" }) {
   return (
-    <>
-      {comandaAberta && faltaUnidades === 0 ? (
-        <div className="comanda-fechar">
-          <Button variant="secondary" onClick={onPreConta}>
-            {contaPedida ? "Ver pré-conta · conta pedida" : "Ver pré-conta"}
-          </Button>
-        </div>
-      ) : null}
+    <Button
+      {...(size ? { size } : {})}
+      {...(variant ? { variant } : {})}
+      onClick={onRepetir}
+      disabled={!comCardapio || filaDaComanda}
+    >
+      <Icon name="undo" size={18} />
+      Repetir última rodada
+    </Button>
+  );
+}
 
-      {podeFechar && faltaUnidades === 0 ? (
-        <div className="comanda-fechar">
-          <Button variant="secondary" onClick={onFechar}>
-            Fechar conta
-          </Button>
-        </div>
-      ) : null}
+export function AvisoDaRepeticao() {
+  return <p className="comanda-barra-aviso">Há ações desta comanda na fila. Repita depois que forem enviadas.</p>;
+}
 
-      {lancar ? (
-        <div className="comanda-barra">
-          {faltaUnidades > 0 ? (
-            <RoundBar
-              itens={faltaUnidades}
-              totalCentavos={totalEmPreparoCentavos}
-              action={<Button onClick={onEnviar}>Enviar</Button>}
-            />
-          ) : temUltima ? (
+interface Props {
+  /** Units staged and not sent: with any, the bar offers to send them and nothing else. */
+  faltaUnidades: number;
+  totalEmPreparoCentavos: number;
+  repeticao: Repeticao | undefined;
+  onFechar: (() => void) | undefined;
+  onEnviar: () => void;
+}
+
+/** The foot of the comanda on the phone and the tablet, in three states: a round to send, repeat the last one, or everything sent. Closing the bill sits beside the last two. */
+export function Barra({ faltaUnidades, totalEmPreparoCentavos, repeticao, onFechar, onEnviar }: Props) {
+  if (faltaUnidades === 0 && !repeticao && !onFechar) {
+    return null;
+  }
+
+  const fechar = onFechar ? (
+    <Button variant="secondary" onClick={onFechar}>
+      Fechar conta
+    </Button>
+  ) : null;
+  return (
+    <div className="comanda-barra">
+      {faltaUnidades === 0 && repeticao?.filaDaComanda ? <AvisoDaRepeticao /> : null}
+      <RoundBar
+        itens={faltaUnidades}
+        totalCentavos={totalEmPreparoCentavos}
+        action={<Button onClick={onEnviar}>Enviar</Button>}
+        repeat={
+          repeticao ? (
             <>
-              {filaDaComanda ? (
-                <p className="comanda-barra-aviso">Há ações desta comanda na fila. Repita depois que forem enviadas.</p>
-              ) : null}
-              <Button className="entry-submit" onClick={onRepetir} disabled={!comCardapio || filaDaComanda}>
-                Repetir última rodada
-              </Button>
+              <BotaoRepetir {...repeticao} />
+              {fechar}
             </>
-          ) : null}
-        </div>
-      ) : null}
-    </>
+          ) : undefined
+        }
+        done={fechar}
+      />
+    </div>
   );
 }

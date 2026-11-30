@@ -1,6 +1,6 @@
-import { formatBRL, UndoToast } from "@flow4tech/design-system";
+import { Button, formatBRL, Kbd, Stepper, UndoToast } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { enfileirarRepeticao, enfileirarRodada, temAcaoViva } from "../../fila/fila";
 import { api } from "../../sessao/sessao";
 import { buscarGruposDoProduto, chaveDosGrupos, GRUPOS_STALE_MS, type GrupoDeOpcao, type Produto } from "../cardapio";
@@ -8,19 +8,32 @@ import { useUltimaVez } from "../consultas";
 import type { ErroDeApi } from "../dadosDaComanda";
 import { EnviarRodadaSheet, RepetirRodadaSheet } from "../Folhas";
 import { type EscolhaDoItem, ItemSheet } from "../ItemSheet";
-import { exigeEscolha } from "../opcoes";
+import { exigeEscolha, resumoDasOpcoes } from "../opcoes";
 import { lerIgnorados, type PreviaDaRepeticao, textoDosIgnorados } from "../repetir";
 import {
   adicionarConfigurado,
   DURACAO_DO_DESFAZER_MS,
+  definirQuantidade,
   type ItemEmPreparo,
   paraItensDaRodada,
+  precoUnitario,
   substituirItem,
   totalEmPreparo,
   unidades,
 } from "../rodada";
 import type { Comanda } from "../tipos";
 import { uuidv7 } from "../uuid";
+import { AvisoDaRepeticao, BotaoRepetir, type Repeticao } from "./Barra";
+
+const SEM_CONEXAO_NA_FILA =
+  "Sem conexão com o servidor. A rodada ficou na fila e será enviada quando der. Nada se perde.";
+const ATRAS_DA_FILA =
+  "Há ações desta comanda esperando na fila. A rodada entrou atrás delas e será enviada em ordem. Nada se perde.";
+const REPETICAO_NA_FILA =
+  "Sem conexão com o servidor. A repetição ficou na fila e será enviada quando der. Nada se perde.";
+
+/** What a round that went to the queue says. While the banner of the shell is on the screen it already says so, and these are not repeated under it. */
+export const AVISOS_DA_FILA: ReadonlySet<string> = new Set([SEM_CONEXAO_NA_FILA, ATRAS_DA_FILA, REPETICAO_NA_FILA]);
 
 /** The item sheet in use: a product being added, or a staged line being adjusted. */
 interface FolhaDoItem {
@@ -79,6 +92,7 @@ export function useRodada({
   const [ultimaVezUsada, setUltimaVezUsada] = useState(false);
   const rodadaEmEnvio = useRef<string | null>(null);
   const rodadaRepetida = useRef<string | null>(null);
+  const emVoo = useRef(false);
   const aberturas = useRef(0);
 
   const quantidades = useMemo(() => {
@@ -131,14 +145,21 @@ export function useRodada({
     rodadaEmEnvio.current = null;
     setEmPreparo([]);
     setFolhaEnviar(false);
-    setAviso(
-      atrasoDaFila
-        ? "Há ações desta comanda esperando na fila. A rodada entrou atrás delas e será enviada em ordem. Nada se perde."
-        : "Sem conexão com o servidor. A rodada ficou na fila e será enviada quando der. Nada se perde.",
-    );
+    setAviso(atrasoDaFila ? ATRAS_DA_FILA : SEM_CONEXAO_NA_FILA);
+  }
+
+  /** What did not go is told in the send sheet, also when the round left without it (Enter on the computer). */
+  function falhar(texto: string) {
+    setErroEnviar(texto);
+    setFolhaEnviar(true);
   }
 
   async function enviar() {
+    // One send at a time: a held or repeated Enter does not start a second request.
+    if (emVoo.current) {
+      return;
+    }
+
     setErroEnviar(undefined);
     setAviso(null);
     setEnviando(true);
@@ -159,6 +180,7 @@ export function useRodada({
       return;
     }
 
+    emVoo.current = true;
     try {
       const { data, response, error } = await api.POST("/comandas/{comandaId}/rodadas", {
         params: { path: { comandaId } },
@@ -188,25 +210,33 @@ export function useRodada({
           "Esta comanda foi alterada em outro aparelho. Atualizamos a conta; confira e toque em Enviar de novo.",
         );
       } else if (response.status === 409 && codigo === "produto-inativo") {
-        setErroEnviar("Um dos itens não está mais disponível. Volte e retire-o da rodada.");
+        falhar("Um dos itens não está mais disponível. Volte e retire-o da rodada.");
       } else if (response.status === 409 && codigo === "comanda-nao-aberta") {
-        setErroEnviar("Esta comanda não está mais aberta. A rodada não foi enviada.");
+        falhar("Esta comanda não está mais aberta. A rodada não foi enviada.");
       } else if (codigo === "opcao-invalida" || codigo === "opcao-inativa") {
         // The add-ons changed on the server (or a required group was left empty): the cached groups are dropped so the next tap reads them fresh.
         void queryClient.invalidateQueries({ queryKey: ["cardapio", "produto"] });
-        setErroEnviar("Os adicionais de um item mudaram. Volte, ajuste o item e envie de novo.");
+        falhar("Os adicionais de um item mudaram. Volte, ajuste o item e envie de novo.");
       } else if (response.status === 403) {
-        setErroEnviar("Você não tem permissão para lançar itens.");
+        falhar("Você não tem permissão para lançar itens.");
       } else if (response.status >= 500 || response.status === 408 || response.status === 429) {
         guardarNaFila(rodadaId);
       } else {
-        setErroEnviar("Não foi possível enviar. Confira os itens e tente de novo.");
+        falhar("Não foi possível enviar. Confira os itens e tente de novo.");
       }
     } catch {
       guardarNaFila(rodadaId);
     } finally {
+      emVoo.current = false;
       setEnviando(false);
     }
+  }
+
+  /** "Descartar": the staged round is dropped; nothing of it was sent. */
+  function descartar() {
+    rodadaEmEnvio.current = null;
+    setErroEnviar(undefined);
+    setEmPreparo([]);
   }
 
   async function desfazerRodada(tentativa = 0) {
@@ -331,7 +361,7 @@ export function useRodada({
     });
     rodadaRepetida.current = null;
     setFolhaRepetir(false);
-    setAviso("Sem conexão com o servidor. A repetição ficou na fila e será enviada quando der. Nada se perde.");
+    setAviso(REPETICAO_NA_FILA);
   }
 
   /** "Repetir agora": the server builds the new round from the last one (prices of now) and tells what it left out. */
@@ -444,6 +474,7 @@ export function useRodada({
     enviando,
     erroEnviar,
     enviar,
+    descartar,
     desfazer,
     setDesfazer,
     desfazendo,
@@ -484,7 +515,126 @@ export function DesfazerRodada({ rodada, pode }: { rodada: EstadoDaRodada; pode:
   );
 }
 
-export function FolhasDaRodada({ rodada, previa }: { rodada: EstadoDaRodada; previa: PreviaDaRepeticao }) {
+/** A staged line: quantity, name (a tap opens the item sheet), the − and + and the price. */
+function LinhaEmPreparo({
+  item,
+  rodada,
+  computador,
+}: {
+  item: ItemEmPreparo;
+  rodada: EstadoDaRodada;
+  computador: boolean;
+}) {
+  const detalhe = [resumoDasOpcoes(item.opcoes), item.observacao].filter(Boolean).join(" · ");
+  const idDoDetalhe = `detalhe-${useId()}`;
+  const preco = <span className="f4-row-price f4-num">{formatBRL(precoUnitario(item) * item.quantidade)}</span>;
+  return (
+    <li className="f4-row rodada-linha">
+      <span className="f4-row-qty f4-num">{item.quantidade}×</span>
+      <span className="f4-row-name">
+        {/* The button is the name, stretched over the whole cell: its accessible name holds its visible text, and the add-ons and the note describe it. */}
+        <button
+          type="button"
+          className="rodada-ajustar"
+          aria-label={`Ajustar ${item.produto.nome}`}
+          aria-describedby={idDoDetalhe}
+          onClick={() => rodada.ajustar(item)}
+        >
+          {item.produto.nome}
+        </button>
+        <small id={idDoDetalhe}>
+          {detalhe}
+          {computador || !detalhe ? <u>{detalhe ? " · " : ""}Ajustar</u> : null}
+        </small>
+      </span>
+      {computador ? preco : null}
+      <Stepper
+        label={item.produto.nome}
+        value={item.quantidade}
+        min={0}
+        onChange={(q) => rodada.setEmPreparo((atual) => definirQuantidade(atual, item.chave, q))}
+      />
+      {computador ? null : preco}
+    </li>
+  );
+}
+
+function naoEnviados(quantos: number): string {
+  return `${quantos} ${quantos === 1 ? "item não enviado" : "itens não enviados"}`;
+}
+
+/** Phone and tablet: the round being staged, on top of the bill. */
+export function RodadaNova({ rodada }: { rodada: EstadoDaRodada }) {
+  return rodada.emPreparo.length === 0 ? null : (
+    <div className="rodada-nova">
+      <div className="comanda-secao">
+        <h3>Nova rodada · não enviada</h3>
+      </div>
+      <ul className="conta-itens" aria-label="Nova rodada">
+        {rodada.emPreparo.map((i) => (
+          <LinhaEmPreparo key={i.chave} item={i} rodada={rodada} computador={false} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Computer: the "Para enviar" card on top of the bill, or what to do while there is nothing to send. Reference: prototipos/index.html#m=web&open=3. */
+export function RodadaPendente({ rodada, repeticao }: { rodada: EstadoDaRodada; repeticao: Repeticao | undefined }) {
+  const { emPreparo, enviando } = rodada;
+  const quantos = unidades(emPreparo);
+  if (quantos === 0) {
+    return (
+      <div className="pendente pendente-vazia">
+        <p>
+          <strong>Nada para enviar</strong>
+        </p>
+        <p>
+          Escolha no cardápio ao lado ou digite, por exemplo <Kbd>3 chope</Kbd> e <Kbd>Enter</Kbd>.
+        </p>
+        {repeticao ? (
+          <>
+            <BotaoRepetir {...repeticao} size="sm" variant="secondary" />
+            {repeticao.filaDaComanda ? <AvisoDaRepeticao /> : null}
+          </>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <section className="pendente" aria-label="Rodada não enviada">
+      <p className="pendente-titulo">Para enviar · {naoEnviados(quantos)}</p>
+      <ul className="conta-itens" aria-label="Nova rodada">
+        {emPreparo.map((i) => (
+          <LinhaEmPreparo key={i.chave} item={i} rodada={rodada} computador />
+        ))}
+      </ul>
+      <div className="pendente-pe">
+        <Button className="pendente-enviar" loading={enviando} onClick={() => rodada.setFolhaEnviar(true)}>
+          Enviar {quantos} {quantos === 1 ? "item" : "itens"} · {formatBRL(totalEmPreparo(emPreparo))}
+        </Button>
+        <Button variant="ghost" size="sm" disabled={enviando} onClick={rodada.descartar}>
+          Descartar
+        </Button>
+        <p>
+          Com a busca vazia, <Kbd>Enter</Kbd> envia.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function FolhasDaRodada({
+  rodada,
+  previa,
+  nome,
+}: {
+  rodada: EstadoDaRodada;
+  previa: PreviaDaRepeticao;
+  /** What the floor calls the comanda (the trail of the send sheet). */
+  nome: string;
+}) {
   const {
     emPreparo,
     folhaDoItem,
@@ -520,6 +670,7 @@ export function FolhasDaRodada({ rodada, previa }: { rodada: EstadoDaRodada; pre
         />
       ) : null}
       <EnviarRodadaSheet
+        nome={nome}
         open={folhaEnviar}
         onOpenChange={setFolhaEnviar}
         itens={emPreparo}

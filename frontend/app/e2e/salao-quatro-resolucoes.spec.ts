@@ -48,7 +48,8 @@ for (const tema of ["light", "dark"] as const) {
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
       ).toBe(true);
       await page.getByRole("button", { name: "Adicionar Chopp 300ml" }).click();
-      await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeVisible();
+      // "Enviar" on the phone and the tablet, "Enviar N itens · R$" in the card of the computer window.
+      await expect(page.getByRole("button", { name: /^Enviar/ })).toBeVisible();
       await semAnimacao(page);
       const resultado = await new AxeBuilder({ page }).withTags(wcag).analyze();
       expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual(
@@ -84,12 +85,12 @@ async function simularContaLonga(page: Page) {
 }
 
 /** How far the foot of the button is below the foot of the window: zero or less means it is on the screen. */
-async function sobraAbaixoDaTela(page: Page, nome: string) {
+async function sobraAbaixoDaTela(page: Page, nome: string | RegExp) {
   const caixa = await page.getByRole("button", { name: nome, exact: true }).boundingBox();
   return caixa ? Math.round(caixa.y + caixa.height) - (page.viewportSize()?.height ?? 0) : Number.NaN;
 }
 
-test.describe("the round bar of the comanda panel is on the screen (tablet and computer, F4-0178)", () => {
+test.describe("the actions of the round are on the screen, in the tablet panel and the computer window (F4-0178, F4-0180)", () => {
   for (const [largura, altura] of [
     [1440, 900],
     [1280, 720],
@@ -108,25 +109,32 @@ test.describe("the round bar of the comanda panel is on the screen (tablet and c
       await expect(page.getByRole("button", { name: "Adicionar Produto 29" })).toBeAttached();
       await semAnimacao(page);
       await expect.poll(() => sobraAbaixoDaTela(page, "Repetir última rodada")).toBeLessThanOrEqual(0);
-      await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toHaveCount(1);
+      // The computer window hides the page behind it from the accessibility tree; the title is still there.
+      await expect(page.getByRole("heading", { level: 1, name: "Comandas", includeHidden: true })).toHaveCount(1);
 
+      const enviar = largura === 820 ? "Enviar" : /^Enviar \d+ ite/;
       await page.getByRole("button", { name: "Adicionar Chopp 300ml" }).click();
-      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
+      await expect.poll(() => sobraAbaixoDaTela(page, enviar)).toBeLessThanOrEqual(0);
 
       await context.setOffline(true);
-      const aviso = page.getByRole("group", { name: "Conexão e ações pendentes" });
+      const aviso = page.getByRole("group", { name: "Conexão e ações pendentes", includeHidden: true });
       await expect(aviso).toBeVisible();
-      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
-      // Scrolled to the end, the stuck panel stays below the banner.
+      await expect.poll(() => sobraAbaixoDaTela(page, enviar)).toBeLessThanOrEqual(0);
+      // Scrolled to the end, the panel stays below the banner; the window stays whole inside the screen.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const painel = page.getByRole("region", { name: "Comanda aberta" });
-      await expect
-        .poll(async () => {
-          const [a, p] = await Promise.all([aviso.boundingBox(), painel.boundingBox()]);
-          return a && p ? Math.round(p.y - (a.y + a.height)) : Number.NaN;
-        })
-        .toBeGreaterThanOrEqual(0);
-      await expect.poll(() => sobraAbaixoDaTela(page, "Enviar")).toBeLessThanOrEqual(0);
+      if (largura === 820) {
+        await expect
+          .poll(async () => {
+            const [a, p] = await Promise.all([aviso.boundingBox(), painel.boundingBox()]);
+            return a && p ? Math.round(p.y - (a.y + a.height)) : Number.NaN;
+          })
+          .toBeGreaterThanOrEqual(0);
+      } else {
+        const janela = await page.getByRole("dialog", { name: "Comanda aberta" }).boundingBox();
+        expect(janela && janela.y >= 0 && janela.y + janela.height <= altura).toBe(true);
+      }
+      await expect.poll(() => sobraAbaixoDaTela(page, enviar)).toBeLessThanOrEqual(0);
       await context.setOffline(false);
     });
   }

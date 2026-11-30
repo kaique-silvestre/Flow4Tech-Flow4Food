@@ -82,6 +82,14 @@ async function abrirDaLista(page: Page, nome: string) {
   await expect(page.getByRole("heading", { level: 2, name: nome })).toBeVisible();
 }
 
+/** On the phone a bill line shows "Desconto" and "Alterar" after a tap on its name (F4-0180). */
+async function abrirLinha(page: Page, produto: string) {
+  const nome = page.getByRole("button", { name: `Ações de ${produto}` });
+  if ((await nome.getAttribute("aria-expanded")) !== "true") {
+    await nome.click();
+  }
+}
+
 async function abrirMenu(page: Page, acao: string) {
   await page.getByRole("button", { name: "Mais" }).click();
   await page.getByRole("button", { name: acao, exact: true }).click();
@@ -118,6 +126,7 @@ test("discount, then courtesy: the owner sees the new total before confirming, a
   await abrirDaLista(page, nome);
   await expect(page.getByRole("group", { name: "Total da conta" })).toContainText("27,50");
 
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await digitar(page, "10");
@@ -142,6 +151,7 @@ test("discount, then courtesy: the owner sees the new total before confirming, a
   await shootNosTemas(page, "desconto-na-conta");
 
   // Courtesy on the same item.
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   await folha.getByRole("button", { name: "Cortesia", exact: true }).click();
   await folha.getByRole("button", { name: "Aniversário" }).click();
@@ -166,6 +176,7 @@ test("a decimal percent (7,5%) is typed with the comma, previewed, and the bill 
   await entrarComoDono(page);
   await abrirDaLista(page, nome);
 
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await digitar(page, "7");
@@ -194,6 +205,7 @@ test("the value mode (R$) is typed, previewed and shot in both themes", async ({
   await entrarComoDono(page);
   await abrirDaLista(page, nome);
 
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await folha.getByRole("button", { name: "Valor" }).click();
@@ -248,6 +260,7 @@ test("the offline sheet explains that discount needs a connection and keeps noth
   await abrirDaLista(page, nome);
   await context.setOffline(true);
 
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await expect(folha.getByText(/precisam do servidor e não ficam na fila/)).toBeVisible();
@@ -275,7 +288,13 @@ test("a waiter with no discount rule is offered neither discount, courtesy nor g
   await entrarComoGarcom(page);
   await abrirDaLista(page, nome);
 
-  await expect(page.getByText("Chopp 300ml", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Itens da conta" }).getByText("Chopp 300ml", { exact: true }),
+  ).toBeVisible();
+  // A line that opens (a waiter who may change an item) has no discount in it either.
+  if ((await page.getByRole("button", { name: "Ações de Chopp 300ml" }).count()) > 0) {
+    await abrirLinha(page, "Chopp 300ml");
+  }
   await expect(page.getByRole("button", { name: "Desconto em Chopp 300ml" })).toHaveCount(0);
   // The waiter has other menu actions (rename, history...), but the discount of the comanda is not among them.
   await page.getByRole("button", { name: "Mais" }).click();
@@ -297,6 +316,7 @@ test("the server's 403 stays the last defence: told 'sem permissão para este va
   await entrarComoGarcom(page);
   await abrirDaLista(page, nome);
 
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
   await digitar(page, "50");
@@ -358,11 +378,13 @@ test("the close-bill sheet lists the courtesy and the gift as such, and the disc
   await abrirDaLista(page, nome);
 
   const folha = page.getByRole("dialog", { name: "Desconto, cortesia ou brinde" });
+  await abrirLinha(page, "Chopp 300ml");
   await page.getByRole("button", { name: "Desconto em Chopp 300ml" }).click();
   await folha.getByRole("button", { name: "Cortesia", exact: true }).click();
   await folha.getByRole("button", { name: "Aniversário" }).click();
   await folha.getByRole("button", { name: "Dar cortesia" }).click();
   await expect(folha).toBeHidden();
+  await abrirLinha(page, outro.nome);
   await page.getByRole("button", { name: `Desconto em ${outro.nome}` }).click();
   await folha.getByRole("button", { name: "Brinde", exact: true }).click();
   await folha.getByRole("button", { name: "Decisão da gerência" }).click();

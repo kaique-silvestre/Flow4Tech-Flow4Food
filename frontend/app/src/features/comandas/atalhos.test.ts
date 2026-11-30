@@ -54,6 +54,15 @@ describe("lancamentoRapido", () => {
     expect(lancamentoRapido("  12   Porção de fritas ")).toEqual({ quantidade: 12, termo: "Porção de fritas" });
   });
 
+  it("reads the x of '3x chope', keeping an x that starts a name", () => {
+    for (const texto of ["3x chope", "3X chope", "3 x chope", "3×chope", "3 × chope", "3xchope"]) {
+      expect(lancamentoRapido(texto)).toEqual({ quantidade: 3, termo: "chope" });
+    }
+
+    expect(lancamentoRapido("3 x-burger")).toEqual({ quantidade: 3, termo: "x-burger" });
+    expect(lancamentoRapido("3x-burger")).toBeNull();
+  });
+
   it("is not a quick launch without a quantity, a term, or with an absurd quantity", () => {
     expect(lancamentoRapido("chope")).toBeNull();
     expect(lancamentoRapido("3")).toBeNull();

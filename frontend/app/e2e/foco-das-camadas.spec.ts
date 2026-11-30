@@ -49,6 +49,8 @@ for (const tamanho of tamanhos) {
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect(nova).toBeFocused();
 
+        // On the computer the comanda is itself a window: it is the one dialog left when its sheets close.
+        const janelas = tamanho.width >= 1000 ? 1 : 0;
         await page.goto("/salao/comanda/c7");
         const mais = page.getByRole("button", { name: "Mais", exact: true });
         await mais.focus();
@@ -60,7 +62,7 @@ for (const tamanho of tamanhos) {
         await semAnimacao(page);
         await axe(page);
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByRole("dialog")).toHaveCount(janelas);
         await expect(mais).toBeFocused();
 
         mkdirSync(shots, { recursive: true });

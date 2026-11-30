@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { semAnimacao, simularApi } from "./api-simulada";
 
 /**
- * F4-0136: on the tablet (820x1180) the list of comandas and the open comanda sit side by side; on the phone (390x844) there is one column.
+ * F4-0136, F4-0180: on the tablet (820x1180) the open comanda is a 420 px panel over the list of comandas; on the phone (390x844) there is one column.
  * The API is answered inside the browser (`page.route`), so this runs with no backend. Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&open=3.
  */
 test.use({ serviceWorkers: "block" });
@@ -32,9 +32,7 @@ for (const tema of ["light", "dark"] as const) {
       await simularApi(page);
     });
 
-    test("shows the list and the open comanda side by side, the panel 420 px wide, opened straight by the URL", async ({
-      page,
-    }) => {
+    test("shows the open comanda in a 420 px panel over the list, opened straight by the URL", async ({ page }) => {
       await page.goto("/salao/comanda/c7");
 
       const lista = page.getByRole("list", { name: "Comandas abertas" });
@@ -42,7 +40,9 @@ for (const tema of ["light", "dark"] as const) {
       await expect(lista).toBeVisible();
       await expect(painel.getByRole("heading", { level: 2, name: "Ana" })).toBeVisible();
       const [caixaLista, caixaPainel] = await Promise.all([lista.boundingBox(), painel.boundingBox()]);
-      expect(caixaLista && caixaPainel && caixaLista.x + caixaLista.width <= caixaPainel.x).toBe(true);
+      // Over the list, not beside it: the list keeps the width of the page and the panel covers its right side.
+      expect(caixaLista && caixaPainel && caixaLista.x < caixaPainel.x).toBe(true);
+      expect(caixaLista && caixaPainel && caixaLista.x + caixaLista.width > caixaPainel.x).toBe(true);
       expect(Math.round(await larguraDoElemento(page, "Comanda aberta"))).toBe(420);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
@@ -60,11 +60,12 @@ for (const tema of ["light", "dark"] as const) {
       );
     });
 
-    test("opens another comanda in the panel and shows the empty panel on /salao", async ({ page }) => {
+    test("shows the list alone on /salao and opens a comanda in the panel", async ({ page }) => {
       await page.goto("/salao");
 
       const painel = page.getByRole("region", { name: "Comanda aberta" });
-      await expect(painel.getByText("Escolha uma comanda para ver a conta.")).toBeVisible();
+      await expect(page.getByRole("list", { name: "Comandas abertas" })).toBeVisible();
+      await expect(painel).toHaveCount(0);
       const campo = page.getByLabel("Buscar comanda");
       await expect(campo).toHaveAttribute("placeholder", "Buscar comanda");
       expect(await campo.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -114,7 +115,7 @@ for (const tema of ["light", "dark"] as const) {
     });
 
     test("turns the new-comanda sheet into a 440 px window in the middle of the screen (ADR-022)", async ({ page }) => {
-      await page.goto("/salao/comanda/c7");
+      await page.goto("/salao");
       await page.getByRole("button", { name: "Nova comanda" }).click();
 
       const folha = page.getByRole("dialog", { name: "Nova comanda" });

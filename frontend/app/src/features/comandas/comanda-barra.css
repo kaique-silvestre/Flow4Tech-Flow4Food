@@ -1,31 +1,34 @@
-/* The round bar sits at the foot of the screen even when the lists are short (on the phone the comanda has the whole screen). */
-.comanda {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
+/* The foot of the comanda on the phone and the tablet: the round bar in its three states, under the parts that scroll. */
 .comanda-barra {
-  position: sticky;
-  bottom: env(safe-area-inset-bottom);
-  margin: auto calc(var(--f4-space-4) * -1) calc(var(--f4-space-4) * -1);
-  padding: 0 var(--f4-space-4);
+  flex: none;
+  background: var(--f4-bg);
 }
 
 .comanda-barra .f4-roundbar {
-  margin: 0 calc(var(--f4-space-4) * -1);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
-/* Phone, full screen: nothing sits under the comanda, so the button alone gets a solid bar with room below it (the round bar already has its own). */
-.app-shell[data-tela="cheia"] .comanda-barra:has(> .f4-btn) {
-  bottom: 0;
-  padding-block: 10px max(10px, env(safe-area-inset-bottom));
-  background: var(--f4-bg);
-  border-top: 1px solid var(--f4-border);
+/* The two buttons share the bar down to 360px: the long label may take a second line, "Fechar conta" does not. */
+.comanda-barra .f4-roundbar-actions > .f4-btn {
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: 1rem;
 }
 
-.app-shell[data-tela="cheia"] .comanda-barra > .f4-btn {
-  margin-top: 0;
+.comanda-barra .f4-roundbar-actions > .f4-btn + .f4-btn {
+  white-space: nowrap;
+}
+
+.comanda-barra-aviso {
+  margin: 0;
+  padding: var(--f4-space-2) var(--f4-space-3) 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  text-wrap: pretty;
+}
+
+.pendente-vazia .comanda-barra-aviso {
+  padding: 0;
 }
 
 .enviar-lista {
@@ -38,8 +41,9 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--f4-space-3);
-  padding: var(--f4-space-2) 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--f4-border);
+  font-size: 0.9375rem;
 }
 
 .enviar-detalhe {
@@ -101,10 +105,6 @@
 
 .f4-sheet-footer:has(.item-primario) > .item-primario {
   flex: 1;
-}
-
-.conta-itens .f4-row-mod {
-  white-space: normal;
 }
 
 .item-chips {

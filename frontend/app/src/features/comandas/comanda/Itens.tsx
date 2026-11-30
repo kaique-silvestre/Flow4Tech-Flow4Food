@@ -1,4 +1,4 @@
-import { formatBRL, ItemRow, Stepper, ToneBadge } from "@flow4tech/design-system";
+import { Button, formatBRL, ItemRow, ToneBadge } from "@flow4tech/design-system";
 import { useState } from "react";
 import { type EdicaoDaFila, enfileirarCancelamento, temAcaoViva } from "../../fila/fila";
 import { api } from "../../sessao/sessao";
@@ -6,13 +6,7 @@ import type { ErroDeApi } from "../dadosDaComanda";
 import { AlterarItemSheet } from "../EdicaoSheets";
 import { CancelarItemSheet } from "../Folhas";
 import { resumoDasOpcoes } from "../opcoes";
-import {
-  type CodigoDeMotivo,
-  type ContaDaComanda,
-  type ItemDaConta,
-  type ItemEmPreparo,
-  precoUnitario,
-} from "../rodada";
+import type { CodigoDeMotivo, ContaDaComanda, ItemDaConta } from "../rodada";
 import type { Comanda } from "../tipos";
 import { uuidv7 } from "../uuid";
 
@@ -22,9 +16,14 @@ function ehDeCortesia(item: ItemDaConta): boolean {
 }
 
 interface ItensProps {
+  /** The computer draws the code, the unit price and every action on the line; the phone and the tablet keep "Cancelar" beside the price. */
+  computador: boolean;
   lancados: readonly ItemDaConta[];
-  emPreparo: readonly ItemEmPreparo[];
+  /** Nothing launched and nothing staged. */
+  vazia: boolean;
   conta: ContaDaComanda;
+  /** Short code of each product on the menu, by product id. */
+  codigos: ReadonlyMap<string, string>;
   comandaAberta: boolean;
   podeAlterarItem: boolean;
   podeCancelar: boolean;
@@ -33,15 +32,18 @@ interface ItensProps {
   onDesconto: (item: ItemDaConta) => void;
   onAlterar: (item: ItemDaConta) => void;
   onCancelar: (item: ItemDaConta) => void;
-  onQuantidade: (chave: string, quantidade: number) => void;
-  onAjustar: (item: ItemEmPreparo) => void;
+  /** "Ver pré-conta" on the phone and the tablet (on the computer it is in the header). */
+  onPreConta: (() => void) | undefined;
+  contaPedida: boolean;
 }
 
-/** The bill: the launched items, the ones not sent yet, the discount and the service charge. */
+/** The bill: its title, the launched items, the discount and the service charge. */
 export function Itens({
+  computador,
   lancados,
-  emPreparo,
+  vazia,
   conta,
+  codigos,
   comandaAberta,
   podeAlterarItem,
   podeCancelar,
@@ -49,20 +51,106 @@ export function Itens({
   onDesconto,
   onAlterar,
   onCancelar,
-  onQuantidade,
-  onAjustar,
+  onPreConta,
+  contaPedida,
 }: ItensProps) {
+  const quantos = lancados.reduce((soma, i) => soma + i.quantidade, 0);
+  const contagem = `${quantos} ${quantos === 1 ? "item" : "itens"}`;
+  // Phone and tablet: the line whose discount and change are showing.
+  const [aberta, setAberta] = useState<string | null>(null);
+
+  function acoes(i: ItemDaConta) {
+    const cortesia = ehDeCortesia(i);
+    const cancelar = podeCancelar ? (
+      <button
+        type="button"
+        className="f4-row-action"
+        aria-label={`Cancelar ${i.produtoNome}`}
+        onClick={() => onCancelar(i)}
+      >
+        Cancelar
+      </button>
+    ) : null;
+    const desconto = comandaAberta && !cortesia && comAcoesDeDesconto;
+    // On the computer every action is on the line; elsewhere "Cancelar" stays beside the price and a tap on the name shows the others.
+    const outras = desconto || podeAlterarItem;
+    const mostra = computador || aberta === i.id;
+    const segundaLinha =
+      cortesia || (mostra && (outras || (computador && podeCancelar))) ? (
+        <>
+          {cortesia ? (
+            <span className="conta-tipo">
+              <ToneBadge tone="warning">{i.tipo === "brinde" ? "Brinde" : "Cortesia"}</ToneBadge>
+            </span>
+          ) : null}
+          {desconto && mostra ? (
+            <button
+              type="button"
+              className="f4-row-action"
+              aria-label={`Desconto em ${i.produtoNome}`}
+              onClick={() => onDesconto(i)}
+            >
+              Desconto
+            </button>
+          ) : null}
+          {podeAlterarItem && mostra ? (
+            <button
+              type="button"
+              className="f4-row-action"
+              aria-label={`Alterar ${i.produtoNome}`}
+              onClick={() => onAlterar(i)}
+            >
+              Alterar
+            </button>
+          ) : null}
+          {computador ? cancelar : null}
+        </>
+      ) : undefined;
+    const aoLado = computador ? undefined : (
+      <>
+        {outras ? (
+          <button
+            type="button"
+            className="linha-abrir"
+            aria-label={`Ações de ${i.produtoNome}`}
+            aria-expanded={aberta === i.id}
+            onClick={() => setAberta(aberta === i.id ? null : i.id)}
+          />
+        ) : null}
+        {cancelar}
+      </>
+    );
+    return { action: segundaLinha, aside: outras || cancelar ? aoLado : undefined };
+  }
+
   return (
     <div className="comanda-conta">
-      {lancados.length === 0 && emPreparo.length === 0 ? (
-        <p className="comandas-vazio">Nenhum item ainda. Escolha abaixo.</p>
-      ) : null}
+      <div className="comanda-secao">
+        <h3>{computador ? `Na comanda · ${contagem}` : "Na comanda"}</h3>
+        {computador ? (
+          <span className="comanda-secao-valor f4-num">{formatBRL(conta.consumoCentavos)}</span>
+        ) : (
+          <>
+            <span className="f4-num">{contagem}</span>
+            {onPreConta ? (
+              <Button variant="ghost" size="sm" onClick={onPreConta}>
+                {contaPedida ? "Ver pré-conta · conta pedida" : "Ver pré-conta"}
+              </Button>
+            ) : null}
+          </>
+        )}
+      </div>
+      {vazia ? <p className="comanda-vazio">Nenhum item ainda. Escolha abaixo.</p> : null}
       <ul className="conta-itens" aria-label="Itens da conta">
         {lancados.map((i) => (
           <ItemRow
             key={i.id}
             quantity={i.quantidade}
             name={i.produtoNome}
+            code={computador ? codigos.get(i.produtoId) : undefined}
+            meta={
+              computador && i.quantidade > 1 && !ehDeCortesia(i) ? `${formatBRL(i.unitarioCentavos)} un.` : undefined
+            }
             modifier={
               [i.tipo === "normal" ? "" : i.motivoDoTipo, resumoDasOpcoes(i.opcoes), i.observacao]
                 .filter(Boolean)
@@ -78,74 +166,7 @@ export function Itens({
                   }
                 : undefined
             }
-            action={
-              podeAlterarItem || podeCancelar || (comandaAberta && comAcoesDeDesconto) || ehDeCortesia(i) ? (
-                <>
-                  {ehDeCortesia(i) ? (
-                    <span className="conta-tipo">
-                      <ToneBadge tone="warning">{i.tipo === "brinde" ? "Brinde" : "Cortesia"}</ToneBadge>
-                    </span>
-                  ) : null}
-                  {comandaAberta && !ehDeCortesia(i) && comAcoesDeDesconto ? (
-                    <button
-                      type="button"
-                      className="f4-row-action"
-                      aria-label={`Desconto em ${i.produtoNome}`}
-                      onClick={() => onDesconto(i)}
-                    >
-                      Desconto
-                    </button>
-                  ) : null}
-                  {podeAlterarItem ? (
-                    <button
-                      type="button"
-                      className="f4-row-action"
-                      aria-label={`Alterar ${i.produtoNome}`}
-                      onClick={() => onAlterar(i)}
-                    >
-                      Alterar
-                    </button>
-                  ) : null}
-                  {podeCancelar ? (
-                    <button
-                      type="button"
-                      className="f4-row-action"
-                      aria-label={`Cancelar ${i.produtoNome}`}
-                      onClick={() => onCancelar(i)}
-                    >
-                      Cancelar
-                    </button>
-                  ) : null}
-                </>
-              ) : undefined
-            }
-          />
-        ))}
-        {emPreparo.map((i) => (
-          <ItemRow
-            key={`preparo-${i.chave}`}
-            quantity={i.quantidade}
-            name={i.produto.nome}
-            modifier={["Não enviado", resumoDasOpcoes(i.opcoes), i.observacao].filter(Boolean).join(" · ")}
-            priceCents={precoUnitario(i)}
-            action={
-              <>
-                <Stepper
-                  label={i.produto.nome}
-                  value={i.quantidade}
-                  min={0}
-                  onChange={(q) => onQuantidade(i.chave, q)}
-                />
-                <button
-                  type="button"
-                  className="f4-row-action"
-                  aria-label={`Ajustar ${i.produto.nome}`}
-                  onClick={() => onAjustar(i)}
-                >
-                  Ajustar
-                </button>
-              </>
-            }
+            {...acoes(i)}
           />
         ))}
       </ul>

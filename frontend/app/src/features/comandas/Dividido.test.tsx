@@ -1,12 +1,12 @@
 import { resolve } from "node:path";
 import { CORTE_TABLET } from "@flow4tech/design-system";
 import { folha } from "@flow4tech/design-system/test-utils";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, renderEm, sessaoJson, stubRede } from "../../test-utils";
 
-/** Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&open=3 (list and 420 px detail panel side by side); #m=mobile stays one column. */
+/** Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&open=3 (the comanda over the list: a 420 px panel on the tablet, a window on the computer, ADR-022); #m=mobile stays one column. */
 function larguraDaJanela(px: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
 }
@@ -61,13 +61,13 @@ const rede = () =>
   });
 
 describe("salão on the tablet band", () => {
-  it("shows the list and the open comanda side by side, the open one marked current, the detail in the panel region", async () => {
+  it("shows the list and the open comanda over it, the open one marked current, the detail in the panel region", async () => {
     rede();
 
     await renderEm("/salao/comanda/c7");
 
     const lista = await screen.findByRole("list", { name: "Comandas abertas" });
-    const painel = screen.getByRole("region", { name: "Comanda aberta" });
+    const painel = await screen.findByRole("region", { name: "Comanda aberta" });
     expect(within(lista).getByRole("link", { name: /Ana/ })).toHaveAttribute("aria-current", "page");
     expect(await within(painel).findByRole("heading", { level: 2, name: "Ana" })).toBeVisible();
   });
@@ -86,15 +86,13 @@ describe("salão on the tablet band", () => {
     expect(screen.getByRole("list", { name: "Comandas abertas" })).toBeVisible();
   });
 
-  it("asks for a comanda in the panel while none is open", async () => {
+  it("has no panel while no comanda is open", async () => {
     rede();
 
     await renderEm("/salao");
 
     expect(await screen.findByRole("list", { name: "Comandas abertas" })).toBeVisible();
-    expect(
-      within(screen.getByRole("region", { name: "Comanda aberta" })).getByText("Escolha uma comanda para ver a conta."),
-    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Comanda aberta" })).toBeNull();
   });
 
   it("starts at the tablet cut and not before", async () => {
@@ -129,28 +127,32 @@ describe("the stylesheet and the band constant agree", () => {
   });
 });
 
-/** Computer band (>= 1000): the same split as the tablet, plus the keyboard. Reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web. */
+/** Computer band (>= 1000): the window over the list, plus the keyboard. Reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web. */
 describe("salão on the computer band", () => {
   beforeEach(() => larguraDaJanela(1440));
 
-  it("shows the list and the comanda side by side from the computer cut", async () => {
+  it("opens the comanda in a window over the list from the computer cut", async () => {
     rede();
 
     await renderEm("/salao/comanda/c7");
 
-    expect(await screen.findByRole("list", { name: "Comandas abertas" })).toBeVisible();
-    expect(
-      await within(screen.getByRole("region", { name: "Comanda aberta" })).findByRole("heading", {
-        level: 2,
-        name: "Ana",
-      }),
-    ).toBeVisible();
+    const janela = await screen.findByRole("dialog", { name: "Comanda aberta" });
+    expect(await within(janela).findByRole("heading", { level: 2, name: "Ana" })).toBeVisible();
+    // The list stays mounted behind the window (hidden from the accessibility tree while it is open).
+    expect(screen.getByRole("list", { name: "Comandas abertas", hidden: true })).toBeInTheDocument();
   });
 
-  it("Ctrl+K focuses the search, N opens the new-comanda sheet, Esc closes the panel; a letter typed in a field stays text", async () => {
+  it("Esc closes the window; then Ctrl+K focuses the search and N opens the new-comanda sheet; a letter typed in a field stays text", async () => {
     rede();
     const { router } = await renderEm("/salao/comanda/c7");
     await screen.findByRole("heading", { level: 2, name: "Ana" });
+
+    // The window owns the keyboard while it is open.
+    await userEvent.keyboard("n");
+    expect(screen.queryByRole("dialog", { name: "Nova comanda" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(screen.getByLabelText("Buscar comanda")).toHaveFocus();
@@ -158,9 +160,6 @@ describe("salão on the computer band", () => {
     expect(screen.getByLabelText("Buscar comanda")).toHaveValue("n");
     await userEvent.clear(screen.getByLabelText("Buscar comanda"));
     await userEvent.click(document.body);
-
-    await userEvent.keyboard("{Escape}");
-    expect(router.state.location.pathname).toBe("/salao");
 
     await userEvent.keyboard("n");
     expect(await screen.findByRole("dialog", { name: "Nova comanda" })).toBeVisible();

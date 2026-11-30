@@ -1,8 +1,50 @@
+/* The menu of the open comanda. Phone and tablet (prototype .zone, .pr-row): the search and the tabs over rows with ×N and +. Computer (.dlg__pick, .pk): wrapping category chips over a grid of
+   cards. The search stays put; what is under it scrolls. */
+.picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.picker-busca {
+  display: flex;
+  flex: none;
+  gap: var(--f4-space-2);
+  padding: var(--f4-space-2) var(--f4-space-3) 0;
+}
+
+.picker-busca .f4-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-busca .f4-input {
+  width: 100%;
+  background: var(--f4-bg);
+}
+
+.picker-rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--f4-space-3) var(--f4-space-2);
+}
+
+.picker .f4-tablist {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--f4-space-3));
+  padding: 0 var(--f4-space-3);
+  background: var(--f4-surface);
+}
+
 /* Switches the search field to the numeric keypad for a short code. */
 .picker-codigo {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: var(--f4-field-h);
+  height: var(--f4-field-h);
   border: 1px solid var(--f4-border-strong);
   border-radius: var(--f4-radius-md);
   background: var(--f4-surface);
@@ -10,26 +52,12 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform var(--f4-motion-fast) var(--f4-motion-ease);
-}
-
-.picker-codigo:hover {
-  background: var(--f4-hover);
-}
-
-.picker-codigo:active {
-  transform: scale(0.98);
 }
 
 .picker-codigo[aria-pressed="true"] {
   border-color: var(--f4-accent);
   background: var(--f4-surface-2);
   color: var(--f4-accent);
-}
-
-.picker-codigo:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: 2px;
 }
 
 .picker-secao {
@@ -40,21 +68,309 @@
   letter-spacing: 0.02em;
 }
 
+.produto-lista,
+.produto-grade {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: name over code and price, how many are in the round, add-ons, ×N and +. */
+.produto-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-1);
+  min-height: 60px;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.produto-texto {
+  flex: 1;
+  min-width: 0;
+  padding: 6px var(--f4-space-1);
+}
+
+.produto-nome {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.produto-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.produto-linha .produto-meta {
+  font-weight: 500;
+}
+
+.produto-linha .produto-preco::before {
+  content: "·" / "";
+  margin-right: 6px;
+}
+
+.produto-escolha {
+  color: var(--f4-accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.produto-qtd {
+  color: var(--f4-accent);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.produto-linha .produto-qtd:not(:empty) {
+  min-width: 28px;
+}
+
+.produto-opcoes,
+.produto-varios,
+.produto-mais {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.produto-opcoes {
+  width: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--f4-ink-muted);
+}
+
+.produto-mais {
+  width: 56px;
+  border-color: var(--f4-ink);
+}
+
+.produto-varios:active,
+.produto-mais:active {
+  background: var(--f4-ink);
+  color: var(--f4-bg);
+}
+
+.picker-codigo:focus-visible,
+.produto-opcoes:focus-visible,
+.produto-varios:focus-visible,
+.produto-mais:focus-visible,
+.quantidades button:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+.produto-linha[data-acabou="true"] .produto-texto,
+.produto-linha[data-acabou="true"] .produto-nome {
+  color: var(--f4-ink-muted);
+}
+
+/* The card grid of the computer. */
+.produto-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--f4-space-2);
+}
+
+.produto-cartao {
+  position: relative;
+  display: flex;
+}
+
+.produto-card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 78px;
+  padding: var(--f4-space-3) 14px;
+  border: 2px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+}
+
+.produto-alvo {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The whole card adds the product. */
+.produto-alvo::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--f4-radius-md);
+}
+
+.produto-alvo:focus-visible {
+  outline: none;
+}
+
+.produto-alvo:focus-visible::after {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .produto-card:has(.produto-alvo:hover) {
+    border-color: var(--f4-ink);
+  }
+}
+
+.produto-card:has(.produto-alvo:active) {
+  transform: translateY(1px);
+}
+
+.produto-cartao[data-destaque] .produto-card {
+  border-color: var(--f4-accent);
+  background: color-mix(in oklab, var(--f4-accent) 10%, var(--f4-surface));
+  box-shadow: 0 0 0 2px var(--f4-accent);
+}
+
+.produto-cartao[data-acabou="true"] .produto-card {
+  border-style: dashed;
+  color: var(--f4-ink-muted);
+}
+
+.produto-card .produto-nome {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.produto-cartao[data-opcoes="true"] .produto-nome {
+  padding-right: var(--f4-space-6);
+}
+
+.produto-card .produto-meta {
+  color: inherit;
+}
+
+.produto-card .produto-preco {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+/* How many of it are in the round: a badge on the corner of the card. */
+.produto-card .produto-qtd:not(:empty) {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+  font-size: var(--f4-text-meta);
+}
+
+.produto-cartao .produto-opcoes {
+  position: absolute;
+  z-index: 1;
+  top: var(--f4-space-2);
+  right: var(--f4-space-1);
+  width: var(--f4-btn-sm-h);
+  height: var(--f4-btn-sm-h);
+}
+
+.comanda[data-faixa="computador"] .picker-busca {
+  padding: 0;
+}
+
+.comanda[data-faixa="computador"] .picker-busca .f4-input {
+  min-height: 44px;
+  border: 2px solid var(--f4-ink);
+  border-radius: var(--f4-radius-sheet);
+  background: var(--f4-surface);
+}
+
+.comanda[data-faixa="computador"] .picker-busca .f4-input:focus-visible {
+  border-color: var(--f4-accent);
+}
+
+.picker-ajuda {
+  flex: none;
+  min-height: 1.4em;
+  margin: var(--f4-space-2) 0 10px;
+  font-size: var(--f4-text-label);
+  font-weight: 500;
+}
+
+/* Room around the cards for the ring of the chosen one and for the badges. */
+.comanda[data-faixa="computador"] .picker-rolagem {
+  margin: 0 -6px;
+  padding: 0 6px var(--f4-space-2);
+}
+
+.comanda[data-faixa="computador"] .picker .f4-tablist {
+  position: static;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 2px 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.comanda[data-faixa="computador"] .picker .f4-tab {
+  min-height: var(--f4-chip-h);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  font-weight: 500;
+}
+
+.comanda[data-faixa="computador"] .picker .f4-tab[data-state="active"] {
+  border-color: var(--f4-border-strong);
+  background: var(--f4-surface);
+}
+
 /* "Última vez nesta mesa": the one grouped suggestion card of the design. */
 .ultima-vez {
   display: flex;
   align-items: center;
-  gap: var(--f4-space-3);
-  margin: var(--f4-space-2) 0;
-  padding: var(--f4-space-3) var(--f4-space-3) var(--f4-space-3) var(--f4-space-4);
+  gap: 10px;
+  margin: var(--f4-space-2) 0 2px;
+  padding: var(--f4-space-2) var(--f4-space-2) var(--f4-space-2) 14px;
   border: 1px solid var(--f4-border);
   border-radius: var(--f4-radius-lg);
+  background: var(--f4-bg);
+}
+
+.comanda[data-faixa="computador"] .ultima-vez {
   background: var(--f4-surface);
 }
 
 .ultima-vez-texto {
   flex: 1;
   min-width: 0;
+  line-height: 1.25;
 }
 
 .ultima-vez-titulo {
@@ -63,19 +379,52 @@
   font-weight: 600;
 }
 
-.ultima-vez-quando,
 .ultima-vez-itens {
   margin: 0;
-  font-size: var(--f4-text-meta);
+  overflow: hidden;
   color: var(--f4-ink-muted);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
+  font-size: var(--f4-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ultima-vez .f4-btn {
   flex: none;
-  min-height: 44px;
-  padding-inline: var(--f4-space-3);
+}
+
+/* "×N": the numbers in a grid of four, and a field for any other. */
+.quantidades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--f4-space-2);
+  margin-bottom: var(--f4-space-3);
+}
+
+.quantidades button {
+  min-height: 56px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-bg);
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-sheet-title);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quantidades button:active {
+  background: var(--f4-ink);
+  color: var(--f4-bg);
+}
+
+.quantidade-outra {
+  display: flex;
+  gap: var(--f4-space-2);
+}
+
+.quantidade-outra .f4-input {
+  flex: 1;
+  min-width: 0;
 }
 
 .repetir-vazio {
@@ -94,140 +443,4 @@
   color: var(--f4-warning-ink);
   font-size: var(--f4-text-meta);
   font-weight: 600;
-}
-
-.comanda-barra-aviso {
-  margin: 0 0 var(--f4-space-2);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
-  text-wrap: pretty;
-}
-
-.produto-lista {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.produto-linha {
-  display: grid;
-  grid-template-columns: 1fr auto 3ch 44px;
-  align-items: center;
-  column-gap: var(--f4-space-2);
-  min-height: 56px;
-  border-bottom: 1px solid var(--f4-border);
-}
-
-.produto-nome {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.produto-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--f4-space-2);
-}
-
-.produto-escolha {
-  color: var(--f4-accent);
-  font-size: var(--f4-text-meta);
-  font-weight: 600;
-}
-
-.produto-linha[data-opcoes="true"] {
-  grid-template-columns: 1fr auto auto 44px 44px;
-  padding: var(--f4-space-2) 0;
-}
-
-/* A row with add-ons may use two lines: the name wraps and the cue stays whole instead of being cut. */
-.produto-linha[data-opcoes="true"] .produto-nome {
-  overflow: visible;
-  white-space: normal;
-  text-wrap: balance;
-}
-
-.produto-linha[data-opcoes="true"] .produto-meta {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
-.produto-escolha {
-  white-space: nowrap;
-}
-
-.produto-opcoes {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--f4-radius-sm);
-  background: transparent;
-  color: var(--f4-ink-muted);
-  font: inherit;
-  font-size: var(--f4-text-sheet-title);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.produto-opcoes:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: 2px;
-}
-
-.produto-codigo {
-  display: block;
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
-}
-
-.produto-qtd {
-  color: var(--f4-accent);
-  font-weight: 700;
-  text-align: right;
-}
-
-.produto-mais {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--f4-border-strong);
-  border-radius: var(--f4-radius-sm);
-  background: var(--f4-surface);
-  color: var(--f4-accent);
-  font: inherit;
-  font-size: var(--f4-text-sheet-title);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.produto-mais:active {
-  transform: scale(0.98);
-}
-
-.produto-mais:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: 2px;
-}
-
-/* The waiter's grid: a product that ran out is marked in words and cannot be added. The price keeps its column, right-aligned on the first line; the '+' slot stays reserved. */
-.produto-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--f4-space-2);
-  min-width: 0;
-}
-
-.produto-linha[data-acabou="true"] {
-  align-items: start;
-  padding-block: var(--f4-space-2);
-}
-
-.produto-linha[data-acabou="true"] .produto-nome,
-.produto-linha[data-acabou="true"] .produto-preco {
-  color: var(--f4-ink-muted);
-}
-
-.produto-linha[data-acabou="true"] .produto-preco {
-  line-height: 1.35;
 }

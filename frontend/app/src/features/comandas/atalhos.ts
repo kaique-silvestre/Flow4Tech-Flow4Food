@@ -54,10 +54,12 @@ export function atalhoDaTecla(tecla: TeclaApertada, contexto: ContextoDoAtalho):
 }
 
 const QUANTIDADE_RAPIDA_MAXIMA = 99;
+/** A number, then spaces or the "x" of "3x chope" / "3 × chope"; an "x" glued to a hyphen is part of the name ("3 x-burger"). */
+const QUANTIDADE_E_TERMO = /^(\d{1,3})(?:\s*[x×]\s+|[x×](?=[^-\s])|\s+)(\S.*)$/i;
 
-/** "3 chope" is three of the product that "chope" finds; anything else is just a search. */
+/** "3 chope" (or "3x chope") is three of the product that "chope" finds; anything else is just a search. */
 export function lancamentoRapido(texto: string): { quantidade: number; termo: string } | null {
-  const achado = /^(\d{1,3})\s+(\S.*)$/.exec(texto.trim());
+  const achado = QUANTIDADE_E_TERMO.exec(texto.trim());
   const quantidade = Number(achado?.[1]);
   if (!achado?.[2] || quantidade < 1 || quantidade > QUANTIDADE_RAPIDA_MAXIMA) {
     return null;

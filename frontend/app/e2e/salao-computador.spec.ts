@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { semAnimacao, simularApi } from "./api-simulada";
 
 /**
- * F4-0137: on the computer (1440x900) the sidebar, the list and the open comanda sit side by side, and the keyboard works on the comandas screen only.
+ * F4-0137, F4-0180: on the computer (1440x900) the open comanda is a 1120x780 window over the list, and the keyboard works on the comandas screen and in the window.
  * The API is answered inside the browser, so this runs with no backend. Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&open=3.
  */
 test.use({ serviceWorkers: "block" });
@@ -40,33 +40,46 @@ for (const tema of ["light", "dark"] as const) {
       await simularApi(page);
     });
 
-    test("shows the 264 px menu, the list and the 420 px comanda panel side by side, axe strict", async ({ page }) => {
+    test("shows the comanda in a 1120x780 window over the list, two columns, axe strict", async ({ page }) => {
       await page.goto("/salao/comanda/c7");
 
-      const lista = page.getByRole("list", { name: "Comandas abertas" });
-      const painel = page.getByRole("region", { name: "Comanda aberta" });
-      await expect(painel.getByRole("heading", { level: 2, name: "Ana" })).toBeVisible();
-      await expect(lista).toBeVisible();
+      const janela = page.getByRole("dialog", { name: "Comanda aberta" });
+      await expect(janela.getByRole("heading", { level: 2, name: "Ana" })).toBeVisible();
+      await expect(janela.getByRole("button", { name: "Adicionar Chopp 300ml" })).toBeVisible();
+      await semAnimacao(page);
       expect(await larguraDe(page, ".app-lateral")).toBe(264);
-      expect(Math.round((await painel.boundingBox())?.width ?? 0)).toBe(420);
-      const [caixaLista, caixaPainel] = await Promise.all([lista.boundingBox(), painel.boundingBox()]);
-      expect(caixaLista && caixaPainel && caixaLista.x + caixaLista.width <= caixaPainel.x).toBe(true);
+      const caixa = await janela.boundingBox();
+      expect(caixa && [caixa.x, caixa.y, caixa.width, caixa.height].map(Math.round)).toEqual([160, 60, 1120, 780]);
+      // The bill on the left, the menu in a column of at most 400 px on the right.
+      const [itens, cardapio] = await Promise.all([
+        janela.getByRole("list", { name: "Itens da conta" }).boundingBox(),
+        janela.getByRole("region", { name: "Cardápio" }).boundingBox(),
+      ]);
+      expect(itens && cardapio && itens.x + itens.width <= cardapio.x).toBe(true);
+      expect(cardapio && cardapio.width <= 400).toBe(true);
+      // The list stays on the page, behind the window.
+      await expect(page.locator(".comandas")).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
       ).toBe(true);
-      await semAnimacao(page);
       await shoot(page, `computador-comanda-${tema}`);
       await axe(page);
     });
 
-    test("N opens the new-comanda sheet and Esc closes it; Ctrl+K focuses the search; Esc closes the panel; [ folds the menu", async ({
+    test("the window owns the keyboard; Esc closes it, then N opens the new-comanda sheet, Ctrl+K focuses the search and [ folds the menu", async ({
       page,
     }) => {
       await page.goto("/salao/comanda/c7");
-      await expect(
-        page.getByRole("region", { name: "Comanda aberta" }).getByRole("heading", { name: "Ana" }),
-      ).toBeVisible();
+      const janela = page.getByRole("dialog", { name: "Comanda aberta" });
+      await expect(janela.getByLabel("Buscar produto")).toBeFocused();
       await semAnimacao(page);
+      await janela.getByRole("heading", { name: "Ana" }).click();
+      await page.keyboard.press("n");
+      await expect(page.getByRole("dialog", { name: "Nova comanda" })).toHaveCount(0);
+
+      await page.keyboard.press("Escape");
+      await expect(page).toHaveURL(/\/salao$/);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
 
       await page.keyboard.press("n");
       const folha = page.getByRole("dialog", { name: "Nova comanda" });
@@ -81,7 +94,6 @@ for (const tema of ["light", "dark"] as const) {
       await shoot(page, `computador-atalho-n-${tema}`);
       await page.keyboard.press("Escape");
       await expect(folha).toHaveCount(0);
-      await expect(page).toHaveURL(/\/salao\/comanda\/c7$/);
 
       await page.keyboard.press("Control+k");
       await expect(page.getByLabel("Buscar comanda")).toBeFocused();
@@ -96,54 +108,61 @@ for (const tema of ["light", "dark"] as const) {
       await shoot(page, `computador-menu-trilho-${tema}`);
       await page.keyboard.press("[");
       await expect(page.locator(".app-shell")).toHaveAttribute("data-menu", "completo");
-
-      await page.keyboard.press("Escape");
-      await expect(page).toHaveURL(/\/salao$/);
-      await expect(page.getByText("Escolha uma comanda para ver a conta.")).toBeVisible();
     });
 
-    test("types '3 chopp' + Enter in the comanda search and the round holds 3", async ({ page }) => {
+    test("types '3 chopp' + Enter in the product search, the round holds 3, and Enter on the empty field sends it", async ({
+      page,
+    }) => {
+      const enviadas: unknown[] = [];
+      await page.route(
+        (url) => url.pathname === "/comandas/c7/rodadas",
+        (route) => {
+          const corpo = route.request().postDataJSON() as { rodadaId: string };
+          enviadas.push(corpo);
+          return route.fulfill({
+            status: 201,
+            json: { id: corpo.rodadaId, comandaId: "c7", comandaVersao: 3, itens: [] },
+          });
+        },
+      );
       await page.goto("/salao/comanda/c7");
-      const campo = page.getByLabel("Buscar produto");
+      const janela = page.getByRole("dialog", { name: "Comanda aberta" });
+      const campo = janela.getByLabel("Buscar produto");
       await campo.fill("3 chopp");
+      await expect(janela.getByText("Enter adiciona 3× Chopp 300ml. Setas escolhem outro.")).toBeVisible();
       await campo.press("Enter");
 
-      const painel = page.getByRole("region", { name: "Comanda aberta" });
-      await expect(painel.getByRole("group", { name: "Chopp 300ml" })).toBeVisible();
-      await expect(painel.getByText("3 itens", { exact: false })).toBeVisible();
+      await expect(janela.getByRole("group", { name: "Chopp 300ml" })).toBeVisible();
+      await expect(janela.getByRole("region", { name: "Rodada não enviada" })).toContainText("3 itens não enviados");
       await expect(campo).toHaveValue("");
       await expect(page.getByText("Sem sinal")).toHaveCount(0);
       await semAnimacao(page);
       await shoot(page, `computador-lancamento-rapido-${tema}`);
+      await axe(page);
+
+      await campo.press("Enter");
+      await expect(page.getByRole("status").filter({ hasText: "Rodada enviada" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Enviar rodada" })).toHaveCount(0);
+      expect(enviadas).toHaveLength(1);
     });
 
-    test("tabs through the menu first, then the header, the list and the panel, with a visible ring", async ({
+    test("keeps Tab inside the window with a visible ring, and gives the focus back to the card that opened it", async ({
       page,
     }) => {
-      await page.goto("/salao/comanda/c7");
-      await expect(
-        page.getByRole("region", { name: "Comanda aberta" }).getByRole("heading", { name: "Ana" }),
-      ).toBeVisible();
+      await page.goto("/salao");
+      const cartao = page.getByRole("list", { name: "Comandas abertas" }).getByRole("link", { name: /Ana/ });
+      await cartao.focus();
+      await page.keyboard.press("Enter");
+      const janela = page.getByRole("dialog", { name: "Comanda aberta" });
+      await expect(janela.getByLabel("Buscar produto")).toBeFocused();
       await semAnimacao(page);
 
-      const ordem: string[] = [];
-      for (let i = 0; i < 23; i += 1) {
+      const fora: number[] = [];
+      for (let i = 0; i < 20; i += 1) {
         await page.keyboard.press("Tab");
-        ordem.push(
-          await page.evaluate(() => {
-            const el = document.activeElement as HTMLElement | null;
-            const faixa = el?.closest(".app-lateral")
-              ? "menu"
-              : el?.closest(".app-topbar")
-                ? "cabecalho"
-                : el?.closest(".dividido-painel")
-                  ? "painel"
-                  : el?.closest(".comandas")
-                    ? "lista"
-                    : "outro";
-            return faixa;
-          }),
-        );
+        if (!(await page.evaluate(() => document.activeElement?.closest(".comanda-janela") !== null))) {
+          fora.push(i);
+        }
         if (i === 8) {
           const anel = await page.evaluate(() => {
             const estilo = getComputedStyle(document.activeElement as Element);
@@ -154,12 +173,11 @@ for (const tema of ["light", "dark"] as const) {
           await shoot(page, `computador-foco-tab-${tema}`);
         }
       }
-      const primeira = (faixa: string) => ordem.indexOf(faixa);
-      expect(primeira("menu")).toBe(0);
-      expect(primeira("menu")).toBeLessThan(primeira("cabecalho"));
-      expect(primeira("cabecalho")).toBeLessThan(primeira("lista"));
-      expect(primeira("lista")).toBeLessThan(primeira("painel"));
-      expect(ordem).not.toContain("outro");
+      expect(fora).toEqual([]);
+
+      await janela.getByRole("button", { name: "Fechar", exact: true }).click();
+      await expect(janela).toHaveCount(0);
+      await expect(cartao).toBeFocused();
     });
   });
 }

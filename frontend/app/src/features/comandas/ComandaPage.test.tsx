@@ -2,7 +2,7 @@ import { formatBRL } from "@flow4tech/design-system";
 import { onlineManager } from "@tanstack/react-query";
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, renderEm, sessaoJson, stubRede } from "../../test-utils";
 import { enfileirarPagamento, lerFila } from "../fila/fila";
 import { buscarProdutos } from "./cardapio";
@@ -18,9 +18,15 @@ import {
 } from "./rodada";
 import { uuidv7 } from "./uuid";
 
+/** jsdom starts at 1024, the computer band; phone and tablet tests narrow it. */
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  larguraDaJanela(1024);
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   // The query library keeps its own global notion of being online (it listens to the same events): a test that went offline must not leave later tests paused.
   onlineManager.setOnline(true);
@@ -142,11 +148,12 @@ describe("comanda screen layout", () => {
   it("shows the bill on top and the picker below: breadcrumb, total, badge, rows, search, tabs with Favoritos first, rows with price and +", async () => {
     await abrir();
 
-    expect(document.querySelector("p.comanda-voltar")?.textContent).toBe("Comandas › #7");
+    const cabecalho = screen.getByRole("heading", { level: 2, name: "Ana" }).closest("header") as HTMLElement;
+    expect(cabecalho).toHaveTextContent("#7");
+    expect(within(cabecalho).getByText("Aberta", { exact: true })).toBeVisible();
+    expect(cabecalho.querySelector("strong")?.textContent).toBe(formatBRL(2500));
     expect(screen.getByRole("group", { name: "Total da conta" }).textContent).toBe(formatBRL(2750));
-    expect(
-      within(screen.getByRole("region", { name: "Comanda aberta" })).getByText("Aberta", { exact: false }),
-    ).toBeVisible();
+    expect(screen.getByRole("region", { name: "Comanda aberta" })).toContainElement(cabecalho);
     const conta_ = screen.getByRole("list", { name: "Itens da conta" });
     expect(within(conta_).getByText("Chopp 300ml")).toBeVisible();
     expect(conta_.textContent).toContain(formatBRL(2500));
@@ -201,9 +208,9 @@ describe("staging and the round bar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
 
     expect(barra).toHaveTextContent("2 itens não enviados");
-    expect(screen.getByText("×2")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Cardápio" })).getByText("2×")).toBeVisible();
     expect(screen.getByRole("group", { name: "Chopp 300ml" })).toHaveTextContent("2");
-    expect(screen.getByRole("button", { name: "Enviar" })).toHaveAttribute("data-variant", "primary");
+    expect(screen.getByRole("button", { name: /^Enviar 2 itens/ })).toHaveAttribute("data-variant", "primary");
   });
 
   it("changes the staged quantity with the stepper and drops the line at zero", async () => {
@@ -238,7 +245,7 @@ describe("sending a round", () => {
     const r = await abrir(extra);
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     const folha = await screen.findByRole("dialog", { name: "Enviar rodada" });
     return { ...r, folha };
   }
@@ -259,7 +266,7 @@ describe("sending a round", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
     expect(screen.queryByRole("region", { name: "Rodada não enviada" })).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Enviar rodada" })).toBeNull();
   });
 
   it("puts the round in the visible queue when the server fails, and a retry sends the very same round id", async () => {
@@ -276,6 +283,8 @@ describe("sending a round", () => {
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
     expect(screen.queryByRole("region", { name: "Rodada não enviada" })).toBeNull();
+    // The queue is in the banner of the shell, behind the window of the comanda: "Fechar" goes back to it.
+    await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
     const resumo = await screen.findByRole("button", { name: /1 ação pendente/ });
     await userEvent.click(resumo);
     const fila = screen.getByRole("list", { name: "Ações pendentes" });
@@ -303,7 +312,7 @@ describe("sending a round", () => {
     });
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     const folha = await screen.findByRole("dialog", { name: "Enviar rodada" });
 
     await userEvent.click(within(folha).getByRole("button", { name: "Enviar agora" }));
@@ -321,7 +330,7 @@ describe("sending a round", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Enviar agora" }));
 
     expect(await screen.findByText(/A rodada ficou na fila/)).toBeVisible();
-    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
   });
 
   it("keeps working offline: the round goes to the queue without calling the server, with the notice that nothing is lost", async () => {
@@ -333,12 +342,12 @@ describe("sending a round", () => {
     const antes = chamadas.length;
 
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
     expect(await screen.findByText("Sem conexão")).toBeVisible();
     expect(screen.getByText(/Você pode seguir lançando\. Nada se perde\.$/)).toBeVisible();
-    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /1 ação pendente/, hidden: true })).toBeInTheDocument();
     expect(chamadas.slice(antes).filter((c) => c.method === "POST")).toHaveLength(0);
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   });
@@ -399,32 +408,89 @@ describe("sending a round", () => {
     expect(screen.getByLabelText("Buscar produto")).toHaveValue("");
   });
 
-  it("quick launch on the computer: '3 chopp' + Enter stages 3 through the same path, Enter on the empty field does nothing", async () => {
+  it("quick launch on the computer: '3 chopp' + Enter stages 3 through the same path, Enter on the empty field sends them with no sheet", async () => {
     // Reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web (the dialog search, "3 chope" + Enter).
-    await abrir();
+    const { chamadas } = await abrir({ "POST /comandas/c1/rodadas": rodadaOk() });
     const campo = screen.getByLabelText("Buscar produto");
+    expect(campo).toHaveFocus();
 
-    await userEvent.type(campo, "3 chopp{Enter}");
+    await userEvent.type(campo, "3 chopp");
+    expect(screen.getByText("Enter adiciona 3× Chopp 300ml. Setas escolhem outro.")).toBeVisible();
+    await userEvent.type(campo, "{Enter}");
 
     expect(await screen.findByRole("group", { name: "Chopp 300ml" })).toBeVisible();
-    expect(screen.getByText("3 itens", { exact: false })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("3 itens não enviados");
     expect(campo).toHaveValue("");
 
     await userEvent.type(campo, "{Enter}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+
+    expect(await screen.findByText("Rodada enviada", { exact: false })).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Enviar rodada" })).toBeNull();
+    expect(chamadas.find((c) => c.path === "/comandas/c1/rodadas" && c.method === "POST")?.body).toMatchObject({
+      itens: [{ produtoId: "p1", quantidade: 3 }],
+    });
+  });
+
+  it("Enter on the empty field with nothing staged sends nothing", async () => {
+    const { chamadas } = await abrir();
+
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+
+    expect(chamadas.filter((c) => c.path.startsWith("/comandas") && c.method === "POST")).toHaveLength(0);
+    expect(screen.queryByRole("dialog", { name: "Enviar rodada" })).toBeNull();
+  });
+
+  it("a send by Enter that the server refuses tells why in the send sheet and keeps the round", async () => {
+    await abrir({
+      "POST /comandas/c1/rodadas": json({ codigo: "produto-inativo", versaoAtual: null }, { status: 409 }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "{Enter}");
+
+    const folha = await screen.findByRole("dialog", { name: "Enviar rodada" });
+    expect(folha).toHaveTextContent("Um dos itens não está mais disponível. Volte e retire-o da rodada.");
+    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("1 item não enviado");
+  });
+
+  it("arrows choose among the results and Enter adds the chosen one", async () => {
+    await abrir();
+    const campo = screen.getByLabelText("Buscar produto");
+
+    // "p" is in both names; the one that starts with it comes first, and stays chosen until an arrow moves.
+    await userEvent.type(campo, "p");
+    const antes = screen.getByText(/^Enter adiciona 1× /).textContent;
+    await userEvent.type(campo, "{ArrowDown}");
+    expect(screen.getByText(/^Enter adiciona 1× /).textContent).not.toBe(antes);
+    await userEvent.type(campo, "{ArrowUp}");
+    expect(screen.getByText(/^Enter adiciona 1× /).textContent).toBe(antes);
+    await userEvent.type(campo, "{ArrowUp}{Enter}");
+
+    // Two results: one step up from the first wraps to the last.
+    expect(antes).toContain("Porção de batata");
+    expect(await screen.findByRole("group", { name: "Chopp 300ml" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Porção de batata" })).toBeNull();
+  });
+
+  it("Descartar drops the staged round and sends nothing", async () => {
+    const { chamadas } = await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Descartar" }));
+
+    expect(screen.queryByRole("region", { name: "Rodada não enviada" })).toBeNull();
+    expect(screen.getByText("Nada para enviar")).toBeVisible();
+    expect(chamadas.some((c) => c.path === "/comandas/c1/rodadas")).toBe(false);
   });
 
   it("does not quick launch on the phone: '3 chopp' + Enter stages nothing", async () => {
-    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 390 });
-    try {
-      await abrir();
+    larguraDaJanela(390);
+    await abrir();
 
-      await userEvent.type(screen.getByLabelText("Buscar produto"), "3 chopp{Enter}");
+    await userEvent.type(screen.getByLabelText("Buscar produto"), "3 chopp{Enter}");
 
-      expect(screen.queryByRole("group", { name: "Chopp 300ml" })).toBeNull();
-    } finally {
-      Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1024 });
-    }
+    expect(screen.queryByRole("group", { name: "Chopp 300ml" })).toBeNull();
   });
 
   it("keeps searching on the loaded menu when the server cannot answer", async () => {
@@ -436,7 +502,12 @@ describe("sending a round", () => {
     expect(screen.queryByRole("button", { name: "Adicionar Chopp 300ml" })).toBeNull();
   });
 
-  it("switches the search field to the numeric keypad for a short code", async () => {
+  it("switches the search field to the numeric keypad for a short code on the phone; the computer has the keyboard", async () => {
+    const computador = await abrir();
+    expect(screen.queryByRole("button", { name: "123, teclado numérico para o código" })).toBeNull();
+    computador.unmount();
+
+    larguraDaJanela(390);
     await abrir();
     const campo = screen.getByLabelText("Buscar produto");
     expect(campo).toHaveAttribute("inputmode", "search");
@@ -686,7 +757,7 @@ describe("undo", () => {
     await renderEm("/salao/comanda/c1");
     await screen.findByRole("heading", { level: 2, name: "Ana" });
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
     const toast = (await screen.findByText("Rodada enviada", { exact: false })).closest(
       '[role="status"]',
@@ -749,10 +820,10 @@ describe("undo", () => {
     await renderEm("/salao/comanda/c1");
     await screen.findByRole("heading", { level: 2, name: "Ana" });
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Enviar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
 
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Enviar rodada" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
   });
 });
@@ -792,7 +863,7 @@ describe("cancelling an item", () => {
     await userEvent.type(within(folha).getByLabelText("Qual o motivo?"), "cliente trocou de mesa");
     await userEvent.click(within(folha).getByRole("button", { name: "Cancelar item" }));
 
-    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar item" })).toBeNull());
     expect(chamadas.find((c) => c.path === "/comandas/c1/itens/i1/cancelar")?.body).toEqual({
       versao: 2,
       motivo: "outro",
@@ -832,6 +903,181 @@ describe("cancelling an item", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Cancelar item" }));
 
     expect(await within(folha).findByText("Este item já foi pago na conta e não pode ser cancelado.")).toBeVisible();
+  });
+});
+
+describe("the window of the computer (ADR-022)", () => {
+  const escurecido = () => document.querySelector(".f4-scrim") as HTMLElement;
+  /** The dialog starts listening for outside presses one tick after it opens. */
+  const umInstante = () => new Promise((r) => setTimeout(r, 20));
+
+  it("closes with Escape when the search is empty and nothing is staged", async () => {
+    const { router } = await abrir();
+    expect(screen.getByRole("dialog", { name: "Comanda aberta" })).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps a typed search and a staged round from Escape and from a press outside; Fechar still closes", async () => {
+    const { router } = await abrir();
+    const campo = screen.getByLabelText("Buscar produto");
+
+    await userEvent.type(campo, "xyz{Escape}");
+    expect(campo).toHaveValue("");
+    expect(router.state.location.pathname).toBe("/salao/comanda/c1");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+    campo.focus();
+    await userEvent.keyboard("{Escape}");
+    await umInstante();
+    await userEvent.click(escurecido(), { pointerEventsCheck: 0 });
+    await umInstante();
+    expect(router.state.location.pathname).toBe("/salao/comanda/c1");
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+  });
+
+  it("closes with a press outside when nothing is staged", async () => {
+    const { router } = await abrir();
+    await umInstante();
+
+    await userEvent.click(escurecido(), { pointerEventsCheck: 0 });
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao"));
+  });
+
+  it("offers the pre-bill, cancelling and closing in the header; a staged round makes closing and the pre-bill wait", async () => {
+    await abrir({
+      "GET /sessao/permissoes": json({
+        permissoes: [...PERMISSOES_DO_GARCOM, "comanda:fechar", "comanda:receber-pagamento", "comanda:cancelar"],
+      }),
+    });
+    expect(screen.getByRole("button", { name: "Ver pré-conta" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Fechar conta" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Repetir última rodada" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar comanda" }));
+    const folha = await screen.findByRole("dialog", { name: "Cancelar comanda" });
+    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+
+    expect(screen.queryByRole("button", { name: "Ver pré-conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fechar conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Repetir última rodada" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancelar comanda" })).toBeVisible();
+    expect(screen.getByText("1 para enviar")).toBeVisible();
+  });
+
+  it("keeps the close sheet on the screen when the live list drops the comanda being closed", async () => {
+    let aberta = true;
+    stubRede(
+      rotas({
+        "GET /sessao/permissoes": json({
+          permissoes: [...PERMISSOES_DO_GARCOM, "comanda:fechar", "comanda:receber-pagamento", "comanda:reimprimir"],
+        }),
+        "GET /comandas": () => json(aberta ? [comandaJson] : []),
+        "GET /comandas/c1/conta": () => json(conta(aberta ? {} : { estado: "fechada", saldoCentavos: 0 })),
+        "GET /caixa/turnos/atual": new Response(null, { status: 404 }),
+      }) as never,
+    );
+    const { queryClient } = await renderEm("/salao/comanda/c1");
+    await screen.findByRole("heading", { level: 2, name: "Ana" });
+    await userEvent.click(screen.getByRole("button", { name: "Fechar conta" }));
+    await screen.findByRole("dialog", { name: /^Fechar/ });
+
+    aberta = false;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["comandas"] });
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(screen.getByRole("dialog", { name: /^Fechar/ })).toBeVisible();
+    expect(screen.queryByText("Esta comanda não está mais aberta ou não é sua.")).toBeNull();
+    expect(screen.queryByRole("heading", { name: /^Recibo/ })).toBeNull();
+  });
+});
+
+describe("the comanda on the phone", () => {
+  beforeEach(() => larguraDaJanela(390));
+
+  it("shows the way back, rows with ×N, and the staged round above the bill with the round bar", async () => {
+    await abrir();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("link", { name: "Comandas" })).toHaveAttribute("href", "/salao");
+    expect(screen.getByRole("tab", { name: "Frequentes" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Repetir última rodada" })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "×N: quantidade de Chopp 300ml" }));
+    const folha = await screen.findByRole("dialog", { name: "Quantos?" });
+    await userEvent.click(within(folha).getByRole("button", { name: "4" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("list", { name: "Nova rodada" })).toHaveTextContent("4×");
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("4 itens não enviados");
+  });
+
+  it("keeps only Cancelar on a launched line; a tap on its name shows discount and change", async () => {
+    await abrir({
+      "GET /sessao/permissoes": json({ permissoes: [...PERMISSOES_DO_GARCOM, "comanda:alterar-item"] }),
+    });
+    const conta_ = screen.getByRole("list", { name: "Itens da conta" });
+    expect(within(conta_).getByRole("button", { name: "Cancelar Chopp 300ml" })).toBeVisible();
+    expect(within(conta_).queryByRole("button", { name: "Alterar Chopp 300ml" })).toBeNull();
+    const nome = within(conta_).getByRole("button", { name: "Ações de Chopp 300ml" });
+    expect(nome).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(nome);
+
+    expect(nome).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(within(conta_).getByRole("button", { name: "Alterar Chopp 300ml" }));
+    expect(await screen.findByRole("dialog", { name: "Alterar item" })).toBeVisible();
+  });
+
+  it("takes a typed quantity in the ×N sheet", async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "×N: quantidade de Chopp 300ml" }));
+    const folha = await screen.findByRole("dialog", { name: "Quantos?" });
+    const adicionar = within(folha).getByRole("button", { name: "Adicionar" });
+    expect(adicionar).toBeDisabled();
+
+    await userEvent.type(within(folha).getByLabelText("Outra quantidade"), "2x4");
+    await userEvent.click(adicionar);
+
+    expect(screen.getByRole("region", { name: "Rodada não enviada" })).toHaveTextContent("24 itens não enviados");
+  });
+
+  it("does not repeat under the banner of the shell what it says about a queued round", async () => {
+    await abrir({ "POST /comandas/c1/rodadas": () => new Response(null, { status: 503 }) });
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Enviar agora" }));
+
+    expect(await screen.findByRole("button", { name: /1 ação pendente/ })).toBeVisible();
+    expect(screen.queryByText(/A rodada ficou na fila/)).toBeNull();
+  });
+
+  it("says everything went and offers the closing when there is no round to repeat", async () => {
+    await abrir(
+      {
+        "GET /sessao/permissoes": json({
+          permissoes: [...PERMISSOES_DO_GARCOM, "comanda:fechar", "comanda:receber-pagamento"],
+        }),
+      },
+      [],
+    );
+
+    const barra = screen.getByRole("region", { name: "Ações da comanda" });
+    expect(barra).toHaveTextContent("Tudo enviado");
+    expect(within(barra).getByRole("button", { name: "Fechar conta" })).toBeVisible();
+    expect(screen.getByText("Nenhum item ainda. Escolha abaixo.")).toBeVisible();
   });
 });
 

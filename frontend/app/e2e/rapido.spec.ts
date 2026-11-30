@@ -59,10 +59,11 @@ async function semHorizontal(page: Page) {
   expect(m.scroll).toBeLessThanOrEqual(m.client);
 }
 
-/** A word is never cut in the middle: no text node of the screen is wider than its box without wrapping or an ellipsis it chose. */
+/** A word is never cut in the middle: no text node of the screen is wider than its box without wrapping or an ellipsis it chose (what only a screen reader gets is out). */
 async function semTextoCortado(page: Page) {
   const cortados = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>(".ultima-vez *, .enviar-linha *, .picker-secao, .comanda-barra *")]
+      .filter((el) => !el.closest(".f4-visually-hidden") && getComputedStyle(el).textOverflow !== "ellipsis")
       .filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== "visible")
       .map((el) => `${el.className} ${el.textContent?.slice(0, 30)}`),
   );
@@ -212,7 +213,7 @@ test("favorites and most sold are on top, a code plus Enter launches, and the me
   const inicio = Date.now();
   await novaComanda(page, `Rapido ${Date.now() % 100000}`);
   // The favorites tab is the first and the open one: the common item is one tap away, no tab to change.
-  await expect(page.getByRole("tab", { name: "Favoritos" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Frequentes" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { level: 3, name: "Seus favoritos" })).toBeVisible();
   await mais(page, "Chopp 300ml").click();
   await enviarRodada(page);
@@ -401,7 +402,9 @@ test("the repeat sheet in every state: a product that is out, a conflict, forbid
   folha = await abrir();
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Repetir agora" }).click();
-  await expect(page.getByText(/A repetição ficou na fila/)).toBeVisible();
+  // The banner of the shell says it; the screen does not repeat it under the banner.
+  await expect(page.getByRole("button", { name: "1 ação pendente" })).toBeVisible();
+  await expect(page.getByText(/A repetição ficou na fila/)).toHaveCount(0);
   await page.getByRole("button", { name: "1 ação pendente" }).click();
   await expect(page.getByText(/^Repetir rodada/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Repetir última rodada" })).toBeDisabled();
@@ -446,7 +449,7 @@ test("the last-time card shows only when the server has history, adds everything
     );
     await page.reload();
     await expect(page.getByRole("heading", { level: 2, name: `Mesa ${mesa.identificacao}` })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Favoritos" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Frequentes" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Última vez nesta mesa" })).toHaveCount(0);
     await shoot(page, "53-ultima-vez-sem-historico");
 
@@ -454,7 +457,7 @@ test("the last-time card shows only when the server has history, adds everything
     await page.unroute("**/mesas/*/ultima-vez");
     await page.route("**/mesas/*/ultima-vez", (route) => route.fulfill({ status: 403 }));
     await page.reload();
-    await expect(page.getByRole("tab", { name: "Favoritos" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Frequentes" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Última vez nesta mesa" })).toHaveCount(0);
     await page.unroute("**/mesas/*/ultima-vez");
   } finally {
@@ -478,7 +481,7 @@ test("the picker states: loading, error with retry, and no favorites yet", async
   await page.reload();
   await expect(page.getByLabel("Carregando o cardápio")).toBeVisible();
   await shootNosTemas(page, "53-picker-carregando");
-  await expect(page.getByRole("tab", { name: "Favoritos" })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("tab", { name: "Frequentes" })).toBeVisible({ timeout: 8000 });
   await page.unroute("**/cardapio/produtos");
 
   // Error: the menu does not load; retry brings it back.
@@ -491,7 +494,7 @@ test("the picker states: loading, error with retry, and no favorites yet", async
   await shootNosTemas(page, "53-picker-erro");
   falhar = false;
   await page.getByRole("button", { name: "Tentar novamente" }).click();
-  await expect(page.getByRole("tab", { name: "Favoritos" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Frequentes" })).toBeVisible();
   await page.unroute("**/cardapio/produtos");
 
   // Empty: neither favorites nor most sold yet.
@@ -499,7 +502,7 @@ test("the picker states: loading, error with retry, and no favorites yet", async
   await page.route("**/cardapio/produtos/frequentes", (route) => route.fulfill({ json: [] }));
   await page.reload();
   await expect(page.getByRole("tab", { name: "Bebidas" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Favoritos" }).click();
+  await page.getByRole("tab", { name: "Frequentes" }).click();
   await expect(page.getByText("Ainda não há favoritos. Use a busca ou uma categoria.")).toBeVisible();
   await shootNosTemas(page, "53-picker-sem-favoritos");
   await semHorizontal(page);
