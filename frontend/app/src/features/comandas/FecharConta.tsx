@@ -14,7 +14,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { enfileirarPagamento, pagamentoNaFila, recebidoNaFila, temAcaoViva, useFila } from "../fila/fila";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { CabecalhoDaConta } from "./conta/CabecalhoDaConta";
+import { horaCurta, usePedirConta } from "./comprovante";
+import { type AcoesDoCabecalho, CabecalhoDaConta } from "./conta/CabecalhoDaConta";
 import { Cupom } from "./conta/Cupom";
 import { IconeDoMetodo } from "./conta/IconeDoMetodo";
 import {
@@ -43,6 +44,8 @@ interface Props {
   comandaId: string;
   /** The comanda of the header the computer draws over the bill. */
   comanda: Comanda;
+  /** What that header offers that belongs to the comanda behind the bill (name, customer, history, cancel, leaving). */
+  cabecalho?: AcoesDoCabecalho;
   nome: string;
   conta: ContaDaComanda;
   /** The launched items: the courtesies and gifts are listed in the bill as such. */
@@ -110,6 +113,7 @@ export function FecharContaSheet({
   onOpenChange,
   comandaId,
   comanda,
+  cabecalho,
   nome,
   conta,
   itens = [],
@@ -127,6 +131,7 @@ export function FecharContaSheet({
   const navegar = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
+  const { pedir, pedindo, pedida, erro: erroPedir, limparErro: limparErroPedir } = usePedirConta(comandaId);
   const [linhas, setLinhas] = useState<LinhaDeRecebimento[]>([]);
   const [ativo, setAtivo] = useState<string | null>(null);
   const [gorjeta, setGorjeta] = useState("");
@@ -245,6 +250,7 @@ export function FecharContaSheet({
       setFase({ tipo: "digitando" });
       setErro(undefined);
       setSemCaixa(false);
+      limparErroPedir();
     }
   }, [open]);
 
@@ -261,15 +267,22 @@ export function FecharContaSheet({
   const calculo = calcularRecebimento(linhas, metodos, alvo);
   const gorjetaCentavos = gorjeta === "" ? 0 : centsFromDigits(gorjeta);
   const tudoPago = saldo === 0;
-  // The window of the computer is short: the pad is brought into view when it appears, and again when the change takes room at its foot.
+  // The sheet is short: the pad is brought into view when it appears, and again when what is under it grows (the change, a reason, a failure). Below 1000px the footer is pinned over the foot of the
+  // scrolling sheet, so the pad stops above it.
   const teclado = useRef<HTMLDivElement>(null);
   const temTroco = calculo.trocoCentavos > 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the line the pad types in and the change are what move it; neither is read.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the line the pad types in, the change, the reason and the failure are what move it; none is read.
   useEffect(() => {
-    if (computador) {
-      teclado.current?.scrollIntoView?.({ block: "nearest" });
+    const el = teclado.current;
+    if (!el) {
+      return;
     }
-  }, [computador, ativo, temTroco]);
+
+    const preso = computador ? null : el.closest(".f4-sheet")?.querySelector<HTMLElement>(":scope > .f4-sheet-footer");
+    // Rounded up: the footer may end between two pixels.
+    el.style.scrollMarginBottom = `${Math.ceil(preso?.getBoundingClientRect().height ?? 0)}px`;
+    el.scrollIntoView?.({ block: "nearest" });
+  }, [computador, ativo, temTroco, calculo.problema, erro]);
   const unicaEmDinheiro = linhas.length === 1 && (metodos.find((m) => m.id === linhas[0]?.metodoId)?.dinheiro ?? false);
   // One line of cash, no tip, no part of a split: the old route, which can wait in the queue.
   const simples = unicaEmDinheiro && gorjetaCentavos === 0 && parte === null;
@@ -670,6 +683,11 @@ export function FecharContaSheet({
           {erro}
         </p>
       ) : null}
+      {computador && erroPedir ? (
+        <p role="alert" className="f4-field-error">
+          {erroPedir}
+        </p>
+      ) : null}
     </>
   );
   const resumo = tudoPago ? null : (
@@ -706,6 +724,19 @@ export function FecharContaSheet({
     </Button>
   );
 
+  // "Pedir a conta" of the pre-bill, one step away in the computer's bill (prototype "Mandar ao caixa"), under the same permission.
+  const marca = comanda.contaPedidaEm ?? pedida;
+  const aoCaixa =
+    conta.estado !== "aberta" || !permissoes.pode("comanda:ver") ? null : marca ? (
+      <Button variant="secondary" disabled>
+        {`Conta pedida${horaCurta(marca) ? ` às ${horaCurta(marca)}` : ""}`}
+      </Button>
+    ) : (
+      <Button variant="secondary" loading={pedindo} disabled={!online || enviando} onClick={() => void pedir()}>
+        Mandar ao caixa
+      </Button>
+    );
+
   const cupom = (
     <Cupom
       computador={computador}
@@ -719,24 +750,26 @@ export function FecharContaSheet({
     />
   );
 
-  const comoReceber = tudoPago ? (
-    <>
-      {computador ? (
-        <p className="rc-banda" data-quitada="true">
-          Conta quitada <strong className="f4-num">{formatBRL(0)}</strong>
-        </p>
-      ) : null}
-      <p className="rc-quitada" role="status">
-        A conta está paga. Falta só fechar.
+  // Apart from the steps: on the computer it stays above them while they scroll.
+  const banda = tudoPago ? (
+    computador ? (
+      <p className="rc-banda" data-quitada="true">
+        Conta quitada <strong className="f4-num">{formatBRL(0)}</strong>
       </p>
-    </>
+    ) : null
+  ) : (
+    <p className="rc-banda" role="group" aria-label="Valor a receber">
+      {parte ? `Parte ${parte.numero}: valor a receber ` : "Valor a receber "}
+      <strong className="f4-num">{formatBRL(alvo)}</strong>
+    </p>
+  );
+
+  const comoReceber = tudoPago ? (
+    <p className="rc-quitada" role="status">
+      A conta está paga. Falta só fechar.
+    </p>
   ) : (
     <>
-      <p className="rc-banda" role="group" aria-label="Valor a receber">
-        {parte ? `Parte ${parte.numero}: valor a receber ` : "Valor a receber "}
-        <strong className="f4-num">{formatBRL(alvo)}</strong>
-      </p>
-
       {comQuemPaga ? (
         <>
           {computador ? (
@@ -875,6 +908,7 @@ export function FecharContaSheet({
                 Ver pré-conta
               </Button>
             ) : null}
+            {aoCaixa}
             <span className="rc-pe f4-num">{tudoPago ? "" : `Falta ${formatBRL(saldo)} para fechar`}</span>
             {tudoPago ? fecharAgora : null}
           </>
@@ -900,9 +934,12 @@ export function FecharContaSheet({
             consumoCentavos={conta.consumoCentavos}
             ocupado={enviando}
             onVoltar={() => onOpenChange(false)}
+            onPreConta={onPreConta}
+            acoes={cabecalho}
           />
           {cupom}
           <div className="rc-receber">
+            {banda}
             <div className="rc-passos">{comoReceber}</div>
             <div className="rc-final">
               {tudoPago ? null : <Passo numero={comQuemPaga ? 3 : 2}>Receber</Passo>}
@@ -915,6 +952,7 @@ export function FecharContaSheet({
       ) : (
         <>
           {cupom}
+          {banda}
           {comoReceber}
         </>
       )}

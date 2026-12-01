@@ -7,6 +7,7 @@ import { bloqueioDaOperacao } from "../movimento";
 import { PreContaSheet } from "../PreContaSheet";
 import { nomeExibido } from "../tipos";
 import type { ContextoDaConta } from "./AbaConta";
+import type { AcoesDoCabecalho } from "./CabecalhoDaConta";
 
 /** The sheets of the bill: pre-bill, closing, discount, split and refund. */
 export function FolhasDaConta({
@@ -19,7 +20,8 @@ export function FolhasDaConta({
   pode,
   filaDaComanda,
   estado,
-}: ContextoDaConta) {
+  cabecalho,
+}: ContextoDaConta & { cabecalho: AcoesDoCabecalho }) {
   const { fechamento, preConta, recibo, desconto, divisao, estorno } = estado;
   const aberta = conta.estado === "aberta";
   // What the computer's bill links to, under the same conditions as the header and the menu of the comanda.
@@ -45,6 +47,7 @@ export function FolhasDaConta({
           onOpenChange={fechamento.setAberto}
           comandaId={comanda.id}
           comanda={comanda}
+          cabecalho={cabecalho}
           nome={nomeExibido(comanda)}
           conta={conta}
           itens={itens}

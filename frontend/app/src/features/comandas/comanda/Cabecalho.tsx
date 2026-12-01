@@ -172,6 +172,7 @@ export function Cabecalho({
               variant="ghost"
               size="sm"
               iconOnly
+              data-acao="renomear"
               hidden={campo !== null}
               aria-label="Renomear comanda"
               onClick={renomear.onAbrir}
@@ -190,7 +191,13 @@ export function Cabecalho({
           {comanda.garcomNome ? <span>Garçom {comanda.garcomNome}</span> : null}
           {cliente}
           {historico ? (
-            <button type="button" className="co-chip" aria-pressed={historico.aberto} onClick={historico.alternar}>
+            <button
+              type="button"
+              className="co-chip"
+              data-acao="historico"
+              aria-pressed={historico.aberto}
+              onClick={historico.alternar}
+            >
               <span>Histórico</span>
             </button>
           ) : null}
@@ -204,7 +211,7 @@ export function Cabecalho({
           </Button>
         ) : null}
         {onCancelar ? (
-          <Button variant="secondary" size="sm" onClick={onCancelar}>
+          <Button variant="secondary" size="sm" data-acao="cancelar" onClick={onCancelar}>
             Cancelar comanda
           </Button>
         ) : null}

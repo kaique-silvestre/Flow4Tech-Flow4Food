@@ -916,8 +916,106 @@ describe("the bill on the computer and on the phone", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Ver pré-conta" }));
     expect(await screen.findByRole("dialog", { name: "Pré-conta" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Itens" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Fechar conta" })).toBeNull());
+  });
+
+  const COM_CABECALHO = [...COM_METODOS, "comanda:renomear", "comanda:ver-historico", "comanda:cancelar"];
+
+  it("the header keeps the comanda's actions: each one leaves the bill and opens there, and gives the focus back", async () => {
+    const { folha } = await abrirComMetodos({ ...comPagamento, "GET /comandas/c1/historico": json([]) }, COM_CABECALHO);
+    const semConta = () => waitFor(() => expect(screen.queryByRole("dialog", { name: "Fechar conta" })).toBeNull());
+    const reabrir = async () => {
+      await userEvent.click(screen.getByRole("button", { name: "Fechar conta" }));
+      return screen.findByRole("dialog", { name: "Fechar conta" });
+    };
+    expect(within(folha).getByRole("button", { name: "Pré-conta" })).toBeVisible();
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Cancelar comanda" }));
+    await semConta();
+    const caixa = await screen.findByRole("group", { name: "Cancelar comanda" });
+    await userEvent.click(within(caixa).getByRole("button", { name: "Voltar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancelar comanda" })).toHaveFocus());
+
+    await userEvent.click(within(await reabrir()).getByRole("button", { name: "Renomear comanda" }));
+    await semConta();
+    expect(await screen.findByRole("form", { name: "Renomear comanda" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Renomear comanda" })).toHaveFocus());
+
+    await userEvent.click(within(await reabrir()).getByRole("button", { name: "Histórico" }));
+    await semConta();
+    expect(await screen.findByRole("region", { name: "Histórico da comanda" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Histórico" })).toHaveFocus());
+
+    await userEvent.click(within(await reabrir()).getByRole("button", { name: "Fechar" }));
+    await semConta();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Comanda aberta" })).toBeNull());
+  });
+
+  it("shows the linked customer in the header, without the way to remove it", async () => {
+    const { folha } = await abrirComMetodos(
+      {
+        ...comPagamento,
+        "GET /comandas": json([{ ...comandaJson, clienteId: "cl1" }]),
+        "GET /clientes/cl1": json({ id: "cl1", nome: "Helena Prado" }),
+      },
+      [...COM_METODOS, "cliente:ver", "cliente:vincular"],
+    );
+
+    expect(await within(folha).findByText("Helena Prado")).toBeVisible();
+    expect(within(folha).queryByRole("button", { name: /^Tirar / })).toBeNull();
+  });
+
+  it("sends the bill to the register from the footer, under the same request as the pre-bill", async () => {
+    let pedida: string | null = null;
+    const { chamadas, folha } = await abrirComMetodos({
+      ...comPagamento,
+      "GET /comandas": () => json([{ ...comandaJson, contaPedidaEm: pedida }]),
+      "POST /comandas/c1/pedir-conta": () => {
+        pedida = new Date().toISOString();
+        return json({ ...comandaJson, contaPedidaEm: pedida }, { status: 201 });
+      },
+    });
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Mandar ao caixa" }));
+
+    expect(await within(folha).findByRole("button", { name: /^Conta pedida/ })).toBeDisabled();
+    expect(aoServidor(chamadas, "/comandas/c1/pedir-conta")).toHaveLength(1);
+  });
+
+  it("says why the bill did not go to the register", async () => {
+    const { folha } = await abrirComMetodos({
+      ...comPagamento,
+      "POST /comandas/c1/pedir-conta": json({ codigo: "comanda-nao-aberta" }, { status: 409 }),
+    });
+
+    await userEvent.click(within(folha).getByRole("button", { name: "Mandar ao caixa" }));
+
+    expect(await within(folha).findByRole("alert")).toHaveTextContent("Esta comanda já não está aberta.");
+    expect(within(folha).getByRole("button", { name: "Mandar ao caixa" })).toBeEnabled();
+  });
+
+  it("brings the pad into view on the phone too, where the footer is pinned over the sheet", async () => {
+    const largura = window.innerWidth;
+    window.innerWidth = 390;
+    const antes = Element.prototype.scrollIntoView;
+    const rolou = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element) {
+      rolou(this.className);
+    };
+    try {
+      const { folha } = await abrirComMetodos(comPagamento);
+      rolou.mockClear();
+
+      await userEvent.click(chip(folha, "Dinheiro"));
+
+      expect(rolou).toHaveBeenCalledWith(expect.stringContaining("rc-teclado"));
+      expect(within(folha).queryByRole("button", { name: "Mandar ao caixa" })).toBeNull();
+    } finally {
+      window.innerWidth = largura;
+      Element.prototype.scrollIntoView = antes;
+    }
   });
 
   it("shows only the sum received when the payments listed do not add up to it (a refund)", async () => {

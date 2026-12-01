@@ -1,5 +1,6 @@
 import type { components } from "@flow4tech/api-client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../sessao/sessao";
 
 type ComprovanteDoServidor = components["schemas"]["ComprovanteDto"];
@@ -197,9 +198,45 @@ export async function buscarTexto(tipo: TipoDeComprovante, comandaId: string): P
 }
 
 /** Marks the bill as requested. 201 the first time, 200 after: both are "requested". */
-export async function pedirConta(comandaId: string): Promise<{ contaPedidaEm: string | null }> {
+async function pedirConta(comandaId: string): Promise<{ contaPedidaEm: string | null }> {
   const dado = await chamar(() => api.POST("/comandas/{comandaId}/pedir-conta", { params: { path: { comandaId } } }));
   return { contaPedidaEm: dado.contaPedidaEm ?? null };
+}
+
+/** "Pedir a conta" ("Mandar ao caixa" in the bill of the computer): the mark the server answered, the request in flight and the sentence of a refusal. */
+export function usePedirConta(comandaId: string) {
+  const queryClient = useQueryClient();
+  const [pedindo, setPedindo] = useState(false);
+  const [pedida, setPedida] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | undefined>(undefined);
+
+  async function pedir() {
+    setPedindo(true);
+    setErro(undefined);
+    try {
+      const r = await pedirConta(comandaId);
+      setPedida(r.contaPedidaEm ?? new Date().toISOString());
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["comandas"] }),
+        queryClient.invalidateQueries({ queryKey: ["mesas"] }),
+      ]);
+    } catch (e) {
+      const falha = falhaDe(e);
+      setErro(
+        falha === "proibido"
+          ? "Você não tem permissão para pedir a conta."
+          : falha === "estado"
+            ? "Esta comanda já não está aberta."
+            : falha === "nao-encontrada"
+              ? "Comanda não encontrada."
+              : "Não foi possível pedir a conta. Tente de novo.",
+      );
+    } finally {
+      setPedindo(false);
+    }
+  }
+
+  return { pedir, pedindo, pedida, erro, limparErro: () => setErro(undefined) };
 }
 
 export type ResultadoDoCompartilhar = "compartilhado" | "copiado" | "cancelado" | "indisponivel";

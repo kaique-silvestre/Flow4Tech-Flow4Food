@@ -79,17 +79,31 @@ export function Cliente({
   aberta,
   escolhendo,
   onEscolher,
+  naConta,
   ...vinculo
-}: Vinculo & { aberta: boolean; escolhendo: boolean; onEscolher: (escolhendo: boolean) => void }) {
+}: Vinculo & {
+  aberta: boolean;
+  escolhendo: boolean;
+  onEscolher: (escolhendo: boolean) => void;
+  /** In the header of the bill: the chip only names (the answer of a removal would show behind the bill) and "+ Cliente" waits for a payment in flight. */
+  naConta?: { ocupado: boolean };
+}) {
   const comandas = useComandasParaVinculo();
   const desta = comandas.data?.find((c) => c.id === vinculo.comanda.id);
   const podeVincular = aberta && vinculo.pode("cliente:vincular");
   if (desta?.clienteId) {
-    return <Vinculado {...vinculo} clienteId={desta.clienteId} podeTirar={podeVincular} />;
+    return <Vinculado {...vinculo} clienteId={desta.clienteId} podeTirar={podeVincular && !naConta} />;
   }
 
   return desta && podeVincular ? (
-    <button type="button" className="co-chip" aria-expanded={escolhendo} onClick={() => onEscolher(!escolhendo)}>
+    <button
+      type="button"
+      className="co-chip"
+      data-acao="cliente"
+      aria-expanded={escolhendo}
+      disabled={naConta?.ocupado}
+      onClick={() => onEscolher(!escolhendo)}
+    >
       <span>+ Cliente</span>
     </button>
   ) : null;

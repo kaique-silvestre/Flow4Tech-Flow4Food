@@ -3,9 +3,17 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { BarraDeFila } from "../../fila/BarraDeFila";
 
 /** "Fechar": back to the list. The Esc hint is drawn only where the key works (the computer window). */
-export function BotaoFechar({ onClick, comEsc }: { onClick: () => void; comEsc: boolean }) {
+export function BotaoFechar({
+  onClick,
+  comEsc,
+  disabled = false,
+}: {
+  onClick: () => void;
+  comEsc: boolean;
+  disabled?: boolean;
+}) {
   return (
-    <Button variant="secondary" size="sm" className="comanda-fechar-janela" onClick={onClick}>
+    <Button variant="secondary" size="sm" className="comanda-fechar-janela" disabled={disabled} onClick={onClick}>
       Fechar
       {comEsc ? <Kbd aria-hidden="true">Esc</Kbd> : null}
     </Button>

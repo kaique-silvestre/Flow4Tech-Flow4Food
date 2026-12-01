@@ -124,6 +124,22 @@ async function digitar(folha: Locator, digitos: string, tocar: (alvo: Locator) =
   }
 }
 
+/** Nothing of the number pad is under the footer pinned at the foot of the sheet, nor above the sheet. */
+async function tecladoAcimaDoRodape(folha: Locator) {
+  await expect
+    .poll(() =>
+      folha.evaluate((el) => {
+        const teclado = el.querySelector(".f4-keypad")?.getBoundingClientRect();
+        const rodape = el.querySelector(".f4-sheet-footer")?.getBoundingClientRect();
+        return teclado && rodape
+          ? Math.max(teclado.bottom - rodape.top, el.getBoundingClientRect().top - teclado.top)
+          : Number.NaN;
+      }),
+    )
+    // The scroll position snaps to a pixel.
+    .toBeLessThanOrEqual(1);
+}
+
 async function semHorizontal(page: Page) {
   const m = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -202,8 +218,11 @@ test("cash over the balance shows the change in large type, and the tip stays ou
   const folha = await abrirFolha(page, nome);
 
   await chip(folha, "Dinheiro").click();
+  // The pad is whole above the pinned footer as soon as cash is chosen, and still is once the change takes room there.
+  await tecladoAcimaDoRodape(folha);
   await digitar(folha, "5000", (alvo) => alvo.click());
   await expect(folha.locator(".fechar-troco-valor")).toContainText(/2[23],\d0/);
+  await tecladoAcimaDoRodape(folha);
   await folha.getByRole("button", { name: /^Gorjeta/ }).click();
   await digitar(folha, "300", (alvo) => alvo.click());
   await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText("gorjeta R$ 3,00");
