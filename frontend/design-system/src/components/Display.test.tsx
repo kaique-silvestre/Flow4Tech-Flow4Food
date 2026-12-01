@@ -100,6 +100,18 @@ describe("Avatar, Tag and Kbd", () => {
     expect(container.firstChild).toHaveAttribute("aria-hidden", "true");
   });
 
+  it.each([
+    ["Bolinho de bacalhau (6)", "BO"],
+    ["Cerveja 600ml", "CE"],
+    ["água com gás", "ÁG"],
+    [" X ", "X"],
+    ["", ""],
+  ])("draws a thing, %j, by the first two letters of its name", (nome, esperado) => {
+    const { container } = render(<Avatar name={nome} square />);
+
+    expect(container.firstChild?.textContent).toBe(esperado);
+  });
+
   it("takes a size and the square form", () => {
     const { container } = render(<Avatar name="Chopp" size="lg" square />);
 
