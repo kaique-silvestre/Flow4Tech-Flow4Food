@@ -86,7 +86,9 @@ describe("salão shell (signed in)", () => {
 
     await renderEm("/salao/caixa");
 
-    expect(await titulo("Caixa fechado")).toBeVisible();
+    // The sentence only the screen writes: from then on the title is the one it declares, with its subtitle.
+    expect(await screen.findByText(/^Recebimentos do turno, sangria e fechamento\./)).toBeVisible();
+    expect(await titulo("Caixa")).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 

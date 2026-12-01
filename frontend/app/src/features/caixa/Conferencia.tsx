@@ -1,53 +1,74 @@
-import { formatBRL, ToneBadge } from "@flow4tech/design-system";
+import { DataTable, formatBRL, LogItem, LogList, useFaixa } from "@flow4tech/design-system";
 import "./caixa.css";
 import { type Contagem, PALAVRA_DA_SITUACAO, palavraDaDiferenca, type Turno, tomDaDiferenca } from "./logica";
 
-function Linha({
-  nome,
-  esperado,
-  contado,
-  diferenca,
-}: {
+/** A difference in words and color. Color is never the only signal: the word is always there. */
+export function Diferenca({ centavos, texto }: { centavos: number; texto?: string | null }) {
+  return (
+    <span className="caixa-dif" data-tone={tomDaDiferenca(centavos)}>
+      {texto ?? palavraDaDiferenca(centavos)}
+    </span>
+  );
+}
+
+interface Linha {
+  id: string;
   nome: string;
   esperado: number;
   contado: number;
   diferenca: number;
-}) {
-  return (
-    <li className="caixa-conferencia-linha">
-      <span className="caixa-conferencia-nome">{nome}</span>
-      <span className="caixa-conferencia-valores f4-num">
-        Esperado {formatBRL(esperado)} · Contado {formatBRL(contado)}
-      </span>
-      <ToneBadge tone={tomDaDiferenca(diferenca)}>{palavraDaDiferenca(diferenca)}</ToneBadge>
-    </li>
-  );
 }
 
+const NOME = "Conferência por método";
+
 /**
- * The count of a closed shift in words: cash first, then each counted method, then what happens to the difference (concluded, waiting for approval, approved).
- * Colour is never the only signal: every difference has its word.
+ * The count of a closed shift: cash first, then each counted method, then what happens to the difference (concluded, waiting for approval, approved).
+ * A table from the tablet up; lines on the phone.
  */
 export function Conferencia({ turno, contagens }: { turno: Turno; contagens: readonly Contagem[] }) {
+  const celular = useFaixa() === "celular";
+  const linhas: Linha[] = [
+    {
+      id: "dinheiro",
+      nome: "Dinheiro",
+      esperado: turno.esperadoCentavos ?? 0,
+      contado: turno.contadoCentavos ?? 0,
+      diferenca: turno.diferencaCentavos ?? 0,
+    },
+    ...contagens.map((c) => ({
+      id: c.metodoId,
+      nome: c.metodoNome,
+      esperado: c.esperadoCentavos,
+      contado: c.contadoCentavos,
+      diferenca: c.diferencaCentavos,
+    })),
+  ];
   return (
-    <div className="caixa-resultado">
-      <ul className="caixa-conferencia" aria-label="Conferência por método">
-        <Linha
-          nome="Dinheiro"
-          esperado={turno.esperadoCentavos ?? 0}
-          contado={turno.contadoCentavos ?? 0}
-          diferenca={turno.diferencaCentavos ?? 0}
+    <div className="caixa-conf">
+      {celular ? (
+        <LogList label={NOME}>
+          {linhas.map((l) => (
+            <LogItem
+              key={l.id}
+              title={l.nome}
+              detail={`Esperado ${formatBRL(l.esperado)} · Contado ${formatBRL(l.contado)}`}
+              end={<Diferenca centavos={l.diferenca} />}
+            />
+          ))}
+        </LogList>
+      ) : (
+        <DataTable
+          caption={NOME}
+          columns={[
+            { key: "forma", header: "Forma", cell: (l) => l.nome },
+            { key: "esperado", header: "Esperado", align: "end", cell: (l) => formatBRL(l.esperado) },
+            { key: "contado", header: "Contado", align: "end", cell: (l) => formatBRL(l.contado) },
+            { key: "diferenca", header: "Diferença", align: "end", cell: (l) => <Diferenca centavos={l.diferenca} /> },
+          ]}
+          rows={linhas}
+          rowKey={(l) => l.id}
         />
-        {contagens.map((c) => (
-          <Linha
-            key={c.metodoId}
-            nome={c.metodoNome}
-            esperado={c.esperadoCentavos}
-            contado={c.contadoCentavos}
-            diferenca={c.diferencaCentavos}
-          />
-        ))}
-      </ul>
+      )}
       <p className="caixa-situacao" data-situacao={turno.situacao}>
         {PALAVRA_DA_SITUACAO[turno.situacao]}
         {turno.situacao === "pendente" ? ": a diferença passou da tolerância e um gerente precisa decidir." : "."}

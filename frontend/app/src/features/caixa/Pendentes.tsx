@@ -3,73 +3,63 @@ import {
   Button,
   centsFromDigits,
   formatBRL,
+  LogItem,
+  LogList,
   MoneyField,
   Notice,
+  SectionCard,
   Skeleton,
-  TextField,
-  ToneBadge,
+  Textarea,
 } from "@flow4tech/design-system";
-import { useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useOnline } from "../fila/conexao";
 import { api } from "../sessao/sessao";
-import { Conferencia } from "./Conferencia";
+import { Conferencia, Diferenca } from "./Conferencia";
 import "./caixa.css";
-import { useDetalheDoTurno, usePendentes } from "./dados";
-import {
-  diaEHora,
-  hora,
-  LIMITE_DO_MOTIVO,
-  montarContagens,
-  palavraDaDiferenca,
-  SEM_SINAL,
-  textoDaDecisao,
-  tomDaDiferenca,
-} from "./logica";
+import { useDetalheDoTurno } from "./dados";
+import { diaEHora, hora, LIMITE_DO_MOTIVO, montarContagens, SEM_SINAL, type Turno, textoDaDecisao } from "./logica";
 
 /** The manager's view: closed shifts whose difference passed the tolerance and wait for a decision (caixa:ver-todos). Tapping one opens its count, with approve and recount. */
-export function Pendentes() {
-  const consulta = usePendentes(true);
+export function Pendentes({ consulta }: { consulta: UseQueryResult<Turno[]> }) {
   const [aberto, setAberto] = useState<string | null>(null);
   return (
-    <section className="caixa-secao" aria-labelledby="caixa-pendentes-titulo">
-      <h3 id="caixa-pendentes-titulo" className="caixa-subtitulo">
-        Diferenças para aprovar
-      </h3>
-      {consulta.isPending ? (
-        <Skeleton rows={2} label="Carregando as diferenças pendentes" />
-      ) : consulta.isError ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" onClick={() => void consulta.refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível carregar as diferenças pendentes.
-        </Notice>
-      ) : consulta.data.length === 0 ? (
-        <p className="caixa-vazio">Nenhuma diferença esperando decisão.</p>
-      ) : (
-        <ul className="caixa-lista">
-          {consulta.data.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="caixa-pendente" onClick={() => setAberto(t.id)}>
-                <span className="caixa-pendente-quando">
-                  Caixa de {diaEHora(t.abertoEm)}
-                  {t.fechadoEm ? ` a ${hora(t.fechadoEm)}` : ""}
-                </span>
-                <ToneBadge tone={tomDaDiferenca(t.diferencaCentavos ?? 0)}>
-                  {t.diferencaTexto ?? palavraDaDiferenca(t.diferencaCentavos ?? 0)}
-                </ToneBadge>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <>
+      <SectionCard title="Diferenças para aprovar">
+        {consulta.isPending ? (
+          <Skeleton rows={2} label="Carregando as diferenças pendentes" />
+        ) : consulta.isError ? (
+          <Notice
+            tone="error"
+            action={
+              <Button variant="secondary" onClick={() => void consulta.refetch()}>
+                Tentar novamente
+              </Button>
+            }
+          >
+            Não foi possível carregar as diferenças pendentes.
+          </Notice>
+        ) : consulta.data.length === 0 ? (
+          <p className="caixa-vazio">Nenhuma diferença esperando decisão.</p>
+        ) : (
+          <ul className="caixa-lista">
+            {consulta.data.map((t) => (
+              <li key={t.id}>
+                <button type="button" className="caixa-pendente" onClick={() => setAberto(t.id)}>
+                  <span>
+                    Caixa de {diaEHora(t.abertoEm)}
+                    {t.fechadoEm ? ` a ${hora(t.fechadoEm)}` : ""}
+                  </span>
+                  <Diferenca centavos={t.diferencaCentavos ?? 0} texto={t.diferencaTexto} />
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
       <DecisaoSheet key={aberto ?? "nenhum"} id={aberto} onClose={() => setAberto(null)} />
-    </section>
+    </>
   );
 }
 
@@ -151,6 +141,7 @@ function DecisaoSheet({ id, onClose }: { id: string | null; onClose: () => void 
           onClose();
         }
       }}
+      size={modo === "aprovar" || feito ? "sm" : "md"}
       title={titulo}
       description={turno && !feito ? `Caixa aberto às ${hora(turno.abertoEm)}.` : undefined}
       error={erro}
@@ -207,24 +198,26 @@ function DecisaoSheet({ id, onClose }: { id: string | null; onClose: () => void 
           {modo === "ver" ? (
             <>
               <Conferencia turno={detalhe.data.turno} contagens={detalhe.data.contagens} />
-              <p className="f4-field-hint">
+              <p className="caixa-regra">
                 Suprimentos {formatBRL(detalhe.data.turno.suprimentosCentavos)} · Sangrias{" "}
                 {formatBRL(detalhe.data.turno.sangriasCentavos)}
               </p>
               {detalhe.data.aprovacoes.length > 0 ? (
-                <ul className="caixa-lista" aria-label="Decisões anteriores">
+                <LogList label="Decisões anteriores">
                   {detalhe.data.aprovacoes.map((a) => (
-                    <li key={a.id} className="caixa-aprovacao">
-                      {a.tipo === "recontagem" ? "Recontagem" : "Aprovação"}: {a.motivo}
-                    </li>
+                    <LogItem
+                      key={a.id}
+                      title={a.tipo === "recontagem" ? "Recontagem" : "Aprovação"}
+                      detail={a.motivo}
+                    />
                   ))}
-                </ul>
+                </LogList>
               ) : null}
             </>
           ) : (
-            <div className="caixa-contagem">
+            <>
               {modo === "recontar" ? (
-                <>
+                <div className="caixa-campos">
                   <MoneyField
                     label="Dinheiro recontado"
                     digits={dinheiro}
@@ -241,17 +234,18 @@ function DecisaoSheet({ id, onClose }: { id: string | null; onClose: () => void 
                       disabled={enviando}
                     />
                   ))}
-                </>
+                </div>
               ) : null}
-              <TextField
+              <Textarea
                 label="Motivo"
+                placeholder="Ex.: troco errado, conferido na câmera"
                 value={motivo}
                 maxLength={LIMITE_DO_MOTIVO}
                 onChange={(e) => setMotivo(e.target.value)}
                 disabled={enviando}
                 autoComplete="off"
               />
-            </div>
+            </>
           )}
         </>
       )}

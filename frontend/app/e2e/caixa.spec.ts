@@ -33,7 +33,7 @@ async function contar(page: Page, centavos: string) {
 /** A shift left open by an earlier run is closed first, so the flow always starts from the closed state. */
 async function comecarFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
+  const aberto = page.getByRole("region", { name: "Resumo do seu turno" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {
@@ -75,11 +75,12 @@ test("the cashier opens the register with a float, sees the shift and closes it 
   expect(await alvosPequenos(page)).toEqual([]);
 
   // Open with R$ 100,00 of float: the shift shows it, the expected cash is the float alone (nothing was received).
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
   await page.getByLabel("Fundo de troco").fill("10000");
   await expect(page.getByLabel("Fundo de troco")).toHaveValue(/100,00/);
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
-  await expect(page.getByText("Esperado na gaveta").locator("..")).toContainText("100,00");
+  await expect(page.getByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
+  await expect(page.getByText("Dinheiro na gaveta").locator("..")).toContainText("100,00");
   await expect(page.getByText("O fundo não é venda")).toBeVisible();
   await shoot(page, "10-caixa-aberto");
   await semHorizontal(page);
@@ -95,6 +96,7 @@ test("the cashier opens the register with a float, sees the shift and closes it 
   await expect(page.getByText("Caixa fechado. Abra o caixa para receber.")).toBeVisible();
 
   // A surplus, then an exact count (a zero float is a real float).
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
   await page.getByLabel("Fundo de troco").fill("5000");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
   folha = await contar(page, "6200");
@@ -102,6 +104,8 @@ test("the cashier opens the register with a float, sees the shift and closes it 
   await expect(page.getByText("Sobra R$ 12,00")).toBeVisible();
   await shoot(page, "10-caixa-resultado-sobra");
   await page.getByRole("button", { name: "Concluir" }).click();
+
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
 
   await page.getByLabel("Fundo de troco").fill("0");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
@@ -117,9 +121,10 @@ test("a second open from a stale screen is refused by the server and shown as an
 }) => {
   await entrarComo(page, "caixa");
   await comecarFechado(page);
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
   await page.getByLabel("Fundo de troco").fill("1000");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
 
   // The screen of another device still shows the register closed: the read answers "no shift" once, the open is real.
   await page.route(
@@ -127,16 +132,17 @@ test("a second open from a stale screen is refused by the server and shown as an
     (route) => route.fulfill({ status: 404, json: { codigo: "sem-turno-aberto" } }),
     { times: 1 },
   );
-  await page.getByRole("link", { name: "Comandas" }).click();
+  await page.getByRole("link", { name: "Comandas", exact: true }).click();
   await page.getByRole("link", { name: "Caixa" }).click();
   await expect(page.getByText("Caixa fechado. Abra o caixa para receber.")).toBeVisible();
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
   await page.getByLabel("Fundo de troco").fill("1000");
   await page.getByRole("button", { name: "Abrir caixa" }).click();
 
   await expect(page.getByRole("alert").filter({ hasText: "Você já tem um caixa aberto nesta unidade." })).toBeVisible();
   await shoot(page, "10-caixa-erro-ja-aberto");
   await page.getByRole("button", { name: "Atualizar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
 
   const folha = await contar(page, "1000");
   await folha.getByRole("button", { name: "Fechar caixa" }).click();

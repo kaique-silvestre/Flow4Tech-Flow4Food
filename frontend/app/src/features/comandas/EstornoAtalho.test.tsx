@@ -165,7 +165,7 @@ describe("refund shortcut of the caixa", () => {
 
       await renderEm("/salao/caixa");
 
-      await screen.findByRole("heading", { name: "Caixa aberto" });
+      await screen.findByRole("region", { name: "Resumo do seu turno" });
       expect(screen.queryByRole("button", { name: "Estornar pagamento" })).toBeNull();
     },
   );

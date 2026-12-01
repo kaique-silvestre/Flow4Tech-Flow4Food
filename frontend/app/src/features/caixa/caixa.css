@@ -1,135 +1,228 @@
-/* Complete cash register (F4-0066). Tokens only; every target is at least 44px. */
-.caixa-acoes {
+/* Cash register (prototype cj*, F4-0182): header, indicators, two columns, tables in cards and the windows. */
+.caixa {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.caixa .f4-notice,
+.caixa-tabela .f4-section-head {
+  margin-bottom: 0;
+}
+
+.caixa-duas,
+.caixa-coluna {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--f4-space-2);
-  margin-bottom: var(--f4-space-3);
+  gap: var(--f4-space-4);
+  align-content: start;
+  min-width: 0;
 }
 
-.caixa-estorno {
-  grid-column: 1 / -1;
+/* By the room of the column, not of the screen (the side menu takes from it). */
+@container (min-width: 820px) {
+  .caixa-duas[data-lateral] {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }
 
-.caixa-secao {
-  margin-top: var(--f4-space-6);
+.caixa-tabela h3 {
+  font-size: var(--f4-text-row);
+  font-weight: 700;
 }
 
-.caixa-subtitulo {
-  margin: 0 0 var(--f4-space-2);
-  font-size: var(--f4-text-sheet-title);
+/* The side card: a tighter title over its sentence. */
+.caixa-duas > .f4-section h3 {
+  line-height: 1.2;
+}
+
+.caixa-duas > .f4-section .f4-section-head p {
+  margin-top: var(--f4-space-1);
+}
+
+.caixa-tabela .f4-section {
+  overflow: hidden;
+  padding-top: 14px;
+}
+
+/* The table runs to the edges of its card. */
+.caixa-tabela .f4-table-card {
+  margin: 0 -18px calc(-1 * var(--f4-space-4));
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+/* The hidden caption stays inside the scroller instead of widening the page. */
+.caixa-tabela .f4-table-scroll,
+.caixa-conf .f4-table-scroll {
+  position: relative;
+}
+
+.caixa-descricao {
+  overflow-wrap: anywhere;
+}
+
+.caixa-mudo,
+.caixa-regra,
+.caixa-vazio,
+.caixa-esperando small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
 }
 
 .caixa-vazio {
-  margin: 0;
-  color: var(--f4-ink-muted);
+  margin: var(--f4-space-2) 0 0;
 }
 
+.caixa-entrada {
+  color: var(--f4-success);
+  font-weight: 600;
+}
+
+.caixa-fim {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+}
+
+.caixa-esperando,
 .caixa-lista {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.caixa-movimento {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  column-gap: var(--f4-space-3);
-  padding: var(--f4-space-3) 0;
-  border-bottom: 1px solid var(--f4-border);
+.caixa-esperando li + li,
+.caixa-lista li + li {
+  border-top: 1px solid var(--f4-border);
 }
 
-.caixa-movimento-tipo {
-  font-weight: 600;
-}
-
-.caixa-movimento-valor {
-  text-align: right;
-  font-weight: 600;
-}
-
-.caixa-movimento-motivo,
-.caixa-movimento-hora {
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.caixa-movimento-hora {
-  text-align: right;
-}
-
+.caixa-esperando a,
 .caixa-pendente {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--f4-space-3);
   width: 100%;
-  min-height: 56px;
-  padding: var(--f4-space-2) var(--f4-space-3);
-  border: 1px solid var(--f4-border);
-  border-radius: var(--f4-radius-lg);
-  background: var(--f4-surface);
+  min-height: var(--f4-row-h);
+  padding: 10px 0 14px;
   color: inherit;
+  text-decoration: none;
+}
+
+.caixa-esperando a > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.caixa-esperando small {
+  display: block;
+  margin-top: var(--f4-space-1);
+}
+
+.caixa-pendente {
+  border: 0;
+  background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.caixa-pendente:focus-visible {
-  outline: 3px solid var(--f4-accent);
+.caixa-pendente > :first-child {
+  flex: 1;
+}
+
+.caixa-esperando a:focus-visible,
+.caixa-pendente:focus-visible,
+.caixa-pendencias:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: 2px;
 }
 
-.caixa-lista > li + li {
-  margin-top: var(--f4-space-2);
+.caixa-pendencias {
+  scroll-margin-top: 72px;
 }
 
-.caixa-contagem {
-  display: grid;
-  gap: var(--f4-space-3);
-  justify-items: stretch;
-}
-
-.caixa-contagem .f4-badge {
-  justify-self: start;
-}
-
-.caixa-metodo {
-  display: grid;
+.caixa-botoes {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--f4-space-2);
+  margin-top: var(--f4-space-3);
 }
 
-.caixa-conferencia {
+.caixa-botoes a {
+  text-decoration: none;
+}
+
+.caixa-fechado .f4-empty {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: var(--f4-space-3);
-  justify-items: stretch;
+  padding: 28px var(--f4-space-6);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  text-align: center;
 }
 
-.caixa-conferencia-linha {
-  display: grid;
-  gap: var(--f4-space-1);
-  justify-items: start;
+.caixa-fechado h2 {
+  margin: 0 0 6px;
+  font-size: var(--f4-text-row);
+  font-weight: 700;
+  line-height: 1.45;
 }
 
-.caixa-conferencia-nome {
+.caixa-fechado p {
+  margin: 0 auto 14px;
+  font-size: var(--f4-text-meta);
+}
+
+@media (min-width: 500px) {
+  .caixa-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    column-gap: var(--f4-space-3);
+  }
+}
+
+/* Phone: the buttons of the header share the line, and a quiet button that wraps under a card title starts where the title does. */
+@media (max-width: 499px) {
+  .caixa-acao {
+    flex: 1 1 auto;
+  }
+
+  .caixa-tabela .f4-section-head .f4-btn {
+    margin-left: calc(-1 * var(--f4-btn-sm-px));
+  }
+}
+
+.caixa-campo {
+  margin-bottom: var(--f4-space-3);
+}
+
+.caixa-campo .f4-field {
+  margin-bottom: var(--f4-space-1);
+}
+
+.caixa-dif {
+  color: var(--f4-success);
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.caixa-conferencia-valores {
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
+.caixa-dif[data-tone="alert"] {
+  color: var(--f4-error);
+}
+
+.caixa-dif[data-tone="warning"] {
+  color: var(--f4-warning-ink);
+}
+
+.caixa-regra {
+  margin: 0 0 var(--f4-space-2);
 }
 
 .caixa-situacao {
-  margin: 0;
+  margin: var(--f4-space-3) 0;
   font-weight: 600;
-}
-
-.caixa-aprovacao {
-  padding: var(--f4-space-2) 0;
-  border-bottom: 1px solid var(--f4-border);
-  overflow-wrap: anywhere;
 }

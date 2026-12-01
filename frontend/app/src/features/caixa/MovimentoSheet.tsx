@@ -5,6 +5,7 @@ import {
   formatBRL,
   MoneyField,
   Notice,
+  Select,
   TextField,
 } from "@flow4tech/design-system";
 import { useEffect, useState } from "react";
@@ -33,23 +34,28 @@ const TEXTOS = {
   suprimento: {
     titulo: "Suprimento",
     descricao: "Dinheiro que entra na gaveta durante o turno, por exemplo mais troco.",
-    destino: "Origem do dinheiro (opcional)",
+    exemplo: "Ex.: troco extra para o balcão",
     botao: "Registrar suprimento",
   },
   sangria: {
     titulo: "Sangria",
     descricao: "Dinheiro que sai da gaveta durante o turno, por exemplo para o cofre.",
-    destino: "Destino do dinheiro",
+    exemplo: "Ex.: excesso de dinheiro na gaveta",
     botao: "Registrar sangria",
   },
 } as const;
 
-/** Supply or withdrawal of the open shift: value, reason and destination. It needs the server now and never waits in the queue; a refusal keeps what was typed. */
+/** The usual places a withdrawal goes to; anything else is typed under "Outro". */
+const DESTINOS = ["Cofre da casa", "Depósito no banco", "Pagamento de fornecedor"];
+const OUTRO = "outro";
+
+/** Supply or withdrawal of the open shift: value, destination and reason. It needs the server now and never waits in the queue; a refusal keeps what was typed. */
 export function MovimentoSheet({ tipo, open, onOpenChange, onAtualizar, onFeito }: Props) {
   const online = useOnline();
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
-  const [destino, setDestino] = useState("");
+  const [escolha, setEscolha] = useState("");
+  const [digitado, setDigitado] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | undefined>(undefined);
   const textos = TEXTOS[tipo];
@@ -57,11 +63,14 @@ export function MovimentoSheet({ tipo, open, onOpenChange, onAtualizar, onFeito 
     if (open) {
       setValor("");
       setMotivo("");
-      setDestino("");
+      setEscolha("");
+      setDigitado("");
       setErro(undefined);
     }
   }, [open]);
 
+  // A supply types its origin (optional); a withdrawal picks its destination or types another one.
+  const destino = tipo === "suprimento" || escolha === OUTRO ? digitado : escolha;
   const problema = problemaDoMovimento({ tipo, valorDigitos: valor, motivo, destino });
 
   async function enviar() {
@@ -96,6 +105,27 @@ export function MovimentoSheet({ tipo, open, onOpenChange, onAtualizar, onFeito 
     }
   }
 
+  const motivoCampo = (
+    <TextField
+      label="Motivo"
+      placeholder={textos.exemplo}
+      value={motivo}
+      maxLength={LIMITE_DO_MOTIVO}
+      onChange={(e) => setMotivo(e.target.value)}
+      disabled={enviando}
+      autoComplete="off"
+    />
+  );
+  const digitar = (label: string) => (
+    <TextField
+      label={label}
+      value={digitado}
+      maxLength={LIMITE_DO_DESTINO}
+      onChange={(e) => setDigitado(e.target.value)}
+      disabled={enviando}
+      autoComplete="off"
+    />
+  );
   return (
     <BottomSheet
       open={open}
@@ -107,7 +137,7 @@ export function MovimentoSheet({ tipo, open, onOpenChange, onAtualizar, onFeito 
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
-            Voltar
+            Cancelar
           </Button>
           <Button loading={enviando} disabled={problema !== null || !online} onClick={() => void enviar()}>
             {textos.botao}
@@ -117,22 +147,34 @@ export function MovimentoSheet({ tipo, open, onOpenChange, onAtualizar, onFeito 
     >
       {online ? null : <Notice tone="warning">{SEM_SINAL}</Notice>}
       <MoneyField label="Valor" digits={valor} onDigitsChange={setValor} disabled={enviando} />
-      <TextField
-        label="Motivo"
-        value={motivo}
-        maxLength={LIMITE_DO_MOTIVO}
-        onChange={(e) => setMotivo(e.target.value)}
-        disabled={enviando}
-        autoComplete="off"
-      />
-      <TextField
-        label={textos.destino}
-        value={destino}
-        maxLength={LIMITE_DO_DESTINO}
-        onChange={(e) => setDestino(e.target.value)}
-        disabled={enviando}
-        autoComplete="off"
-      />
+      {tipo === "sangria" ? (
+        <>
+          <Select
+            label="Destino do dinheiro"
+            value={escolha}
+            onChange={(e) => {
+              setEscolha(e.target.value);
+              setDigitado("");
+            }}
+            disabled={enviando}
+          >
+            <option value="">Escolha o destino</option>
+            {DESTINOS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            <option value={OUTRO}>Outro</option>
+          </Select>
+          {escolha === OUTRO ? digitar("Qual destino?") : null}
+          {motivoCampo}
+        </>
+      ) : (
+        <>
+          {motivoCampo}
+          {digitar("Origem do dinheiro (opcional)")}
+        </>
+      )}
     </BottomSheet>
   );
 }

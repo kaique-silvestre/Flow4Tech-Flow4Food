@@ -50,7 +50,7 @@ async function alvosPequenos(page: Page) {
 /** Leaves the shift of the signed-in cashier closed (a run that stopped halfway may have left it open). */
 async function comecarFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
+  const aberto = page.getByRole("region", { name: "Resumo do seu turno" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {
@@ -65,9 +65,10 @@ async function comecarFechado(page: Page) {
 }
 
 async function abrirCom(page: Page, fundo: string) {
+  await page.getByRole("button", { name: "Abrir caixa" }).click();
   await page.getByLabel("Fundo de troco").fill(fundo);
   await page.getByRole("button", { name: "Abrir caixa" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
 }
 
 test("the cashier supplies and withdraws, sees the movements of the shift and the expected cash follows", async ({
@@ -88,7 +89,7 @@ test("the cashier supplies and withdraws, sees the movements of the shift and th
   await shoot(page, "23-suprimento");
   await suprimento.getByRole("button", { name: "Registrar suprimento" }).click();
   await expect(page.getByText(/Suprimento de R\$\s50,00 registrado/)).toBeVisible();
-  await expect(page.getByText("Esperado na gaveta").locator("..")).toContainText("150,00");
+  await expect(page.getByText("Dinheiro na gaveta").locator("..")).toContainText("150,00");
 
   // A withdrawal needs a destination; one bigger than the drawer is refused and keeps what was typed.
   await page.getByRole("button", { name: "Sangria", exact: true }).click();
@@ -96,14 +97,14 @@ test("the cashier supplies and withdraws, sees the movements of the shift and th
   await sangria.getByLabel("Valor").fill("99999900");
   await sangria.getByLabel("Motivo").fill("Ao cofre");
   await expect(sangria.getByRole("button", { name: "Registrar sangria" })).toBeDisabled();
-  await sangria.getByLabel("Destino do dinheiro").fill("Cofre");
+  await sangria.getByLabel("Destino do dinheiro").selectOption("Cofre da casa");
   await sangria.getByRole("button", { name: "Registrar sangria" }).click();
   await expect(sangria.getByRole("alert")).toBeVisible();
   await shoot(page, "23-sangria-recusada");
   await sangria.getByLabel("Valor").fill("2000");
   await sangria.getByRole("button", { name: "Registrar sangria" }).click();
   await expect(page.getByText(/Sangria de R\$\s20,00 registrado/)).toBeVisible();
-  await expect(page.getByText("Esperado na gaveta").locator("..")).toContainText("130,00");
+  await expect(page.getByText("Dinheiro na gaveta").locator("..")).toContainText("130,00");
 
   const movimentos = page.getByRole("region", { name: "Movimentos do turno" });
   await expect(movimentos).toContainText("Mais troco");

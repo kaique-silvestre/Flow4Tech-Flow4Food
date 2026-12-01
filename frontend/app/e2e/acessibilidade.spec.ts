@@ -78,7 +78,11 @@ test.describe("accessibility (axe-core)", () => {
       }
 
       await page.getByRole("link", { name: "Caixa" }).click();
-      await expect(page.getByRole("heading", { level: 1, name: /^Caixa (aberto|fechado)$/ })).toBeVisible();
+      await expect(
+        page
+          .getByText("Caixa fechado. Abra o caixa para receber.")
+          .or(page.getByRole("region", { name: "Resumo do seu turno" })),
+      ).toBeVisible();
       for (const tema of ["light", "dark"] as const) {
         await varrer(page, "caixa", tema);
       }

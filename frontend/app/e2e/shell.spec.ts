@@ -88,7 +88,7 @@ test.describe("salão shell (signed in)", () => {
     await expect(
       page
         .getByText("Caixa fechado. Abra o caixa para receber.")
-        .or(page.getByRole("heading", { level: 1, name: "Caixa aberto" })),
+        .or(page.getByRole("region", { name: "Resumo do seu turno" })),
     ).toBeVisible();
     const bar = await page.getByRole("navigation", { name: "Seções do salão" }).boundingBox();
     const viewport = page.viewportSize();

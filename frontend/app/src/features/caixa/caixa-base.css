@@ -32,20 +32,3 @@
   margin: 0;
   font-weight: 600;
 }
-
-.caixa-total {
-  padding-top: var(--f4-space-3);
-  border-top: 1px solid var(--f4-border);
-  font-size: var(--f4-text-sheet-title);
-}
-
-.caixa-resultado {
-  display: grid;
-  gap: var(--f4-space-2);
-  justify-items: start;
-}
-
-.caixa-resultado .f4-badge {
-  font-size: var(--f4-text-body);
-  min-height: 36px;
-}

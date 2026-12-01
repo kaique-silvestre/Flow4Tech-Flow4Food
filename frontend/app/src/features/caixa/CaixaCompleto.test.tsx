@@ -87,10 +87,10 @@ describe("movements of the shift", () => {
     expect(within(secao).getByText("Ao cofre · Cofre")).toBeVisible();
     expect(texto(secao)).toContain(`+${brl(5_000)}`);
     expect(texto(secao)).toContain(`−${brl(2_000)}`);
-    const valores = screen.getByText("Suprimentos").closest("dl")!;
-    expect(texto(valores)).toContain(brl(5_000));
-    expect(texto(valores)).toContain(brl(2_000));
-    expect(texto(within(valores).getByText("Esperado na gaveta").parentElement!)).toContain(brl(15_750));
+    const resumoDoTurno = screen.getByRole("region", { name: "Resumo do seu turno" });
+    expect(texto(resumoDoTurno)).toContain(`Suprimentos: +${brl(5_000)}`);
+    expect(texto(resumoDoTurno)).toContain(`−${brl(2_000)}`);
+    expect(texto(within(resumoDoTurno).getByText("Dinheiro na gaveta").parentElement!)).toContain(brl(15_750));
   });
 
   it("says so when there are none and offers a retry when the list fails", async () => {
@@ -152,7 +152,7 @@ describe("supply and withdrawal sheets", () => {
     const enviar = within(folha).getByRole("button", { name: "Registrar sangria" });
     expect(enviar).toBeDisabled();
 
-    await userEvent.type(within(folha).getByLabelText("Destino do dinheiro"), "Cofre");
+    await userEvent.selectOptions(within(folha).getByLabelText("Destino do dinheiro"), "Cofre da casa");
     expect(enviar).toBeEnabled();
     await userEvent.click(enviar);
 
@@ -160,7 +160,33 @@ describe("supply and withdrawal sheets", () => {
       expect(aoServidor(chamadas, "/sangrias")?.body).toEqual({
         valorCentavos: 3_000,
         motivo: "Ao cofre",
-        destino: "Cofre",
+        destino: "Cofre da casa",
+      }),
+    );
+  });
+
+  it("takes another destination typed under Outro, still required", async () => {
+    const chamadas = stubRede({
+      ...aberto(),
+      "POST /caixa/turnos/atual/sangrias": json(movimento({ tipo: "sangria" }), { status: 201 }),
+    });
+    await renderEm("/salao/caixa");
+    await userEvent.click(await screen.findByRole("button", { name: "Sangria" }));
+    const folha = await screen.findByRole("dialog", { name: "Sangria" });
+    await userEvent.type(within(folha).getByLabelText("Valor"), "3000");
+    await userEvent.type(within(folha).getByLabelText("Motivo"), "Gelo");
+    await userEvent.selectOptions(within(folha).getByLabelText("Destino do dinheiro"), "Outro");
+    const enviar = within(folha).getByRole("button", { name: "Registrar sangria" });
+    expect(enviar).toBeDisabled();
+
+    await userEvent.type(within(folha).getByLabelText("Qual destino?"), "Mercado");
+    await userEvent.click(enviar);
+
+    await vi.waitFor(() =>
+      expect(aoServidor(chamadas, "/sangrias")?.body).toEqual({
+        valorCentavos: 3_000,
+        motivo: "Gelo",
+        destino: "Mercado",
       }),
     );
   });
@@ -172,7 +198,7 @@ describe("supply and withdrawal sheets", () => {
     const folha = await screen.findByRole("dialog", { name: "Sangria" });
     await userEvent.type(within(folha).getByLabelText("Valor"), "900000");
     await userEvent.type(within(folha).getByLabelText("Motivo"), "Ao cofre");
-    await userEvent.type(within(folha).getByLabelText("Destino do dinheiro"), "Cofre");
+    await userEvent.selectOptions(within(folha).getByLabelText("Destino do dinheiro"), "Cofre da casa");
 
     await userEvent.click(within(folha).getByRole("button", { name: "Registrar sangria" }));
 
@@ -192,7 +218,7 @@ describe("supply and withdrawal sheets", () => {
     const folha = await screen.findByRole("dialog", { name: "Sangria" });
     await userEvent.type(within(folha).getByLabelText("Valor"), "900000");
     await userEvent.type(within(folha).getByLabelText("Motivo"), "x");
-    await userEvent.type(within(folha).getByLabelText("Destino do dinheiro"), "y");
+    await userEvent.selectOptions(within(folha).getByLabelText("Destino do dinheiro"), "Depósito no banco");
 
     await userEvent.click(within(folha).getByRole("button", { name: "Registrar sangria" }));
 
@@ -268,7 +294,7 @@ describe("close with the count by method", () => {
     await userEvent.click(within(folha).getByRole("button", { name: "Fechar caixa" }));
 
     const resultado = await screen.findByRole("dialog", { name: "Caixa fechado" });
-    expect(within(resultado).getByRole("list", { name: "Conferência por método" })).toBeVisible();
+    expect(within(resultado).getByRole("table", { name: "Conferência por método" })).toBeVisible();
     expect(within(resultado).getByText("Pix")).toBeVisible();
     expect(within(resultado).getByText(`Falta ${brl(1_000)}`)).toBeVisible();
     expect(aoServidor(chamadas, "/fechar")?.body).toEqual({
@@ -350,10 +376,14 @@ describe("blind count", () => {
     });
     await renderEm("/salao/caixa");
 
-    const valores = (await screen.findByText("Esperado na gaveta")).closest("dl")!;
-    expect(texto(valores)).toContain("Oculto até o fechamento");
+    const resumoDoTurno = await screen.findByRole("region", { name: "Resumo do seu turno" });
+    expect(texto(within(resumoDoTurno).getByText("Dinheiro na gaveta").parentElement!)).toContain("Oculto");
     expect(screen.queryByText("Recebido em dinheiro")).toBeNull();
     expect(screen.getByText(/Conferência cega/)).toBeVisible();
+    // Neither the cash nor the other methods are told, and there is no total.
+    const formas = screen.getByRole("table", { name: "Valores por forma de pagamento" });
+    expect(within(formas).getAllByText("Oculto até a contagem")).toHaveLength(2);
+    expect(within(formas).queryByText("Total")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Fechar caixa" }));
     const folha = await screen.findByRole("dialog", { name: "Fechar caixa" });
@@ -405,7 +435,7 @@ describe("pending differences for managers", () => {
   it("does not show or ask for them to anyone else", async () => {
     const chamadas = stubRede(aberto());
     await renderEm("/salao/caixa");
-    await screen.findByRole("heading", { level: 1, name: "Caixa aberto" });
+    await screen.findByRole("region", { name: "Resumo do seu turno" });
     expect(screen.queryByRole("heading", { name: "Diferenças para aprovar" })).toBeNull();
     expect(chamadas.some((c) => c.path === "/caixa/turnos/pendentes")).toBe(false);
   });

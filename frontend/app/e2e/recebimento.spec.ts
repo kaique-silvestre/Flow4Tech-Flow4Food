@@ -73,18 +73,19 @@ async function comandaDoGarcom(request: APIRequestContext, baseURL: string, nome
 async function abrirCaixaSeFechado(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
-  await expect(fechado.or(page.getByRole("heading", { level: 1, name: "Caixa aberto" }))).toBeVisible();
+  await expect(fechado.or(page.getByRole("region", { name: "Resumo do seu turno" }))).toBeVisible();
   if (await fechado.isVisible()) {
+    await page.getByRole("button", { name: "Abrir caixa" }).click();
     await page.getByLabel("Fundo de troco").fill("0");
     await page.getByRole("button", { name: "Abrir caixa" }).click();
   }
 
-  await expect(page.getByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
 }
 
 async function fecharTurnoSeAberto(page: Page) {
   await page.getByRole("link", { name: "Caixa" }).click();
-  const aberto = page.getByRole("heading", { level: 1, name: "Caixa aberto" });
+  const aberto = page.getByRole("region", { name: "Resumo do seu turno" });
   const fechado = page.getByText("Caixa fechado. Abra o caixa para receber.");
   await expect(aberto.or(fechado)).toBeVisible();
   if (await aberto.isVisible()) {

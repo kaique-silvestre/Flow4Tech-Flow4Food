@@ -201,13 +201,11 @@ for (const tamanho of tamanhos) {
 
         const atalho = page.getByRole("button", { name: "Estornar pagamento" });
         await expect(atalho).toBeVisible();
-        // Across both columns of the actions, on one line.
-        const medidas = await atalho.evaluate((b) => ({
-          sobra: (b.parentElement?.clientWidth ?? 0) - b.clientWidth,
-          altura: b.clientHeight,
-        }));
-        expect(medidas.sobra).toBeLessThanOrEqual(2);
-        expect(medidas.altura).toBeLessThanOrEqual(52);
+        // The quiet button in the heading of the movements of the shift, on one line.
+        await expect(page.getByRole("region", { name: "Movimentos do turno" }).getByRole("button")).toHaveText(
+          "Estornar pagamento",
+        );
+        expect(await atalho.evaluate((b) => b.clientHeight)).toBeLessThanOrEqual(44);
         await atalho.evaluate((b) => b.scrollIntoView({ block: "center" }));
         await shoot(page, "caixa");
         await semRolagemLateral(page);

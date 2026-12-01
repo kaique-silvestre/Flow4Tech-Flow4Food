@@ -44,6 +44,12 @@ const abertoComMovimentos = (t = turno()) => ({
 const MOVS = { "GET /caixa/turnos/atual/movimentos": json([]) };
 const semTurno = new Response(JSON.stringify({ codigo: "sem-turno-aberto" }), { status: 404 });
 
+/** The closed screen offers one button; the float is typed in the window it opens. */
+async function abrirFolha() {
+  await userEvent.click(await screen.findByRole("button", { name: "Abrir caixa" }));
+  return screen.findByRole("dialog", { name: "Abrir caixa" });
+}
+
 describe("caixa screen", () => {
   it("shows the closed state with the float field, explaining that the float is not a sale", async () => {
     stubRede({ ...pronta, "GET /caixa/turnos/atual/resumo": semTurno });
@@ -51,9 +57,11 @@ describe("caixa screen", () => {
     await renderEm("/salao/caixa");
 
     expect(await screen.findByText("Caixa fechado. Abra o caixa para receber.")).toBeVisible();
-    expect(screen.getByLabelText("Fundo de troco")).toBeVisible();
-    expect(screen.getByText(/Não é venda/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Abrir caixa" })).toBeDisabled();
+    expect(screen.getByRole("heading", { level: 2, name: "Você não tem caixa aberto" })).toBeVisible();
+    const folha = await abrirFolha();
+    expect(within(folha).getByLabelText("Fundo de troco")).toBeVisible();
+    expect(within(folha).getByText(/Não é venda/)).toBeVisible();
+    expect(within(folha).getByRole("button", { name: "Abrir caixa" })).toBeDisabled();
   });
 
   it("opens the shift with the float typed in cents and then shows it", async () => {
@@ -70,11 +78,15 @@ describe("caixa screen", () => {
     });
     await renderEm("/salao/caixa");
 
+    await abrirFolha();
     await userEvent.type(await screen.findByLabelText("Fundo de troco"), "10000");
     expect(screen.getByLabelText("Fundo de troco")).toHaveValue(formatBRL(10_000));
     await userEvent.click(screen.getByRole("button", { name: "Abrir caixa" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The button that opened the window went away with the closed state: the title takes the focus.
+    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Caixa" })).toHaveFocus());
     expect(chamadas.find((c) => c.path === "/caixa/turnos" && c.method === "POST")?.body).toEqual({
       fundoCentavos: 10_000,
     });
@@ -88,6 +100,7 @@ describe("caixa screen", () => {
     });
     await renderEm("/salao/caixa");
 
+    await abrirFolha();
     await userEvent.type(await screen.findByLabelText("Fundo de troco"), "0");
     await userEvent.click(screen.getByRole("button", { name: "Abrir caixa" }));
 
@@ -105,6 +118,7 @@ describe("caixa screen", () => {
       "POST /caixa/turnos": json({ codigo: "turno-ja-aberto" }, { status: 409 }),
     });
     await renderEm("/salao/caixa");
+    await abrirFolha();
     await userEvent.type(await screen.findByLabelText("Fundo de troco"), "5000");
 
     await userEvent.click(screen.getByRole("button", { name: "Abrir caixa" }));
@@ -119,13 +133,15 @@ describe("caixa screen", () => {
 
     await renderEm("/salao/caixa");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
-    expect(screen.getByText(/^Aberto às \d{2}:\d{2}$/)).toBeVisible();
-    const valores = screen.getByText("Fundo de troco").closest("dl")!;
-    expect(valores.textContent).toContain(formatBRL(10_000));
-    expect(valores.textContent).toContain(formatBRL(2_750));
-    expect(within(valores).getByText("Esperado na gaveta").parentElement!.textContent).toContain(formatBRL(12_750));
-    expect(screen.getByText("O fundo não é venda: ele só entra na conta do esperado.")).toBeVisible();
+    const resumoDoTurno = await screen.findByRole("region", { name: "Resumo do seu turno" });
+    expect(screen.getByRole("heading", { level: 1, name: "Caixa" })).toBeVisible();
+    expect(within(resumoDoTurno).getByText(/^desde .*\d{2}:\d{2}/)).toBeVisible();
+    expect(resumoDoTurno.textContent).toContain(formatBRL(10_000));
+    expect(resumoDoTurno.textContent).toContain(formatBRL(2_750));
+    expect(within(resumoDoTurno).getByText("Dinheiro na gaveta").parentElement!.textContent).toContain(
+      formatBRL(12_750),
+    );
+    expect(within(resumoDoTurno).getByText(/O fundo não é venda\.$/)).toBeVisible();
   });
 
   it.each([
@@ -158,7 +174,7 @@ describe("caixa screen", () => {
 
     const resultado = await screen.findByRole("dialog", { name: "Caixa fechado" });
     expect(within(resultado).getByText(palavra)).toBeVisible();
-    expect(resultado.querySelector(".f4-badge")).toHaveAttribute("data-tone", tom);
+    expect(resultado.querySelector(".caixa-dif")).toHaveAttribute("data-tone", tom);
     expect(resultado.textContent).toContain(formatBRL(12_750));
   });
 
@@ -222,7 +238,7 @@ describe("caixa screen", () => {
     falhar = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
   });
 
   it("hides, not disables, the actions the caller lacks", async () => {
@@ -234,7 +250,6 @@ describe("caixa screen", () => {
     await renderEm("/salao/caixa");
 
     expect(await screen.findByText("Caixa fechado. Abra o caixa para receber.")).toBeVisible();
-    expect(screen.queryByLabelText("Fundo de troco")).toBeNull();
     expect(screen.queryByRole("button", { name: "Abrir caixa" })).toBeNull();
 
     stubRede({
@@ -243,7 +258,7 @@ describe("caixa screen", () => {
       ...abertoComMovimentos(),
     });
     await renderEm("/salao/caixa");
-    expect(await screen.findByRole("heading", { level: 1, name: "Caixa aberto" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Fechar caixa" })).toBeNull();
   });
 
