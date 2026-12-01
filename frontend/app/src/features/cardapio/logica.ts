@@ -110,6 +110,84 @@ export function filtrar(produtos: readonly ProdutoGestao[], busca: string): Prod
   return produtos.filter((p) => normalizar(p.nome).includes(termo) || normalizar(p.codigo).includes(termo));
 }
 
+export type Situacao = "disponivel" | "acabou" | "inativo";
+export type Ordem = "nome" | "codigo" | "preco";
+
+/** Inactive wins over "acabou": a product off the menu is not "out of stock" on it. */
+export function situacaoDe(p: ProdutoGestao): Situacao {
+  if (!p.ativo) {
+    return "inativo";
+  }
+
+  return p.indisponivel ? "acabou" : "disponivel";
+}
+
+/** The promotional price is what is charged right now: inside [inicio, fim) and not overridden by the unit's own price. */
+export function promocaoEmVigor(p: ProdutoGestao, agora: number): boolean {
+  return (
+    p.promocao !== null &&
+    p.precoDaUnidadeCentavos === null &&
+    Date.parse(p.promocao.inicio) <= agora &&
+    agora < Date.parse(p.promocao.fim)
+  );
+}
+
+/** The numbers over the whole menu (never over the filtered list). */
+export function resumir(produtos: readonly ProdutoGestao[], agora: number) {
+  const ativos = produtos.filter((p) => p.ativo);
+  return {
+    ativos: ativos.length,
+    inativos: produtos.length - ativos.length,
+    acabou: ativos.filter((p) => p.indisponivel).length,
+    emPromocao: ativos.filter((p) => promocaoEmVigor(p, agora)).length,
+  };
+}
+
+/** The category's own products and those of its subcategories; "" is every category. */
+export function daCategoria(
+  produtos: readonly ProdutoGestao[],
+  categorias: readonly CategoriaGestao[],
+  categoriaId: string,
+): ProdutoGestao[] {
+  if (categoriaId === "") {
+    return [...produtos];
+  }
+
+  const ids = new Set([categoriaId, ...categorias.filter((c) => c.categoriaPaiId === categoriaId).map((c) => c.id)]);
+  return produtos.filter((p) => ids.has(p.categoriaId));
+}
+
+/** By name, by short code (digits as numbers) or by the price charged now; the name breaks ties. */
+export function ordenar(produtos: readonly ProdutoGestao[], ordem: Ordem): ProdutoGestao[] {
+  const comparar: Record<Ordem, (a: ProdutoGestao, b: ProdutoGestao) => number> = {
+    nome: porNome,
+    codigo: (a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }),
+    preco: (a, b) => a.precoEfetivoCentavos - b.precoEfetivoCentavos,
+  };
+  return [...produtos].sort((a, b) => comparar[ordem](a, b) || porNome(a, b));
+}
+
+/** The category's name and, for a subcategory, its parent's. */
+export function nomesDaCategoria(
+  categorias: readonly CategoriaGestao[],
+  categoriaId: string,
+): { nome: string; pai: string | null } {
+  const categoria = categorias.find((c) => c.id === categoriaId);
+  if (!categoria) {
+    return { nome: "Sem categoria", pai: null };
+  }
+
+  return { nome: categoria.nome, pai: categorias.find((c) => c.id === categoria.categoriaPaiId)?.nome ?? null };
+}
+
+/** Top categories by name, each with its subcategories by name (the options of the category filter). */
+export function arvoreDeCategorias(categorias: readonly CategoriaGestao[]) {
+  return categorias
+    .filter((c) => c.categoriaPaiId === null)
+    .sort(porNome)
+    .map((pai) => ({ ...pai, filhas: categorias.filter((c) => c.categoriaPaiId === pai.id).sort(porNome) }));
+}
+
 export interface CamposDePreco {
   /** Digits as typed in the money field (cents). */
   base: string;

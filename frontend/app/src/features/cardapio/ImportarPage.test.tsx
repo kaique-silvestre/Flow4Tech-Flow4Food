@@ -1,11 +1,16 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../test-utils";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  larguraDaJanela(1024);
 });
+
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
 
 const PODE = [...TODAS_AS_PERMISSOES, "produto:gerenciar", "cardapio:importar"];
 const resumo = (extra: Record<string, number> = {}) => ({
@@ -96,10 +101,45 @@ describe("menu import screen", () => {
     await renderEm("/salao/cardapio/importar");
     await escolher();
     expect(await screen.findByText("3 erros para corrigir")).toBeInTheDocument();
+    const linhas = within(screen.getByRole("table", { name: "Erros da planilha" })).getAllByRole("row");
+    expect(linhas.map((l) => l.textContent)).toEqual([
+      "LinhaColunaProblema",
+      "4precoPreço inválido.",
+      "4nomeNome em branco.",
+      "9codigoCódigo repetido.",
+    ]);
+    expect(screen.queryByRole("button", { name: "Confirmar importação" })).toBeNull();
+    // The shell's trail is the way back here.
+    expect(screen.queryByRole("link", { name: "‹ Cardápio" })).toBeNull();
+  });
+
+  it("on the phone groups the errors by line and keeps the way back in the page", async () => {
+    larguraDaJanela(390);
+    stubRede(base({ "POST /cardapio/importacao/previa": json(comErros) }));
+    await renderEm("/salao/cardapio/importar");
+    await escolher();
+    expect(await screen.findByText("3 erros para corrigir")).toBeInTheDocument();
     expect(screen.getByText("Linha 4")).toBeInTheDocument();
     expect(screen.getByText("Linha 9")).toBeInTheDocument();
     expect(screen.getByText("Nome em branco.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirmar importação" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("link", { name: "‹ Cardápio" })).toHaveAttribute("href", "/salao/cardapio");
+  });
+
+  it("on the phone shows the result with its two ways out", async () => {
+    larguraDaJanela(390);
+    stubRede(
+      base({
+        "POST /cardapio/importacao/previa": json(valida),
+        "POST /cardapio/importacao": json(aplicada(), { status: 201 }),
+      }),
+    );
+    await renderEm("/salao/cardapio/importar");
+    await escolher();
+    await userEvent.click(await screen.findByRole("button", { name: "Confirmar importação" }));
+    expect(await screen.findByText("Cardápio importado")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Importar outra planilha" }));
+    expect(screen.getByRole("button", { name: "Escolher arquivo" })).toBeInTheDocument();
   });
 
   it("previews counts, applies with one importacaoId, and links to the menu", async () => {

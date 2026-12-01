@@ -1,4 +1,4 @@
-import { Button, Notice, ToneBadge } from "@flow4tech/design-system";
+import { Button, DataTable, Notice, Skeleton, ToneBadge, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -19,6 +19,7 @@ import {
   SEM_PERMISSAO,
   semMudanca,
 } from "./importacao";
+import "./cardapio.css";
 import "./importacao.css";
 
 type Passo =
@@ -28,18 +29,9 @@ type Passo =
   | { passo: "aplicando"; arquivo: Arquivo; previa: Previa }
   | { passo: "feito"; jaAplicada: boolean; resumo: Resumo };
 
-function Esqueleto() {
-  return (
-    <section role="status" aria-label="Carregando a importação" aria-busy="true">
-      <div className="f4-skeleton gestao-esq-titulo" aria-hidden="true" />
-      <div className="f4-skeleton gestao-esq-busca" aria-hidden="true" />
-    </section>
-  );
-}
-
 function Contagens({ resumo }: { resumo: Resumo }) {
   return (
-    <ul className="imp-contagens" aria-label="O que a planilha faz">
+    <ul className="imp-cartao" aria-label="O que a planilha faz">
       {linhasDoResumo(resumo).map((l) => (
         <li key={l.rotulo} className="imp-contagem">
           <span>{l.rotulo}</span>
@@ -52,37 +44,52 @@ function Contagens({ resumo }: { resumo: Resumo }) {
   );
 }
 
-function Erros({ previa }: { previa: Previa }) {
+/** The refusals by file line: a table from 500px, one block per line on the phone. */
+function Erros({ previa, celular }: { previa: Previa; celular: boolean }) {
   const grupos = agruparPorLinha(previa.erros);
   return (
     <section aria-labelledby="imp-erros-titulo">
       <h3 id="imp-erros-titulo" className="imp-subtitulo">
         {previa.erros.length === 1 ? "1 erro para corrigir" : `${previa.erros.length} erros para corrigir`}
       </h3>
-      <p className="gestao-lead">Corrija a planilha e escolha o arquivo de novo. Nada foi importado.</p>
-      <ol className="imp-erros">
-        {grupos.map((g) => (
-          <li key={g.linha} className="imp-erro">
-            <strong className="imp-erro-linha">Linha {g.linha}</strong>
-            <ul>
-              {g.erros.map((e) => (
-                <li key={`${e.coluna}-${e.mensagem}`}>
-                  {e.coluna ? <span className="imp-erro-coluna">{e.coluna}: </span> : null}
-                  {e.mensagem}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      <p className="imp-lead">Corrija a planilha e escolha o arquivo de novo. Nada foi importado.</p>
+      {celular ? (
+        <ol className="imp-cartao">
+          {grupos.map((g) => (
+            <li key={g.linha}>
+              <strong className="f4-num">Linha {g.linha}</strong>
+              <ul>
+                {g.erros.map((e) => (
+                  <li key={`${e.coluna}-${e.mensagem}`}>
+                    {e.coluna ? <strong>{e.coluna}: </strong> : null}
+                    {e.mensagem}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <DataTable
+          caption="Erros da planilha"
+          rows={grupos.flatMap((g) => g.erros)}
+          rowKey={(e) => `${e.linha}-${e.coluna}-${e.mensagem}`}
+          columns={[
+            { key: "linha", header: "Linha", cell: (e) => <strong className="f4-num">{e.linha}</strong> },
+            { key: "coluna", header: "Coluna", cell: (e) => e.coluna },
+            { key: "problema", header: "Problema", cell: (e) => e.mensagem },
+          ]}
+        />
+      )}
     </section>
   );
 }
 
-/** Imports the menu from a spreadsheet on the phone: template, file, line-by-line preview, then apply. The server decides; the screen shows its answer. */
+/** Imports the menu from a spreadsheet: template, file, line-by-line preview, then apply. The server decides; the screen shows its answer. */
 export function ImportarPage() {
   const queryClient = useQueryClient();
   const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
   const modelo = useQuery({ queryKey: ["cardapio", "importacao", "modelo"], queryFn: carregarModelo, retry: false });
   const [estado, setEstado] = useState<Passo>({ passo: "escolher" });
   const [falha, setFalha] = useState<Falha | null>(null);
@@ -90,7 +97,7 @@ export function ImportarPage() {
   const entrada = useRef<HTMLInputElement>(null);
 
   if (!permissoes.carregado || modelo.isPending) {
-    return <Esqueleto />;
+    return <Skeleton rows={3} label="Carregando a importação" />;
   }
 
   if (!permissoes.pode("cardapio:importar") || (modelo.error instanceof Error && modelo.error.message === "403")) {
@@ -177,10 +184,24 @@ export function ImportarPage() {
 
   if (estado.passo === "feito") {
     const nada = estado.jaAplicada || semMudanca(estado.resumo);
+    const saidas = (
+      <>
+        <Button variant="secondary" onClick={() => setEstado({ passo: "escolher" })}>
+          Importar outra planilha
+        </Button>
+        <Link to="/salao/cardapio" className="f4-btn cdp-link" data-variant="primary">
+          Ver o cardápio
+        </Link>
+      </>
+    );
     return (
-      <section aria-labelledby="imp-titulo">
-        <TituloDaTela titleId="imp-titulo" title={nada ? "Nada para mudar" : "Cardápio importado"} />
-        <p className="gestao-lead" role="status">
+      <section className="cdp" aria-labelledby="imp-titulo">
+        <TituloDaTela
+          titleId="imp-titulo"
+          title={nada ? "Nada para mudar" : "Cardápio importado"}
+          actions={celular ? null : saidas}
+        />
+        <p className="imp-lead" role="status">
           {estado.jaAplicada
             ? "Esta planilha já tinha sido importada. Nada foi alterado."
             : nada
@@ -188,55 +209,59 @@ export function ImportarPage() {
               : "As mudanças já estão valendo."}
         </p>
         {nada ? null : <Contagens resumo={estado.resumo} />}
-        <div className="imp-acoes">
-          <Link to="/salao/cardapio" className="f4-btn imp-link" data-variant="primary">
-            Ver o cardápio
-          </Link>
-          <Button variant="secondary" onClick={() => setEstado({ passo: "escolher" })}>
-            Importar outra planilha
-          </Button>
-        </div>
+        {celular ? <div className="imp-acoes">{saidas}</div> : null}
       </section>
     );
   }
 
-  return (
-    <section aria-labelledby="imp-titulo">
-      <p className="imp-voltar">
-        <Link to="/salao/cardapio">‹ Cardápio</Link>
-      </p>
-      <TituloDaTela titleId="imp-titulo" title="Importar cardápio" />
-      <p className="gestao-lead">
-        Envie uma planilha CSV ou XLSX (até {Math.round(bytesMaximos / 1024 / 1024)} MB e {linhasMaximas} linhas). Você
-        confere tudo antes de valer. A planilha nunca apaga nada.
-      </p>
+  const explicacao = `Envie uma planilha CSV ou XLSX (até ${Math.round(bytesMaximos / 1024 / 1024)} MB e ${linhasMaximas} linhas). Você confere tudo antes de valer. A planilha nunca apaga nada.`;
+  const acoes = (
+    <>
+      <Button variant="secondary" onClick={baixarModelo}>
+        Baixar modelo
+      </Button>
+      <Button
+        variant={estado.passo === "escolher" ? "primary" : "secondary"}
+        disabled={ocupado}
+        onClick={() => entrada.current?.click()}
+      >
+        {estado.passo === "escolher" ? "Escolher arquivo" : "Escolher outro arquivo"}
+      </Button>
+    </>
+  );
 
-      <div className="imp-acoes">
-        <Button variant="secondary" onClick={baixarModelo}>
-          Baixar modelo
-        </Button>
-        <input
-          ref={entrada}
-          id="imp-arquivo"
-          className="f4-visually-hidden"
-          type="file"
-          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          tabIndex={-1}
-          aria-label="Arquivo da planilha"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            void escolher(file);
-          }}
-        />
-        <Button
-          variant={estado.passo === "escolher" ? "primary" : "secondary"}
-          disabled={ocupado}
-          onClick={() => entrada.current?.click()}
-        >
-          {estado.passo === "escolher" ? "Escolher arquivo" : "Escolher outro arquivo"}
-        </Button>
-      </div>
+  return (
+    <section className="cdp" aria-labelledby="imp-titulo">
+      <TituloDaTela
+        titleId="imp-titulo"
+        title="Importar cardápio"
+        subtitle={celular ? null : explicacao}
+        actions={celular ? null : acoes}
+      />
+      {/* The phone has no trail: it keeps the way back, the explanation and the buttons in the page. */}
+      {celular ? (
+        <>
+          <p className="imp-voltar">
+            <Link to="/salao/cardapio">‹ Cardápio</Link>
+          </p>
+          <p className="imp-lead">{explicacao}</p>
+          <div className="imp-acoes">{acoes}</div>
+        </>
+      ) : null}
+      <input
+        ref={entrada}
+        id="imp-arquivo"
+        className="f4-visually-hidden"
+        type="file"
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        tabIndex={-1}
+        aria-label="Arquivo da planilha"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          void escolher(file);
+        }}
+      />
 
       {recusa ? (
         <p role="alert" className="f4-field-error">
@@ -266,30 +291,32 @@ export function ImportarPage() {
       ) : null}
 
       {estado.passo === "previa" || estado.passo === "aplicando" ? (
-        <section aria-labelledby="imp-previa" className="imp-previa">
-          <h3 id="imp-previa" className="imp-subtitulo">
+        <section aria-labelledby="imp-previa" className="cdp">
+          <h2 id="imp-previa" className="imp-subtitulo">
             {estado.arquivo.nome}{" "}
             <ToneBadge tone={estado.previa.valida ? "success" : "warning"}>
               {estado.previa.valida ? "Pronta" : "Com erros"}
             </ToneBadge>
-          </h3>
+          </h2>
           {estado.previa.valida ? (
             <>
               {semMudanca(estado.previa.resumo) ? (
-                <p className="gestao-lead">Nada para mudar: o cardápio já está igual à planilha.</p>
+                <p className="imp-lead">Nada para mudar: o cardápio já está igual à planilha.</p>
               ) : (
                 <Contagens resumo={estado.previa.resumo} />
               )}
-              <Button
-                loading={estado.passo === "aplicando"}
-                error={falha?.mensagem}
-                onClick={() => void confirmar(estado.arquivo, estado.previa)}
-              >
-                {falha?.offline ? "Tentar de novo" : "Confirmar importação"}
-              </Button>
+              <div className="imp-confirmar">
+                <Button
+                  loading={estado.passo === "aplicando"}
+                  error={falha?.mensagem}
+                  onClick={() => void confirmar(estado.arquivo, estado.previa)}
+                >
+                  {falha?.offline ? "Tentar de novo" : "Confirmar importação"}
+                </Button>
+              </div>
             </>
           ) : (
-            <Erros previa={estado.previa} />
+            <Erros previa={estado.previa} celular={celular} />
           )}
         </section>
       ) : null}

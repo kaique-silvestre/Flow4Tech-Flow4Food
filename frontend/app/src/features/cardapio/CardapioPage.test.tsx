@@ -1,14 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Chamada, json, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../test-utils";
 import { paraProduto } from "../comandas/cardapio";
 import { Picker } from "../comandas/Picker";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  larguraDaJanela(1024);
 });
+
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
 
 /** The picker rows read each product's add-on groups; these tests have none. */
 function renderComQuery(ui: React.ReactElement) {
@@ -61,25 +66,35 @@ const base = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-describe("menu management screen", () => {
+describe("menu management screen on the phone", () => {
+  beforeEach(() => larguraDaJanela(390));
+
   it("lists products by category and subcategory, and searches by name or code", async () => {
     stubRede(base());
     await renderEm("/salao/cardapio");
 
-    const titulos = await screen.findAllByRole("heading", { level: 3 });
+    const titulos = await screen.findAllByRole("heading", { level: 2 });
     expect(titulos.map((t) => t.textContent)).toEqual(["Bebidas", "Cervejas", "Comidas"]);
     expect(within(screen.getByRole("list", { name: "Cervejas" })).getByText("Chopp")).toBeVisible();
     expect(screen.getByText("Inativo")).toBeVisible();
 
     await userEvent.type(screen.getByRole("searchbox", { name: "Buscar produto" }), "agua");
-    expect(screen.getAllByRole("heading", { level: 3 }).map((t) => t.textContent)).toEqual(["Bebidas"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((t) => t.textContent)).toEqual(["Bebidas"]);
 
     await userEvent.clear(screen.getByRole("searchbox", { name: "Buscar produto" }));
     await userEvent.type(screen.getByRole("searchbox", { name: "Buscar produto" }), "zzz");
     expect(screen.getByText(/Nada com “zzz”/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "Inativos 1" }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((t) => t.textContent)).toEqual(["Comidas"]);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("shows the tab only to who manages products", async () => {
+    // The side menu lists it from 500px; the phone reaches it through "Mais".
+    larguraDaJanela(1024);
     stubRede(base());
     await renderEm("/salao/cardapio");
     expect(await screen.findByRole("link", { name: "Cardápio" })).toBeVisible();
@@ -320,6 +335,204 @@ describe("menu management screen", () => {
     await renderEm("/salao/cardapio");
     await userEvent.click(await screen.findByRole("button", { name: "Preço de Água" }));
     expect(await screen.findByText(/Esta unidade tem preço próprio de R\$\s11,00/)).toBeVisible();
+  });
+});
+
+describe("menu management screen from 500px: indicators, table and product window", () => {
+  const varios = Array.from({ length: 12 }, (_, i) =>
+    produto(`p${String(i + 1).padStart(2, "0")}`, `Item ${String(i + 1).padStart(2, "0")}`, "comidas", {
+      precoCentavos: 2000 - i,
+      precoEfetivoCentavos: 2000 - i,
+    }),
+  );
+  const linhas = () =>
+    within(screen.getByRole("table", { name: "Produtos" }))
+      .getAllByRole("row")
+      .slice(1);
+  const nomes = () => linhas().map((l) => within(l).getByRole("button", { name: /^Abrir / }).textContent);
+  const indicador = (rotulo: string) =>
+    within(screen.getByRole("region", { name: "Resumo" })).getByText(rotulo).parentElement as HTMLElement;
+
+  it("shows the indicators and one table with category, price in force and situation", async () => {
+    stubRede(
+      base({
+        "GET /cardapio/produtos/gestao": json([
+          produto("agua", "Água", "bebidas", {
+            precoEfetivoCentavos: 800,
+            promocao: { precoCentavos: 800, inicio: "2020-01-01T00:00:00Z", fim: "2099-01-01T00:00:00Z" },
+          }),
+          produto("chopp", "Chopp", "cervejas", { indisponivel: true }),
+          produto("pastel", "Pastel", "comidas", { ativo: false, indisponivel: true }),
+          produto("suco", "Suco", "sumiu", {
+            precoDaUnidadeCentavos: 1100,
+            precoEfetivoCentavos: 1100,
+            promocao: { precoCentavos: 900, inicio: "2020-01-01T00:00:00Z", fim: "2099-01-01T00:00:00Z" },
+          }),
+        ]),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+
+    expect(await screen.findByRole("table", { name: "Produtos" })).toBeVisible();
+    expect(indicador("Produtos ativos")).toHaveTextContent("3");
+    expect(indicador("Produtos ativos")).toHaveTextContent("1 inativo");
+    expect(indicador("Acabou agora")).toHaveTextContent("1");
+    expect(indicador("Em promoção agora")).toHaveTextContent("1");
+
+    const [agua, chopp, pastel, suco] = linhas() as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(agua).toHaveTextContent(/R\$\s8,00Preço normal R\$\s10,00 Promoção/);
+    expect(agua).toHaveTextContent("Disponível");
+    expect(chopp).toHaveTextContent("CervejasBebidas");
+    expect(within(chopp).getByRole("button", { name: "Voltou: Chopp" })).toBeVisible();
+    expect(pastel).toHaveTextContent("Inativo");
+    expect(within(pastel).getByRole("button", { name: "Voltou: Pastel" })).toBeVisible();
+    expect(suco).toHaveTextContent("Sem categoria");
+    expect(suco).toHaveTextContent("Preço da unidade");
+    expect(suco.querySelector("s")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Importar por planilha" })).toBeNull();
+  });
+
+  it("filters by search, status and category, orders, and clears the filters when nothing is left", async () => {
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: [...GERE, "cardapio:importar"] }) }));
+    await renderEm("/salao/cardapio");
+    expect(await screen.findByRole("link", { name: "Importar por planilha" })).toBeVisible();
+    await waitFor(() => expect(nomes()).toEqual(["Água", "Chopp", "Pastel"]));
+
+    // A category brings its subcategories.
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Categoria" }), "Tudo de Bebidas");
+    expect(nomes()).toEqual(["Água", "Chopp"]);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Categoria" }), "Todas as categorias");
+
+    await userEvent.click(screen.getByRole("button", { name: "Inativos 1" }));
+    expect(nomes()).toEqual(["Pastel"]);
+    await userEvent.click(screen.getByRole("button", { name: "Todos 3" }));
+
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar produto" }), "zzz");
+    expect(screen.getByText(/Nada com “zzz”/)).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(nomes()).toEqual(["Água", "Chopp", "Pastel"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Acabou 0" }));
+    expect(screen.getByText("Mude a busca ou os filtros.")).toBeVisible();
+  });
+
+  it("paginates on the client and goes back to the first page when the question changes", async () => {
+    stubRede(base({ "GET /cardapio/produtos/gestao": json(varios) }));
+    await renderEm("/salao/cardapio");
+
+    expect(await screen.findByText("Mostrando 1 a 10 de 12")).toBeVisible();
+    expect(linhas()).toHaveLength(10);
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(nomes()).toEqual(["Item 11", "Item 12"]);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ordenar" }), "Ordem: preço");
+    expect(screen.getByText("Mostrando 1 a 10 de 12")).toBeVisible();
+    expect(nomes()[0]).toBe("Item 12");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ordenar" }), "Ordem: código");
+    expect(nomes()[0]).toBe("Item 01");
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Por página" }), "25");
+    expect(linhas()).toHaveLength(12);
+  });
+
+  it("marks 'acabou' and takes it back from the row, and says a refusal on that row", async () => {
+    let recusar = false;
+    const chamadas = stubRede(
+      base({
+        "PUT /cardapio/produtos/:id": (c: Chamada) =>
+          recusar
+            ? new Response(null, { status: 403 })
+            : json(
+                produto("agua", "Água", "bebidas", {
+                  versao: 4,
+                  indisponivel: (c.body as { indisponivel: boolean }).indisponivel,
+                }),
+              ),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Acabou: Água" }));
+    const voltou = await screen.findByRole("button", { name: "Voltou: Água" });
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({ indisponivel: true, versao: 3 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    recusar = true;
+    await userEvent.click(voltou);
+    expect(await within(linhas()[0] as HTMLElement).findByRole("alert")).toHaveTextContent(
+      "Você não tem permissão para isso.",
+    );
+    expect(screen.getByRole("button", { name: "Voltou: Água" })).toBeEnabled();
+  });
+
+  it("opens the product window from the row, deactivates it there and saves the price with the new version", async () => {
+    const chamadas = stubRede(
+      base({
+        "PUT /cardapio/produtos/:id": (c: Chamada) => {
+          const corpo = c.body as { ativo: boolean; precoCentavos: number; versao: number };
+          return json(
+            produto("agua", "Água", "bebidas", {
+              ativo: corpo.ativo,
+              precoCentavos: corpo.precoCentavos,
+              precoEfetivoCentavos: corpo.precoCentavos,
+              versao: corpo.versao + 1,
+            }),
+          );
+        },
+      }),
+    );
+    await renderEm("/salao/cardapio");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Água" }));
+    let janela = await screen.findByRole("dialog", { name: "Água" });
+    expect(janela).toHaveAccessibleDescription("Bebidas · cód. AGUA · Disponível");
+    expect(janela).toHaveAttribute("data-size", "ficha");
+    await userEvent.click(within(janela).getByRole("switch", { name: "Ativo: Água" }));
+    await waitFor(() => expect(janela).toHaveAccessibleDescription("Bebidas · cód. AGUA · Inativo"));
+
+    const normal = within(janela).getByLabelText("Preço normal");
+    await userEvent.clear(normal);
+    await userEvent.type(normal, "1250");
+    await userEvent.click(within(janela).getByRole("button", { name: "Salvar preço" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.filter((c) => c.method === "PUT").map((c) => c.body)).toMatchObject([
+      { ativo: false, precoCentavos: 1000, versao: 3 },
+      { ativo: false, precoCentavos: 1250, versao: 4 },
+    ]);
+
+    // The keyboard opens the same window from the row, and "Fechar" closes it.
+    (linhas()[0] as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    janela = await screen.findByRole("dialog", { name: "Água" });
+    await userEvent.click(within(janela).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("says in the window why the switch was refused, with the category path of a subcategory", async () => {
+    stubRede(base({ "PUT /cardapio/produtos/:id": new Response(null, { status: 403 }) }));
+    await renderEm("/salao/cardapio");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Chopp" }));
+    const janela = await screen.findByRole("dialog", { name: "Chopp" });
+    expect(janela).toHaveAccessibleDescription("Bebidas › Cervejas · cód. CHOPP · Disponível");
+    await userEvent.click(within(janela).getByRole("switch", { name: "Ativo: Chopp" }));
+    expect(await within(janela).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
+  });
+
+  it("offers the import once, inside the empty state, when there is no product", async () => {
+    stubRede(
+      base({
+        "GET /sessao/permissoes": json({ permissoes: [...GERE, "cardapio:importar"] }),
+        "GET /cardapio/produtos/gestao": json([]),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+
+    expect(await screen.findByRole("heading", { name: "Nenhum produto no cardápio ainda" })).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "Importar por planilha" })).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Resumo" })).toBeNull();
   });
 });
 

@@ -144,6 +144,13 @@ test("the owner marks a product as 'acabou' on the phone and the waiter's grid s
   await expect(page.getByRole("list", { name: "Bebidas" }).getByText("Acabou").first()).toBeVisible();
   await shoot(page, "49-cardapio-acabou");
 
+  // The status chips narrow the list too, each with its tally.
+  const situacoes = page.getByRole("group", { name: "Situação" });
+  await situacoes.getByRole("button", { name: /^Acabou \d+$/ }).click();
+  await expect(page.getByRole("switch", { name: "Acabou: Chopp 300ml" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Acabou: Porção de batata" })).toHaveCount(0);
+  await situacoes.getByRole("button", { name: /^Todos \d+$/ }).click();
+
   // Search narrows the list.
   await page.getByRole("searchbox", { name: "Buscar produto" }).fill("batata");
   await expect(page.getByRole("switch", { name: "Acabou: Porção de batata" })).toBeVisible();
@@ -189,7 +196,8 @@ test("the owner marks a product as 'acabou' on the phone and the waiter's grid s
   const ativo = page.getByRole("switch", { name: "Ativo: Água sem gás" });
   await ativo.click();
   await expect(ativo).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText("Inativo")).toBeVisible();
+  const semGas = page.getByRole("listitem").filter({ hasText: "Água sem gás" });
+  await expect(semGas.getByText("Inativo", { exact: true })).toBeVisible();
   await shoot(page, "49-cardapio-inativo");
   await ativo.click();
   await expect(ativo).toHaveAttribute("aria-checked", "true");
@@ -351,4 +359,93 @@ test("a person without the right to manage products has no tab and the direct ro
   await page.goto("/salao/cardapio");
   await expect(page.getByText("Você não tem permissão para isso.")).toBeVisible();
   await shoot(page, "49-cardapio-sem-permissao");
+});
+
+test.describe("from 500px: table and product window (F4-0183)", () => {
+  // A computer inside the phone project (cardapio.spec runs only in the phone projects, and once is enough).
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+  test("the owner filters the table, marks 'acabou' on a row and edits the product in its window", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "phone-390x844", "the viewport is set by this test");
+    test.setTimeout(120_000);
+    await entrar(page, "dono@bar-a.test");
+    await page.getByRole("link", { name: "Cardápio" }).click();
+    const tabela = page.getByRole("table", { name: "Produtos" });
+    await expect(tabela).toBeVisible();
+    await expect(page.getByRole("region", { name: "Resumo" })).toContainText("Produtos ativos");
+    await expect(page.getByText(/^Mostrando 1 a \d+ de \d+$/)).toBeVisible();
+    await shoot(page, "183-cardapio-tabela");
+    await semHorizontal(page);
+    await axe(page, "cardapio-tabela");
+
+    // Search, then one tap on the row and back.
+    await page.getByRole("searchbox", { name: "Buscar produto" }).fill("chopp 300");
+    await expect(tabela.getByRole("row")).toHaveCount(2);
+    await page.getByRole("button", { name: "Acabou: Chopp 300ml" }).click();
+    const voltou = page.getByRole("button", { name: "Voltou: Chopp 300ml" });
+    await expect(voltou).toBeVisible();
+    await expect(tabela.getByRole("row").nth(1)).toContainText("Acabou");
+    await shoot(page, "183-cardapio-tabela-acabou");
+    await voltou.click();
+    await expect(page.getByRole("button", { name: "Acabou: Chopp 300ml" })).toBeVisible();
+
+    // The window of the product: the switch saves at once, the price saves from its bar.
+    await page.getByRole("button", { name: "Abrir Chopp 300ml" }).click();
+    const janela = page.getByRole("dialog", { name: "Chopp 300ml" });
+    await expect(janela.getByLabel("Preço normal")).toBeVisible();
+    await shoot(page, "183-cardapio-janela");
+    await semHorizontal(page);
+    await axe(page, "cardapio-janela");
+    const ativo = janela.getByRole("switch", { name: "Ativo: Chopp 300ml" });
+    await ativo.click();
+    await expect(ativo).toHaveAttribute("aria-checked", "false");
+    await expect(janela).toHaveAccessibleDescription(/Inativo$/);
+    await ativo.click();
+    await expect(ativo).toHaveAttribute("aria-checked", "true");
+    await janela.getByRole("button", { name: "Salvar preço" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // The keyboard opens the same window from the row, Escape closes it and the focus returns to the row.
+    const linha = tabela.getByRole("row").nth(1);
+    await linha.focus();
+    await page.keyboard.press("Enter");
+    await expect(janela).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(linha).toBeFocused();
+
+    // Nothing found, and the way out.
+    await page.getByRole("searchbox", { name: "Buscar produto" }).fill("zzzz");
+    await expect(page.getByText(/Nada com “zzzz”/)).toBeVisible();
+    await shoot(page, "183-cardapio-busca-vazia");
+    await page.getByRole("button", { name: "Limpar filtros" }).click();
+    await expect(tabela).toBeVisible();
+
+    // The tablet keeps the table inside the page.
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await expect(tabela).toBeVisible();
+    await semHorizontal(page);
+    await shoot(page, "183-cardapio-tabela");
+
+    // The import on the same size: the buttons sit in the header and the errors in a table.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("link", { name: "Importar por planilha" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Importar cardápio" })).toBeVisible();
+    await page.getByLabel("Arquivo da planilha").setInputFiles({
+      name: "erro.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "tipo;codigo;nome;preco;categoria;grupo;minimo;maximo\ncategoria;;Importados;;;;;\nproduto;E1;Prato;abc;Importados;;;",
+        "utf8",
+      ),
+    });
+    await expect(page.getByRole("table", { name: "Erros da planilha" })).toContainText("preco");
+    await shoot(page, "183-importar-erros");
+    await semHorizontal(page);
+    await axe(page, "importar-erros");
+    await page.getByRole("navigation", { name: "Você está em" }).getByRole("link", { name: "Cardápio" }).click();
+    await expect(tabela).toBeVisible();
+  });
 });

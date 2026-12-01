@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   agrupar,
+  arvoreDeCategorias,
   corpoDaAlteracao,
+  daCategoria,
   deInputLocal,
   filtrar,
   lerDataHoraBR,
   mascararDataHora,
+  nomesDaCategoria,
+  type Ordem,
+  ordenar,
   type ProdutoGestao,
   paraInputLocal,
   paraTextoBR,
+  promocaoEmVigor,
+  resumir,
+  situacaoDe,
   validarPreco,
 } from "./logica";
 
@@ -145,5 +153,62 @@ describe("date and time typed as dd/mm/aaaa hh:mm", () => {
   it("shows a stored value back in the same format", () => {
     expect(paraTextoBR("2026-11-10T18:05")).toBe("10/11/2026 18:05");
     expect(lerDataHoraBR(paraTextoBR("2026-11-10T18:05"))).toBe("2026-11-10T18:05");
+  });
+});
+
+describe("what the table and the indicators count", () => {
+  const agora = Date.parse("2026-06-15T12:00:00Z");
+  const promocao = { precoCentavos: 800, inicio: "2026-06-15T12:00:00Z", fim: "2026-06-16T12:00:00Z" };
+
+  it("holds a promotion inside [start, end) and never over the unit's own price", () => {
+    const p = produto("a", "Água", { promocao });
+    expect(promocaoEmVigor(p, agora)).toBe(true);
+    expect(promocaoEmVigor(p, agora - 1)).toBe(false);
+    expect(promocaoEmVigor(p, Date.parse(promocao.fim))).toBe(false);
+    expect(promocaoEmVigor({ ...p, precoDaUnidadeCentavos: 900 }, agora)).toBe(false);
+    expect(promocaoEmVigor(produto("b", "Bolo"), agora)).toBe(false);
+  });
+
+  it("counts only active products as 'acabou' or on promotion", () => {
+    const resumo = resumir(
+      [
+        produto("a", "Água", { promocao }),
+        produto("b", "Bolo", { indisponivel: true }),
+        produto("c", "Café", { ativo: false, indisponivel: true, promocao }),
+      ],
+      agora,
+    );
+    expect(resumo).toEqual({ ativos: 2, inativos: 1, acabou: 1, emPromocao: 1 });
+    expect(situacaoDe(produto("c", "Café", { ativo: false, indisponivel: true }))).toBe("inativo");
+  });
+
+  it("orders by name, by code reading its digits as numbers, and by the price in force", () => {
+    const lista = [
+      produto("10", "Água", { precoEfetivoCentavos: 900 }),
+      produto("9", "Bolo", { precoEfetivoCentavos: 500 }),
+      produto("100", "Café", { precoEfetivoCentavos: 500 }),
+    ];
+    const ids = (ordem: Ordem) => ordenar(lista, ordem).map((p) => p.nome);
+    expect(ids("nome")).toEqual(["Água", "Bolo", "Café"]);
+    expect(ids("codigo")).toEqual(["Bolo", "Água", "Café"]);
+    expect(ids("preco")).toEqual(["Bolo", "Café", "Água"]);
+  });
+
+  it("brings the subcategories with their category and names the path", () => {
+    const lista = [
+      produto("a", "Água", { categoriaId: "bebidas" }),
+      produto("c", "Chopp", { categoriaId: "cervejas" }),
+    ];
+    expect(daCategoria(lista, categorias, "bebidas")).toHaveLength(2);
+    expect(daCategoria(lista, categorias, "cervejas").map((p) => p.nome)).toEqual(["Chopp"]);
+    expect(daCategoria(lista, categorias, "")).toHaveLength(2);
+    expect(nomesDaCategoria(categorias, "cervejas")).toEqual({ nome: "Cervejas", pai: "Bebidas" });
+    expect(nomesDaCategoria(categorias, "bebidas")).toEqual({ nome: "Bebidas", pai: null });
+    expect(nomesDaCategoria(categorias, "sumiu")).toEqual({ nome: "Sem categoria", pai: null });
+    expect(
+      arvoreDeCategorias(categorias)
+        .find((c) => c.id === "bebidas")
+        ?.filhas.map((c) => c.nome),
+    ).toEqual(["Cervejas"]);
   });
 });

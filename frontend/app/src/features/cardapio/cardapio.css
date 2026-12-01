@@ -1,14 +1,85 @@
-/* Gestão do cardápio: only what is its own. The rows that promotions also use are in styles/legado.css. */
-.gestao-busca {
-  margin-bottom: var(--f4-space-2);
+/* Menu management (prototype #m=web&screen=cardapio): indicators, filters, table and product window from 500px; the phone keeps its list by category. */
+.cdp {
+  container: cdp / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
 }
 
-.gestao-grupo {
-  margin-top: var(--f4-space-6);
+.cdp-link {
+  text-decoration: none;
 }
 
-.gestao-grupo-titulo {
+/* Three indicators, in one row whenever each has room. */
+@container cdp (min-width: 480px) {
+  .cdp .f4-statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.cdp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The words only a screen reader gets stay inside the scroller, or they would widen the page. */
+.cdp .f4-table-scroll {
+  position: relative;
+}
+
+.cdp-quem {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.cdp-nome {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cdp td.cdp-categoria {
+  font-weight: 500;
+}
+
+.cdp-nota,
+.cdp-topo small {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+  font-weight: 400;
+}
+
+@container cdp (max-width: 639px) {
+  .cdp-categoria {
+    display: none;
+  }
+
+  .cdp .f4-table :is(th, td) {
+    padding-inline: var(--f4-space-2);
+  }
+}
+
+@container cdp (max-width: 479px) {
+  .cdp-quem .f4-avatar {
+    display: none;
+  }
+}
+
+/* Phone list. */
+.cdp-grupo {
+  margin: var(--f4-space-2) 0 0;
   padding-bottom: var(--f4-space-2);
   border-bottom: 1px solid var(--f4-border-strong);
   font-size: var(--f4-text-row);
@@ -16,39 +87,83 @@
   text-wrap: balance;
 }
 
-.gestao-grupo-titulo[data-nivel="1"] {
+.cdp-grupo[data-nivel="1"] {
+  margin-top: 0;
   padding-left: var(--f4-space-3);
-  font-size: var(--f4-text-body);
   color: var(--f4-ink-muted);
+  font-size: var(--f4-text-body);
 }
 
-.gestao-preco-botao {
-  margin-left: auto;
+.cdp-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Loading skeleton shaped like the screen: title, search, then rows of name and controls. */
-.gestao-esq-titulo {
-  width: 40%;
-  height: 28px;
-}
-
-.gestao-esq-busca {
-  height: 48px;
-  margin-bottom: var(--f4-space-3);
-}
-
-.gestao-esq-linha {
+.cdp-linha {
+  display: grid;
+  gap: var(--f4-space-1);
   padding: var(--f4-space-3) 0;
   border-bottom: 1px solid var(--f4-border);
 }
 
-.gestao-esq-nome {
-  width: 55%;
-  height: 20px;
+.cdp-linha > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--f4-space-4);
 }
 
-.gestao-esq-controles {
-  width: 85%;
-  height: 32px;
-  margin-bottom: 0;
+.cdp-linha > .cdp-topo {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.cdp-topo > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cdp-topo small {
+  font-size: var(--f4-text-meta);
+}
+
+.cdp-linha[data-parado] .cdp-topo {
+  color: var(--f4-ink-muted);
+}
+
+.cdp-linha .f4-btn {
+  margin-left: auto;
+}
+
+/* The product window (prototype .acc-d): it opens in a portal, so it is found by its price fields. The header, the section titles and the fields take the prototype's sizes. */
+.cdp-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+  column-gap: var(--f4-space-4);
+}
+
+.cdp-campos .f4-field {
+  margin-bottom: var(--f4-space-2);
+}
+
+.cdp-campos .f4-money .f4-input {
+  font-size: var(--f4-field-fs);
+  font-weight: 400;
+}
+
+.f4-sheet:has(.cdp-campos) .f4-sheet-title {
+  line-height: 1.2;
+}
+
+.f4-sheet:has(.cdp-campos) .f4-sheet-desc {
+  margin: 0;
+  font-size: var(--f4-text-meta);
+}
+
+.f4-sheet:has(.cdp-campos) .f4-section h3 {
+  line-height: 1.25;
 }

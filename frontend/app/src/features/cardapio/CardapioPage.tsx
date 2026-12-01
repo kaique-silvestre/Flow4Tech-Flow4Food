@@ -1,111 +1,41 @@
-import { Button, formatBRL, Notice, Switch, ToneBadge } from "@flow4tech/design-system";
+import { Button, EmptyState, Notice, Skeleton, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { type EmCurso, type Filtro, NOME_DA_SITUACAO, SEM_FILTRO } from "./comum";
 import { CHAVE_DA_GESTAO, carregarGestao, type DadosDaGestao, Recusado, type Resultado } from "./dados";
 import { FolhaDePreco } from "./FolhaDePreco";
-import { agrupar, corpoDaAlteracao, filtrar, type Mudanca, type ProdutoGestao, paraProdutoGestao } from "./logica";
+import {
+  corpoDaAlteracao,
+  type Mudanca,
+  nomesDaCategoria,
+  type ProdutoGestao,
+  paraProdutoGestao,
+  situacaoDe,
+} from "./logica";
+import { ProdutosLista } from "./ProdutosLista";
+import { ProdutosTabela } from "./ProdutosTabela";
 import "./cardapio.css";
-import "./importacao.css";
 
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 
-function EsqueletoDoCardapio() {
-  return (
-    <section role="status" aria-label="Carregando o cardápio" aria-busy="true">
-      <div className="f4-skeleton gestao-esq-titulo" aria-hidden="true" />
-      <div className="f4-skeleton gestao-esq-busca" aria-hidden="true" />
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="gestao-esq-linha" aria-hidden="true">
-          <div className="f4-skeleton gestao-esq-nome" />
-          <div className="f4-skeleton gestao-esq-controles" />
-        </div>
-      ))}
-    </section>
-  );
+/** The line under the product's name in its window: category path, short code and situation. */
+function metaDoProduto(produto: ProdutoGestao, categoria: { nome: string; pai: string | null }) {
+  const caminho = categoria.pai ? `${categoria.pai} › ${categoria.nome}` : categoria.nome;
+  return `${caminho} · cód. ${produto.codigo} · ${NOME_DA_SITUACAO[situacaoDe(produto)]}`;
 }
 
-function LinhaDoProduto({
-  produto,
-  emCurso,
-  erro,
-  onAlterar,
-  onPreco,
-}: {
-  produto: ProdutoGestao;
-  /** Which switch is waiting for the server, if any. */
-  emCurso: "acabou" | "ativo" | null;
-  erro: string | undefined;
-  onAlterar: (mudanca: Mudanca) => void;
-  onPreco: () => void;
-}) {
-  const noPreco = produto.precoEfetivoCentavos;
-  const temSelo =
-    produto.indisponivel || !produto.ativo || produto.promocao !== null || produto.precoDaUnidadeCentavos !== null;
-  return (
-    <li className="gestao-linha" data-parado={produto.indisponivel || !produto.ativo ? "true" : undefined}>
-      <div className="gestao-topo">
-        <span className="gestao-nome">
-          {produto.nome}
-          <span className="gestao-codigo">{produto.codigo}</span>
-        </span>
-        <span className="gestao-preco f4-num">{formatBRL(noPreco)}</span>
-      </div>
-      {temSelo ? (
-        <div className="gestao-selos">
-          {produto.indisponivel ? <ToneBadge tone="warning">Acabou</ToneBadge> : null}
-          {!produto.ativo ? <ToneBadge tone="neutral">Inativo</ToneBadge> : null}
-          {produto.promocao ? <ToneBadge tone="success">Promoção</ToneBadge> : null}
-          {produto.precoDaUnidadeCentavos !== null ? <ToneBadge tone="neutral">Preço da unidade</ToneBadge> : null}
-        </div>
-      ) : null}
-      <div className="gestao-controles">
-        <Switch
-          label="Acabou"
-          aria-label={`Acabou: ${produto.nome}`}
-          checked={produto.indisponivel}
-          loading={emCurso === "acabou"}
-          disabled={emCurso !== null}
-          error={erro !== undefined}
-          onCheckedChange={(indisponivel) => onAlterar({ indisponivel })}
-        />
-        <Switch
-          label="Ativo"
-          aria-label={`Ativo: ${produto.nome}`}
-          checked={produto.ativo}
-          loading={emCurso === "ativo"}
-          disabled={emCurso !== null}
-          error={erro !== undefined}
-          onCheckedChange={(ativo) => onAlterar({ ativo })}
-        />
-        <Button
-          variant="secondary"
-          className="gestao-preco-botao"
-          aria-label={`Preço de ${produto.nome}`}
-          onClick={onPreco}
-        >
-          Preço
-        </Button>
-      </div>
-      {erro ? (
-        <p role="alert" className="f4-field-error">
-          {erro}
-        </p>
-      ) : null}
-    </li>
-  );
-}
-
-/** Menu management on the phone: who may manage products toggles "acabou" and active in one tap and changes a price in a sheet. The server decides every write; the screen only shows its answer. */
+/** Menu management: who may manage products toggles "acabou" and active in one tap and changes a price in a sheet (phone) or in the product window. The server decides every write; the screen only shows its answer. */
 export function CardapioPage() {
   const queryClient = useQueryClient();
   const permissoes = usePermissoes();
   const dados = useQuery({ queryKey: CHAVE_DA_GESTAO, queryFn: carregarGestao });
-  const [busca, setBusca] = useState("");
-  const [emCurso, setEmCurso] = useState<{ id: string; qual: "acabou" | "ativo" } | null>(null);
+  const celular = useFaixa() === "celular";
+  const [filtro, setFiltro] = useState<Filtro>(SEM_FILTRO);
+  const [emCurso, setEmCurso] = useState<EmCurso>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [precoDe, setPrecoDe] = useState<string | null>(null);
 
@@ -149,7 +79,8 @@ export function CardapioPage() {
     }
   }
 
-  async function alternar(produto: ProdutoGestao, qual: "acabou" | "ativo", mudanca: Mudanca) {
+  async function alternar(produto: ProdutoGestao, mudanca: Mudanca) {
+    const qual = mudanca.ativo !== undefined ? "ativo" : "acabou";
     setErros(({ [produto.id]: _, ...resto }) => resto);
     setEmCurso({ id: produto.id, qual });
     const r = await gravar(produto, mudanca);
@@ -160,7 +91,7 @@ export function CardapioPage() {
   }
 
   if (!permissoes.carregado || dados.isPending) {
-    return <EsqueletoDoCardapio />;
+    return <Skeleton rows={6} label="Carregando o cardápio" />;
   }
 
   if (!permissoes.pode("produto:gerenciar") || dados.error instanceof Recusado) {
@@ -183,78 +114,57 @@ export function CardapioPage() {
   }
 
   const { produtos, categorias } = dados.data;
-  const visiveis = filtrar(produtos, busca);
-  const grupos = agrupar(visiveis, categorias);
   const emPreco = produtos.find((p) => p.id === precoDe) ?? null;
+  const vazio = produtos.length === 0;
+  const importar = permissoes.pode("cardapio:importar") ? (
+    <Link to="/salao/cardapio/importar" className="f4-btn cdp-link" data-variant={vazio ? "primary" : "secondary"}>
+      Importar por planilha
+    </Link>
+  ) : null;
+  const lista = {
+    produtos,
+    categorias,
+    filtro,
+    onFiltrar: setFiltro,
+    emCurso,
+    erros,
+    onAlterar: (produto: ProdutoGestao, mudanca: Mudanca) => void alternar(produto, mudanca),
+    onAbrir: setPrecoDe,
+  };
 
   return (
-    <section aria-labelledby="cardapio-titulo">
+    <section className="cdp" aria-labelledby="cardapio-titulo">
       <TituloDaTela
         titleId="cardapio-titulo"
         title="Cardápio"
         subtitle="Marque o que acabou, desative o que saiu do cardápio e ajuste preços."
+        actions={vazio ? null : importar}
       />
 
-      {permissoes.pode("cardapio:importar") ? (
-        <Link to="/salao/cardapio/importar" className="f4-btn imp-link gestao-importar" data-variant="secondary">
-          Importar por planilha
-        </Link>
-      ) : null}
-
-      {produtos.length > 0 ? (
-        <div className="f4-field gestao-busca">
-          <label htmlFor="busca-gestao" className="f4-visually-hidden">
-            Buscar produto
-          </label>
-          <input
-            id="busca-gestao"
-            className="f4-input"
-            type="search"
-            inputMode="search"
-            placeholder="Buscar por nome ou código"
-            autoComplete="off"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-        </div>
-      ) : null}
-
-      {produtos.length === 0 ? (
-        <p className="gestao-vazio">
-          Nenhum produto no cardápio ainda. Importe o cardápio por planilha ou cadastre os produtos.
-        </p>
-      ) : visiveis.length === 0 ? (
-        <p className="gestao-vazio">Nada com “{busca.trim()}”. Tente o código do produto.</p>
+      {vazio ? (
+        <EmptyState title="Nenhum produto no cardápio ainda" action={importar}>
+          Importe o cardápio por planilha ou cadastre os produtos.
+        </EmptyState>
+      ) : celular ? (
+        <ProdutosLista {...lista} />
       ) : (
-        grupos.map((grupo) => (
-          <section key={grupo.id} className="gestao-grupo" aria-labelledby={`grupo-${grupo.id}`}>
-            <h3 id={`grupo-${grupo.id}`} className="gestao-grupo-titulo" data-nivel={grupo.nivel}>
-              {grupo.nome}
-            </h3>
-            {grupo.produtos.length > 0 ? (
-              <ul className="gestao-lista" aria-label={grupo.nome}>
-                {grupo.produtos.map((produto) => (
-                  <LinhaDoProduto
-                    key={produto.id}
-                    produto={produto}
-                    emCurso={emCurso?.id === produto.id ? emCurso.qual : null}
-                    erro={erros[produto.id]}
-                    onAlterar={(mudanca) =>
-                      void alternar(produto, mudanca.ativo !== undefined ? "ativo" : "acabou", mudanca)
-                    }
-                    onPreco={() => setPrecoDe(produto.id)}
-                  />
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ))
+        <ProdutosTabela {...lista} />
       )}
 
       <FolhaDePreco
         produto={emPreco}
         onFechar={() => setPrecoDe(null)}
         onSalvar={(produto, mudanca) => gravar(produto, mudanca)}
+        janela={
+          celular || !emPreco
+            ? undefined
+            : {
+                meta: metaDoProduto(emPreco, nomesDaCategoria(categorias, emPreco.categoriaId)),
+                emCurso: emCurso?.id === emPreco.id ? emCurso.qual : null,
+                erro: erros[emPreco.id],
+                onAtivo: (ativo) => void alternar(emPreco, { ativo }),
+              }
+        }
       />
     </section>
   );

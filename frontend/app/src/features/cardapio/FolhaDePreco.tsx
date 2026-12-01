@@ -1,4 +1,15 @@
-import { BottomSheet, Button, formatBRL, MoneyField, Notice, TextField } from "@flow4tech/design-system";
+import {
+  Avatar,
+  BottomSheet,
+  Button,
+  formatBRL,
+  MoneyField,
+  Notice,
+  SectionCard,
+  SheetBody,
+  Switch,
+  TextField,
+} from "@flow4tech/design-system";
 import { useState } from "react";
 import type { Resultado } from "./dados";
 import {
@@ -13,14 +24,25 @@ import {
   validarPreco,
 } from "./logica";
 
+const AVISO_DO_PRECO = "O preço novo vale para os próximos lançamentos. O que já foi lançado não muda.";
+
+/** What the window (from 500px) adds to the price sheet: the product's identity line and its "Ativo" switch. The phone keeps the switch on the row. */
+interface Janela {
+  meta: string;
+  emCurso: "acabou" | "ativo" | null;
+  erro: string | undefined;
+  onAtivo: (ativo: boolean) => void;
+}
+
 interface Props {
   produto: ProdutoGestao | null;
+  janela?: Janela | undefined;
   onFechar: () => void;
   onSalvar: (produto: ProdutoGestao, mudanca: Mudanca) => Promise<Resultado>;
 }
 
-/** The sheet opens for one product; the key makes the form start fresh from that product's values every time. */
-export function FolhaDePreco({ produto, onFechar, onSalvar }: Props) {
+/** Opens for one product: the price sheet on the phone, the product window from 500px. The key makes the form start fresh from that product's values every time. */
+export function FolhaDePreco({ produto, janela, onFechar, onSalvar }: Props) {
   return (
     <BottomSheet
       open={produto !== null}
@@ -29,23 +51,24 @@ export function FolhaDePreco({ produto, onFechar, onSalvar }: Props) {
           onFechar();
         }
       }}
-      title={produto ? `Preço de ${produto.nome}` : "Preço"}
-      description="O preço novo vale para os próximos lançamentos. O que já foi lançado não muda."
+      {...(janela && produto
+        ? {
+            title: produto.nome,
+            description: janela.meta,
+            size: "ficha" as const,
+            headerStart: <Avatar name={produto.nome} size="lg" square />,
+            closeButton: true,
+          }
+        : { title: produto ? `Preço de ${produto.nome}` : "Preço", description: AVISO_DO_PRECO })}
     >
-      {produto ? <Formulario key={produto.id} produto={produto} onFechar={onFechar} onSalvar={onSalvar} /> : null}
+      {produto ? (
+        <Formulario key={produto.id} produto={produto} janela={janela} onFechar={onFechar} onSalvar={onSalvar} />
+      ) : null}
     </BottomSheet>
   );
 }
 
-function Formulario({
-  produto,
-  onFechar,
-  onSalvar,
-}: {
-  produto: ProdutoGestao;
-  onFechar: () => void;
-  onSalvar: Props["onSalvar"];
-}) {
+function Formulario({ produto, janela, onFechar, onSalvar }: Props & { produto: ProdutoGestao }) {
   const [base, setBase] = useState(String(produto.precoCentavos));
   const [promo, setPromo] = useState(produto.promocao ? String(produto.promocao.precoCentavos) : "");
   const [inicio, setInicio] = useState(produto.promocao ? paraTextoBR(paraInputLocal(produto.promocao.inicio)) : "");
@@ -89,13 +112,14 @@ function Formulario({
     }
   }
 
-  return (
+  const avisoDaUnidade =
+    produto.precoDaUnidadeCentavos !== null ? (
+      <Notice tone="info">
+        {`Esta unidade tem preço próprio de ${formatBRL(produto.precoDaUnidadeCentavos)}. Ele vale no lugar do preço normal e da promoção.`}
+      </Notice>
+    ) : null;
+  const campos = (
     <>
-      {produto.precoDaUnidadeCentavos !== null ? (
-        <Notice tone="info">
-          {`Esta unidade tem preço próprio de ${formatBRL(produto.precoDaUnidadeCentavos)}. Ele vale no lugar do preço normal e da promoção.`}
-        </Notice>
-      ) : null}
       <MoneyField label="Preço normal" digits={base} onDigitsChange={setBase} error={erros.base} disabled={salvando} />
       <MoneyField
         label="Preço promocional"
@@ -125,19 +149,65 @@ function Formulario({
         error={erros.fim}
         disabled={salvando}
       />
-      {falha ? (
-        <p role="alert" className="f4-field-error">
-          {falha}
-        </p>
-      ) : null}
-      <div className="f4-sheet-footer">
-        <Button variant="secondary" onClick={onFechar} disabled={salvando}>
-          Cancelar
-        </Button>
-        <Button loading={salvando} onClick={() => void salvar()}>
-          Salvar preço
-        </Button>
-      </div>
+    </>
+  );
+  const recusa = falha ? (
+    <p role="alert" className="f4-field-error">
+      {falha}
+    </p>
+  ) : null;
+  const rodape = (
+    <div className="f4-sheet-footer">
+      <Button variant="secondary" onClick={onFechar} disabled={salvando}>
+        Cancelar
+      </Button>
+      {/* The "Ativo" switch writes the same product: one write at a time, or the second is refused as outdated. */}
+      <Button loading={salvando} disabled={Boolean(janela?.emCurso)} onClick={() => void salvar()}>
+        Salvar preço
+      </Button>
+    </div>
+  );
+
+  if (!janela) {
+    return (
+      <>
+        {avisoDaUnidade}
+        {campos}
+        {recusa}
+        {rodape}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SheetBody>
+        <SectionCard title="Preço" description={AVISO_DO_PRECO}>
+          {avisoDaUnidade}
+          <div className="cdp-campos">{campos}</div>
+          {recusa}
+        </SectionCard>
+        <SectionCard
+          title="Produto ativo"
+          description="Inativo sai do lançamento de comandas. O que já foi lançado não muda."
+        >
+          <Switch
+            label="Ativo"
+            aria-label={`Ativo: ${produto.nome}`}
+            checked={produto.ativo}
+            loading={janela.emCurso === "ativo"}
+            disabled={salvando || janela.emCurso !== null}
+            error={janela.erro !== undefined}
+            onCheckedChange={janela.onAtivo}
+          />
+          {janela.erro ? (
+            <p role="alert" className="f4-field-error">
+              {janela.erro}
+            </p>
+          ) : null}
+        </SectionCard>
+      </SheetBody>
+      {rodape}
     </>
   );
 }
