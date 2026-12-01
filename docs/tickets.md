@@ -208,7 +208,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0187 | Visual parity 2.9: sign-in, account and agenda | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0187-visual-entrada-agenda.md` | `feat/F4-0187-visual` | - | done |
 | F4-0188 | Visual parity 2.10: item count and last item in the comanda summary (backend) | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0189 | Visual parity 3.1: bill, closing, discount, split, refund and receipt | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0189-visual-conta.md` | `feat/F4-0189-visual` | - | done |
-| F4-0190 | Visual parity 3.2: comanda actions | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0190-visual-acoes-comanda.md` | `dev-v2` | - | ready-for-agent |
+| F4-0190 | Visual parity 3.2: comanda actions | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0190-visual-acoes-comanda.md` | `feat/F4-0190-visual` | - | done |
 | F4-0191 | Visual parity 3.3: cash register shifts and approvals tabs | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0192 | Visual parity 3.4: new product, categories and options | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0193 | Visual parity 3.5: reset access, sessions and extra permissions | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |

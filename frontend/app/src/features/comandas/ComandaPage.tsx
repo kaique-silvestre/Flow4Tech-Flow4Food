@@ -9,10 +9,17 @@ import { ReciboDaComanda } from "./ComprovanteView";
 import { type Produto, useCategorias, useFavoritos, useFrequentes, useProdutos } from "./cardapio";
 import { Barra, type Repeticao } from "./comanda/Barra";
 import { Cabecalho } from "./comanda/Cabecalho";
-import { Cliente } from "./comanda/Cliente";
+import { Cliente, VincularCliente } from "./comanda/Cliente";
 import { CarregandoComanda, ComandaForaDaLista, ErroDaComanda, SemPermissaoDeComandas } from "./comanda/Estados";
+import { HistoricoDaComanda } from "./comanda/Historico";
 import { FolhasDosItens, Itens, useEdicaoDeItens } from "./comanda/Itens";
-import { acoesDoMenuDaComanda, FolhasDoMenu, useMenuDaComanda } from "./comanda/MenuDaComanda";
+import {
+  acoesDoMenuDaComanda,
+  BotaoDoMenu,
+  CancelamentoDaComanda,
+  FolhasDoMenu,
+  useMenuDaComanda,
+} from "./comanda/MenuDaComanda";
 import { Moldura } from "./comanda/Moldura";
 import {
   AVISOS_DA_FILA,
@@ -27,6 +34,7 @@ import { AbaConta, type ContextoDaConta } from "./conta/AbaConta";
 import { FolhasDaConta } from "./conta/FolhasDaConta";
 import { type EstadoDaConta, useEstadoDaConta } from "./conta/useEstadoDaConta";
 import { useConta, useItens } from "./dadosDaComanda";
+import { NomeDaComanda } from "./Folhas";
 import { bloqueioDaOperacao } from "./movimento";
 import { Picker } from "./Picker";
 import { QuantidadeSheet } from "./QuantidadeSheet";
@@ -66,6 +74,7 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
 
   const [aviso, setAviso] = useState<string | null>(null);
   const [paraQuantos, setParaQuantos] = useState<Produto | null>(null);
+  const [escolhendoCliente, setEscolhendoCliente] = useState(false);
   const { acoes: filaAgora } = useFila();
   const versao = useRef(0);
 
@@ -212,6 +221,7 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
       : undefined;
   // The banner of the shell already says a round is in the queue; the computer window covers it, so there the screen keeps saying it.
   const bannerNaTela = !computador && (!online || filaAgora.length > 0);
+  const doCliente = { comanda, versao, atualizarDados, setAviso, pode: permissoes.pode };
   const contexto: ContextoDaConta = {
     comanda,
     conta: conta.data,
@@ -226,122 +236,161 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
 
   return (
     <Moldura {...moldura}>
-      <section className="comanda" data-faixa={faixa} aria-labelledby="comanda-titulo">
-        <Cabecalho
-          faixa={faixa}
-          comanda={comanda}
-          consumoCentavos={conta.data.consumoCentavos}
-          totalCentavos={conta.data.totalCentavos}
-          paraEnviar={faltaUnidades}
-          cliente={<Cliente comanda={comanda} versao={versao} atualizarDados={atualizarDados} pode={permissoes.pode} />}
-          onPreConta={onPreConta}
-          onFechar={onFechar}
-          onCancelar={acoesDoMenu.includes("cancelar") ? () => menu.aoEscolherNoMenu("cancelar") : undefined}
-          onMais={acoesDoMenu.length > 0 ? () => menu.setFolhaMenu(true) : undefined}
-          onSair={sair}
-        />
-
-        <AbaConta {...contexto}>
-          <div className="comanda-corpo">
-            <div className="comanda-itens">
-              {aviso && !(bannerNaTela && AVISOS_DA_FILA.has(aviso)) ? <Notice tone="info">{aviso}</Notice> : null}
-              {!computador ? (
-                <RodadaNova rodada={rodada} />
-              ) : lancar && (comandaAberta || !semRodadaEmPreparo) ? (
-                <RodadaPendente rodada={rodada} repeticao={repeticao} />
-              ) : null}
-              <Itens
-                computador={computador}
-                lancados={lancados}
-                vazia={lancados.length === 0 && semRodadaEmPreparo}
-                conta={conta.data}
-                codigos={new Map((produtos.data ?? []).map((p) => [p.id, p.codigo]))}
-                comandaAberta={comandaAberta}
-                podeAlterarItem={permissoes.pode("comanda:alterar-item")}
-                podeCancelar={permissoes.pode("comanda:cancelar-item")}
-                comAcoesDeDesconto={estado.desconto.acoes.length > 0}
-                onDesconto={estado.desconto.abrir}
-                onAlterar={edicaoDeItens.setItemParaAlterar}
-                onCancelar={edicaoDeItens.setParaCancelar}
-                onPreConta={computador ? undefined : onPreConta}
-                contaPedida={Boolean(comanda.contaPedidaEm)}
-              />
-            </div>
-
-            {lancar ? (
-              <div className="comanda-lancar">
-                <Picker
-                  produtos={produtos.data ?? []}
-                  favoritos={favoritos.data ?? []}
-                  frequentes={frequentes.data ?? []}
-                  topo={
-                    rodada.ultimaVez ? (
-                      <UltimaVezCard
-                        ultimaVez={rodada.ultimaVez}
-                        agora={Date.now()}
-                        onAdicionarTudo={rodada.adicionarUltimaVez}
-                      />
-                    ) : undefined
+      <NomeDaComanda value={nomeExibido(comanda)}>
+        <section className="comanda" data-faixa={faixa} aria-labelledby="comanda-titulo">
+          <Cabecalho
+            faixa={faixa}
+            comanda={comanda}
+            consumoCentavos={conta.data.consumoCentavos}
+            totalCentavos={conta.data.totalCentavos}
+            paraEnviar={faltaUnidades}
+            cliente={
+              permissoes.pode("cliente:ver") ? (
+                <Cliente
+                  {...doCliente}
+                  aberta={comandaAberta}
+                  escolhendo={escolhendoCliente}
+                  onEscolher={setEscolhendoCliente}
+                />
+              ) : null
+            }
+            renomear={
+              acoesDoMenu.includes("renomear")
+                ? {
+                    aberta: menu.folhaNome,
+                    onAbrir: () => menu.aoEscolherNoMenu("renomear"),
+                    onFechar: () => menu.setFolhaNome(false),
+                    onSalvar: (identificacao) => {
+                      editar({ tipo: "nome", identificacao }, "Renomear", identificacao);
+                      menu.setFolhaNome(false);
+                    },
                   }
-                  categorias={categorias.data ?? []}
-                  quantidades={rodada.quantidades}
-                  onAdicionar={(produto, quantidade) => void rodada.aoAdicionar(produto, quantidade)}
+                : undefined
+            }
+            historico={
+              acoesDoMenu.includes("historico")
+                ? { aberto: menu.folhaHistorico, alternar: () => menu.setFolhaHistorico(!menu.folhaHistorico) }
+                : undefined
+            }
+            onPreConta={onPreConta}
+            onFechar={onFechar}
+            onCancelar={acoesDoMenu.includes("cancelar") ? () => menu.aoEscolherNoMenu("cancelar") : undefined}
+            menu={
+              acoesDoMenu.length > 0 ? <BotaoDoMenu acoes={acoesDoMenu} onEscolher={menu.aoEscolherNoMenu} /> : null
+            }
+            onSair={sair}
+          />
+
+          <AbaConta {...contexto}>
+            <div className="comanda-corpo">
+              <div className="comanda-itens">
+                {aviso && !(bannerNaTela && AVISOS_DA_FILA.has(aviso)) ? <Notice tone="info">{aviso}</Notice> : null}
+                {escolhendoCliente ? (
+                  <VincularCliente {...doCliente} onFechar={() => setEscolhendoCliente(false)} />
+                ) : null}
+                <CancelamentoDaComanda menu={menu} comanda={comanda} filaDaComanda={filaDaComanda} />
+                {!computador ? (
+                  <RodadaNova rodada={rodada} />
+                ) : lancar && (comandaAberta || !semRodadaEmPreparo) ? (
+                  <RodadaPendente rodada={rodada} repeticao={repeticao} />
+                ) : null}
+                <Itens
                   computador={computador}
-                  onEnviar={semRodadaEmPreparo ? undefined : () => void rodada.enviar()}
-                  onOpcoes={rodada.aoAbrirOpcoes}
-                  onQuantidade={setParaQuantos}
-                  carregando={produtos.isPending || categorias.isPending}
-                  erro={produtos.isError || categorias.isError}
-                  onTentarDeNovo={() => {
-                    void produtos.refetch();
-                    void categorias.refetch();
-                  }}
+                  lancados={lancados}
+                  vazia={lancados.length === 0 && semRodadaEmPreparo}
+                  conta={conta.data}
+                  codigos={new Map((produtos.data ?? []).map((p) => [p.id, p.codigo]))}
+                  comandaAberta={comandaAberta}
+                  podeAlterarItem={permissoes.pode("comanda:alterar-item")}
+                  podeCancelar={permissoes.pode("comanda:cancelar-item")}
+                  comAcoesDeDesconto={estado.desconto.acoes.length > 0}
+                  onDesconto={estado.desconto.abrir}
+                  onAlterar={edicaoDeItens.setItemParaAlterar}
+                  onCancelar={edicaoDeItens.setParaCancelar}
+                  onPreConta={computador ? undefined : onPreConta}
+                  contaPedida={Boolean(comanda.contaPedidaEm)}
+                />
+                <FolhasDosItens edicao={edicaoDeItens} editar={editar} />
+                <HistoricoDaComanda
+                  comandaId={comandaId}
+                  open={menu.folhaHistorico}
+                  onOpenChange={menu.setFolhaHistorico}
+                  pode={permissoes.pode("comanda:ver") && permissoes.pode("comanda:ver-historico")}
                 />
               </div>
-            ) : null}
-          </div>
-        </AbaConta>
 
-        {/* Before the bar: on the tablet the undo sits right above it. */}
-        <DesfazerRodada rodada={rodada} pode={permissoes.pode("comanda:desfazer-rodada")} />
-        {computador ? null : (
-          <Barra
-            faltaUnidades={faltaUnidades}
-            totalEmPreparoCentavos={totalEmPreparo(emPreparo)}
-            repeticao={repeticao}
-            onFechar={onFechar}
-            onEnviar={() => rodada.setFolhaEnviar(true)}
-          />
-        )}
+              {lancar ? (
+                <div className="comanda-lancar">
+                  <Picker
+                    produtos={produtos.data ?? []}
+                    favoritos={favoritos.data ?? []}
+                    frequentes={frequentes.data ?? []}
+                    topo={
+                      rodada.ultimaVez ? (
+                        <UltimaVezCard
+                          ultimaVez={rodada.ultimaVez}
+                          agora={Date.now()}
+                          onAdicionarTudo={rodada.adicionarUltimaVez}
+                        />
+                      ) : undefined
+                    }
+                    categorias={categorias.data ?? []}
+                    quantidades={rodada.quantidades}
+                    onAdicionar={(produto, quantidade) => void rodada.aoAdicionar(produto, quantidade)}
+                    computador={computador}
+                    onEnviar={semRodadaEmPreparo ? undefined : () => void rodada.enviar()}
+                    onOpcoes={rodada.aoAbrirOpcoes}
+                    onQuantidade={setParaQuantos}
+                    carregando={produtos.isPending || categorias.isPending}
+                    erro={produtos.isError || categorias.isError}
+                    onTentarDeNovo={() => {
+                      void produtos.refetch();
+                      void categorias.refetch();
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </AbaConta>
 
-        <FolhasDaConta {...contexto} />
-        <FolhasDaRodada rodada={rodada} previa={previa} nome={nomeExibido(comanda)} />
-        {paraQuantos ? (
-          <QuantidadeSheet
-            produto={paraQuantos}
-            comanda={nomeExibido(comanda)}
-            onFechar={() => setParaQuantos(null)}
-            onEscolher={(quantidade) => {
-              setParaQuantos(null);
-              void rodada.aoAdicionar(paraQuantos, quantidade);
-            }}
+          {/* Before the bar: on the tablet the undo sits right above it. */}
+          <DesfazerRodada rodada={rodada} pode={permissoes.pode("comanda:desfazer-rodada")} />
+          {computador ? null : (
+            <Barra
+              faltaUnidades={faltaUnidades}
+              totalEmPreparoCentavos={totalEmPreparo(emPreparo)}
+              repeticao={repeticao}
+              onFechar={onFechar}
+              onEnviar={() => rodada.setFolhaEnviar(true)}
+            />
+          )}
+
+          <FolhasDaConta {...contexto} />
+          <FolhasDaRodada rodada={rodada} previa={previa} nome={nomeExibido(comanda)} />
+          {paraQuantos ? (
+            <QuantidadeSheet
+              produto={paraQuantos}
+              comanda={nomeExibido(comanda)}
+              onFechar={() => setParaQuantos(null)}
+              onEscolher={(quantidade) => {
+                setParaQuantos(null);
+                void rodada.aoAdicionar(paraQuantos, quantidade);
+              }}
+            />
+          ) : null}
+          <FolhasDoMenu
+            menu={menu}
+            comanda={comanda}
+            lancados={lancados}
+            outrasComandas={outrasComandas}
+            pode={permissoes.pode}
+            versao={versao}
+            bloqueioDoMovimento={bloqueioDoMovimento}
+            atualizarDados={atualizarDados}
+            editar={editar}
           />
-        ) : null}
-        <FolhasDoMenu
-          menu={menu}
-          acoes={acoesDoMenu}
-          comanda={comanda}
-          lancados={lancados}
-          outrasComandas={outrasComandas}
-          pode={permissoes.pode}
-          versao={versao}
-          filaDaComanda={filaDaComanda}
-          bloqueioDoMovimento={bloqueioDoMovimento}
-          atualizarDados={atualizarDados}
-          editar={editar}
-        />
-        <FolhasDosItens edicao={edicaoDeItens} editar={editar} />
-      </section>
+        </section>
+      </NomeDaComanda>
     </Moldura>
   );
 }

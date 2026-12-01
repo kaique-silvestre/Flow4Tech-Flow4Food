@@ -1,10 +1,103 @@
-/* Comanda menu (F4-0062): the refund shortcut uses it too. The rows of the transfer and merge sheets are shared with promotions and store credit: styles/legado.css. */
-/* Comanda menu: the account actions and the edit actions are two groups, with room at the end of the list. */
-.menu-lista {
-  padding-bottom: var(--f4-space-2);
+/* Transfer, separate and merge windows (F4-0190). The native control covers its whole row (a 52px target on touch) and draws the 20px mark of the prototype's `.check` at its start. */
+.mv-rotulo {
+  margin: var(--f4-space-2) 0 var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
 }
 
-.menu-lista li[data-grupo-novo="true"] {
-  /* One separator only: the line under the last row of the previous group, then the gap. */
-  margin-top: var(--f4-space-3);
+.mv-lista {
+  margin: 0 0 var(--f4-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.mv-linha {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+  min-height: var(--f4-row-h);
+  padding-left: 32px;
+  border-bottom: 1px solid var(--f4-border);
+  cursor: pointer;
+}
+
+.mv-linha input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: var(--f4-radius-sm);
+  appearance: none;
+  cursor: pointer;
+}
+
+.mv-linha input::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 0;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: 6px;
+}
+
+.mv-linha input[type="radio"]::before {
+  border-radius: 50%;
+}
+
+.mv-linha input:checked::before {
+  border-color: var(--f4-accent);
+  background: var(--f4-accent);
+}
+
+.mv-linha input[type="radio"]:checked::before {
+  border-width: 6px;
+  background: none;
+}
+
+.mv-linha input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: 5px;
+  width: 10px;
+  height: 5px;
+  border-bottom: 2px solid var(--f4-accent-ink);
+  border-left: 2px solid var(--f4-accent-ink);
+  rotate: -45deg;
+}
+
+.mv-linha input:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -2px;
+}
+
+.mv-nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mv-num {
+  color: var(--f4-ink-muted);
+}
+
+/* In the footer, above the buttons. */
+.f4-sheet-footer > .mv-inteira {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.mv-bloqueio {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.mv-resumo {
+  font-weight: 600;
 }

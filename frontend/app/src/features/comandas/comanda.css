@@ -49,6 +49,12 @@
   padding: 0;
 }
 
+/* Over the bill and the menu, so the list of "Mais" lies on them. */
+.cab {
+  position: relative;
+  z-index: 3;
+}
+
 /* Header, phone and tablet: the way back and the name over the state; the value and the menu stay beside the two lines. */
 .cab-toque {
   container-type: inline-size;
@@ -126,8 +132,13 @@
   padding-inline: var(--f4-space-2) var(--f4-space-1);
 }
 
-.cab-toque .cab-mais {
+.cab-toque .co-menu {
   grid-area: 1 / 4 / span 2;
+}
+
+.cab-toque .co-renomear {
+  grid-column: 1 / -1;
+  margin-top: var(--f4-space-2);
 }
 
 .cab-total {
@@ -188,6 +199,10 @@
   display: flex;
   align-items: center;
   gap: var(--f4-space-2);
+}
+
+.cab-nome-linha .f4-btn[hidden] {
+  display: none;
 }
 
 .cab-numero {

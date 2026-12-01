@@ -141,9 +141,9 @@ test("opens a comanda, adds items, sends, undoes within the window, sends again 
 
   // Cancel an item with a reason from the list: it leaves the bill.
   await page.getByRole("button", { name: "Cancelar Refrigerante lata" }).click();
-  const cancelar = page.getByRole("dialog", { name: "Cancelar item" });
+  const cancelar = page.getByRole("dialog", { name: /^Cancelar \d+× Refrigerante lata\?$/ });
   await expect(cancelar.getByRole("button", { name: "Cancelar item" })).toBeDisabled();
-  await cancelar.getByRole("button", { name: "Outro" }).click();
+  await cancelar.getByRole("radio", { name: "Outro" }).check();
   await cancelar.getByLabel("Qual o motivo?").fill("cliente trocou de mesa");
   await shoot(page, "12-cancelar-item");
   await cancelar.getByRole("button", { name: "Cancelar item" }).click();

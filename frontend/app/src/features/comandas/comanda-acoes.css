@@ -1,4 +1,262 @@
-/* Comanda menu, edit sheets and history */
+/* The actions of the comanda (F4-0190). Prototype: .menu, .ren-in, .cx-add, .cx-chip, .cx-pk, .cx-tl, .cancel and .cwarn. */
+
+/* "Mais": the list of the design system's menu (.f4-menu), under its button instead of fixed to the window. */
+.co-menu {
+  position: relative;
+}
+
+.co-menu > .f4-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  min-width: 220px;
+  max-height: min(560px, calc(100dvh - 140px));
+  margin: 0;
+  list-style: none;
+}
+
+.co-menu li[data-separa] {
+  margin-top: var(--f4-space-1);
+  padding-top: var(--f4-space-1);
+  border-top: 1px solid var(--f4-border);
+}
+
+/* The name as a field, in the title. */
+.co-renomear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.co-renomear input {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+  min-height: max(36px, var(--f4-field-h));
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* "+ Cliente" and "Histórico": a 24px pill inside a target as tall as the smallest button, which takes no extra room. */
+.co-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--f4-btn-sm-h);
+  margin-block: calc(12px - var(--f4-btn-sm-h) / 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f4-accent);
+  font: inherit;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.co-chip span,
+.co-cliente {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-surface);
+}
+
+.co-chip[aria-pressed="true"] span,
+.co-chip[aria-expanded="true"] span {
+  background: var(--f4-surface-2);
+}
+
+.co-chip:focus-visible,
+.co-cliente button:focus-visible {
+  outline: none;
+}
+
+.co-chip:focus-visible span,
+.co-cliente:has(button:focus-visible) {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+.co-cliente {
+  max-width: 100%;
+  color: var(--f4-ink);
+  font-size: 0.78125rem;
+  font-weight: 500;
+}
+
+.co-cliente:has(button) {
+  padding-right: 0;
+}
+
+.co-cliente-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.co-cliente button {
+  min-width: var(--f4-btn-sm-h);
+  height: var(--f4-btn-sm-h);
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f4-ink-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+/* The search of a customer, boxed on the computer. */
+.co-picker {
+  margin-bottom: 14px;
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-md);
+}
+
+.co-picker .f4-input {
+  min-height: 38px;
+  background: var(--f4-bg);
+}
+
+.co-picker-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--f4-space-2);
+}
+
+.co-resultados {
+  margin: var(--f4-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.co-resultados li {
+  margin-top: var(--f4-space-1);
+}
+
+.co-resultados button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--f4-row-h);
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--f4-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.co-resultados button:hover:not(:disabled),
+.co-resultados button:focus-visible {
+  background: var(--f4-hover);
+}
+
+.co-resultados span {
+  color: var(--f4-ink-muted);
+  font-size: 0.78125rem;
+}
+
+/* The cancel boxes in the bill: of an item (soft border) and of the whole comanda. */
+.co-aviso {
+  min-width: 0;
+  margin: var(--f4-space-2) 0 var(--f4-space-3);
+  padding: var(--f4-space-3);
+  border: 1px solid color-mix(in oklch, var(--f4-error) 55%, var(--f4-border));
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-error-soft);
+}
+
+.co-aviso[data-forte] {
+  padding-inline: 14px;
+  border: 2px solid var(--f4-error);
+  border-radius: var(--f4-radius-lg);
+}
+
+.co-aviso p {
+  margin: var(--f4-space-1) 0 var(--f4-space-2);
+}
+
+.co-aviso .f4-field {
+  margin: var(--f4-space-2) 0;
+}
+
+.co-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+/* History: a rail with one dot per event; under the bill on the computer. */
+.co-historico {
+  margin-top: 18px;
+  padding-top: var(--f4-space-3);
+  border-top: 1px solid var(--f4-border);
+}
+
+.co-historico h3 {
+  margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+}
+
+.co-tempo {
+  margin: var(--f4-space-2) 0 var(--f4-space-2) 4px;
+  padding: 0;
+  border-left: 2px solid var(--f4-border);
+  list-style: none;
+}
+
+.co-tempo li {
+  position: relative;
+  padding: 0 0 10px 18px;
+}
+
+.co-tempo li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--f4-accent);
+}
+
+.co-tempo b {
+  display: block;
+  font-size: 0.84375rem;
+  font-weight: 500;
+}
+
+.co-tempo span {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+.alterar-quantidade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--f4-space-3);
+}
+
+/* The list of comandas of the refund shortcut (EstornoAtalho). */
 .menu-lista {
   margin: 0 0 var(--f4-space-2);
   padding: 0;
@@ -23,34 +281,4 @@
 .menu-linha:focus-visible {
   outline: 3px solid var(--f4-accent);
   outline-offset: -3px;
-}
-
-.alterar-quantidade {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--f4-space-3);
-}
-
-.historico {
-  margin: 0 0 var(--f4-space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.historico-linha {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  gap: var(--f4-space-3);
-  padding: var(--f4-space-2) 0;
-  border-bottom: 1px solid var(--f4-border);
-}
-
-.historico-hora {
-  color: var(--f4-ink-muted);
-}
-
-.historico-titulo {
-  display: block;
-  font-weight: 600;
 }

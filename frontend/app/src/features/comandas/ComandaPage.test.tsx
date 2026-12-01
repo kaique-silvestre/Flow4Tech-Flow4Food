@@ -873,28 +873,74 @@ describe("undo", () => {
 });
 
 describe("cancelling an item", () => {
+  const MOTIVO = "Motivo (obrigatório, fica no registro)";
+
+  /** The default window of these tests is the computer: the cancel is a box under the bill. */
   async function abrirCancelar(extra: Record<string, unknown> = {}) {
     const r = await abrir(extra);
     await userEvent.click(screen.getByRole("button", { name: "Cancelar Chopp 300ml" }));
-    return { ...r, folha: await screen.findByRole("dialog", { name: "Cancelar item" }) };
+    return { ...r, caixa: await screen.findByRole("group", { name: "Cancelar item" }) };
   }
 
+  const escolher = (caixa: HTMLElement, motivo: string) =>
+    userEvent.selectOptions(within(caixa).getByLabelText(MOTIVO), motivo);
+
   it("asks for a reason from the standard list and keeps the button off until there is one", async () => {
-    const { folha } = await abrirCancelar();
+    const { caixa } = await abrirCancelar();
+
+    expect(caixa).toHaveTextContent("Cancelar 2× Chopp 300ml");
+    expect(within(caixa).getByLabelText(MOTIVO)).toHaveFocus();
+    expect(
+      within(caixa)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Selecione um motivo", "Cliente desistiu", "Erro de lançamento", "Item indisponível", "Outro"]);
+    expect(within(caixa).getByRole("button", { name: "Confirmar cancelamento" })).toBeDisabled();
+    await escolher(caixa, "Item indisponível");
+    expect(within(caixa).getByRole("button", { name: "Confirmar cancelamento" })).toBeEnabled();
+  });
+
+  it("Escape and Voltar close only the box and give the focus back to the line", async () => {
+    const { router } = await abrirCancelar();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("group", { name: "Cancelar item" })).toBeNull();
+    expect(router.state.location.pathname).toBe("/salao/comanda/c1");
+    const linha = screen.getByRole("button", { name: "Cancelar Chopp 300ml" });
+    await vi.waitFor(() => expect(linha).toHaveFocus());
+
+    await userEvent.click(linha);
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Cancelar item" })).getByRole("button", { name: "Voltar" }),
+    );
+
+    expect(screen.queryByRole("group", { name: "Cancelar item" })).toBeNull();
+    await vi.waitFor(() => expect(linha).toHaveFocus());
+  });
+
+  it("on the phone it is a sheet with the reasons stacked", async () => {
+    larguraDaJanela(390);
+    await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar Chopp 300ml" }));
+    const folha = await screen.findByRole("dialog", { name: "Cancelar 2× Chopp 300ml?" });
 
     expect(
       within(folha)
-        .getAllByRole("button", { pressed: false })
-        .map((b) => b.textContent),
-    ).toEqual(["Cliente desistiu", "Erro de lançamento", "Item indisponível", "Outro"]);
+        .getAllByRole("radio")
+        .map((r) => r.getAttribute("value")),
+    ).toEqual(["cliente-desistiu", "erro-de-lancamento", "item-indisponivel", "outro"]);
     expect(within(folha).getByRole("button", { name: "Cancelar item" })).toBeDisabled();
-    await userEvent.click(within(folha).getByRole("button", { name: "Item indisponível" }));
+    await userEvent.click(within(folha).getByRole("radio", { name: "Item indisponível" }));
     expect(within(folha).getByRole("button", { name: "Cancelar item" })).toBeEnabled();
+    await userEvent.click(within(folha).getByRole("button", { name: "Manter item" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("sends the code, the version and the free text of Outro, and the item leaves the bill", async () => {
     let cancelado = false;
-    const { chamadas, folha } = await abrirCancelar({
+    const { chamadas, caixa } = await abrirCancelar({
       "GET /comandas/c1/itens": () =>
         json({ itens: cancelado ? [item("i1", { estado: "cancelado" })] : [item("i1")], consumoCentavos: 0 }),
       "POST /comandas/c1/itens/i1/cancelar": () => {
@@ -902,12 +948,12 @@ describe("cancelling an item", () => {
         return json({ item: item("i1", { estado: "cancelado" }), comandaVersao: 3 });
       },
     });
-    await userEvent.click(within(folha).getByRole("button", { name: "Outro" }));
-    expect(within(folha).getByRole("button", { name: "Cancelar item" })).toBeDisabled();
-    await userEvent.type(within(folha).getByLabelText("Qual o motivo?"), "cliente trocou de mesa");
-    await userEvent.click(within(folha).getByRole("button", { name: "Cancelar item" }));
+    await escolher(caixa, "Outro");
+    expect(within(caixa).getByRole("button", { name: "Confirmar cancelamento" })).toBeDisabled();
+    await userEvent.type(within(caixa).getByLabelText("Qual o motivo?"), "cliente trocou de mesa");
+    await userEvent.click(within(caixa).getByRole("button", { name: "Confirmar cancelamento" }));
 
-    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Cancelar item" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("group", { name: "Cancelar item" })).toBeNull());
     expect(chamadas.find((c) => c.path === "/comandas/c1/itens/i1/cancelar")?.body).toEqual({
       versao: 2,
       motivo: "outro",
@@ -928,10 +974,10 @@ describe("cancelling an item", () => {
     });
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
     await userEvent.click(screen.getByRole("button", { name: "Cancelar Chopp 300ml" }));
-    const folha = await screen.findByRole("dialog", { name: "Cancelar item" });
-    await userEvent.click(within(folha).getByRole("button", { name: "Item indisponível" }));
+    const caixa = await screen.findByRole("group", { name: "Cancelar item" });
+    await escolher(caixa, "Item indisponível");
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Cancelar item" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Confirmar cancelamento" }));
 
     expect(await screen.findByText(/cancelamento entrou atrás delas/)).toBeVisible();
     expect(chamadas.filter((c) => c.path.endsWith("/cancelar"))).toHaveLength(0);
@@ -939,14 +985,14 @@ describe("cancelling an item", () => {
   });
 
   it("keeps the sheet open and says why when the item was already paid", async () => {
-    const { folha } = await abrirCancelar({
+    const { caixa } = await abrirCancelar({
       "POST /comandas/c1/itens/i1/cancelar": json({ codigo: "valor-ja-recebido", versaoAtual: null }, { status: 409 }),
     });
-    await userEvent.click(within(folha).getByRole("button", { name: "Cliente desistiu" }));
+    await escolher(caixa, "Cliente desistiu");
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Cancelar item" }));
+    await userEvent.click(within(caixa).getByRole("button", { name: "Confirmar cancelamento" }));
 
-    expect(await within(folha).findByText("Este item já foi pago na conta e não pode ser cancelado.")).toBeVisible();
+    expect(await within(caixa).findByText("Este item já foi pago na conta e não pode ser cancelado.")).toBeVisible();
   });
 });
 
@@ -1005,8 +1051,8 @@ describe("the window of the computer (ADR-022)", () => {
     expect(screen.getByRole("button", { name: "Fechar conta" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Repetir última rodada" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Cancelar comanda" }));
-    const folha = await screen.findByRole("dialog", { name: "Cancelar comanda" });
-    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    const caixa = await screen.findByRole("group", { name: "Cancelar comanda" });
+    await userEvent.click(within(caixa).getByRole("button", { name: "Voltar" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Adicionar Chopp 300ml" }));
 

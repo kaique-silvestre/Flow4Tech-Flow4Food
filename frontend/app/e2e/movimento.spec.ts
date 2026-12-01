@@ -145,7 +145,7 @@ async function abrirDaLista(page: Page, nome: string) {
 
 async function abrirMenu(page: Page, acao: string) {
   await page.getByRole("button", { name: "Mais" }).click();
-  await page.getByRole("button", { name: acao, exact: true }).click();
+  await page.getByRole("list", { name: "Ações da comanda" }).getByRole("button", { name: acao, exact: true }).click();
 }
 
 const sufixo = () => `${Date.now() % 100000}`;

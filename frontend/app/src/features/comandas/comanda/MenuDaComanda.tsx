@@ -1,22 +1,160 @@
+import { Button, Icon } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { EdicaoDaFila } from "../../fila/fila";
 import { api } from "../../sessao/sessao";
 import type { ErroDeApi } from "../dadosDaComanda";
-import {
-  type AcaoDoMenu,
-  CancelarComandaSheet,
-  DadosDaComandaSheet,
-  MenuDaComandaSheet,
-  RenomearSheet,
-  TrocarGarcomSheet,
-} from "../EdicaoSheets";
+import { CancelarComandaSheet, DadosDaComandaSheet, TrocarGarcomSheet } from "../EdicaoSheets";
 import { useGarcons } from "../historico";
 import { JuntarSheet, TransferirSheet } from "../MovimentoSheets";
 import type { CodigoDeMotivo, ItemDaConta } from "../rodada";
 import { type Comanda, nomeExibido } from "../tipos";
-import { HistoricoDaComanda } from "./Historico";
+
+export type AcaoDoMenu =
+  | "desconto"
+  | "transferir"
+  | "separar"
+  | "juntar"
+  | "dividir"
+  | "estornar"
+  | "renomear"
+  | "dados"
+  | "garcom"
+  | "historico"
+  | "cancelar";
+
+const ROTULOS: Record<AcaoDoMenu, string> = {
+  desconto: "Desconto na comanda",
+  transferir: "Transferir itens",
+  separar: "Separar itens",
+  juntar: "Juntar comandas",
+  dividir: "Dividir a conta",
+  estornar: "Estornar pagamento",
+  renomear: "Renomear comanda",
+  dados: "Pessoas e observação",
+  garcom: "Trocar de garçom",
+  historico: "Histórico",
+  cancelar: "Cancelar comanda",
+};
+
+const DA_CONTA: ReadonlySet<AcaoDoMenu> = new Set([
+  "desconto",
+  "transferir",
+  "separar",
+  "juntar",
+  "dividir",
+  "estornar",
+]);
+
+/**
+ * "Mais" and its floating list (prototype `.menu`), one button per action the caller may do (the server still decides each one). Arrows, Home and End move; Escape, a choice, a press outside or
+ * leaving it close it, and a choice or Escape give the focus back to "Mais" first, so what the action opens returns there.
+ */
+export function BotaoDoMenu({
+  acoes,
+  onEscolher,
+}: {
+  acoes: readonly AcaoDoMenu[];
+  onEscolher: (acao: AcaoDoMenu) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const raiz = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const id = useId();
+
+  function fechar() {
+    setAberto(false);
+    botao.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!aberto) {
+      return;
+    }
+
+    const itens = () => [...(raiz.current?.querySelectorAll<HTMLButtonElement>("li button") ?? [])];
+    const dentro = (evento: Event) => raiz.current?.contains(evento.target as Node) ?? false;
+    const tecla = (evento: KeyboardEvent) => {
+      if (!dentro(evento)) {
+        return;
+      }
+
+      const lista = itens();
+      const atual = lista.indexOf(document.activeElement as HTMLButtonElement);
+      const destino = {
+        ArrowDown: (atual + 1) % lista.length,
+        ArrowUp: (Math.max(atual, 0) - 1 + lista.length) % lista.length,
+        Home: 0,
+        End: lista.length - 1,
+      }[evento.key];
+      if (destino !== undefined) {
+        evento.preventDefault();
+        lista[destino]?.focus();
+      } else if (evento.key === "Escape") {
+        // Capture on the window: the comanda window around the menu never sees the key.
+        evento.preventDefault();
+        evento.stopPropagation();
+        setAberto(false);
+        botao.current?.focus();
+      }
+    };
+    const fora = (evento: Event) => {
+      if (!dentro(evento)) {
+        setAberto(false);
+      }
+    };
+    itens()[0]?.focus();
+    window.addEventListener("keydown", tecla, true);
+    document.addEventListener("pointerdown", fora, true);
+    document.addEventListener("focusin", fora);
+    return () => {
+      window.removeEventListener("keydown", tecla, true);
+      document.removeEventListener("pointerdown", fora, true);
+      document.removeEventListener("focusin", fora);
+    };
+  }, [aberto]);
+
+  return (
+    <div ref={raiz} className="co-menu">
+      <Button
+        ref={botao}
+        variant="secondary"
+        size="sm"
+        iconOnly
+        aria-label="Mais"
+        aria-expanded={aberto}
+        aria-controls={aberto ? id : undefined}
+        onClick={() => setAberto(!aberto)}
+      >
+        <Icon name="more" size={18} />
+      </Button>
+      {aberto ? (
+        <ul id={id} className="f4-menu" aria-label="Ações da comanda">
+          {acoes.map((acao, i) => {
+            const anterior = acoes[i - 1];
+            const separa =
+              anterior !== undefined && (acao === "cancelar" || (DA_CONTA.has(anterior) && !DA_CONTA.has(acao)));
+            return (
+              <li key={acao} data-separa={separa || undefined}>
+                <button
+                  type="button"
+                  data-danger={acao === "cancelar" || undefined}
+                  onClick={() => {
+                    fechar();
+                    onEscolher(acao);
+                  }}
+                >
+                  {ROTULOS[acao]}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 /** What the menu of the comanda offers to this person, in order. Discount depends on having a rule for it; the moves need an open bill. */
 export function acoesDoMenuDaComanda(
@@ -75,7 +213,6 @@ export function useMenuDaComanda({
 }: Argumentos) {
   const queryClient = useQueryClient();
   const navegar = useNavigate();
-  const [folhaMenu, setFolhaMenu] = useState(false);
   const [folhaMovimento, setFolhaMovimento] = useState<"transferir" | "separar" | "juntar" | "dividir" | null>(null);
   const [folhaNome, setFolhaNome] = useState(false);
   const [folhaDados, setFolhaDados] = useState(false);
@@ -87,7 +224,6 @@ export function useMenuDaComanda({
   const garcons = useGarcons(pode && folhaGarcom && podeTrocarGarcom);
 
   function aoEscolherNoMenu(acao: AcaoDoMenu) {
-    setFolhaMenu(false);
     setAviso(null);
     if (acao === "desconto") {
       onDesconto();
@@ -159,8 +295,6 @@ export function useMenuDaComanda({
   }
 
   return {
-    folhaMenu,
-    setFolhaMenu,
     aoEscolherNoMenu,
     folhaMovimento,
     setFolhaMovimento,
@@ -182,71 +316,74 @@ export function useMenuDaComanda({
   };
 }
 
+/** Cancelling the whole comanda: on the computer it is a box on top of the bill, where this is drawn; elsewhere a sheet. */
+export function CancelamentoDaComanda({
+  menu,
+  comanda,
+  filaDaComanda,
+}: {
+  menu: ReturnType<typeof useMenuDaComanda>;
+  comanda: Comanda;
+  /** An earlier action of this comanda is still waiting in the queue. */
+  filaDaComanda: boolean;
+}) {
+  return (
+    <CancelarComandaSheet
+      open={menu.folhaCancelarComanda}
+      onOpenChange={menu.setFolhaCancelarComanda}
+      numeroTexto={comanda.numeroTexto}
+      bloqueio={
+        !navigator.onLine
+          ? "Sem conexão. Cancelar a comanda precisa do servidor."
+          : filaDaComanda
+            ? "Há ações desta comanda na fila. Cancele depois que forem enviadas."
+            : null
+      }
+      enviando={menu.cancelandoComanda}
+      erro={menu.erroCancelarComanda}
+      onCancelar={(motivo, texto) => void menu.cancelarComanda(motivo, texto)}
+    />
+  );
+}
+
 interface FolhasProps {
   menu: ReturnType<typeof useMenuDaComanda>;
-  acoes: AcaoDoMenu[];
   comanda: Comanda;
   lancados: ItemDaConta[];
   outrasComandas: Comanda[];
   pode: (permissao: string) => boolean;
   versao: { current: number };
-  /** An earlier action of this comanda is still waiting in the queue. */
-  filaDaComanda: boolean;
   /** Why a move cannot go now, in words, or null. */
   bloqueioDoMovimento: (oQue: string) => string | null;
   atualizarDados: () => Promise<void>;
   editar: (edicao: EdicaoDaFila, titulo: string, detalhe: string) => void;
 }
 
-/** The menu of the comanda and the sheets it opens, except the ones of the bill (split, discount, refund). */
+/** The windows the menu opens, except the ones of the bill (split, discount, refund) and what is drawn in the bill (cancel, history). */
 export function FolhasDoMenu({
   menu,
-  acoes,
   comanda,
   lancados,
   outrasComandas,
   pode,
   versao,
-  filaDaComanda,
   bloqueioDoMovimento,
   atualizarDados,
   editar,
 }: FolhasProps) {
   const {
-    folhaMenu,
-    setFolhaMenu,
-    aoEscolherNoMenu,
     folhaMovimento,
     setFolhaMovimento,
     terminouMovimento,
-    folhaNome,
-    setFolhaNome,
     folhaDados,
     setFolhaDados,
     folhaGarcom,
     setFolhaGarcom,
     garcons,
-    folhaHistorico,
-    setFolhaHistorico,
-    folhaCancelarComanda,
-    setFolhaCancelarComanda,
-    cancelandoComanda,
-    erroCancelarComanda,
-    cancelarComanda,
   } = menu;
   const comandaId = comanda.id;
   return (
     <>
-      <MenuDaComandaSheet open={folhaMenu} onOpenChange={setFolhaMenu} acoes={acoes} onEscolher={aoEscolherNoMenu} />
-      <RenomearSheet
-        open={folhaNome}
-        onOpenChange={setFolhaNome}
-        comanda={comanda}
-        onSalvar={(identificacao) => {
-          editar({ tipo: "nome", identificacao }, "Renomear", identificacao);
-          setFolhaNome(false);
-        }}
-      />
       <DadosDaComandaSheet
         open={folhaDados}
         onOpenChange={setFolhaDados}
@@ -278,12 +415,6 @@ export function FolhasDoMenu({
           );
           setFolhaGarcom(false);
         }}
-      />
-      <HistoricoDaComanda
-        comandaId={comandaId}
-        open={folhaHistorico}
-        onOpenChange={setFolhaHistorico}
-        pode={pode("comanda:ver") && pode("comanda:ver-historico")}
       />
       {pode("comanda:transferir-item") ? (
         <TransferirSheet
@@ -321,21 +452,6 @@ export function FolhasDoMenu({
           onFeito={terminouMovimento}
         />
       ) : null}
-      <CancelarComandaSheet
-        open={folhaCancelarComanda}
-        onOpenChange={setFolhaCancelarComanda}
-        numeroTexto={comanda.numeroTexto}
-        bloqueio={
-          !navigator.onLine
-            ? "Sem conexão. Cancelar a comanda precisa do servidor."
-            : filaDaComanda
-              ? "Há ações desta comanda na fila. Cancele depois que forem enviadas."
-              : null
-        }
-        enviando={cancelandoComanda}
-        erro={erroCancelarComanda}
-        onCancelar={(motivo, texto) => void cancelarComanda(motivo, texto)}
-      />
     </>
   );
 }

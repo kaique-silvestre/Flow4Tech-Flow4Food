@@ -1,8 +1,17 @@
 import { Button, type Faixa, formatBRL, Icon, StatusBadge } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type Comanda, nomeExibido, tempoDecorrido } from "../tipos";
 import { BotaoFechar } from "./Moldura";
+import { useCaixaNaTela } from "./useCaixaNaTela";
+
+/** The change of the name, in the title itself (prototype `.ren-in`). */
+interface Renomeacao {
+  aberta: boolean;
+  onAbrir: () => void;
+  onFechar: () => void;
+  onSalvar: (identificacao: string) => void;
+}
 
 interface Props {
   faixa: Faixa;
@@ -13,21 +22,60 @@ interface Props {
   paraEnviar: number;
   /** The place of the customer of the comanda. */
   cliente: ReactNode;
+  /** Absent when this person cannot rename. */
+  renomear: Renomeacao | undefined;
+  /** "Histórico" beside the state, on the computer; absent when this person cannot read it. */
+  historico: { aberto: boolean; alternar: () => void } | undefined;
   /** Absent when this person cannot, or when a staged round makes it wait. */
   onPreConta: (() => void) | undefined;
   onFechar: (() => void) | undefined;
   onCancelar: (() => void) | undefined;
-  /** Opens the menu of the comanda; absent when this person has no action on it. */
-  onMais: (() => void) | undefined;
+  /** "Mais" and its list; absent when this person has no action on the comanda. */
+  menu: ReactNode;
   /** Back to the list. */
   onSair: () => void;
 }
 
-function Mais({ onClick }: { onClick: () => void }) {
+/** The name as a field with "Salvar" and "Cancelar": 1 to 40 characters, spaces collapsed, and only a name that changed. */
+function Renomear({ atual, onSalvar, onFechar }: { atual: string } & Pick<Renomeacao, "onSalvar" | "onFechar">) {
+  const [nome, setNome] = useState(atual);
+  useEffect(() => {
+    setNome(atual);
+  }, [atual]);
+  const formulario = useCaixaNaTela<HTMLFormElement>(onFechar, "input");
+  useEffect(() => {
+    formulario.current?.querySelector("input")?.select();
+  }, [formulario]);
+
+  const limpo = nome.trim().replace(/\s+/g, " ");
+  const valido = limpo.length >= 1 && limpo.length <= 40 && limpo !== atual;
   return (
-    <Button variant="secondary" size="sm" iconOnly className="cab-mais" aria-label="Mais" onClick={onClick}>
-      <Icon name="more" size={18} />
-    </Button>
+    <form
+      ref={formulario}
+      className="co-renomear"
+      aria-label="Renomear comanda"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        if (valido) {
+          onSalvar(limpo);
+        }
+      }}
+    >
+      <input
+        className="f4-input"
+        aria-label="Nome da comanda"
+        value={nome}
+        maxLength={40}
+        autoComplete="off"
+        onChange={(e) => setNome(e.target.value)}
+      />
+      <Button type="submit" size="sm" disabled={!valido}>
+        Salvar
+      </Button>
+      <Button variant="secondary" size="sm" onClick={onFechar}>
+        Cancelar
+      </Button>
+    </form>
   );
 }
 
@@ -62,14 +110,20 @@ export function Cabecalho({
   totalCentavos,
   paraEnviar,
   cliente,
+  renomear,
+  historico,
   onPreConta,
   onFechar,
   onCancelar,
-  onMais,
+  menu,
   onSair,
 }: Props) {
-  const titulo = (
-    <h2 id="comanda-titulo" className="cab-nome">
+  const campo = renomear?.aberta ? (
+    <Renomear atual={comanda.identificacao} onSalvar={renomear.onSalvar} onFechar={renomear.onFechar} />
+  ) : null;
+  // The heading keeps naming the comanda (and its section) while the name is a field.
+  const titulo = (escondido: boolean) => (
+    <h2 id="comanda-titulo" className={escondido ? "f4-visually-hidden" : "cab-nome"}>
       {nomeExibido(comanda)}
     </h2>
   );
@@ -84,7 +138,7 @@ export function Cabecalho({
             <span>Comandas</span>
           </Link>
         </p>
-        {titulo}
+        {titulo(false)}
         <div className="cab-linha">
           <Estado comanda={comanda} />
           <span>{ha}</span>
@@ -98,7 +152,8 @@ export function Cabecalho({
           </strong>
           <TotalComServico centavos={totalCentavos} />
         </p>
-        {onMais ? <Mais onClick={onMais} /> : null}
+        {menu}
+        {campo}
       </header>
     );
   }
@@ -109,7 +164,21 @@ export function Cabecalho({
       <div className="cab-titulo">
         <div className="cab-nome-linha">
           <span className="cab-numero f4-num">{comanda.numeroTexto}</span>
-          {titulo}
+          {titulo(campo !== null)}
+          {campo}
+          {renomear ? (
+            // It stays on the page while the field is open, so the focus can come back to it.
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              hidden={campo !== null}
+              aria-label="Renomear comanda"
+              onClick={renomear.onAbrir}
+            >
+              <Icon name="pencil" size={15} />
+            </Button>
+          ) : null}
         </div>
         <div className="cab-linha">
           <Estado comanda={comanda} />
@@ -120,6 +189,11 @@ export function Cabecalho({
           </span>
           {comanda.garcomNome ? <span>Garçom {comanda.garcomNome}</span> : null}
           {cliente}
+          {historico ? (
+            <button type="button" className="co-chip" aria-pressed={historico.aberto} onClick={historico.alternar}>
+              <span>Histórico</span>
+            </button>
+          ) : null}
           {paraEnviar > 0 ? <span className="cab-pendente f4-num">{paraEnviar} para enviar</span> : null}
         </div>
       </div>
@@ -139,7 +213,7 @@ export function Cabecalho({
             Fechar conta<span aria-hidden="true">→</span>
           </Button>
         ) : null}
-        {onMais ? <Mais onClick={onMais} /> : null}
+        {menu}
       </div>
       <p className="cab-total">
         <span>Consumo</span>

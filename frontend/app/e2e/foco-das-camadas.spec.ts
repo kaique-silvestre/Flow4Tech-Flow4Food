@@ -55,13 +55,15 @@ for (const tamanho of tamanhos) {
         const mais = page.getByRole("button", { name: "Mais", exact: true });
         await mais.focus();
         await page.keyboard.press("Enter");
-        await page.getByRole("button", { name: "Renomear" }).focus();
+        await page.getByRole("list", { name: "Ações da comanda" }).getByRole("button", { name: "Renomear" }).focus();
         await page.keyboard.press("Enter");
-        const renomear = page.getByRole("dialog", { name: "Renomear comanda" });
-        await expect(renomear).toBeVisible();
+        // The name becomes a field in the title (F4-0190): Escape leaves the field and nothing else.
+        const renomear = page.getByRole("form", { name: "Renomear comanda" });
+        await expect(renomear.getByLabel("Nome da comanda")).toBeFocused();
         await semAnimacao(page);
         await axe(page);
         await page.keyboard.press("Escape");
+        await expect(renomear).toHaveCount(0);
         await expect(page.getByRole("dialog")).toHaveCount(janelas);
         await expect(mais).toBeFocused();
 

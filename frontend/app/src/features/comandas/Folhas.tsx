@@ -1,5 +1,6 @@
-import { BottomSheet, Button, Chip, formatBRL, TextField } from "@flow4tech/design-system";
-import { useEffect, useState } from "react";
+import { BottomSheet, Button, formatBRL, OptionList, Select, TextField, useFaixa } from "@flow4tech/design-system";
+import { createContext, useContext, useEffect, useState } from "react";
+import { useCaixaNaTela } from "./comanda/useCaixaNaTela";
 import { resumoDasOpcoes } from "./opcoes";
 import type { PreviaDaRepeticao } from "./repetir";
 import {
@@ -69,51 +70,61 @@ export function EnviarRodadaSheet({ nome, open, onOpenChange, itens, enviando, e
   );
 }
 
-interface CancelarProps {
-  item: ItemDaConta | null;
-  onOpenChange: (open: boolean) => void;
-  enviando: boolean;
-  erro: string | undefined;
-  onCancelar: (motivo: CodigoDeMotivo, texto: string) => void;
-}
+/** What the floor calls the open comanda: the trail of the phone sheets that are opened from a line of the bill. */
+export const NomeDaComanda = createContext("");
 
-/** Cancelling an item needs a reason from the standard list; "Outro" asks for text. The item leaves the bill when the server accepts it. */
-export function CancelarItemSheet({ item, onOpenChange, enviando, erro, onCancelar }: CancelarProps) {
+/** The reason of a cancel, from the standard list ("Outro" asks for text). A box of the computer picks it in a field, a sheet in stacked options. */
+export function useMotivo(chave: string | undefined) {
   const [motivo, setMotivo] = useState<CodigoDeMotivo | null>(null);
   const [texto, setTexto] = useState("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the form resets when ANOTHER item is opened, so the item id is the trigger even though the body does not read it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the form starts again for ANOTHER target, so its key is the trigger even though the body does not read it.
   useEffect(() => {
     setMotivo(null);
     setTexto("");
-  }, [item?.id]);
+  }, [chave]);
+  return {
+    motivo,
+    setMotivo,
+    texto,
+    setTexto,
+    valido: motivo !== null && (motivo !== "outro" || texto.trim() !== ""),
+  };
+}
 
-  const valido = motivo !== null && (motivo !== "outro" || texto.trim() !== "");
+export function CamposDoMotivo({
+  campos,
+  emLista,
+  rotulo,
+}: {
+  campos: ReturnType<typeof useMotivo>;
+  /** Stacked options (a sheet) instead of a field (a box of the computer). */
+  emLista: boolean;
+  rotulo: string;
+}) {
+  const { motivo, setMotivo, texto, setTexto } = campos;
   return (
-    <BottomSheet
-      open={item !== null}
-      onOpenChange={onOpenChange}
-      title="Cancelar item"
-      description={item ? `${item.quantidade}× ${item.produtoNome}. Escolha o motivo.` : undefined}
-      error={erro}
-      loading={enviando}
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
-            Voltar
-          </Button>
-          <Button loading={enviando} disabled={!valido} onClick={() => motivo && onCancelar(motivo, texto.trim())}>
-            Cancelar item
-          </Button>
-        </>
-      }
-    >
-      <div className="motivos" role="group" aria-label="Motivo do cancelamento">
-        {MOTIVOS.map((m) => (
-          <Chip key={m.codigo} selected={motivo === m.codigo} onClick={() => setMotivo(m.codigo)}>
-            {m.rotulo}
-          </Chip>
-        ))}
-      </div>
+    <>
+      {emLista ? (
+        <OptionList
+          label={rotulo}
+          options={MOTIVOS.map((m) => ({ value: m.codigo, label: m.rotulo }))}
+          value={motivo}
+          onChange={setMotivo}
+        />
+      ) : (
+        <Select
+          label={rotulo}
+          value={motivo ?? ""}
+          onChange={(e) => setMotivo(MOTIVOS.find((m) => m.codigo === e.target.value)?.codigo ?? null)}
+        >
+          <option value="">Selecione um motivo</option>
+          {MOTIVOS.map((m) => (
+            <option key={m.codigo} value={m.codigo}>
+              {m.rotulo}
+            </option>
+          ))}
+        </Select>
+      )}
       {motivo === "outro" ? (
         <TextField
           label="Qual o motivo?"
@@ -123,8 +134,96 @@ export function CancelarItemSheet({ item, onOpenChange, enviando, erro, onCancel
           onChange={(e) => setTexto(e.target.value)}
         />
       ) : null}
+    </>
+  );
+}
+
+interface CancelarProps {
+  item: ItemDaConta | null;
+  onOpenChange: (open: boolean) => void;
+  enviando: boolean;
+  erro: string | undefined;
+  onCancelar: (motivo: CodigoDeMotivo, texto: string) => void;
+}
+
+/** On the computer the cancel of an item is a box under the bill, where this is drawn (prototype `.cancel`). */
+function CaixaDeCancelamentoDoItem({
+  item,
+  onOpenChange,
+  enviando,
+  erro,
+  onCancelar,
+}: CancelarProps & { item: ItemDaConta }) {
+  const campos = useMotivo(item.id);
+  const caixa = useCaixaNaTela<HTMLFieldSetElement>(() => onOpenChange(false), "select");
+  return (
+    <fieldset ref={caixa} className="co-aviso" aria-label="Cancelar item" aria-busy={enviando || undefined}>
+      <b>
+        Cancelar {item.quantidade}× {item.produtoNome}
+      </b>
+      <CamposDoMotivo campos={campos} emLista={false} rotulo="Motivo (obrigatório, fica no registro)" />
+      {erro ? (
+        <p role="alert" className="f4-field-error">
+          {erro}
+        </p>
+      ) : null}
+      <div className="co-botoes">
+        <Button
+          variant="danger"
+          size="sm"
+          loading={enviando}
+          disabled={!campos.valido}
+          onClick={() => campos.motivo && onCancelar(campos.motivo, campos.texto.trim())}
+        >
+          Confirmar cancelamento
+        </Button>
+        <Button variant="secondary" size="sm" disabled={enviando} onClick={() => onOpenChange(false)}>
+          Voltar
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+function FolhaDeCancelamentoDoItem({ item, onOpenChange, enviando, erro, onCancelar }: CancelarProps) {
+  const nome = useContext(NomeDaComanda);
+  const campos = useMotivo(item?.id);
+  return (
+    <BottomSheet
+      open={item !== null}
+      onOpenChange={onOpenChange}
+      title={item ? `Cancelar ${item.quantidade}× ${item.produtoNome}?` : "Cancelar item"}
+      trail={[nome, "Cancelar item"]}
+      description="Escolha o motivo. Fica registrado na comanda."
+      error={erro}
+      loading={enviando}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
+            Manter item
+          </Button>
+          <Button
+            loading={enviando}
+            disabled={!campos.valido}
+            onClick={() => campos.motivo && onCancelar(campos.motivo, campos.texto.trim())}
+          >
+            Cancelar item
+          </Button>
+        </>
+      }
+    >
+      <CamposDoMotivo campos={campos} emLista rotulo="Motivo do cancelamento" />
     </BottomSheet>
   );
+}
+
+/** Cancelling an item needs a reason; the item leaves the bill when the server accepts it. A box in the bill on the computer, a sheet on the phone and the tablet. */
+export function CancelarItemSheet(props: CancelarProps) {
+  if (useFaixa() !== "computador") {
+    return <FolhaDeCancelamentoDoItem {...props} />;
+  }
+
+  return props.item ? <CaixaDeCancelamentoDoItem key={props.item.id} {...props} item={props.item} /> : null;
 }
 
 interface RepetirProps {

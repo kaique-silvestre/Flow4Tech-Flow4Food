@@ -1,70 +1,19 @@
-import { BottomSheet, Button, Chip, Notice, Skeleton, Stepper, TextField } from "@flow4tech/design-system";
-import { useEffect, useState } from "react";
-import "./movimento.css";
-import { type EventoDoHistorico, type Garcom, horaDoEvento, linhaDoHistorico } from "./historico";
-import { type CodigoDeMotivo, type ItemDaConta, MOTIVOS } from "./rodada";
+import {
+  BottomSheet,
+  Button,
+  Notice,
+  OptionList,
+  Skeleton,
+  Stepper,
+  TextField,
+  useFaixa,
+} from "@flow4tech/design-system";
+import { useContext, useEffect, useState } from "react";
+import { useCaixaNaTela } from "./comanda/useCaixaNaTela";
+import { CamposDoMotivo, NomeDaComanda, useMotivo } from "./Folhas";
+import type { Garcom } from "./historico";
+import type { CodigoDeMotivo, ItemDaConta } from "./rodada";
 import type { Comanda } from "./tipos";
-
-export type AcaoDoMenu =
-  | "desconto"
-  | "transferir"
-  | "separar"
-  | "juntar"
-  | "dividir"
-  | "estornar"
-  | "renomear"
-  | "dados"
-  | "garcom"
-  | "historico"
-  | "cancelar";
-
-interface MenuProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Only the actions the caller may do (the server still decides each one). */
-  acoes: readonly AcaoDoMenu[];
-  onEscolher: (acao: AcaoDoMenu) => void;
-}
-
-const ROTULOS: Record<AcaoDoMenu, string> = {
-  desconto: "Desconto na comanda",
-  transferir: "Transferir itens",
-  separar: "Separar itens",
-  juntar: "Juntar comandas",
-  dividir: "Dividir a conta",
-  estornar: "Estornar pagamento",
-  renomear: "Renomear comanda",
-  dados: "Pessoas e observação",
-  garcom: "Trocar de garçom",
-  historico: "Histórico",
-  cancelar: "Cancelar comanda",
-};
-
-const DA_CONTA: ReadonlySet<AcaoDoMenu> = new Set([
-  "desconto",
-  "transferir",
-  "separar",
-  "juntar",
-  "dividir",
-  "estornar",
-]);
-
-/** The comanda menu: one row per action the caller may do. */
-export function MenuDaComandaSheet({ open, onOpenChange, acoes, onEscolher }: MenuProps) {
-  return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="Mais ações">
-      <ul className="menu-lista" aria-label="Ações da comanda">
-        {acoes.map((acao, i) => (
-          <li key={acao} data-grupo-novo={i > 0 && DA_CONTA.has(acoes[i - 1] as AcaoDoMenu) && !DA_CONTA.has(acao)}>
-            <button type="button" className="menu-linha" data-acao={acao} onClick={() => onEscolher(acao)}>
-              {ROTULOS[acao]}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </BottomSheet>
-  );
-}
 
 interface AlterarItemProps {
   item: ItemDaConta | null;
@@ -74,6 +23,7 @@ interface AlterarItemProps {
 
 /** Quantity and note of a launched item. To remove it, cancel it (that asks for a reason). The price stays the one frozen at launch. */
 export function AlterarItemSheet({ item, onOpenChange, onSalvar }: AlterarItemProps) {
+  const nome = useContext(NomeDaComanda);
   const [quantidade, setQuantidade] = useState(1);
   const [observacao, setObservacao] = useState("");
   // biome-ignore lint/correctness/useExhaustiveDependencies: the form restarts when ANOTHER item is opened, so the item id is the trigger.
@@ -88,6 +38,7 @@ export function AlterarItemSheet({ item, onOpenChange, onSalvar }: AlterarItemPr
       open={item !== null}
       onOpenChange={onOpenChange}
       title="Alterar item"
+      trail={[nome, "Alterar item"]}
       description={item ? `${item.produtoNome}. O preço continua o do lançamento.` : undefined}
       footer={
         <>
@@ -118,50 +69,6 @@ export function AlterarItemSheet({ item, onOpenChange, onSalvar }: AlterarItemPr
   );
 }
 
-interface NomeProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  comanda: Pick<Comanda, "identificacao">;
-  onSalvar: (identificacao: string) => void;
-}
-
-export function RenomearSheet({ open, onOpenChange, comanda, onSalvar }: NomeProps) {
-  const [nome, setNome] = useState(comanda.identificacao);
-  useEffect(() => {
-    if (open) {
-      setNome(comanda.identificacao);
-    }
-  }, [open, comanda.identificacao]);
-
-  const limpo = nome.trim().replace(/\s+/g, " ");
-  const valido = limpo.length >= 1 && limpo.length <= 40 && limpo !== comanda.identificacao;
-  return (
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Renomear comanda"
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Voltar
-          </Button>
-          <Button disabled={!valido} onClick={() => onSalvar(limpo)}>
-            Salvar
-          </Button>
-        </>
-      }
-    >
-      <TextField
-        label="Nome da comanda"
-        value={nome}
-        maxLength={40}
-        autoComplete="off"
-        onChange={(e) => setNome(e.target.value)}
-      />
-    </BottomSheet>
-  );
-}
-
 interface DadosProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -171,6 +78,7 @@ interface DadosProps {
 
 /** Head count (1 to 999, or empty) and the general note, saved together. */
 export function DadosDaComandaSheet({ open, onOpenChange, comanda, onSalvar }: DadosProps) {
+  const nome = useContext(NomeDaComanda);
   const [pessoas, setPessoas] = useState("");
   const [observacao, setObservacao] = useState("");
   useEffect(() => {
@@ -189,6 +97,7 @@ export function DadosDaComandaSheet({ open, onOpenChange, comanda, onSalvar }: D
       open={open}
       onOpenChange={onOpenChange}
       title="Pessoas e observação"
+      trail={[nome, "Pessoas e observação"]}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -230,6 +139,7 @@ interface GarcomProps {
 
 /** One tap picks the account, a second confirms; the current waiter is not offered. */
 export function TrocarGarcomSheet({ open, onOpenChange, garcomAtualId, garcons, onTrocar }: GarcomProps) {
+  const nome = useContext(NomeDaComanda);
   const [escolhido, setEscolhido] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
@@ -243,6 +153,7 @@ export function TrocarGarcomSheet({ open, onOpenChange, garcomAtualId, garcons, 
       open={open}
       onOpenChange={onOpenChange}
       title="Trocar de garçom"
+      trail={[nome, "Trocar de garçom"]}
       description="A comanda passa a ser de quem você escolher."
       footer={
         <>
@@ -269,76 +180,14 @@ export function TrocarGarcomSheet({ open, onOpenChange, garcomAtualId, garcons, 
           Não foi possível carregar a equipe.
         </Notice>
       ) : outros.length === 0 ? (
-        <p className="comandas-vazio">Não há outra pessoa na equipe desta unidade.</p>
+        <p className="comanda-vazio">Não há outra pessoa na equipe desta unidade.</p>
       ) : (
-        <div className="motivos" role="group" aria-label="Garçom">
-          {outros.map((g) => (
-            <Chip key={g.id} selected={escolhido === g.id} onClick={() => setEscolhido(g.id)}>
-              {g.nome}
-            </Chip>
-          ))}
-        </div>
-      )}
-    </BottomSheet>
-  );
-}
-
-interface HistoricoProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  historico: {
-    carregando: boolean;
-    erro: boolean;
-    eventos: readonly EventoDoHistorico[] | undefined;
-    recarregar: () => void;
-  };
-  agora: Date;
-}
-
-/** The timeline: time, who, what happened and the detail worth reading. States: loading, error with retry, empty. */
-export function HistoricoSheet({ open, onOpenChange, historico, agora }: HistoricoProps) {
-  return (
-    <BottomSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Histórico"
-      footer={
-        <Button variant="secondary" onClick={() => onOpenChange(false)}>
-          Fechar
-        </Button>
-      }
-    >
-      {historico.carregando ? (
-        <Skeleton rows={4} label="Carregando o histórico" />
-      ) : historico.erro && historico.eventos === undefined ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" onClick={historico.recarregar}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível carregar o histórico.
-        </Notice>
-      ) : (historico.eventos ?? []).length === 0 ? (
-        <p className="comandas-vazio">Nada registrado ainda.</p>
-      ) : (
-        <ol className="historico" aria-label="Linha do tempo da comanda">
-          {(historico.eventos ?? []).map((e) => {
-            const linha = linhaDoHistorico(e);
-            return (
-              <li key={e.id} className="historico-linha">
-                <span className="historico-hora f4-num">{horaDoEvento(e.quando, agora)}</span>
-                <span>
-                  <span className="historico-titulo">{linha.titulo}</span>
-                  {linha.detalhe ? <span className="enviar-detalhe">{linha.detalhe}</span> : null}
-                  {e.usuarioNome ? <span className="enviar-detalhe">{e.usuarioNome}</span> : null}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <OptionList
+          label="Garçom"
+          options={outros.map((g) => ({ value: g.id, label: g.nome }))}
+          value={escolhido}
+          onChange={setEscolhido}
+        />
       )}
     </BottomSheet>
   );
@@ -355,38 +204,99 @@ interface CancelarComandaProps {
   onCancelar: (motivo: CodigoDeMotivo, texto: string) => void;
 }
 
-/** Cancelling a whole comanda: reason from the standard list, then an explicit confirmation. It needs a connection (it never waits in the queue). */
-export function CancelarComandaSheet({
-  open,
-  onOpenChange,
-  numeroTexto,
-  bloqueio,
-  enviando,
-  erro,
-  onCancelar,
-}: CancelarComandaProps) {
-  const [motivo, setMotivo] = useState<CodigoDeMotivo | null>(null);
-  const [texto, setTexto] = useState("");
+/** The two steps of cancelling a whole comanda, as a sheet and as the box of the computer say them. */
+function usePassosDoCancelamento({ numeroTexto }: CancelarComandaProps) {
+  const campos = useMotivo(undefined);
   const [confirmando, setConfirmando] = useState(false);
+  return {
+    campos,
+    confirmando,
+    setConfirmando,
+    titulo: confirmando ? `Cancelar a comanda ${numeroTexto}?` : "Cancelar comanda",
+    descricao: confirmando
+      ? "Todos os itens saem da conta. Isso não pode ser desfeito."
+      : "Só vale sem pagamentos e precisa de conexão. Escolha o motivo.",
+  };
+}
+
+/** On the computer: the box on top of the bill (prototype `.cwarn`). */
+function CaixaDeCancelamentoDaComanda(props: CancelarComandaProps) {
+  const { onOpenChange, bloqueio, enviando, erro, onCancelar } = props;
+  const { campos, confirmando, setConfirmando, titulo, descricao } = usePassosDoCancelamento(props);
+  const caixa = useCaixaNaTela<HTMLFieldSetElement>(() => onOpenChange(false), "select");
+  // The confirmation puts the focus on the way back, never on the button that cannot be undone.
+  useEffect(() => {
+    if (confirmando) {
+      caixa.current?.querySelector<HTMLElement>("[data-voltar]")?.focus();
+    }
+  }, [confirmando, caixa]);
+  return (
+    <fieldset ref={caixa} className="co-aviso" data-forte aria-label={titulo} aria-busy={enviando || undefined}>
+      <b>{titulo}</b>
+      <p>{descricao}</p>
+      {bloqueio ? <Notice tone="info">{bloqueio}</Notice> : null}
+      {confirmando ? null : <CamposDoMotivo campos={campos} emLista={false} rotulo="Motivo do cancelamento" />}
+      {erro ? (
+        <p role="alert" className="f4-field-error">
+          {erro}
+        </p>
+      ) : null}
+      <div className="co-botoes">
+        {confirmando ? (
+          <Button
+            key="confirmar"
+            variant="danger"
+            size="sm"
+            loading={enviando}
+            onClick={() => campos.motivo && onCancelar(campos.motivo, campos.texto.trim())}
+          >
+            Cancelar comanda
+          </Button>
+        ) : (
+          <Button
+            key="continuar"
+            variant="danger"
+            size="sm"
+            disabled={!campos.valido || bloqueio !== null}
+            onClick={() => setConfirmando(true)}
+          >
+            Continuar
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          data-voltar
+          disabled={enviando}
+          onClick={() => (confirmando ? setConfirmando(false) : onOpenChange(false))}
+        >
+          Voltar
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+function FolhaDeCancelamentoDaComanda(props: CancelarComandaProps) {
+  const { open, onOpenChange, bloqueio, enviando, erro, onCancelar } = props;
+  const nome = useContext(NomeDaComanda);
+  const { campos, confirmando, setConfirmando, titulo, descricao } = usePassosDoCancelamento(props);
+  const { setMotivo, setTexto } = campos;
   useEffect(() => {
     if (open) {
       setMotivo(null);
       setTexto("");
       setConfirmando(false);
     }
-  }, [open]);
+  }, [open, setMotivo, setTexto, setConfirmando]);
 
-  const valido = motivo !== null && (motivo !== "outro" || texto.trim() !== "");
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={confirmando ? `Cancelar a comanda ${numeroTexto}?` : "Cancelar comanda"}
-      description={
-        confirmando
-          ? "Todos os itens saem da conta. Isso não pode ser desfeito."
-          : "Só vale sem pagamentos e precisa de conexão. Escolha o motivo."
-      }
+      title={titulo}
+      trail={[nome, "Cancelar comanda"]}
+      description={descricao}
       error={erro}
       loading={enviando}
       footer={
@@ -395,7 +305,7 @@ export function CancelarComandaSheet({
             <Button variant="secondary" onClick={() => setConfirmando(false)} disabled={enviando}>
               Voltar
             </Button>
-            <Button loading={enviando} onClick={() => motivo && onCancelar(motivo, texto.trim())}>
+            <Button loading={enviando} onClick={() => campos.motivo && onCancelar(campos.motivo, campos.texto.trim())}>
               Cancelar comanda
             </Button>
           </>
@@ -404,7 +314,7 @@ export function CancelarComandaSheet({
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
               Voltar
             </Button>
-            <Button disabled={!valido || bloqueio !== null} onClick={() => setConfirmando(true)}>
+            <Button disabled={!campos.valido || bloqueio !== null} onClick={() => setConfirmando(true)}>
               Continuar
             </Button>
           </>
@@ -412,26 +322,16 @@ export function CancelarComandaSheet({
       }
     >
       {bloqueio ? <Notice tone="info">{bloqueio}</Notice> : null}
-      {confirmando ? null : (
-        <>
-          <div className="motivos" role="group" aria-label="Motivo do cancelamento">
-            {MOTIVOS.map((m) => (
-              <Chip key={m.codigo} selected={motivo === m.codigo} onClick={() => setMotivo(m.codigo)}>
-                {m.rotulo}
-              </Chip>
-            ))}
-          </div>
-          {motivo === "outro" ? (
-            <TextField
-              label="Qual o motivo?"
-              value={texto}
-              maxLength={200}
-              autoComplete="off"
-              onChange={(e) => setTexto(e.target.value)}
-            />
-          ) : null}
-        </>
-      )}
+      {confirmando ? null : <CamposDoMotivo campos={campos} emLista rotulo="Motivo do cancelamento" />}
     </BottomSheet>
   );
+}
+
+/** Cancelling a whole comanda: reason from the standard list, then an explicit confirmation. It needs a connection (it never waits in the queue). */
+export function CancelarComandaSheet(props: CancelarComandaProps) {
+  if (useFaixa() !== "computador") {
+    return <FolhaDeCancelamentoDaComanda {...props} />;
+  }
+
+  return props.open ? <CaixaDeCancelamentoDaComanda {...props} /> : null;
 }

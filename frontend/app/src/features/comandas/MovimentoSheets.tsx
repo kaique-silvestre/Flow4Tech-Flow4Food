@@ -30,6 +30,24 @@ function valorDaLinha(item: ItemDaConta): number {
   return item.tipo === "cortesia" || item.tipo === "brinde" ? 0 : item.unitarioCentavos * item.quantidade;
 }
 
+/** What blocks the operation now, why it was refused: on a line of their own above the buttons of the footer. */
+function Recado({ bloqueio, erro }: { bloqueio: string | null; erro: string | undefined }) {
+  return (
+    <>
+      {bloqueio ? (
+        <p role="status" className="mv-inteira mv-bloqueio">
+          {bloqueio}
+        </p>
+      ) : null}
+      {erro ? (
+        <p role="alert" className="mv-inteira f4-field-error">
+          {erro}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** One answer of the movement routes, read the same way by the three sheets: the data on success, else the sentence (the screen is refreshed first, the selection is never touched). */
 async function executar<T extends { origem: { versao: number | string } }>(
   acao: "transferir" | "separar" | "juntar",
@@ -75,18 +93,17 @@ function ListaDeComandas({
   vazio: string;
 }) {
   if (comandas.length === 0) {
-    return <p className="mov-vazio">{vazio}</p>;
+    return <p className="comanda-vazio">{vazio}</p>;
   }
 
   return (
-    <ul className="mov-lista" aria-label={nome}>
+    <ul className="mv-lista" aria-label={nome}>
       {comandas.map((c) => (
         <li key={c.id}>
-          <label className="mov-linha">
-            <input type="radio" name="mov-comanda" checked={escolhida === c.id} onChange={() => onEscolher(c.id)} />
-            <span className="mov-marca" data-forma="radio" aria-hidden="true" />
-            <span className="mov-nome">{nomeExibido(c)}</span>
-            <span className="mov-num f4-num">{c.numeroTexto}</span>
+          <label className="mv-linha">
+            <input type="radio" name="mv-comanda" checked={escolhida === c.id} onChange={() => onEscolher(c.id)} />
+            <span className="mv-nome">{nomeExibido(c)}</span>
+            <span className="mv-num f4-num">{c.numeroTexto}</span>
           </label>
         </li>
       ))}
@@ -184,6 +201,8 @@ export function TransferirSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={separar ? "Separar itens" : "Transferir itens"}
+      trail={[nome, separar ? "Separar itens" : "Transferir itens"]}
+      size="md"
       description={
         separar
           ? `Os itens marcados saem de ${nome} e vão para uma comanda nova, na mesma mesa.`
@@ -191,53 +210,41 @@ export function TransferirSheet({
       }
       loading={enviando}
       footer={
-        <div className="mov-rodape">
-          {bloqueio ? (
-            <p role="status" className="mov-bloqueio">
-              {bloqueio}
-            </p>
-          ) : null}
-          {erro ? (
-            <p role="alert" className="f4-field-error">
-              {erro}
-            </p>
-          ) : null}
-          <p className="mov-resumo f4-num" aria-live="polite">
+        <>
+          <Recado bloqueio={bloqueio} erro={erro} />
+          <p className="mv-inteira mv-resumo f4-num" aria-live="polite">
             {marcados.length === 0
               ? "Nenhum item marcado"
               : `${ITENS(marcados.length)} · ${formatBRL(total)}${destino ? ` para ${nomeExibido(destino)}` : ""}`}
           </p>
-          <div className="mov-botoes">
-            <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
-              Voltar
-            </Button>
-            <Button loading={enviando} disabled={!pronto} onClick={() => void confirmar()}>
-              {separar ? "Separar" : "Transferir"}
-            </Button>
-          </div>
-        </div>
+          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
+            Voltar
+          </Button>
+          <Button loading={enviando} disabled={!pronto} onClick={() => void confirmar()}>
+            {separar ? "Separar" : "Transferir"}
+          </Button>
+        </>
       }
     >
-      <p className="mov-rotulo" id="mov-itens-rotulo">
+      <p className="mv-rotulo" id="mv-itens-rotulo">
         Itens
       </p>
       {itens.length === 0 ? (
-        <p className="mov-vazio">Esta comanda não tem itens lançados.</p>
+        <p className="comanda-vazio">Esta comanda não tem itens lançados.</p>
       ) : (
-        <ul className="mov-lista" aria-labelledby="mov-itens-rotulo">
+        <ul className="mv-lista" aria-labelledby="mv-itens-rotulo">
           {itens.map((i) => (
             <li key={i.id}>
-              <label className="mov-linha">
+              <label className="mv-linha">
                 <input
                   type="checkbox"
                   checked={escolhidos.has(i.id)}
                   onChange={() => setEscolhidos((atual) => alternarSelecao(atual, i.id))}
                 />
-                <span className="mov-marca" data-forma="caixa" aria-hidden="true" />
-                <span className="mov-nome">
+                <span className="mv-nome">
                   {i.quantidade}× {i.produtoNome}
                 </span>
-                <span className="mov-num f4-num">{formatBRL(valorDaLinha(i))}</span>
+                <span className="mv-num f4-num">{formatBRL(valorDaLinha(i))}</span>
               </label>
             </li>
           ))}
@@ -253,9 +260,7 @@ export function TransferirSheet({
         />
       ) : (
         <>
-          <p className="mov-rotulo" id="mov-destino-rotulo">
-            Vai para
-          </p>
+          <p className="mv-rotulo">Vai para</p>
           <ListaDeComandas
             nome="Comandas que podem receber"
             comandas={outras}
@@ -327,39 +332,30 @@ export function JuntarSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Juntar comandas"
+      trail={[nome, "Juntar comandas"]}
+      size="md"
       description={confirmando ? undefined : `Escolha a comanda que entra em ${nome}. Os itens dela vêm para cá.`}
       loading={enviando}
       footer={
-        <div className="mov-rodape">
-          {bloqueio ? (
-            <p role="status" className="mov-bloqueio">
-              {bloqueio}
-            </p>
-          ) : null}
-          {erro ? (
-            <p role="alert" className="f4-field-error">
-              {erro}
-            </p>
-          ) : null}
-          <div className="mov-botoes">
-            <Button
-              variant="secondary"
-              onClick={() => (confirmando ? setConfirmando(false) : onOpenChange(false))}
-              disabled={enviando}
-            >
-              Voltar
+        <>
+          <Recado bloqueio={bloqueio} erro={erro} />
+          <Button
+            variant="secondary"
+            onClick={() => (confirmando ? setConfirmando(false) : onOpenChange(false))}
+            disabled={enviando}
+          >
+            Voltar
+          </Button>
+          {confirmando ? (
+            <Button loading={enviando} disabled={bloqueio !== null} onClick={() => void confirmar()}>
+              Juntar comandas
             </Button>
-            {confirmando ? (
-              <Button loading={enviando} disabled={bloqueio !== null} onClick={() => void confirmar()}>
-                Juntar comandas
-              </Button>
-            ) : (
-              <Button disabled={!origem || bloqueio !== null} onClick={() => setConfirmando(true)}>
-                Continuar
-              </Button>
-            )}
-          </div>
-        </div>
+          ) : (
+            <Button disabled={!origem || bloqueio !== null} onClick={() => setConfirmando(true)}>
+              Continuar
+            </Button>
+          )}
+        </>
       }
     >
       {confirmando && origem ? (
