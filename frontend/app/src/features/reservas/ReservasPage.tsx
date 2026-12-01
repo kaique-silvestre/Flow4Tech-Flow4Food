@@ -1,5 +1,19 @@
-import { BottomSheet, Button, Chip, Notice, Skeleton, TextField, ToneBadge } from "@flow4tech/design-system";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  BottomSheet,
+  Button,
+  Chip,
+  type Column,
+  DataTable,
+  EmptyState,
+  Notice,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  TextField,
+  ToneBadge,
+  useFaixa,
+} from "@flow4tech/design-system";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { dataBr } from "../agenda/logica";
@@ -8,14 +22,18 @@ import type { Mesa } from "../comandas/tipos";
 import { useOnline } from "../fila/conexao";
 import { nomeDaMesa } from "../mesas/tipos";
 import { TituloDaTela } from "../pagina/titulo";
+import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { Recusado, useReservas } from "./consultas";
 import { buscaDeReservas } from "./dia";
 import { aVista, FolhaDeReserva } from "./FolhaDeReserva";
 import {
   agrupar,
   chegadaAntecipada,
+  contarPorEstado,
   diaDoCalendario,
+  type EstadoDaReserva,
   mensagemDaReserva,
   quando,
   type Reserva,
@@ -27,30 +45,6 @@ import "./reservas.css";
 
 const rota = getRouteApi("/app/gestao/reservas");
 const SEM_PERMISSAO = "Você não tem permissão para ver as reservas.";
-
-/** A refusal by right is a bare 403: the screen says "sem permissão" and never why. */
-class Recusado extends Error {}
-
-/** The bookings of one operating day; without a date the server answers its own "today". */
-function useReservas(dia: string | undefined, enabled: boolean) {
-  return useQuery<Reserva[]>({
-    queryKey: ["reservas", dia ?? "hoje"],
-    enabled,
-    refetchInterval: 15_000,
-    queryFn: async () => {
-      const { data, response } = await api.GET("/reservas", { params: { query: dia ? { dia } : {} } });
-      if (response.status === 403) {
-        throw new Recusado();
-      }
-
-      if (!data) {
-        throw new Error("reservas");
-      }
-
-      return data.map((r) => ({ ...(r as unknown as Reserva), pessoas: Number(r.pessoas) }));
-    },
-  });
-}
 
 type Acao = "chegou" | "cancelar" | "nao-compareceu";
 
@@ -98,85 +92,200 @@ interface Pode {
   verComanda: boolean;
 }
 
-interface LinhaProps {
+interface DaReserva {
   reserva: Reserva;
-  mesa: string;
   pode: Pode;
   /** The move in flight, on any row: only one at a time. */
   emVoo: Pedido | null;
-  falha: string | undefined;
   onChegou: (reserva: Reserva) => void;
   onPedir: (pedido: Pedido) => void;
 }
 
-function Linha({ reserva, mesa, pode, emVoo, falha, onChegou, onPedir }: LinhaProps) {
-  const { hora, data } = quando(reserva);
-  const selo = SELO[reserva.estado];
-  const esperando = reserva.estado === "reservada";
+/** What may be done with a booking: receive, no-show and cancel while it waits, the way to its comanda after. */
+function Acoes({ reserva, pode, emVoo, onChegou, onPedir }: DaReserva) {
+  const esperando = reserva.estado === "reservada" && (pode.chegar || pode.gerenciar);
+  const comanda = pode.verComanda ? reserva.comandaId : null;
   const ocupado = emVoo !== null;
+  if (!esperando && !comanda) {
+    return null;
+  }
+
   return (
-    <li className="agenda-excecao">
-      <b className="f4-num">{data ? `${hora} · ${data}` : hora}</b>
-      <div className="reserva-quem">
-        <strong>{reserva.nome}</strong>
-        <span className="agenda-nota f4-num">
-          {[textoDePessoas(reserva.pessoas), mesa, reserva.telefone].filter(Boolean).join(" · ")}
-        </span>
-        {reserva.observacao ? <span className="agenda-nota">{reserva.observacao}</span> : null}
-      </div>
-      <ToneBadge tone={selo.tom}>{selo.palavra}</ToneBadge>
-      {esperando && (pode.chegar || pode.gerenciar) ? (
-        <div className="agenda-acoes">
-          {pode.chegar ? (
-            <Button
-              variant="secondary"
-              aria-label={`Chegou, ${reserva.nome}`}
-              loading={emVoo?.acao === "chegou" && emVoo.reserva.id === reserva.id}
-              disabled={ocupado}
-              onClick={() => onChegou(reserva)}
-            >
-              Chegou
-            </Button>
-          ) : null}
-          {pode.gerenciar ? (
-            <>
-              <Button
-                variant="secondary"
-                aria-label={`Não compareceu, ${reserva.nome}`}
-                disabled={ocupado}
-                onClick={() => onPedir({ acao: "nao-compareceu", reserva })}
-              >
-                Não compareceu
-              </Button>
-              <Button
-                variant="secondary"
-                aria-label={`Cancelar reserva de ${reserva.nome}`}
-                disabled={ocupado}
-                onClick={() => onPedir({ acao: "cancelar", reserva })}
-              >
-                Cancelar
-              </Button>
-            </>
-          ) : null}
-        </div>
+    <div className="reservas-acoes">
+      {esperando && pode.chegar ? (
+        <Button
+          size="sm"
+          aria-label={`Chegou, ${reserva.nome}`}
+          loading={emVoo?.acao === "chegou" && emVoo.reserva.id === reserva.id}
+          disabled={ocupado}
+          onClick={() => onChegou(reserva)}
+        >
+          Chegou
+        </Button>
       ) : null}
-      {reserva.comandaId && pode.verComanda ? (
+      {esperando && pode.gerenciar ? (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Não compareceu, ${reserva.nome}`}
+            disabled={ocupado}
+            onClick={() => onPedir({ acao: "nao-compareceu", reserva })}
+          >
+            Não compareceu
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Cancelar reserva de ${reserva.nome}`}
+            disabled={ocupado}
+            onClick={() => onPedir({ acao: "cancelar", reserva })}
+          >
+            Cancelar
+          </Button>
+        </>
+      ) : null}
+      {comanda ? (
         <Link
           to="/salao/comanda/$comandaId"
-          params={{ comandaId: reserva.comandaId }}
-          className="f4-btn imp-link"
+          params={{ comandaId: comanda }}
+          className="f4-btn reservas-ver"
           data-variant="secondary"
+          data-size="sm"
           aria-label={`Ver comanda de ${reserva.nome}`}
         >
           Ver comanda
         </Link>
       ) : null}
-      {falha ? (
-        <div ref={aVista}>
-          <Notice tone="error">{falha}</Notice>
-        </div>
-      ) : null}
+    </div>
+  );
+}
+
+/** A refusal of a move, under the booking it speaks about. */
+function Falha({ texto }: { texto: string | undefined }) {
+  return texto ? (
+    <div ref={aVista}>
+      <Notice tone="error">{texto}</Notice>
+    </div>
+  ) : null;
+}
+
+const juntar = (...partes: (string | null)[]) => partes.filter(Boolean).join(" · ");
+
+/** A phone number never breaks in the middle: its spaces do not wrap. */
+const inteiro = (telefone: string | null) => telefone?.replaceAll(" ", "\u00a0") ?? null;
+
+/** The phone: one card per booking. */
+function Cartao({ mesa, falha, ...props }: DaReserva & { mesa: string; falha: string | undefined }) {
+  const { reserva } = props;
+  const { hora, data } = quando(reserva);
+  const selo = SELO[reserva.estado];
+  return (
+    <li className="reservas-cartao">
+      <div className="reservas-topo">
+        <b className="f4-num">{data ? `${hora} · ${data}` : hora}</b>
+        <strong>{reserva.nome}</strong>
+        <ToneBadge tone={selo.tom}>{selo.palavra}</ToneBadge>
+      </div>
+      <span className="reservas-nota f4-num">
+        {juntar(textoDePessoas(reserva.pessoas), mesa, inteiro(reserva.telefone))}
+      </span>
+      {reserva.observacao ? <span className="reservas-nota">{reserva.observacao}</span> : null}
+      <Acoes {...props} />
+      <Falha texto={falha} />
     </li>
+  );
+}
+
+interface TabelaProps extends Omit<DaReserva, "reserva"> {
+  reservas: readonly Reserva[];
+  mesaDe: (reserva: Reserva) => string;
+  falhaDe: (reserva: Reserva) => string | undefined;
+}
+
+/** Tablet and computer: the bookings in a table. In a narrow box the people, table and phone columns fold under the name. */
+function Tabela({ reservas, mesaDe, falhaDe, ...props }: TabelaProps) {
+  const colunas: Column<Reserva>[] = [
+    {
+      key: "horario",
+      header: "Horário",
+      className: "reservas-hora",
+      cell: (r) => {
+        // Past midnight the date goes under the time, so the column stays narrow.
+        const { hora, data } = quando(r);
+        return (
+          <>
+            <b className="f4-num">{hora}</b>
+            {data ? <small className="f4-num">{data}</small> : null}
+          </>
+        );
+      },
+    },
+    {
+      key: "nome",
+      header: "Nome",
+      className: "reservas-nome",
+      cell: (r) => (
+        <>
+          <strong>{r.nome}</strong>
+          <small className="reservas-junto f4-num">
+            {juntar(textoDePessoas(r.pessoas), mesaDe(r), inteiro(r.telefone))}
+          </small>
+          {r.observacao ? <small>{r.observacao}</small> : null}
+          <Falha texto={falhaDe(r)} />
+        </>
+      ),
+    },
+    { key: "pessoas", header: "Pessoas", align: "end", className: "reservas-col", cell: (r) => r.pessoas },
+    { key: "mesa", header: "Mesa", className: "reservas-col reservas-inteiro", cell: mesaDe },
+    { key: "telefone", header: "Telefone", className: "reservas-col reservas-inteiro", cell: (r) => r.telefone },
+    {
+      key: "situacao",
+      header: "Situação",
+      cell: (r) => <ToneBadge tone={SELO[r.estado].tom}>{SELO[r.estado].palavra}</ToneBadge>,
+    },
+    {
+      key: "acoes",
+      header: <span className="f4-visually-hidden">Ações</span>,
+      align: "end",
+      cell: (r) => <Acoes reserva={r} {...props} />,
+    },
+  ];
+  return (
+    <div className="reservas-tabela">
+      <DataTable caption="Reservas" columns={colunas} rows={reservas} rowKey={(r) => r.id} tall />
+    </div>
+  );
+}
+
+const FILTROS: readonly { valor: EstadoDaReserva | ""; rotulo: string }[] = [
+  { valor: "", rotulo: "Todas" },
+  { valor: "reservada", rotulo: "Aguardando" },
+  { valor: "chegou", rotulo: "Chegaram" },
+  { valor: "cancelada", rotulo: "Canceladas" },
+  { valor: "nao-compareceu", rotulo: "Não compareceram" },
+];
+
+/** The four indicators of the day, counted over the list on screen. */
+function Indicadores({ reservas }: { reservas: readonly Reserva[] }) {
+  const quantas = contarPorEstado(reservas);
+  const pessoas = agrupar(reservas).aguardando.reduce((soma, r) => soma + r.pessoas, 0);
+  const faltas = quantas["nao-compareceu"];
+  return (
+    <StatGrid label="Resumo do dia">
+      <StatCard
+        label="Aguardando"
+        value={quantas.reservada}
+        note={`de ${reservas.length} ${reservas.length === 1 ? "reserva" : "reservas"}`}
+      />
+      <StatCard label="Pessoas esperadas" value={pessoas} note="nas reservas que aguardam" />
+      <StatCard label="Chegaram" value={quantas.chegou} note="com comanda aberta na chegada" />
+      <StatCard
+        label="Canceladas ou não vieram"
+        value={quantas.cancelada + faltas}
+        note={`${quantas.cancelada} ${quantas.cancelada === 1 ? "cancelada" : "canceladas"}, ${faltas} sem comparecer`}
+      />
+    </StatGrid>
   );
 }
 
@@ -192,10 +301,12 @@ const nomeDaReservada = (mesaId: string | null, mesas: readonly Mesa[]) => {
 /**
  * Reservations at /gestao/reservas: the bookings of one operating day, "Nova reserva", "Chegou" (the booking becomes a comanda), cancel and no-show. The server decides everything (overlap,
  * opening hours, permission); this screen collects, shows and words the answers. The API has no edit of a booking.
- * No prototype screen exists: designed from DESIGN.md with the agenda's and the central's pieces.
+ * No prototype screen exists: the prototype's page header, indicators, chips, table and window; on the phone, one card per booking.
  */
 export function ReservasPage() {
   const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
+  const unidade = useContextoDaSessao()?.unidade;
   const podeVer = permissoes.carregado && permissoes.pode("reserva:ver");
   const { dia } = rota.useSearch();
   const navigate = rota.useNavigate();
@@ -210,6 +321,7 @@ export function ReservasPage() {
   const [emVoo, setEmVoo] = useState<Pedido | null>(null);
   const [falha, setFalha] = useState<{ id: string; texto: string } | null>(null);
   const [aviso, setAviso] = useState<{ tom: "info" | "error"; texto: string } | null>(null);
+  const [filtro, setFiltro] = useState<EstadoDaReserva | "">("");
 
   useEffect(() => {
     setDigitado(dia ?? "");
@@ -241,6 +353,7 @@ export function ReservasPage() {
     ]);
 
   function irPara(outro: string | undefined) {
+    setFiltro("");
     setAviso(null);
     setFalha(null);
     void navigate({ search: outro ? { dia: outro } : {}, replace: true });
@@ -294,6 +407,8 @@ export function ReservasPage() {
 
   async function criada(reserva: Reserva) {
     setNova(false);
+    // The new booking waits: a filter of another state would hide it.
+    setFiltro("");
     setAviso({
       tom: "info",
       texto: `Reserva de ${reserva.nome} feita para ${dataCurta(reserva.horario)} às ${quando(reserva).hora}.`,
@@ -306,9 +421,31 @@ export function ReservasPage() {
     }
   }
 
-  const grupos = agrupar(consulta.data ?? []);
+  const reservas = consulta.data ?? [];
+  const grupos = agrupar(reservas);
   const confirmacao = pedido ? textoDaConfirmacao(pedido) : null;
   const enviandoPedido = pedido !== null && emVoo?.reserva.id === pedido.reserva.id;
+  const diaNaTela = dia ? dataBr(dia) : "Hoje";
+
+  const mesaDe = (reserva: Reserva) => nomeDaReservada(reserva.mesaId, listaDeMesas);
+  const falhaDe = (reserva: Reserva) => (pedido === null && falha?.id === reserva.id ? falha.texto : undefined);
+  const daLinha = {
+    pode,
+    emVoo,
+    onChegou: (reserva: Reserva) => {
+      const alvo: Pedido = { acao: "chegou", reserva };
+      if (chegadaAntecipada(reserva, Date.now())) {
+        setFalha(null);
+        setPedido(alvo);
+      } else {
+        void agir(alvo);
+      }
+    },
+    onPedir: (alvo: Pedido) => {
+      setFalha(null);
+      setPedido(alvo);
+    },
+  };
 
   function grupo(titulo: string, lista: readonly Reserva[]) {
     if (lista.length === 0) {
@@ -317,41 +454,70 @@ export function ReservasPage() {
 
     return (
       <div>
-        <h4 className="mesas-area">{titulo}</h4>
-        <ul className="agenda-lista" aria-label={titulo}>
+        <h2>{titulo}</h2>
+        <ul className="reservas-cartoes" aria-label={titulo}>
           {lista.map((reserva) => (
-            <Linha
-              key={reserva.id}
-              reserva={reserva}
-              mesa={nomeDaReservada(reserva.mesaId, listaDeMesas)}
-              pode={pode}
-              emVoo={emVoo}
-              falha={pedido === null && falha?.id === reserva.id ? falha.texto : undefined}
-              onChegou={(r) => {
-                const alvo: Pedido = { acao: "chegou", reserva: r };
-                if (chegadaAntecipada(r, Date.now())) {
-                  setFalha(null);
-                  setPedido(alvo);
-                } else {
-                  void agir(alvo);
-                }
-              }}
-              onPedir={(alvo) => {
-                setFalha(null);
-                setPedido(alvo);
-              }}
-            />
+            <Cartao key={reserva.id} reserva={reserva} mesa={mesaDe(reserva)} falha={falhaDe(reserva)} {...daLinha} />
           ))}
         </ul>
       </div>
     );
   }
 
+  /** The phone keeps the two groups of cards; from the tablet up, indicators, chips and one table. */
+  function lista() {
+    if (celular) {
+      return (
+        <>
+          {grupos.aguardando.length > 0 ? (
+            <p className="reservas-nota f4-num">{resumoDaEspera(grupos.aguardando)}</p>
+          ) : null}
+          {grupo("Aguardando", grupos.aguardando)}
+          {grupo("Encerradas", grupos.encerradas)}
+        </>
+      );
+    }
+
+    const quantas = contarPorEstado(reservas);
+    // Waiting first, then the closed ones, each by time.
+    const mostradas = [...grupos.aguardando, ...grupos.encerradas].filter((r) => !filtro || r.estado === filtro);
+    return (
+      <>
+        <Indicadores reservas={reservas} />
+        <div className="reservas-filtros" role="group" aria-label="Situação">
+          {FILTROS.map(({ valor, rotulo }) => (
+            <Chip
+              key={rotulo}
+              selected={filtro === valor}
+              count={valor ? quantas[valor] : reservas.length}
+              onClick={() => setFiltro(valor)}
+            >
+              {rotulo}
+            </Chip>
+          ))}
+        </div>
+        {mostradas.length > 0 ? (
+          <Tabela reservas={mostradas} mesaDe={mesaDe} falhaDe={falhaDe} {...daLinha} />
+        ) : (
+          <EmptyState
+            title="Nenhuma reserva com este filtro."
+            action={
+              <Button variant="secondary" onClick={() => setFiltro("")}>
+                Ver todas
+              </Button>
+            }
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <section className="agenda" aria-labelledby="reservas-titulo">
+    <section className="reservas" aria-labelledby="reservas-titulo">
       <TituloDaTela
         titleId="reservas-titulo"
         title="Reservas"
+        subtitle={celular || !unidade ? diaNaTela : `${unidade} · ${diaNaTela}`}
         actions={
           pode.gerenciar ? (
             <Button
@@ -362,11 +528,11 @@ export function ReservasPage() {
             >
               Nova reserva
             </Button>
-          ) : null
+          ) : undefined
         }
       />
 
-      <div className="central-filtros">
+      <div className="reservas-dia">
         <Chip selected={dia === undefined} onClick={() => irPara(undefined)}>
           Hoje
         </Chip>
@@ -384,16 +550,10 @@ export function ReservasPage() {
         />
       </div>
 
-      {!online ? (
-        <Notice tone="info">
-          {semLeitura
-            ? "Sem conexão. As reservas aparecem quando a conexão voltar."
-            : "Sem conexão. A lista pode estar desatualizada."}
-        </Notice>
-      ) : null}
       {aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null}
 
-      <h3 className="agenda-subtitulo">{dia ? dataBr(dia) : "Hoje"}</h3>
+      {/* The connection banner is the shell's: here only what the empty screen is waiting for. */}
+      {semLeitura ? <p className="reservas-nota">As reservas aparecem quando a conexão voltar.</p> : null}
 
       {consulta.isPending && !semLeitura ? <Skeleton rows={4} label="Carregando as reservas" /> : null}
 
@@ -411,15 +571,13 @@ export function ReservasPage() {
       ) : null}
 
       {consulta.data?.length === 0 ? (
-        <p className="agenda-nota">
-          {dia ? "Nenhuma reserva neste dia." : "Nenhuma reserva para hoje."}
-          {pode.gerenciar && !dia ? " Use Nova reserva para marcar a primeira." : ""}
-        </p>
+        // No second "Nova reserva" here: the one in the header stays the single one of the screen.
+        <EmptyState title={dia ? "Nenhuma reserva neste dia." : "Nenhuma reserva para hoje."}>
+          {pode.gerenciar && !dia ? "Use Nova reserva para marcar a primeira." : undefined}
+        </EmptyState>
       ) : null}
 
-      {grupos.aguardando.length > 0 ? <p className="agenda-nota f4-num">{resumoDaEspera(grupos.aguardando)}</p> : null}
-      {grupo("Aguardando", grupos.aguardando)}
-      {grupo("Encerradas", grupos.encerradas)}
+      {reservas.length > 0 ? lista() : null}
 
       {nova ? (
         <FolhaDeReserva
@@ -439,6 +597,7 @@ export function ReservasPage() {
           }
         }}
         title={confirmacao?.titulo ?? ""}
+        trail={confirmacao ? ["Reservas", confirmacao.titulo] : undefined}
         description={confirmacao?.descricao}
         error={pedido && falha?.id === pedido.reserva.id ? falha.texto : undefined}
         loading={enviandoPedido}

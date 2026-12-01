@@ -1,7 +1,178 @@
-/* Reservas (/gestao/reservas). No prototype screen: the layout is the agenda's, central's and mesas' classes (styles/legado.css); only the guest column of a row is new. */
-.reserva-quem {
+/* Reservas (/gestao/reservas). No prototype screen: page header, indicators, chips, table, empty state and window are the design system's; only the layout is here. */
+.reservas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.reservas :is(.f4-notice, .f4-empty),
+.reservas p,
+.reserva-form :is(.f4-field, .f4-notice),
+.reservas-dia .f4-field,
+.reservas-dia .f4-field-label {
+  margin: 0;
+}
+
+.reservas > div > h2 {
+  margin: var(--f4-space-1) 0 var(--f4-space-2);
+  font-size: var(--f4-text-row);
+}
+
+.reservas-dia,
+.reservas-dia .f4-field,
+.reservas-filtros,
+.reservas-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.reservas-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Phone: one card per booking. */
+.reservas-cartoes {
   display: grid;
-  flex: 1 1 12rem;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reservas-cartao {
+  display: grid;
+  gap: var(--f4-space-1);
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+}
+
+.reservas-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--f4-space-1) 10px;
+}
+
+.reservas-topo strong {
+  flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.reservas-ver {
+  text-decoration: none;
+}
+
+/* "Chegou" takes the line; the other two moves sit under it. */
+.reservas-cartao .reservas-acoes {
+  margin-top: var(--f4-space-1);
+}
+
+.reservas-cartao .reservas-acoes [data-variant="primary"] {
+  flex: 1 0 100%;
+}
+
+.reservas-tabela {
+  container: reservas / inline-size;
+}
+
+/* The hidden heading of the actions stays inside the scroller instead of widening the page. */
+.reservas-tabela .f4-table-scroll {
+  position: relative;
+}
+
+.reservas-nome {
+  width: 100%;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.reservas-nome :is(strong, small) {
+  display: block;
+}
+
+.reservas-nome small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.reservas-nome .reservas-junto {
+  display: none;
+}
+
+.reservas-hora,
+.reservas-inteiro {
+  white-space: nowrap;
+}
+
+.reservas-hora small {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.reservas-tabela .reservas-acoes {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+@container reservas (max-width: 1079px) {
+  .reservas-tabela .reservas-col {
+    display: none;
+  }
+
+  .reservas-nome .reservas-junto {
+    display: block;
+  }
+}
+
+/* The narrowest tables: "Chegou" over the other two moves, never three buttons in a column. */
+@container reservas (max-width: 679px) {
+  .reservas-tabela .reservas-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .reservas-tabela .reservas-acoes > :is([data-variant="primary"], .reservas-ver) {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+.reserva-form {
+  display: grid;
+  align-items: start;
+  gap: var(--f4-space-3);
+}
+
+.reserva-quando {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--f4-space-3);
+}
+
+/* Tablet and computer: the window has two columns, in the prototype's order. */
+@media (min-width: 500px) {
+  .reservas {
+    gap: 20px;
+  }
+
+  .reserva-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reserva-larga {
+    grid-column: 1 / -1;
+  }
+
+  .reserva-quando {
+    display: contents;
+  }
 }

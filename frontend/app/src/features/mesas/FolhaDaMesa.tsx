@@ -1,39 +1,61 @@
-import { BottomSheet, Button } from "@flow4tech/design-system";
-import { useNavigate } from "@tanstack/react-router";
+import { BottomSheet, Button, useFaixa } from "@flow4tech/design-system";
 import type { Comanda } from "../comandas/tipos";
-import { detalheDaMesa, type MesaDoMapa, nomeDaMesa } from "./tipos";
+import { avisoDaReserva, DetalheDaMesa, ocupadaDesde } from "./DetalheDaMesa";
+import { lugaresDaMesa } from "./mapa";
+import { SeloDaMesa } from "./SeloDaMesa";
+import { type MesaDoMapa, nomeDaMesa } from "./tipos";
 
 interface Props {
-  /** The occupied table whose comandas are shown. Null closes the sheet. */
+  /** The table whose comandas are shown. Null closes the sheet. */
   mesa: MesaDoMapa | null;
   /** The open comandas of the unit the caller may see (the sheet keeps the ones on this table). */
   comandas: readonly Comanda[];
+  agora: number;
+  hospede: string | undefined;
   podeAbrir: boolean;
   podeTrocar: boolean;
   podeVerReservas: boolean;
   onClose: () => void;
   onAbrirOutra: (mesa: MesaDoMapa) => void;
   onTrocar: (comanda: Comanda) => void;
+  onVerReservas: () => void;
+}
+
+/** The seats and since when ("4 lugares · ocupada há 12 min"); how many comandas when neither is known. */
+function descricaoDaMesa(mesa: MesaDoMapa, agora: number, celular: boolean): string {
+  const lugares = lugaresDaMesa(mesa);
+  const desde = ocupadaDesde(mesa, agora, celular);
+  if (lugares && desde) {
+    return `${lugares} · ${desde.charAt(0).toLowerCase()}${desde.slice(1)}`;
+  }
+
+  return (
+    desde ||
+    lugares ||
+    `${mesa.comandasAbertas} ${mesa.comandasAbertas === 1 ? "comanda aberta" : "comandas abertas"} nesta mesa.`
+  );
 }
 
 /**
- * An occupied table: its comandas (tap one to open it, "Trocar de mesa" to move it) and, when allowed, "Abrir outra comanda" on the same table.
+ * A table on the phone and the tablet (prototype `mesaSheet`): its comandas (open one, "Trocar de mesa" to move it) and, when allowed, another comanda on the same table.
  * A reserved table: the booked time, the way to the reservations and, when allowed, a comanda that does not take the booking.
  */
 export function FolhaDaMesa({
   mesa,
   comandas,
+  agora,
+  hospede,
   podeAbrir,
   podeTrocar,
   podeVerReservas,
   onClose,
   onAbrirOutra,
   onTrocar,
+  onVerReservas,
 }: Props) {
-  const navigate = useNavigate();
+  const celular = useFaixa() === "celular";
   const reservada = mesa?.status === "reservada";
-  const daMesa = mesa ? comandas.filter((c) => c.mesaId === mesa.id) : [];
-  const escondidas = mesa ? mesa.comandasAbertas - daMesa.length : 0;
+  const nome = mesa ? nomeDaMesa(mesa) : "Mesa";
 
   return (
     <BottomSheet
@@ -43,13 +65,18 @@ export function FolhaDaMesa({
           onClose();
         }
       }}
-      title={mesa ? nomeDaMesa(mesa) : "Mesa"}
+      title={nome}
+      trail={["Mesas", nome]}
+      headerEnd={mesa ? <SeloDaMesa status={mesa.status} /> : undefined}
       description={
         !mesa
           ? undefined
-          : reservada
-            ? `Mesa com ${detalheDaMesa(mesa, 0) || "reserva próxima"}. Quando o cliente chegar, marque Chegou em Reservas.`
-            : `${mesa.comandasAbertas} ${mesa.comandasAbertas === 1 ? "comanda aberta" : "comandas abertas"} nesta mesa.`
+          : !reservada
+            ? descricaoDaMesa(mesa, agora, celular)
+            : // With the guest known, the sentence is in the banner of the body.
+              hospede
+              ? lugaresDaMesa(mesa) || undefined
+              : avisoDaReserva(mesa)
       }
       footer={
         <>
@@ -57,62 +84,32 @@ export function FolhaDaMesa({
             Fechar
           </Button>
           {podeAbrir && mesa && !reservada ? (
-            <Button onClick={() => onAbrirOutra(mesa)}>Abrir outra comanda</Button>
-          ) : null}
-          {reservada && podeVerReservas ? (
-            <Button
-              onClick={() => {
-                onClose();
-                void navigate({ to: "/gestao/reservas" });
-              }}
-            >
-              Ver reservas
+            <Button onClick={() => onAbrirOutra(mesa)}>
+              {mesa.status === "livre" ? "Abrir comanda" : "Abrir outra comanda"}
             </Button>
           ) : null}
+          {reservada && podeVerReservas ? <Button onClick={onVerReservas}>Ver reservas</Button> : null}
         </>
       }
     >
-      {reservada && podeAbrir && mesa ? (
-        // In the body, not the footer: three buttons of these words do not fit side by side on a phone.
-        <div className="mesa-comandas">
-          <Button variant={podeVerReservas ? "secondary" : "primary"} onClick={() => onAbrirOutra(mesa)}>
-            Abrir comanda sem a reserva
-          </Button>
+      {mesa ? (
+        <div className="mesa-corpo mesa-folha">
+          <DetalheDaMesa
+            mesa={mesa}
+            comandas={comandas}
+            agora={agora}
+            hospede={hospede}
+            podeTrocar={podeTrocar}
+            onSair={onClose}
+            onTrocar={onTrocar}
+          />
+          {reservada && podeAbrir ? (
+            // In the body, not the footer: three buttons of these words do not fit side by side on a phone.
+            <Button variant={podeVerReservas ? "secondary" : "primary"} onClick={() => onAbrirOutra(mesa)}>
+              Abrir comanda sem a reserva
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-      {daMesa.length > 0 ? (
-        <ul className="mesa-comandas" aria-label="Comandas desta mesa">
-          {daMesa.map((comanda) => (
-            <li key={comanda.id} className="mesa-comanda">
-              <Button
-                variant="secondary"
-                className="mesa-comanda-ir"
-                onClick={() => {
-                  onClose();
-                  void navigate({ to: "/salao/comanda/$comandaId", params: { comandaId: comanda.id } });
-                }}
-              >
-                {comanda.numeroTexto} · {comanda.identificacao}
-              </Button>
-              {podeTrocar ? (
-                <Button
-                  variant="secondary"
-                  aria-label={`Trocar de mesa a comanda ${comanda.numeroTexto}`}
-                  onClick={() => onTrocar(comanda)}
-                >
-                  Trocar de mesa
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {escondidas > 0 ? (
-        <p className="mesa-nota">
-          {daMesa.length === 0
-            ? "As comandas desta mesa são de outra pessoa."
-            : `Mais ${escondidas} ${escondidas === 1 ? "comanda é" : "comandas são"} de outra pessoa.`}
-        </p>
       ) : null}
     </BottomSheet>
   );

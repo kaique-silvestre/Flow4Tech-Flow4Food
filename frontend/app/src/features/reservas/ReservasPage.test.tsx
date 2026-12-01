@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
 import { diaDoCalendario, type Reserva } from "./logica";
 
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
+
+// The computer (jsdom's own width) draws the table; the phone, which keeps the two groups of cards, asks for its width.
 afterEach(() => {
+  larguraDaJanela(1024);
   vi.unstubAllGlobals();
 });
 
@@ -40,10 +46,12 @@ const base = (reservas: Reserva[] = [reserva()], permissoes: string[] = TUDO) =>
   "GET /reservas": json(reservas),
 });
 const recusa = (status: number, codigo: string) => json({ codigo }, { status });
-const linha = async (nome: string) => (await screen.findByText(nome)).closest("li") as unknown as HTMLElement;
+/** The row of the table or the card of the phone. */
+const linha = async (nome: string) => (await screen.findByText(nome)).closest("tr, li") as unknown as HTMLElement;
 
 describe("reservations screen: the list", () => {
   it("shows today's bookings with time, name, people, table, phone, note and state in words", async () => {
+    larguraDaJanela(390);
     const ana = reserva();
     const beto = reserva({
       id: "r2",
@@ -90,7 +98,7 @@ describe("reservations screen: the list", () => {
     const { router } = await renderEm("/gestao/reservas?dia=2026-12-25");
 
     expect(await screen.findByText("Ana Souza")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "25/12/2026 · sexta" })).toBeVisible();
+    expect(screen.getByText(/25\/12\/2026 · sexta$/)).toBeVisible();
     expect(screen.getByLabelText("Outro dia")).toHaveValue("2026-12-25");
     expect(dias).toEqual(["2026-12-25"]);
 
@@ -111,7 +119,9 @@ describe("reservations screen: the list", () => {
   it("says there is nothing today and how to book", async () => {
     stubRede(base([]));
     await renderEm("/gestao/reservas");
-    expect(await screen.findByText(/Nenhuma reserva para hoje\. Use Nova reserva/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Nenhuma reserva para hoje." })).toBeVisible();
+    expect(screen.getByText("Use Nova reserva para marcar a primeira.")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Nova reserva" })).toHaveLength(1);
   });
 
   it("says there is nothing on another day, without offering what the caller may not do", async () => {
@@ -142,7 +152,10 @@ describe("reservations screen: the list", () => {
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    expect(await screen.findByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    // The banner of the app is the only one that speaks of the connection.
+    expect(await screen.findAllByText("Sem conexão")).toHaveLength(1);
+    expect(screen.queryByText(/A lista pode estar desatualizada/)).toBeNull();
+    expect(screen.getByText("Ana Souza")).toBeVisible();
     vi.restoreAllMocks();
   });
 
@@ -155,9 +168,9 @@ describe("reservations screen: the list", () => {
       window.dispatchEvent(new Event("offline"));
     });
 
-    expect(await screen.findByText("Sem conexão. As reservas aparecem quando a conexão voltar.")).toBeVisible();
+    expect(await screen.findByText("As reservas aparecem quando a conexão voltar.")).toBeVisible();
     expect(screen.queryByRole("status", { name: "Carregando as reservas" })).toBeNull();
-    expect(screen.queryByText("Sem conexão. A lista pode estar desatualizada.")).toBeNull();
+    expect(screen.getAllByText("Sem conexão")).toHaveLength(1);
     vi.restoreAllMocks();
   });
 
@@ -196,7 +209,7 @@ describe("reservations screen: the list", () => {
     const daAna = await linha("Ana Souza");
     // Arriving opens a comanda: without comanda:abrir the button is absent.
     expect(within(daAna).queryByRole("button")).toBeNull();
-    expect(within(daAna).getByText(/Com mesa/)).toBeVisible();
+    expect(within(daAna).getByRole("cell", { name: "Com mesa" })).toBeVisible();
   });
 
   it("links an arrived booking to its comanda", async () => {
@@ -206,6 +219,53 @@ describe("reservations screen: the list", () => {
       "href",
       "/salao/comanda/c9",
     );
+  });
+});
+
+describe("reservations screen: the table of the computer", () => {
+  const dia = [
+    reserva(),
+    reserva({ id: "r2", nome: "Beto", mesaId: null, telefone: null, pessoas: 1, estado: "cancelada" }),
+    reserva({ id: "r3", nome: "Caio", pessoas: 3, estado: "chegou", comandaId: "c9" }),
+  ];
+  const indicadores = () => screen.getByRole("region", { name: "Resumo do dia" });
+
+  it("counts the day in the indicators and draws one row per booking, waiting first", async () => {
+    stubRede(base(dia));
+    await renderEm("/gestao/reservas");
+
+    const tabela = await screen.findByRole("table", { name: "Reservas" });
+    const nomes = within(tabela)
+      .getAllByRole("row")
+      .slice(1)
+      .map((l) => l.querySelector("strong")?.textContent);
+    expect(nomes[0]).toBe("Ana Souza");
+    expect(nomes).toHaveLength(3);
+    const daAna = await linha("Ana Souza");
+    expect(await within(daAna).findByRole("cell", { name: "Mesa 6" })).toBeVisible();
+    expect(within(daAna).getByRole("cell", { name: "31 99645-1180" })).toBeVisible();
+    expect(within(daAna).getByRole("button", { name: "Chegou, Ana Souza" })).toHaveAttribute("data-variant", "primary");
+    expect(indicadores()).toHaveTextContent("Aguardando1de 3 reservas");
+    expect(indicadores()).toHaveTextContent("Pessoas esperadas4");
+    expect(indicadores()).toHaveTextContent("Chegaram1");
+    expect(indicadores()).toHaveTextContent("1 cancelada, 0 sem comparecer");
+    expect(screen.queryByRole("list", { name: "Aguardando" })).toBeNull();
+  });
+
+  it("filters by state with the chips and says when a state has nothing", async () => {
+    stubRede(base(dia));
+    await renderEm("/gestao/reservas");
+    await userEvent.click(await screen.findByRole("button", { name: "Canceladas 1" }));
+
+    expect(screen.queryByText("Ana Souza")).toBeNull();
+    expect(screen.getByText("Beto")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Não compareceram 0" }));
+    expect(screen.getByRole("heading", { name: "Nenhuma reserva com este filtro." })).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Ver todas" }));
+    expect(screen.getByText("Ana Souza")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Todas 3" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -269,7 +329,7 @@ describe("reservations screen: booking", () => {
     const { router } = await renderEm("/gestao/reservas");
     await userEvent.click(within(await preencher()).getByRole("button", { name: "Reservar" }));
 
-    expect(await screen.findByRole("list", { name: "Aguardando" })).toHaveTextContent("Carla");
+    expect(await screen.findByRole("table", { name: "Reservas" })).toHaveTextContent("Carla");
     expect(router.state.location.search).toEqual({});
   });
 

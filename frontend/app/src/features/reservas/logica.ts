@@ -1,7 +1,7 @@
 import type { components } from "@flow4tech/api-client";
 import type { Tone } from "@flow4tech/design-system";
 
-type EstadoDaReserva = "reservada" | "chegou" | "cancelada" | "nao-compareceu";
+export type EstadoDaReserva = "reservada" | "chegou" | "cancelada" | "nao-compareceu";
 
 /** A booking as the screen reads it (`ReservaDto`; the numbers of the contract may come as text). */
 export type Reserva = Omit<components["schemas"]["ReservaDto"], "pessoas" | "estado"> & {
@@ -27,6 +27,16 @@ export function agrupar(reservas: readonly Reserva[]) {
     aguardando: ordenadas.filter((r) => r.estado === "reservada"),
     encerradas: ordenadas.filter((r) => r.estado !== "reservada"),
   };
+}
+
+/** How many bookings of the list are in each state (the chips and the indicators). */
+export function contarPorEstado(reservas: readonly Reserva[]): Record<EstadoDaReserva, number> {
+  const quantas = { reservada: 0, chegou: 0, cancelada: 0, "nao-compareceu": 0 };
+  for (const { estado } of reservas) {
+    quantas[estado] += 1;
+  }
+
+  return quantas;
 }
 
 export const textoDePessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;

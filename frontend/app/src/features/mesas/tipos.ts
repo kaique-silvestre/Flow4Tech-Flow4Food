@@ -1,4 +1,4 @@
-import { type StatusDaMesa, statusDaMesa, tempoDecorrido } from "../comandas/tipos";
+import { type StatusDaMesa, statusDaMesa } from "../comandas/tipos";
 
 export { statusDaMesa };
 
@@ -59,23 +59,6 @@ export function todasAsMesas(mapa: MapaDeMesas): MesaDoMapa[] {
 /** The server answers an empty map when the unit does not use tables (or has none registered): there is nothing to show. */
 export function semMesas(mapa: MapaDeMesas): boolean {
   return todasAsMesas(mapa).length === 0;
-}
-
-const horaLocal = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-/** The second line of a row: how many comandas and since when for a table in use, the booked time for a reserved one, the seats for a free one (nothing when unknown). */
-export function detalheDaMesa(mesa: MesaDoMapa, agora: number): string {
-  if (mesa.status === "reservada") {
-    return mesa.reservadaPara ? `reserva às ${horaLocal.format(new Date(mesa.reservadaPara))}` : "";
-  }
-
-  if (mesa.status === "livre") {
-    return mesa.capacidade === null ? "" : `${mesa.capacidade} ${mesa.capacidade === 1 ? "lugar" : "lugares"}`;
-  }
-
-  const desde = mesa.abertaDesde === null ? "" : tempoDecorrido(mesa.abertaDesde, agora);
-  const comandas = mesa.comandasAbertas > 1 ? `${mesa.comandasAbertas} comandas` : "";
-  return [comandas, desde].filter((parte) => parte !== "").join(" · ");
 }
 
 /** The name read aloud and written in titles: a bare number is "Mesa 12", a name the house chose stays as it is ("Varanda 3"). */

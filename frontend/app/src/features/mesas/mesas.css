@@ -1,116 +1,265 @@
-/* Table map. The area heading, which reservations also use, is in styles/legado.css. */
-.mesas-area-conta {
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
-  font-weight: 400;
+/* Table map (prototype #m=web: .sum, .acc-bar, .sal-*; #m=mobile: .mm-*). Indicators, chips, select, buttons and badges are the design system's; only the layout and the cards are here. */
+.mesas,
+.mesas-areas,
+.mesas-troca,
+.mesa-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
 }
 
-.mesa-list {
+.mesas :is(.f4-notice, .f4-empty),
+.mesa-corpo :is(.f4-notice, p) {
+  margin: 0;
+}
+
+.mesas-ligacao {
+  text-decoration: none;
+}
+
+.mesas-barra {
+  display: grid;
+  gap: var(--f4-space-3);
+}
+
+/* Phone: each row of chips scrolls from edge to edge. */
+.mesas-chips {
+  display: flex;
+  gap: var(--f4-space-2);
+  margin: 0 calc(-1 * var(--f4-space-4));
+  padding: 2px var(--f4-space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mesas-chips > * {
+  flex: none;
+}
+
+.mesas-grupo h2 {
+  margin: 2px 0 var(--f4-space-2);
+  font-size: var(--f4-text-row);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.mesas-grupo small {
+  margin-left: 6px;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 500;
+}
+
+.mesas-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.mesa-row {
-  box-sizing: border-box;
+.mesas-grade li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "nome selo"
-    "detalhe selo";
-  align-items: center;
-  align-content: center;
-  column-gap: var(--f4-space-3);
-  width: 100%;
-  min-height: 56px;
-  padding: var(--f4-space-2) 0;
-  border: 0;
-  border-bottom: 1px solid var(--f4-border);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  min-width: 0;
 }
 
-button.mesa-row {
+.mesa-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--f4-space-1);
+  min-width: 0;
+  min-height: 116px;
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--f4-text-meta);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.mesa-tile {
   cursor: pointer;
 }
 
-button.mesa-row:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: -3px;
+@media (hover: hover) {
+  button.mesa-tile:hover:not(:disabled) {
+    border-top-color: var(--f4-border-strong);
+    border-right-color: var(--f4-border-strong);
+    border-bottom-color: var(--f4-border-strong);
+  }
 }
 
-button.mesa-row:active:not(:disabled) {
-  background: var(--f4-hover);
+.mesa-tile:focus-visible,
+.mesa-opcao:focus-visible,
+.mesas-troca:focus-visible,
+.mesas-painel h2:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
 }
 
-button.mesa-row:disabled {
+.mesa-tile:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.mesa-nome {
-  grid-area: nome;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--f4-text-row);
+.mesa-tile-num {
+  font-size: 1.75rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1;
+  letter-spacing: var(--f4-track-heading);
 }
 
-.mesa-detalhe {
-  grid-area: detalhe;
-  min-width: 0;
-  overflow: hidden;
+.mesa-tile-sub {
   color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.mesa-row .f4-badge {
-  grid-area: selo;
+.mesa-tile .f4-badge {
+  white-space: normal;
 }
 
-/* Sheet of an occupied table: its comandas, each with the move action */
+.mesa-tile-marca {
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-warning-soft);
+  color: var(--f4-warning-ink);
+  font-size: var(--f4-text-label);
+  font-weight: 700;
+}
+
+.mesa-tile[data-status="livre"] {
+  background: color-mix(in oklch, var(--f4-bg) 50%, var(--f4-surface));
+}
+
+.mesa-tile[data-status="ocupada"] {
+  border-left: 4px solid var(--f4-success);
+}
+
+.mesa-tile[data-status="aguardando-conta"] {
+  border-left: 4px solid var(--f4-warning);
+}
+
+.mesa-tile[data-status="reservada"] {
+  border: 1px dashed var(--f4-warning);
+}
+
+/* Outside the filter: quieter, not transparent, so its words keep their contrast (WCAG 1.4.3). */
+.mesa-tile[data-fora] {
+  border-color: var(--f4-border);
+  background: transparent;
+  color: var(--f4-ink-muted);
+}
+
+.mesa-tile[data-fora] :is(.f4-badge, .mesa-tile-marca) {
+  --c: var(--f4-border-strong);
+  background: transparent;
+  color: var(--f4-ink-muted);
+}
+
+.mesa-tile[aria-pressed="true"] {
+  border-color: var(--f4-ink);
+  box-shadow: inset 0 0 0 1px var(--f4-ink);
+}
+
+/* Moving a comanda: the tables it may go to. */
+.mesa-tile[data-destino] {
+  border-color: var(--f4-accent);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--f4-accent) 35%, transparent);
+}
+
+.mesa-tile[data-destino][aria-pressed="true"] {
+  background: var(--f4-surface-2);
+  box-shadow: inset 0 0 0 2px var(--f4-accent);
+}
+
+/* Inside the side panel and the sheet. */
+.mesa-nota {
+  margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.mesa-nota b {
+  color: var(--f4-ink);
+}
+
 .mesa-comandas {
-  display: grid;
-  gap: var(--f4-space-2);
-  margin: 0 0 var(--f4-space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .mesa-comanda {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2) 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.mesa-comanda-quem {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mesa-comanda-quem small {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.mesa-comanda-num {
+  display: inline-block;
+  margin-right: var(--f4-space-1);
+  padding: 1px 8px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-bg);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+  font-weight: 600;
+}
+
+.mesa-acoes {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--f4-space-2);
 }
 
-.mesa-comanda .f4-btn {
-  min-width: 0;
-  justify-content: flex-start;
-}
-
-.mesa-comanda-ir {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mesa-nota {
-  margin: 0 0 var(--f4-space-3);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-}
-
-/* Sheet "Trocar de mesa": the other tables of the unit, one tap selects */
-.mesa-opcoes {
+/* The badge sits beside the title of the sheet and the sentence under both. */
+.f4-sheet:has(.mesa-folha) .f4-sheet-head {
   display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.f4-sheet:has(.mesa-folha) .f4-sheet-heading {
+  display: contents;
+}
+
+.f4-sheet:has(.mesa-folha) .f4-sheet-actions {
+  grid-area: 1 / 2;
+  justify-self: start;
+  margin: 0;
+}
+
+.f4-sheet:has(.mesa-folha) .f4-sheet-desc {
+  grid-column: 1 / -1;
+}
+
+/* Sheet "Trocar de mesa" (phone and tablet): the other tables of the unit, one tap selects. */
+.mesa-opcoes {
   max-height: 40dvh;
-  margin: 0 0 var(--f4-space-3);
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -134,18 +283,141 @@ button.mesa-row:disabled {
   cursor: pointer;
 }
 
+.mesa-opcao:focus-visible {
+  outline-offset: -3px;
+}
+
 .mesa-opcao[aria-pressed="true"] {
   background: var(--f4-surface-2);
   box-shadow: inset 3px 0 0 var(--f4-accent);
   font-weight: 600;
 }
 
-.mesa-opcao:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: -3px;
-}
-
 .mesa-opcao:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@media (min-width: 500px) {
+  .mesas,
+  .mesas-areas {
+    gap: 20px;
+  }
+
+  .mesas-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mesas-chips {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mesas-barra .f4-field {
+    min-width: 150px;
+    margin: 0;
+  }
+
+  .mesas-grupo h2 {
+    margin: 0 0 10px;
+  }
+
+  .mesas-grade {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    grid-auto-rows: minmax(112px, auto);
+  }
+
+  .mesa-tile {
+    gap: 3px;
+    min-height: 112px;
+    padding: 10px var(--f4-space-3);
+    font-size: var(--f4-text-label);
+  }
+
+  .mesa-tile-num {
+    font-size: 1.5rem;
+  }
+
+  .mesa-tile .f4-badge[data-status] {
+    color: var(--f4-ink-muted);
+    font-size: var(--f4-text-meta);
+  }
+
+  .mesa-tile:is([data-status="ocupada"], [data-status="aguardando-conta"]) {
+    border-left-width: 3px;
+  }
+
+  .mesa-tile-marca {
+    font-size: 0.6875rem;
+  }
+
+  .mesa-comanda-quem small {
+    font-size: var(--f4-text-label);
+  }
+}
+
+/* Computer (CORTE_COMPUTADOR, faixa.ts): the chosen table beside the map, below the top bar and the connection banner. */
+.mesas-divisao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--f4-space-4);
+  align-items: start;
+}
+
+.mesas-painel {
+  position: sticky;
+  top: calc(var(--app-cabecalho, 0px) + var(--app-fila, 0px) + var(--f4-space-4));
+  max-height: calc(100dvh - var(--app-cabecalho, 0px) - var(--app-fila, 0px) - var(--f4-space-8));
+  overflow-y: auto;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.mesas-painel p {
+  margin: 0;
+}
+
+.mesas-painel-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 20px var(--f4-space-2);
+}
+
+.mesas-painel-topo > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mesas-painel h2 {
+  margin: 0;
+  font-size: var(--f4-text-record-title);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: var(--f4-track-heading);
+}
+
+.mesas-painel-topo p,
+.mesas-painel-vazio {
+  color: var(--f4-ink-muted);
+}
+
+.mesas-painel-topo p {
+  margin-top: 2px;
+  font-size: var(--f4-text-meta);
+}
+
+.mesas-painel-vazio {
+  padding: 20px;
+}
+
+.mesas-painel .mesa-corpo {
+  padding: var(--f4-space-1) 20px var(--f4-space-4);
 }

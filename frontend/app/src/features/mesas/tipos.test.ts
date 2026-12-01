@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  detalheDaMesa,
-  type MesaDoMapa,
-  nomeDaMesa,
-  paraMapa,
-  resultadoDaTroca,
-  semMesas,
-  statusDaMesa,
-  todasAsMesas,
-} from "./tipos";
+import { infoDaMesa, tempoAberto } from "./mapa";
+import { type MesaDoMapa, nomeDaMesa, paraMapa, resultadoDaTroca, semMesas, statusDaMesa, todasAsMesas } from "./tipos";
 
 const mesa = (extra: Partial<MesaDoMapa> = {}): MesaDoMapa => ({
   id: "m1",
@@ -98,26 +90,33 @@ describe("map parsing", () => {
   });
 });
 
-describe("table row text", () => {
+describe("table card text", () => {
   const agora = Date.parse("2026-11-11T20:12:00Z");
+  const linha = (extra: Partial<MesaDoMapa>, celular = false) => infoDaMesa(mesa(extra), [], agora, celular);
 
-  it("shows the seats of a free table and nothing when unknown", () => {
-    expect(detalheDaMesa(mesa({ capacidade: 4 }), agora)).toBe("4 lugares");
-    expect(detalheDaMesa(mesa({ capacidade: 1 }), agora)).toBe("1 lugar");
-    expect(detalheDaMesa(mesa(), agora)).toBe("");
+  it("writes nothing under a free table", () => {
+    expect(linha({ capacidade: 4 })).toBe("");
   });
 
-  it("shows the elapsed time since the first comanda opened, and the count only when there is more than one", () => {
+  it("shows the time since the first comanda opened, and the count only when there is more than one", () => {
     const aberta = { status: "ocupada" as const, abertaDesde: "2026-11-11T20:00:00Z" };
-    expect(detalheDaMesa(mesa({ ...aberta, comandasAbertas: 1 }), agora)).toBe("há 12 min");
-    expect(detalheDaMesa(mesa({ ...aberta, comandasAbertas: 3 }), agora)).toBe("3 comandas · há 12 min");
-    expect(detalheDaMesa(mesa({ status: "ocupada", comandasAbertas: 2 }), agora)).toBe("2 comandas");
+    expect(linha({ ...aberta, comandasAbertas: 1 })).toBe("12 min");
+    expect(linha({ ...aberta, comandasAbertas: 3 })).toBe("3 comandas · 12 min");
+    expect(linha({ status: "ocupada", comandasAbertas: 2 })).toBe("2 comandas");
   });
 
-  it("writes the booked time of a reserved table on the device clock", () => {
-    const reservadaPara = new Date(2026, 10, 11, 20, 30).toISOString();
-    expect(detalheDaMesa(mesa({ status: "reservada", reservadaPara, capacidade: 4 }), agora)).toBe("reserva às 20:30");
-    expect(detalheDaMesa(mesa({ status: "reservada", capacidade: 4 }), agora)).toBe("");
+  it("writes the hours in the short words of the comandas screens, longer on the phone", () => {
+    expect(tempoAberto("2026-11-11T17:41:00Z", agora, false)).toBe("2h31");
+    expect(tempoAberto("2026-11-11T17:41:00Z", agora, true)).toBe("2h 31min");
+    expect(tempoAberto("2026-11-11T20:11:30Z", agora, false)).toBe("agora");
+    expect(tempoAberto("ontem", agora, false)).toBe("");
+  });
+
+  it("writes the booked time of a reserved table on the device clock, with the guest when known", () => {
+    const reservada = { status: "reservada" as const, reservadaPara: new Date(2026, 10, 11, 20, 30).toISOString() };
+    expect(linha(reservada)).toBe("20:30");
+    expect(infoDaMesa(mesa(reservada), [], agora, false, "Família Prado")).toBe("20:30 · Família Prado");
+    expect(linha({ status: "reservada" })).toBe("");
   });
 
   it("calls a bare number Mesa N and keeps a house name as it is", () => {

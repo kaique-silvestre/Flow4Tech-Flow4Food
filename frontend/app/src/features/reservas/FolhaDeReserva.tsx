@@ -1,4 +1,4 @@
-import { BottomSheet, Button, Notice, TextField } from "@flow4tech/design-system";
+import { BottomSheet, Button, Notice, Select, TextField } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { flushSync } from "react-dom";
@@ -32,7 +32,7 @@ export const aVista = (elemento: HTMLElement | null) => elemento?.scrollIntoView
 const DO_PEDIDO: ReadonlySet<keyof Formulario> = new Set(["dia", "hora", "mesaId"]);
 
 /**
- * "Nova reserva": the sheet on the phone, the side panel on tablet and computer. It needs a connection (a booking is never queued). Any refusal keeps the sheet open with what was typed;
+ * "Nova reserva": the sheet on the phone, a window of two columns on tablet and computer. It needs a connection (a booking is never queued). Any refusal keeps the sheet open with what was typed;
  * the 409 of the table overlap is the screen's conflict state.
  */
 export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
@@ -120,6 +120,8 @@ export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
         }
       }}
       title="Nova reserva"
+      trail={["Reservas", "Nova reserva"]}
+      size="md"
       description="Depois da meia-noite, use a data do calendário."
       loading={enviando}
       footer={
@@ -133,7 +135,7 @@ export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
         </>
       }
     >
-      <form id={ID_DO_FORMULARIO} className="agenda-form" onSubmit={(e) => void reservar(e)} noValidate>
+      <form id={ID_DO_FORMULARIO} className="reserva-form" onSubmit={(e) => void reservar(e)} noValidate>
         <TextField label="Nome" maxLength={80} autoComplete="off" required {...campo("nome")} />
         <TextField label="Telefone (opcional)" type="tel" maxLength={30} autoComplete="off" {...campo("telefone")} />
         <TextField
@@ -144,30 +146,30 @@ export function FolhaDeReserva({ dia, mesas, onClose, onCriada }: Props) {
           required
           {...campo("pessoas")}
         />
-        <div className="agenda-horas">
+        {mesas.length > 0 ? (
+          <Select label="Mesa (opcional)" value={form.mesaId} onChange={campo("mesaId").onChange}>
+            <option value="">Sem mesa</option>
+            {mesas.map((m) => (
+              <option key={m.id} value={m.id}>
+                {nomeDaMesa(m)}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        {/* Date and time share a line at every width. */}
+        <div className="reserva-quando">
           <TextField label="Data" type="date" min={hoje} required {...campo("dia")} />
           <TextField label="Horário" type="time" required {...campo("hora")} />
         </div>
-        {mesas.length > 0 ? (
-          <div className="f4-field">
-            <label htmlFor="reserva-mesa" className="f4-field-label">
-              Mesa (opcional)
-            </label>
-            <div className="f4-field-control">
-              <select id="reserva-mesa" className="f4-input" value={form.mesaId} onChange={campo("mesaId").onChange}>
-                <option value="">Sem mesa</option>
-                {mesas.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {nomeDaMesa(m)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        ) : null}
-        <TextField label="Observação (opcional)" maxLength={200} autoComplete="off" {...campo("observacao")} />
+        <TextField
+          label="Observação (opcional)"
+          className="reserva-larga"
+          maxLength={200}
+          autoComplete="off"
+          {...campo("observacao")}
+        />
         {falha ? (
-          <div ref={aVista}>
+          <div ref={aVista} className="reserva-larga">
             <Notice
               tone={falha.conflito ? "warning" : "error"}
               title={falha.conflito ? "Horário em conflito" : undefined}

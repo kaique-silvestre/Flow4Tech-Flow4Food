@@ -32,7 +32,7 @@ async function daComandaAoMapa(page: Page) {
 async function abrirMapa(page: Page) {
   await page.getByRole("link", { name: "Mesas", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mesas" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: /Varanda/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /Varanda/ })).toBeVisible();
 }
 
 async function semHorizontal(page: Page) {
@@ -61,14 +61,14 @@ test("the map shows the areas, every status in words, big targets and no sideway
   await entrarComoGarcom2(page);
   await abrirMapa(page);
 
-  await expect(page.getByRole("heading", { level: 3, name: /Salão/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /Salão/ })).toBeVisible();
   await expect(page.getByRole("list", { name: "Salão" }).getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("list", { name: "Varanda" }).getByRole("listitem")).toHaveCount(3);
-  // A status is never only a color: every row carries its word.
-  const palavras = page.locator(".mesa-row .f4-badge");
+  // A status is never only a color: every card carries its word.
+  const palavras = page.locator(".mesa-tile .f4-badge");
   await expect(palavras.first()).toBeVisible();
   for (const selo of await palavras.all()) {
-    await expect(selo).toHaveText(/^(Livre|Ocupada|Aguardando conta)/);
+    await expect(selo).toHaveText(/^(Livre|Ocupada|Aguardando conta|Reservada)/);
   }
 
   await semHorizontal(page);

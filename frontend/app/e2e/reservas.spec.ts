@@ -164,7 +164,11 @@ async function abrir(page: Page, opcoes: Opcoes = {}, caminho = "/gestao/reserva
   return estado;
 }
 
-const aguardando = (page: Page) => page.getByRole("list", { name: "Aguardando" });
+/** The list of the day: the group of waiting cards on the phone, one table from the tablet up (waiting first). */
+const aguardando = (page: Page) =>
+  (page.viewportSize()?.width ?? 0) < 500
+    ? page.getByRole("list", { name: "Aguardando" })
+    : page.getByRole("table", { name: "Reservas" });
 const erro = (codigo: string, status = 409): Resposta => ({ status, json: { codigo } });
 
 // Outside the capture matrix, which the CI job skips: this runs wherever the browser tests run.
@@ -199,18 +203,34 @@ test.describe("the header of reservations on the phone", () => {
 emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
   test("lists the day, waiting first, each state in a word", async ({ page }) => {
     await abrir(page);
-    await expect(aguardando(page).getByRole("listitem")).toHaveCount(3);
+    const celular = largura < 500;
+    // Six bookings; on the table the first row is the heading.
+    await expect(aguardando(page).getByRole(celular ? "listitem" : "row")).toHaveCount(celular ? 3 : 7);
     for (const palavra of ["Aguardando", "Chegou", "Cancelada", "Não compareceu"]) {
-      await expect(page.getByRole("main").getByText(palavra, { exact: true }).first()).toBeVisible();
+      await expect(
+        page.getByRole("main").locator(".f4-badge").getByText(palavra, { exact: true }).first(),
+      ).toBeVisible();
     }
+
+    // The indicators and the filter are of the tablet and the computer.
+    await expect(page.getByRole("region", { name: "Resumo do dia" })).toHaveCount(celular ? 0 : 1);
 
     if (largura >= 500) {
       await expect(page.getByRole("link", { name: "Reservas", exact: true })).toBeVisible();
     }
 
     await fotografar(page, "lista");
-    await page.getByRole("list", { name: "Encerradas" }).getByRole("listitem").last().scrollIntoViewIfNeeded();
+    const ultima = celular
+      ? page.getByRole("list", { name: "Encerradas" }).getByRole("listitem").last()
+      : aguardando(page).getByRole("row").last();
+    await ultima.scrollIntoViewIfNeeded();
     await fotografar(page, "lista-fim");
+
+    if (!celular) {
+      await page.getByRole("button", { name: /^Canceladas/ }).click();
+      await expect(aguardando(page).getByRole("row")).toHaveCount(2);
+      await fotografar(page, "filtro-canceladas");
+    }
   });
 
   test("shows hover and keyboard focus on the list", async ({ page }) => {
@@ -256,7 +276,7 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await expect(page.getByRole("status", { name: "Carregando as reservas" })).toBeVisible();
     await fotografar(page, "carregando");
     await context.setOffline(true);
-    await expect(page.getByText("Sem conexão. As reservas aparecem quando a conexão voltar.")).toBeVisible();
+    await expect(page.getByText("As reservas aparecem quando a conexão voltar.")).toBeVisible();
     await expect(page.getByRole("status", { name: "Carregando as reservas" })).toHaveCount(0);
     await fotografar(page, "sem-conexao");
   });
@@ -265,7 +285,9 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await abrir(page);
     await expect(aguardando(page)).toBeVisible();
     await context.setOffline(true);
-    await expect(page.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    // The banner of the app is the only thing that speaks of the connection.
+    await expect(page.getByText(/Sem conexão/)).toHaveCount(1);
+    await expect(aguardando(page)).toBeVisible();
     await fotografar(page, "sem-conexao-com-lista");
   });
 
@@ -518,17 +540,26 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     await expect(botao).toBeFocused();
   });
 
-  test("shows the reserved table on the map and its sheet", async ({ page }) => {
+  /** Where a chosen table shows itself: the side panel from the computer up, a sheet below it. */
+  const detalhe = (page: Page) =>
+    largura >= 1000
+      ? page.getByRole("complementary", { name: "Detalhe da mesa" })
+      : page.getByRole("dialog", { name: "Mesa 12" });
+
+  test("shows the reserved table on the map and what it holds", async ({ page }) => {
     await abrir(page, {}, "/salao/mesas");
-    const linha = page.getByRole("button", { name: "Mesa 12, reserva às 19:00, reservada. Ver reserva" });
-    await expect(linha).toBeVisible();
+    const cartao = page.getByRole("button", {
+      name: "Mesa 12, 4 lugares, reservada, 19:00 · Família Souza. Ver reserva",
+    });
+    await expect(cartao).toBeVisible();
     await expect(page.getByRole("link", { name: "Ver reservas" })).toBeVisible();
     await fotografar(page, "mapa-reservada");
-    await linha.click();
-    const folha = page.getByRole("dialog", { name: "Mesa 12" });
-    await expect(folha.getByRole("button", { name: "Abrir comanda sem a reserva" })).toBeVisible();
+    await cartao.click();
+    await expect(detalhe(page).getByRole("button", { name: "Abrir comanda sem a reserva" })).toBeVisible();
+    await expect(detalhe(page).getByText("Família Souza", { exact: true })).toBeVisible();
+    await expect(detalhe(page).getByText(/marque Chegou em Reservas/)).toHaveCount(1);
     await fotografar(page, "mapa-folha-reservada");
-    await folha.getByRole("button", { name: "Ver reservas" }).click();
+    await detalhe(page).getByRole("button", { name: "Ver reservas" }).click();
     await expect(page).toHaveURL(/\/gestao\/reservas$/);
   });
 
@@ -536,10 +567,10 @@ emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
     ["mapa-folha-sem-ver-reservas", ["mesa:ver", "comanda:ver", "comanda:abrir"]],
     ["mapa-folha-sem-abrir", ["mesa:ver", "reserva:ver"]],
   ] as const) {
-    test(`shows the sheet of the reserved table with fewer rights: ${nome}`, async ({ page }) => {
+    test(`shows the reserved table with fewer rights: ${nome}`, async ({ page }) => {
       await abrir(page, { permissoes }, "/salao/mesas");
       await page.getByRole("button", { name: /^Mesa 12, .*reservada/ }).click();
-      await expect(page.getByRole("dialog", { name: "Mesa 12" })).toBeVisible();
+      await expect(detalhe(page).getByText(/marque Chegou em Reservas/)).toBeVisible();
       await fotografar(page, nome);
     });
   }
