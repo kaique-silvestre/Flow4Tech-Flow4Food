@@ -144,6 +144,7 @@ Atenção: `ReservasPage`, mesas e `NovaComandaSheet` se cruzam por testes de re
 ## 10. Decisões do dono (2026-11-29), valem sobre a seção 8
 
 - Orçamento aprovado: CSS 20 kB, JS de entrada 150 kB, JS total 310 kB (gzip), recalibrados no fim (F4-0195).
+- 2026-12-01: CSS sobe para 22 kB nas ondas 3 e 4, até a recalibração da F4-0195.
 - Visual: seguir o protótipo (decisões 2 a 7, 9 mantendo o comportamento atual, 10 sem a bolinha "+"). Tablet mantém o painel de 420px.
 - Escopo: só visual agora (ondas 1, 2.1 a 2.9, 3.1, 3.2 e 4). 2.10 e 3.3 a 3.6 adiados (F4-0188, F4-0191 a F4-0194).
 - Git: commit local em `dev-v2`, um por pacote, sem push.
