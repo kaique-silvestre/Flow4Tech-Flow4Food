@@ -92,7 +92,8 @@ async function abrirLinha(page: Page, produto: string) {
 
 async function abrirMenu(page: Page, acao: string) {
   await page.getByRole("button", { name: "Mais" }).click();
-  await page.getByRole("button", { name: acao, exact: true }).click();
+  const nome = { name: acao, exact: true };
+  await page.getByRole("button", nome).or(page.getByRole("menuitem", nome)).click();
 }
 
 async function semViolacoes(page: Page, tela: string) {

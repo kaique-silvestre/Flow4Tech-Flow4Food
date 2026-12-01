@@ -21,6 +21,14 @@ export function FolhasDaConta({
   estado,
 }: ContextoDaConta) {
   const { fechamento, preConta, recibo, desconto, divisao, estorno } = estado;
+  const aberta = conta.estado === "aberta";
+  // What the computer's bill links to, under the same conditions as the header and the menu of the comanda.
+  const daConta = {
+    ...(aberta ? { onPreConta: () => preConta.setAberta(true) } : {}),
+    ...(aberta && desconto.temDesconto && pode("comanda:ver") ? { onDesconto: () => desconto.abrir(null) } : {}),
+    ...(aberta && pode("comanda:dividir") ? { onDividir: divisao.abrir } : {}),
+    ...(pode("pagamento:ver") ? { onEstorno: () => estorno.setAberto(true) } : {}),
+  };
   return (
     <>
       <PreContaSheet
@@ -36,11 +44,13 @@ export function FolhasDaConta({
           open={fechamento.aberto}
           onOpenChange={fechamento.setAberto}
           comandaId={comanda.id}
+          comanda={comanda}
           nome={nomeExibido(comanda)}
           conta={conta}
           itens={itens}
           versao={versao}
           onAtualizar={atualizarDados}
+          {...daConta}
           {...(pode("comanda:reimprimir") ? { onVerRecibo: recibo.abrir } : {})}
         />
       ) : null}

@@ -157,7 +157,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   let folha = page.getByRole("dialog", { name: "Fechar conta" });
   await expect(folha.getByText("Abra o caixa para receber.")).toBeVisible();
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
-  await expect(folha.getByRole("button", { name: "Receber", exact: true })).toBeDisabled();
+  await expect(folha.getByRole("button", { name: /^Receber/ })).toBeDisabled();
   await shoot(page, "14-caixa-fechado");
   await semHorizontal(page);
   await folha.getByRole("link", { name: "Ir para o caixa" }).click();
@@ -176,7 +176,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   const metodos = folha.getByRole("group", { name: /^Métodos/ });
   await expect(metodos.getByRole("button", { name: "Dinheiro", exact: true })).toBeVisible();
   await expect(metodos.getByRole("button", { name: "Pix" })).toBeVisible();
-  await expect(folha.getByRole("button", { name: "Receber", exact: true })).toBeDisabled();
+  await expect(folha.getByRole("button", { name: /^Receber/ })).toBeDisabled();
   await shoot(page, "14-fechar-conta");
   await semHorizontal(page);
   expect(await alvosPequenos(page)).toEqual([]);
@@ -192,7 +192,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   await digitarNoTeclado(folha, "1000");
   await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText("falta R$ 15,00");
   await shoot(page, "14-pagamento-parcial");
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await expect(page.getByRole("dialog", { name: "Recebimento registrado" })).toBeVisible();
   await expect(page.getByText(/Restam/)).toContainText("15,00");
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -206,7 +206,7 @@ test("the cashier receives a comanda in cash with change, partial first, then cl
   await digitarNoTeclado(folha, "2000");
   await expect(folha.locator(".fechar-troco-valor")).toContainText("5,00");
   await shoot(page, "14-troco");
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const fechada = page.getByRole("dialog", { name: "Conta fechada" });
   await expect(fechada).toBeVisible();
   await expect(fechada.locator(".fechar-troco-valor")).toContainText("5,00");
@@ -254,7 +254,7 @@ test("a payment taken with the signal cut waits in the queue and is registered o
 
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const naFila = page.getByRole("dialog", { name: "Recebimento na fila" });
   await expect(naFila).toBeVisible();
   await shoot(page, "14-recebimento-na-fila");
@@ -298,7 +298,7 @@ test("reopening the close sheet with a payment still in the queue is blocked: no
 
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const naFila = page.getByRole("dialog", { name: "Recebimento na fila" });
   await expect(naFila).toBeVisible();
   await naFila.getByRole("button", { name: "Concluir" }).click();
@@ -308,7 +308,7 @@ test("reopening the close sheet with a payment still in the queue is blocked: no
   await page.getByRole("button", { name: "Fechar conta" }).click();
   folha = page.getByRole("dialog", { name: "Fechar conta" });
   await expect(folha.getByText(/esperando na fila/)).toBeVisible();
-  await expect(folha.getByRole("button", { name: "Receber", exact: true })).toBeDisabled();
+  await expect(folha.getByRole("button", { name: /^Receber/ })).toBeDisabled();
   await congelarTransicoes(page);
   await expect(folha).toHaveCSS("transform", /none|matrix\(1, 0, 0, 1, 0, 0\)/);
   await shootNosTemas(page, "14-recebimento-bloqueado-pela-fila");
@@ -340,7 +340,7 @@ test("the queue bar shows the confirmation to remove a payment, the sending stat
   await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText(/2[57],\d0/);
   await context.setOffline(true);
   await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await page.getByRole("dialog", { name: "Recebimento na fila" }).getByRole("button", { name: "Concluir" }).click();
   await congelarTransicoes(page);
 

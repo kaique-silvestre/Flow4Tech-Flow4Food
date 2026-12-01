@@ -181,7 +181,7 @@ test("Pix and cash on one bill in at most 8 taps, the balance live, then the com
   await shootNosTemas(page, "15-misto");
   await semHorizontal(page);
   expect(await alvosPequenos(page)).toEqual([]);
-  await tocar(folha.getByRole("button", { name: "Receber", exact: true }));
+  await tocar(folha.getByRole("button", { name: /^Receber/ }));
   await expect(page.getByRole("dialog", { name: "Conta fechada" })).toBeVisible();
   console.log(`receber misto: ${toques} toques (Fechar conta, 2 métodos, 4 dígitos, Receber)`);
   expect(toques).toBeLessThanOrEqual(8);
@@ -209,7 +209,7 @@ test("cash over the balance shows the change in large type, and the tip stays ou
   await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText("gorjeta R$ 3,00");
   await shootNosTemas(page, "15-troco-gorjeta");
   await semHorizontal(page);
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const fechada = page.getByRole("dialog", { name: "Conta fechada" });
   await expect(fechada.locator(".fechar-troco-valor")).toContainText(/2[23],\d0/);
   await fechada.getByRole("button", { name: "Concluir" }).click();
@@ -230,7 +230,7 @@ test("a partial payment leaves the comanda open with what remains, and the rest 
   await chip(folha, "Pix").click();
   await digitar(folha, "1000", (alvo) => alvo.click());
   await expect(folha.getByRole("group", { name: "Resumo do recebimento" })).toContainText(/falta R\$\s1[57],\d0/);
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const registrado = page.getByRole("dialog", { name: "Recebimento registrado" });
   await expect(registrado.getByText("A comanda segue aberta.")).toBeVisible();
   await expect(registrado.getByText(/Restam/)).toContainText(/1[57],\d0/);
@@ -241,7 +241,7 @@ test("a partial payment leaves the comanda open with what remains, and the rest 
   folha = page.getByRole("dialog", { name: "Fechar conta" });
   await expect(folha.getByText("Já recebido")).toBeVisible();
   await chip(folha, "Pix").click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await expect(page.getByRole("dialog", { name: "Conta fechada" })).toBeVisible();
   await page.getByRole("button", { name: "Concluir" }).click();
   await fecharTurnoSeAberto(page);
@@ -260,7 +260,8 @@ test("with a split, the sheet says whose part is being paid and the comanda stay
 
   // Two equal parts: R$ 13,75 each (with the fee).
   await page.getByRole("button", { name: "Mais" }).click();
-  await page.getByRole("button", { name: "Dividir a conta", exact: true }).click();
+  const dividirNoMenu = { name: "Dividir a conta", exact: true };
+  await page.getByRole("button", dividirNoMenu).or(page.getByRole("menuitem", dividirNoMenu)).click();
   await page.getByRole("button", { name: "Confirmar divisão" }).click();
   const dividida = page.getByRole("dialog", { name: "Conta dividida" });
   await expect(dividida).toBeVisible();
@@ -273,7 +274,7 @@ test("with a split, the sheet says whose part is being paid and the comanda stay
   await shootNosTemas(page, "15-parte-da-divisao");
   await semHorizontal(page);
   await chip(folha, "Pix").click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const registrado = page.getByRole("dialog", { name: "Recebimento registrado" });
   await expect(registrado.getByText(/Parte 1 recebida/)).toBeVisible();
   await expect(registrado.getByText(/Restam/)).toContainText("13,75");
@@ -284,7 +285,7 @@ test("with a split, the sheet says whose part is being paid and the comanda stay
   folha = page.getByRole("dialog", { name: "Fechar conta" });
   await expect(folha.getByRole("group", { name: "Valor a receber" })).toContainText("Parte 2");
   await chip(folha, "Dinheiro").click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await expect(page.getByRole("dialog", { name: "Conta fechada" })).toBeVisible();
   await page.getByRole("button", { name: "Concluir" }).click();
   await fecharTurnoSeAberto(page);
@@ -305,7 +306,7 @@ test("states: error from the server keeps the lines, no signal blocks other meth
   // Error: the server answers 500; the sheet says so, keeps the lines and the same ids go again (one payment, never two).
   await chip(folha, "Pix").click();
   await page.route("**/comandas/*/recebimentos", (rota) => rota.fulfill({ status: 500, body: "{}" }));
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await expect(folha.getByRole("alert")).toContainText("Não foi possível registrar o recebimento");
   await expect(folha.getByRole("button", { name: /^Pix: / })).toBeVisible();
   await shootNosTemas(page, "15-erro");
@@ -314,14 +315,14 @@ test("states: error from the server keeps the lines, no signal blocks other meth
   // Offline: Pix needs the server; the reason is in the footer and the button is off, nothing is queued.
   await context.setOffline(true);
   await expect(folha.getByText(/Sem conexão\. Receber com outro método/)).toBeVisible();
-  await expect(folha.getByRole("button", { name: "Receber", exact: true })).toBeDisabled();
+  await expect(folha.getByRole("button", { name: /^Receber/ })).toBeDisabled();
   await shootNosTemas(page, "15-sem-sinal-pix");
   await semHorizontal(page);
 
   // Offline with cash alone: the old route, the payment waits in the visible queue.
   await chip(folha, "Pix").click();
   await chip(folha, "Dinheiro").click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   const naFila = page.getByRole("dialog", { name: "Recebimento na fila" });
   await expect(naFila).toBeVisible();
   await shootNosTemas(page, "15-na-fila");

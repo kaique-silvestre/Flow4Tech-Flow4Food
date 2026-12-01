@@ -1,13 +1,4 @@
-import {
-  BottomSheet,
-  Button,
-  Chip,
-  formatBRL,
-  MoneyField,
-  Skeleton,
-  Stepper,
-  TextField,
-} from "@flow4tech/design-system";
+import { BottomSheet, Button, Chip, formatBRL, MoneyField, Stepper, TextField } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../sessao/sessao";
@@ -87,7 +78,7 @@ interface Props {
 
 function Partes({ valor, onChange }: { valor: number; onChange: (n: number) => void }) {
   return (
-    <div className="div-partes">
+    <div className="rc-partes">
       <span>Partes</span>
       <Stepper label="Partes" value={valor} min={PARTES_MINIMO} max={PARTES_MAXIMO} onChange={onChange} />
     </div>
@@ -218,10 +209,10 @@ export function DividirSheet({
         description={`${nome} em ${feita.length} partes. Cada parte é cobrada à parte.`}
         footer={<Button onClick={() => onOpenChange(false)}>Fechar</Button>}
       >
-        <ul className="div-previa" aria-label="Partes da divisão">
+        <ul className="rc-divisao" aria-label="Partes da divisão">
           {feita.map((p) => (
             <li key={p.numero}>
-              <span>
+              <span className="rc-traco">
                 Parte {p.numero}
                 {p.assento === null ? "" : ` · assento ${p.assento}`}
               </span>
@@ -251,15 +242,15 @@ export function DividirSheet({
       description={`${nome} · total ${formatBRL(conta.totalCentavos)}`}
       loading={enviando}
       footer={
-        <div className="mov-rodape">
+        <div className="rc-rodape">
           {bloqueio ? (
-            <p role="status" className="mov-bloqueio">
+            <p role="status" className="rc-motivo">
               {bloqueio}
             </p>
           ) : null}
-          {!montado.ok && montado.aviso ? <p className="div-aviso">{montado.aviso}</p> : null}
+          {!montado.ok && montado.aviso ? <p className="rc-motivo">{montado.aviso}</p> : null}
           {montado.ok && bloqueio === null && calculando ? (
-            <p role="status" className="div-aviso">
+            <p role="status" className="rc-motivo">
               Calculando a divisão…
             </p>
           ) : null}
@@ -297,14 +288,14 @@ export function DividirSheet({
           ) : null}
           {montado.ok && bloqueio === null && !calculando && previa.data ? (
             <section aria-label="Prévia da divisão">
-              <p className="div-previa-total f4-num">
+              <p className="rc-divisao-total f4-num">
                 <span>Total</span>
                 <span>{formatBRL(previa.data.totalCentavos)}</span>
               </p>
-              <ul className="div-previa" aria-label="Partes da divisão">
+              <ul className="rc-divisao" aria-label="Partes da divisão">
                 {previa.data.partes.map((p) => (
                   <li key={p.numero}>
-                    <span>
+                    <span className="rc-traco">
                       Parte {p.numero}
                       {p.assento === null ? "" : ` · assento ${p.assento}`}
                     </span>
@@ -314,7 +305,7 @@ export function DividirSheet({
               </ul>
             </section>
           ) : null}
-          <div className="mov-botoes">
+          <div className="rc-botoes">
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
               Voltar
             </Button>
@@ -325,7 +316,7 @@ export function DividirSheet({
         </div>
       }
     >
-      <div className="div-modos" role="group" aria-label="Forma de dividir">
+      <div className="rc-modos" role="group" aria-label="Forma de dividir">
         {MODOS_DA_DIVISAO.map((m) => (
           <Chip key={m.modo} selected={modo === m.modo} onClick={() => mudar({ modo: m.modo })}>
             {m.rotulo}
@@ -335,17 +326,17 @@ export function DividirSheet({
 
       {modo === "iguais" ? partes : null}
       {modo === "assento" ? (
-        <p className="div-ajuda">
+        <p className="rc-motivo">
           Cada assento paga o que consumiu. O que não tem assento é dividido por igual entre os assentos.
         </p>
       ) : null}
       {modo === "item" ? (
         <>
           {partes}
-          <ul className="mov-lista" aria-label="Itens por parte">
+          <ul className="rc-por-item" aria-label="Itens por parte">
             {itens.map((i) => (
-              <li key={i.id} className="div-item">
-                <span className="mov-nome">
+              <li key={i.id}>
+                <span>
                   {i.quantidade}× {i.produtoNome}
                 </span>
                 <select

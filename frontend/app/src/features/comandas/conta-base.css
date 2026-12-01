@@ -1,145 +1,172 @@
-/* Close the bill in cash */
-.fechar-conta {
-  margin: 0 0 var(--f4-space-3);
+/* What the sheets of the bill share (closing, discount, refund, split and the refund shortcut of the list and the caixa). Prototype .opt, .cup__d and the sheet footers. */
+.rc-rodape,
+.rc-opcoes {
+  display: grid;
+  gap: var(--f4-space-2);
 }
 
-.fechar-conta > div {
+.rc-botoes {
   display: flex;
-  justify-content: space-between;
-  gap: var(--f4-space-3);
-  padding: var(--f4-space-2) 0;
-  border-bottom: 1px solid var(--f4-border);
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
 }
 
-.fechar-conta dt,
-.fechar-conta dd {
+/* Beside the primary action (last, it takes the rest) the way back keeps its width. */
+.rc-botoes > :last-child {
+  flex: 1;
+}
+
+.f4-sheet-footer .rc-botoes > .f4-btn:last-child {
+  white-space: normal;
+}
+
+.rc-motivo,
+.rc-rotulo,
+.rc-vazio {
   margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
 }
 
-.fechar-conta .fechar-taxa {
-  justify-content: flex-start;
-  border-bottom: 0;
-}
-
-.fechar-total {
+.rc-rotulo {
+  margin: var(--f4-space-3) 0 var(--f4-space-2);
   font-weight: 600;
 }
 
-.fechar-receber {
-  margin: var(--f4-space-3) 0 var(--f4-space-2);
+.rc-vazio,
+.rc-busca {
+  margin-bottom: var(--f4-space-3);
 }
 
-.fechar-troco {
+.rc-segmento {
+  margin-bottom: var(--f4-space-3);
+}
+
+.rc-segmento .f4-seg {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: var(--f4-space-3) 0;
-  padding: var(--f4-space-3);
-  border-radius: var(--f4-radius-md, 12px);
-  background: var(--f4-bg);
 }
 
-.fechar-troco-valor {
-  font-size: 2.5rem;
-  line-height: 1.1;
+.rc-segmento .f4-seg button {
+  flex: 1;
 }
 
-.fechar-resta,
-.fechar-sem-troco {
-  margin: var(--f4-space-3) 0;
-}
-
-/* Discount, courtesy and gift sheet */
-.desconto-linha {
-  /* Pinned to the top of the scrolling sheet: the typed value stays readable while the reasons are scrolled into view. */
+/* The typed value, large; pinned while the reasons are scrolled into view. */
+.rc-digitado {
   position: sticky;
   top: 0;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: var(--f4-space-2);
   background: var(--f4-surface);
 }
 
-.desconto-virgula.f4-key[data-kind="action"] {
+.rc-digitado p {
+  margin: var(--f4-space-1) 0;
+  font-size: var(--f4-text-entry);
+  font-weight: 600;
+}
+
+.rc-digitado .rc-virgula {
   position: absolute;
   right: 0;
   min-width: 56px;
-  min-height: 48px;
+  min-height: var(--f4-btn-sm-h);
   color: var(--f4-ink);
-  font-size: var(--f4-text-sheet-title);
+}
+
+.rc-opcoes {
+  margin: 0 0 var(--f4-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.rc-opcoes .rc-opcao {
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--f4-row-h);
+  background: var(--f4-bg);
+  font-weight: 500;
+  text-align: left;
+}
+
+.rc-opcoes .rc-opcao[aria-pressed="true"] {
+  border-color: var(--f4-ink);
+  background: var(--f4-surface);
+  box-shadow: inset 0 0 0 1px var(--f4-ink);
   font-weight: 600;
 }
 
-.desconto-bloqueio {
+.rc-opcao[aria-pressed="true"]::after {
+  content: "✓" / "";
+}
+
+.rc-numero {
+  flex: none;
+  color: var(--f4-ink-muted);
+}
+
+.rc-previa {
   margin: 0;
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
 }
 
-.fechar-conta > .fechar-cortesia {
-  align-items: baseline;
-}
-
-.f4-notice-action a {
-  color: var(--f4-accent);
-}
-
-.desconto-valor {
-  margin: var(--f4-space-2) 0;
-  font-size: 2.25rem;
-  line-height: 1.1;
-  text-align: center;
-}
-
-.desconto-valor-info {
-  margin: 0 0 var(--f4-space-3);
-}
-
-.desconto-rotulo {
-  margin: var(--f4-space-4) 0 var(--f4-space-2);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-}
-
-.desconto-rodape {
-  display: flex;
-  flex-direction: column;
-  gap: var(--f4-space-2);
-}
-
-.desconto-botoes {
-  display: flex;
-  gap: var(--f4-space-2);
-}
-
-.desconto-botoes > * {
-  flex: 1;
-}
-
-.desconto-previa {
+.rc-previa > div {
   display: flex;
   justify-content: space-between;
-  gap: var(--f4-space-3);
-  margin: 0;
-}
-
-.desconto-previa > div {
-  display: flex;
-  gap: var(--f4-space-2);
   align-items: baseline;
+  gap: var(--f4-space-3);
 }
 
-.desconto-previa dt,
-.desconto-previa dd {
+.rc-previa dd {
   margin: 0;
 }
 
-.desconto-novo {
+.rc-previa > div:last-child {
+  font-size: var(--f4-text-row);
   font-weight: 600;
+}
+
+/* A line of the slip: the dotted leader runs from the name to the value. */
+.rc-traco {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--f4-space-2);
+  min-width: 0;
+}
+
+.rc-traco::after {
+  content: "";
+  flex: 1;
+  min-width: var(--f4-space-4);
+  border-bottom: 2px dotted var(--f4-border-strong);
+  transform: translateY(-4px);
 }
 
 .conta-tipo {
   display: inline-flex;
   margin-right: var(--f4-space-2);
+}
+
+@media (min-width: 500px) {
+  .rc-opcoes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rc-uma {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* With a mouse the pad is only a helper: it takes less of the window. */
+@media (min-width: 500px) and (pointer: fine) {
+  .rc-compacto .f4-keypad {
+    gap: 6px;
+  }
+
+  .rc-compacto .f4-keypad .f4-key {
+    min-height: 36px;
+    font-size: var(--f4-text-sheet-title);
+  }
 }

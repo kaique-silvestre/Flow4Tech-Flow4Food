@@ -1,4 +1,4 @@
-import { BottomSheet, Button, Chip, formatBRL, Keypad, TextField } from "@flow4tech/design-system";
+import { BottomSheet, Button, formatBRL, Keypad, SegmentedControl, TextField } from "@flow4tech/design-system";
 import { useEffect, useState } from "react";
 import {
   type AcaoDeDesconto,
@@ -27,10 +27,15 @@ interface Props {
   onAplicar: (pedido: PedidoDeDesconto) => void;
 }
 
-const ACOES: { acao: AcaoDeDesconto; rotulo: string }[] = [
-  { acao: "desconto", rotulo: "Desconto" },
-  { acao: "cortesia", rotulo: "Cortesia" },
-  { acao: "brinde", rotulo: "Brinde" },
+const ACOES: { value: AcaoDeDesconto; label: string }[] = [
+  { value: "desconto", label: "Desconto" },
+  { value: "cortesia", label: "Cortesia" },
+  { value: "brinde", label: "Brinde" },
+];
+
+const FORMAS: { value: FormaDoDesconto; label: string }[] = [
+  { value: "percentual", label: "Percentual" },
+  { value: "valor", label: "Valor" },
 ];
 
 /**
@@ -98,9 +103,9 @@ export function DescontoSheet({ alvo, onOpenChange, conta, acoes, bloqueio, envi
       description={item ? `${item.quantidade}× ${item.produtoNome}` : "Sai do consumo da comanda inteira."}
       loading={enviando}
       footer={
-        <div className="desconto-rodape">
+        <div className="rc-rodape">
           {bloqueio ? (
-            <p role="status" className="desconto-bloqueio">
+            <p role="status" className="rc-motivo">
               {bloqueio}
             </p>
           ) : null}
@@ -109,17 +114,17 @@ export function DescontoSheet({ alvo, onOpenChange, conta, acoes, bloqueio, envi
               {erro}
             </p>
           ) : null}
-          <dl className="desconto-previa" aria-label="Prévia da conta">
+          <dl className="rc-previa" aria-label="Prévia da conta">
             <div>
               <dt>Tira</dt>
               <dd className="f4-num">{formatBRL(tira)}</dd>
             </div>
-            <div className="desconto-novo">
+            <div>
               <dt>Novo total</dt>
               <dd className="f4-num">{formatBRL(previa.totalCentavos)}</dd>
             </div>
           </dl>
-          <div className="desconto-botoes">
+          <div className="rc-botoes">
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
               Voltar
             </Button>
@@ -131,44 +136,36 @@ export function DescontoSheet({ alvo, onOpenChange, conta, acoes, bloqueio, envi
       }
     >
       {item ? (
-        <div className="motivos" role="group" aria-label="O que dar">
-          {ACOES.filter((a) => acoes.includes(a.acao)).map((a) => (
-            <Chip key={a.acao} selected={acao === a.acao} onClick={() => setAcao(a.acao)}>
-              {a.rotulo}
-            </Chip>
-          ))}
+        <div className="rc-segmento">
+          <SegmentedControl
+            label="O que dar"
+            options={ACOES.filter((a) => acoes.includes(a.value))}
+            value={acao}
+            onChange={setAcao}
+          />
         </div>
       ) : null}
       {acao === "desconto" ? (
-        <>
-          <div className="motivos" role="group" aria-label="Forma do desconto">
-            <Chip
-              selected={forma === "percentual"}
-              onClick={() => {
-                setForma("percentual");
+        <div className="rc-compacto">
+          <div className="rc-segmento">
+            <SegmentedControl
+              label="Forma do desconto"
+              options={FORMAS}
+              value={forma}
+              onChange={(f) => {
+                setForma(f);
                 setDigitos("");
               }}
-            >
-              Percentual
-            </Chip>
-            <Chip
-              selected={forma === "valor"}
-              onClick={() => {
-                setForma("valor");
-                setDigitos("");
-              }}
-            >
-              Valor
-            </Chip>
+            />
           </div>
-          <div className="desconto-linha">
-            <p className="desconto-valor f4-num" role="status" aria-live="polite" aria-label="Desconto digitado">
+          <div className="rc-digitado">
+            <p className="f4-num" role="status" aria-live="polite" aria-label="Desconto digitado">
               {mostrado}
             </p>
             {forma === "percentual" ? (
               <button
                 type="button"
-                className="f4-key desconto-virgula"
+                className="f4-key rc-virgula"
                 data-kind="action"
                 aria-label="Vírgula"
                 disabled={enviando}
@@ -191,20 +188,26 @@ export function DescontoSheet({ alvo, onOpenChange, conta, acoes, bloqueio, envi
                 : undefined
             }
           />
-        </>
+        </div>
       ) : (
-        <p className="desconto-valor-info">
+        <p>
           O item sai da conta (valor de tabela {formatBRL(valorDeTabela)}). O preço fica guardado para os relatórios.
         </p>
       )}
-      <p id="desconto-motivo" className="desconto-rotulo">
+      <p id="desconto-motivo" className="rc-rotulo">
         Motivo (obrigatório)
       </p>
-      <div className="motivos" role="group" aria-labelledby="desconto-motivo">
+      <div className="rc-opcoes" role="group" aria-labelledby="desconto-motivo">
         {MOTIVOS_DE_DESCONTO.map((m) => (
-          <Chip key={m} selected={motivo === m} onClick={() => setMotivo(m)}>
+          <Button
+            key={m}
+            variant="secondary"
+            className="rc-opcao"
+            aria-pressed={motivo === m}
+            onClick={() => setMotivo(m)}
+          >
             {m}
-          </Chip>
+          </Button>
         ))}
       </div>
       {motivo === "Outro" ? (

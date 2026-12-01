@@ -1,6 +1,6 @@
 import type { components } from "@flow4tech/api-client";
 import { onlineManager } from "@tanstack/react-query";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
@@ -117,7 +117,7 @@ describe("close the bill in cash", () => {
     expect(n(within(folha).getByRole("group", { name: "Valor a receber" }).textContent)).toContain("R$ 27,50");
     // Without the permission to list the methods the sheet keeps the old cash-only receipt: the line is already there.
     expect(within(folha).getByRole("button", { name: /^Dinheiro: R\$\s?27,50$/ })).toBeVisible();
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeEnabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeEnabled();
     expect(within(folha).queryByRole("group", { name: /Método/ })).toBeNull();
     expect(folha.textContent).not.toMatch(/Pix|Crédito|Débito|Voucher|Dividir/i);
   });
@@ -135,7 +135,7 @@ describe("close the bill in cash", () => {
 
     await digitar(folha, "3000");
     expect(n(folha.querySelector(".fechar-troco-valor")?.textContent)).toBe("R$ 2,50");
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Conta fechada")).toBeVisible();
     expect(n(document.querySelector(".fechar-troco-valor")?.textContent)).toBe("R$ 2,50");
@@ -156,7 +156,7 @@ describe("close the bill in cash", () => {
     };
     const sem = await abrirFolha(fechar);
     await digitar(sem.folha, "3000");
-    await userEvent.click(within(sem.folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(sem.folha).getByRole("button", { name: /^Receber/ }));
     await screen.findByText("Conta fechada");
     expect(screen.queryByRole("button", { name: "Ver recibo" })).toBeNull();
     cleanup();
@@ -184,7 +184,7 @@ describe("close the bill in cash", () => {
       "comanda:reimprimir",
     ]);
     await digitar(com.folha, "3000");
-    await userEvent.click(within(com.folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(com.folha).getByRole("button", { name: /^Receber/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Ver recibo" }));
 
     expect(await screen.findByRole("heading", { level: 2, name: /Recibo/ })).toBeVisible();
@@ -203,7 +203,7 @@ describe("close the bill in cash", () => {
     expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
       "falta R$ 17,50",
     );
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Recebimento registrado")).toBeVisible();
     expect(n(screen.getByText(/A comanda segue aberta/).textContent)).toContain("R$ 17,50");
@@ -215,7 +215,7 @@ describe("close the bill in cash", () => {
 
     expect(await within(folha).findByText("Abra o caixa para receber.")).toBeVisible();
     expect(within(folha).getByRole("link", { name: "Ir para o caixa" })).toHaveAttribute("href", "/salao/caixa");
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeDisabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
   });
 
   it("learns the register is closed from the server when the person cannot see it", async () => {
@@ -228,7 +228,7 @@ describe("close the bill in cash", () => {
       CAIXA.filter((p) => p !== "caixa:ver"),
     );
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await within(folha).findByText("Abra o caixa para receber.")).toBeVisible();
   });
@@ -290,7 +290,7 @@ describe("close the bill in cash", () => {
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
     onlineManager.setOnline(false);
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Recebimento na fila")).toBeVisible();
     expect(screen.getByText(/ficou na fila/)).toBeVisible();
@@ -322,7 +322,7 @@ describe("close the bill in cash", () => {
     const folha = await screen.findByRole("dialog", { name: "Fechar conta" });
 
     expect(within(folha).getByText(/recebimento de R\$\s?27,50 nesta comanda esperando na fila/)).toBeVisible();
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeDisabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
     expect(lerFila().map((a) => a.id)).toEqual(["pag-1"]);
     expect(chamadas.filter((c) => c.path.endsWith("/pagamentos"))).toHaveLength(0);
   });
@@ -383,7 +383,7 @@ describe("receive with the methods of the organization", () => {
       .getAllByRole("button")
       .map((b) => b.textContent);
     expect(nomes).toEqual(["Dinheiro", "Pix", "Crédito", "Vale Posto"]);
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeDisabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
     expect(within(folha).getByText("Escolha como receber.")).toBeVisible();
   });
 
@@ -400,7 +400,7 @@ describe("receive with the methods of the organization", () => {
     const { folha } = await abrirFolha({ "GET /pagamentos/metodos": new Response(null, { status: 403 }) }, COM_METODOS);
 
     expect(await within(folha).findByText(/só dinheiro/)).toBeVisible();
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeEnabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeEnabled();
   });
 
   it("receives the whole balance with one tap on a method: one line, the id made on the client, no tip", async () => {
@@ -423,7 +423,7 @@ describe("receive with the methods of the organization", () => {
 
     await userEvent.click(chip(folha, "Pix"));
     expect(within(folha).getByRole("button", { name: /^Pix: R\$\s?27,50$/ })).toBeVisible();
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Conta fechada")).toBeVisible();
     const [chamada] = aoServidor(chamadas, "/comandas/c1/recebimentos");
@@ -462,7 +462,7 @@ describe("receive with the methods of the organization", () => {
     expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
       "falta R$ 0,00",
     );
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     await screen.findByText("Conta fechada");
     const [chamada] = aoServidor(chamadas, "/comandas/c1/recebimentos");
@@ -496,7 +496,7 @@ describe("receive with the methods of the organization", () => {
 
     await digitar(folha, "1000");
     toques += 4;
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
     toques += 1;
 
     expect(toques).toBeLessThanOrEqual(8);
@@ -524,7 +524,7 @@ describe("receive with the methods of the organization", () => {
     await digitar(folha, "1000");
 
     expect(within(folha).getByText(/passam do que falta/)).toBeVisible();
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeDisabled();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
     expect(aoServidor(chamadas, "/recebimentos")).toHaveLength(0);
   });
 
@@ -543,7 +543,7 @@ describe("receive with the methods of the organization", () => {
     expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
       "falta R$ 17,50",
     );
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Recebimento registrado")).toBeVisible();
     expect(n(screen.getByText(/A comanda segue aberta/).textContent)).toContain("R$ 17,50");
@@ -589,7 +589,7 @@ describe("receive with the methods of the organization", () => {
     expect(n(within(folha).getByRole("group", { name: "Resumo do recebimento" }).textContent)).toContain(
       "falta R$ 0,00",
     );
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     await screen.findByText("Conta fechada");
     const [chamada] = aoServidor(chamadas, "/recebimentos");
@@ -626,7 +626,7 @@ describe("receive with the methods of the organization", () => {
     await userEvent.click(chip(folha, "Dinheiro"));
     await userEvent.click(within(folha).getByRole("button", { name: /^Gorjeta:/ }));
     await digitar(folha, "200");
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     await screen.findByText("Conta fechada");
     expect(aoServidor(chamadas, "/recebimentos")).toHaveLength(1);
@@ -694,7 +694,7 @@ describe("receive the part of a split", () => {
     await within(folha).findByRole("group", { name: "Quem paga" });
     await userEvent.click(chip(folha, "Pix"));
     expect(within(folha).getByRole("button", { name: /^Pix: R\$\s?13,75$/ })).toBeVisible();
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Recebimento registrado")).toBeVisible();
     expect(screen.getByText(/Parte 1 recebida/)).toBeVisible();
@@ -726,7 +726,7 @@ describe("receive the part of a split", () => {
 
     await userEvent.click(await within(folha).findByRole("button", { name: "Conta toda" }));
     await userEvent.click(chip(folha, "Pix"));
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     await screen.findByText("Conta fechada");
     expect(aoServidor(chamadas, "/recebimentos")[0]!.body).toMatchObject({
@@ -743,7 +743,8 @@ describe("receive the part of a split", () => {
       COM_METODOS,
     );
 
-    expect(within(folha).queryByRole("group", { name: "Quem paga" })).toBeNull();
+    await waitFor(() => expect(within(folha).getByRole("button", { name: "Dividir" })).toBeVisible());
+    expect(within(folha).queryByRole("button", { name: /^Parte/ })).toBeNull();
   });
 });
 
@@ -751,7 +752,7 @@ describe("what goes wrong while receiving with methods", () => {
   async function pagarPix(extra: Record<string, unknown>) {
     const r = await abrirComMetodos(extra);
     await userEvent.click(chip(r.folha, "Pix"));
-    await userEvent.click(within(r.folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(r.folha).getByRole("button", { name: /^Receber/ }));
     return r;
   }
 
@@ -768,13 +769,13 @@ describe("what goes wrong while receiving with methods", () => {
       }),
     });
     await userEvent.click(chip(folha, "Pix"));
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await within(folha).findByText(/alterada em outro aparelho/)).toBeVisible();
     expect(within(folha).getByRole("button", { name: /^Pix: R\$/ })).toBeVisible();
     expect(lidas).toBeGreaterThan(1);
     // The next tap carries the version the server said, with the same payment id (a repeat, not a second payment).
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
     const envios = aoServidor(chamadas, "/recebimentos").map(
       (c) => c.body as { versao: number; linhas: { pagamentoId: string }[] },
     );
@@ -790,7 +791,8 @@ describe("what goes wrong while receiving with methods", () => {
 
     const aviso = await within(folha).findByText("Você não tem permissão para receber desta forma.");
     expect(aviso).toBeVisible();
-    expect(aviso.closest(".f4-sheet-footer")).not.toBeNull();
+    // The computer pins it at the foot of the third step, beside the button.
+    expect(aviso.closest(".rc-final")).not.toBeNull();
   });
 
   it("on a closed cash register says to open it", async () => {
@@ -826,7 +828,7 @@ describe("what goes wrong while receiving with methods", () => {
 });
 
 describe("without a signal", () => {
-  it("a method other than cash needs the server: the reason is in the footer, the button is off and nothing is queued", async () => {
+  it("a method other than cash needs the server: the reason is by the button, the button is off and nothing is queued", async () => {
     const { folha } = await abrirComMetodos();
     await userEvent.click(chip(folha, "Pix"));
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
@@ -834,8 +836,8 @@ describe("without a signal", () => {
     window.dispatchEvent(new Event("offline"));
 
     const motivo = await within(folha).findByText(/precisa do servidor e não fica na fila/);
-    expect(motivo.closest(".f4-sheet-footer")).not.toBeNull();
-    expect(within(folha).getByRole("button", { name: "Receber" })).toBeDisabled();
+    expect(motivo.closest(".rc-final")).not.toBeNull();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
     expect(lerFila()).toHaveLength(0);
   });
 
@@ -846,9 +848,115 @@ describe("without a signal", () => {
     onlineManager.setOnline(false);
     window.dispatchEvent(new Event("offline"));
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Receber" }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
 
     expect(await screen.findByText("Recebimento na fila")).toBeVisible();
     expect(lerFila()).toHaveLength(1);
+  });
+});
+
+describe("the bill on the computer and on the phone", () => {
+  const itensDaConta = [
+    {
+      id: "i1",
+      rodadaId: "r1",
+      produtoId: "p1",
+      produtoNome: "Chopp 300ml",
+      precoCentavos: 1250,
+      quantidade: 2,
+      observacao: null,
+      estado: "lancado",
+      opcoes: [],
+      unitarioCentavos: 1250,
+    },
+  ];
+  const parcial = conta({ pagoCentavos: 1000, saldoCentavos: 1750 });
+  const recebida = pagamento({
+    id: "p1",
+    metodoNome: "Pix",
+    aplicadoCentavos: 1000,
+    trocoCentavos: 0,
+    gorjetaCentavos: 100,
+  });
+  const comPagamento = {
+    "GET /comandas/c1/conta": json(parcial),
+    "GET /comandas/c1/itens": json({ itens: itensDaConta, consumoCentavos: 2500 }),
+    "GET /comandas/c1/pagamentos": json([recebida]),
+    "GET /sessao/regras-de-desconto": json({ desconto: true, cortesia: false, brinde: false }),
+  };
+
+  it("draws the items, the steps, what was received and what is left, with the links of the other sheets", async () => {
+    const { folha } = await abrirComMetodos(comPagamento);
+
+    const itens = within(folha).getByRole("list", { name: "Consumido" });
+    expect(n(itens.textContent)).toContain("Chopp 300ml");
+    expect(n(itens.textContent)).toContain("R$ 25,00");
+    const recebidos = await within(folha).findByRole("list", { name: "Pagamentos recebidos" });
+    expect(n(recebidos.textContent)).toContain("Pix · gorjeta R$ 1,00");
+    expect(
+      within(folha)
+        .getByText(/para fechar/)
+        .textContent?.replace(/\s/g, " "),
+    ).toBe("Falta R$ 17,50 para fechar");
+    expect(
+      within(folha)
+        .getAllByRole("heading", { level: 4 })
+        .map((h) => h.textContent),
+    ).toEqual(["A conta", "Já recebido", "1Quem paga", "2Como paga", "3Receber"]);
+
+    await userEvent.click(within(folha).getByRole("button", { name: /^estornar Pix/ }));
+    expect(await screen.findByRole("dialog", { name: "Estornar pagamento" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(folha).getByRole("button", { name: "+ adicionar" }));
+    expect(await screen.findByRole("dialog", { name: "Desconto na comanda" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(folha).getByRole("button", { name: "Dividir" }));
+    expect(await screen.findByRole("dialog", { name: "Dividir a conta" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(folha).getByRole("button", { name: "Ver pré-conta" }));
+    expect(await screen.findByRole("dialog", { name: "Pré-conta" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Fechar conta" })).toBeNull());
+  });
+
+  it("shows only the sum received when the payments listed do not add up to it (a refund)", async () => {
+    const { folha } = await abrirComMetodos({
+      ...comPagamento,
+      "GET /comandas/c1/pagamentos": json([{ ...recebida, aplicadoCentavos: 1500 }]),
+    });
+
+    expect(within(folha).getByText("Já recebido").parentElement?.textContent?.replace(/\s/g, " ")).toBe(
+      "Já recebidoR$ 10,00",
+    );
+    expect(within(folha).queryByRole("list", { name: "Pagamentos recebidos" })).toBeNull();
+  });
+
+  it("offers nothing the person may not do", async () => {
+    const { folha } = await abrirFolha({
+      ...comPagamento,
+      "GET /sessao/regras-de-desconto": json({ desconto: false, cortesia: false, brinde: false }),
+    });
+
+    expect(within(folha).queryByRole("button", { name: "+ adicionar" })).toBeNull();
+    expect(within(folha).queryByRole("button", { name: "Dividir" })).toBeNull();
+    expect(within(folha).queryByRole("button", { name: /^estornar/ })).toBeNull();
+  });
+
+  it("on the phone is one column, with the reason and the way back pinned in the footer", async () => {
+    const largura = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      const { folha } = await abrirComMetodos(comPagamento);
+
+      expect(within(folha).queryByRole("list", { name: "Consumido" })).toBeNull();
+      expect(within(folha).queryByRole("button", { name: "Dividir" })).toBeNull();
+      expect(within(folha).getByText("Escolha como receber.").closest(".f4-sheet-footer")).not.toBeNull();
+      expect(within(folha).getByRole("button", { name: "Voltar" }).closest(".f4-sheet-footer")).not.toBeNull();
+      await userEvent.click(chip(folha, "Pix"));
+      expect(within(folha).getByRole("button", { name: /^Receber R\$\s?17,50 em Pix$/ })).toBeEnabled();
+    } finally {
+      window.innerWidth = largura;
+    }
   });
 });

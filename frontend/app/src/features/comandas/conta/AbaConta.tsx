@@ -18,7 +18,7 @@ export interface ContextoDaConta {
   estado: EstadoDaConta;
 }
 
-/** The place of the "Conta" tab of the comanda, around its body (items and menu): today it shows the body as it is; F4-0189 draws the tab here. */
+/** The place of the "Conta" tab of the comanda, around its body (items and menu): it shows the body as it is. The bill is drawn over it, as a window of the comanda's size (`FecharContaSheet`), so it keeps its own dialog, focus and Escape. */
 export function AbaConta({ children }: ContextoDaConta & { children: ReactNode }) {
   return <>{children}</>;
 }

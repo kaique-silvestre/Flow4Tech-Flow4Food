@@ -1,4 +1,13 @@
-import { BottomSheet, Button, Chip, formatBRL, Keypad, Notice, Skeleton, TextField } from "@flow4tech/design-system";
+import {
+  BottomSheet,
+  Button,
+  formatBRL,
+  Keypad,
+  Notice,
+  SegmentedControl,
+  Skeleton,
+  TextField,
+} from "@flow4tech/design-system";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../sessao/sessao";
@@ -28,6 +37,11 @@ interface Props {
   /** A centered window on the computer: how the central and the caixa open it. */
   janela?: boolean;
 }
+
+const FORMAS: { value: FormaDoEstorno; label: string }[] = [
+  { value: "total", label: "Total" },
+  { value: "parcial", label: "Parcial" },
+];
 
 const quando = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -164,9 +178,9 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
       janela={janela}
       loading={enviando}
       footer={
-        <div className="desconto-rodape">
+        <div className="rc-rodape">
           {bloqueio ? (
-            <p role="status" className="desconto-bloqueio">
+            <p role="status" className="rc-motivo">
               {bloqueio}
             </p>
           ) : null}
@@ -175,21 +189,21 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
               {erro}
             </p>
           ) : null}
-          <dl className="desconto-previa" aria-label="Prévia do estorno">
+          <dl className="rc-previa" aria-label="Prévia do estorno">
             <div>
               <dt>Devolve</dt>
               <dd className="f4-num">{formatBRL(pagamento ? valor : 0)}</dd>
             </div>
-            <div className="desconto-novo">
+            <div>
               <dt>Ainda estornável</dt>
               <dd className="f4-num">{formatBRL(pagamento ? Math.max(0, saldo - valor) : 0)}</dd>
             </div>
           </dl>
-          <div className="desconto-botoes">
+          <div className="rc-botoes">
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
               Voltar
             </Button>
-            <Button loading={enviando} disabled={!pronto} onClick={() => void estornar()}>
+            <Button variant="danger" loading={enviando} disabled={!pronto} onClick={() => void estornar()}>
               Estornar
             </Button>
           </div>
@@ -207,19 +221,21 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
       !carregandoSaldos &&
       !falhouSaldos &&
       estornaveis.length === 0 ? (
-        <p className="comandas-vazio">Esta comanda não tem pagamento para estornar.</p>
+        <p className="rc-vazio">Esta comanda não tem pagamento para estornar.</p>
       ) : null}
 
       {estornaveis.length > 0 ? (
         <>
-          <p id="estorno-pagamento" className="desconto-rotulo">
+          <p id="estorno-pagamento" className="rc-rotulo">
             Pagamento
           </p>
-          <div className="motivos" role="group" aria-labelledby="estorno-pagamento">
+          <div className="rc-opcoes rc-uma" role="group" aria-labelledby="estorno-pagamento">
             {estornaveis.map((p) => (
-              <Chip
+              <Button
                 key={p.id}
-                selected={pagamento?.id === p.id}
+                variant="secondary"
+                className="rc-opcao"
+                aria-pressed={pagamento?.id === p.id}
                 onClick={() => {
                   setEscolhido(p.id);
                   setDigitos("");
@@ -227,33 +243,34 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
                 }}
               >
                 {`${p.metodoNome} ${formatBRL(p.saldoEstornavelCentavos)} · ${quando(p.registradoEm)}`}
-              </Chip>
+              </Button>
             ))}
           </div>
         </>
       ) : null}
 
       {pagamento ? (
-        <>
-          <div className="motivos" role="group" aria-label="Quanto estornar">
-            <Chip
-              selected={forma === "total"}
-              onClick={() => {
-                setForma("total");
-                setDigitos("");
+        <div className="rc-compacto">
+          <div className="rc-segmento">
+            <SegmentedControl
+              label="Quanto estornar"
+              options={FORMAS}
+              value={forma}
+              onChange={(f) => {
+                setForma(f);
+                if (f === "total") {
+                  setDigitos("");
+                }
               }}
-            >
-              Total
-            </Chip>
-            <Chip selected={forma === "parcial"} onClick={() => setForma("parcial")}>
-              Parcial
-            </Chip>
+            />
           </div>
           {forma === "parcial" ? (
             <>
-              <p className="desconto-valor f4-num" role="status" aria-live="polite" aria-label="Valor digitado">
-                {formatBRL(valor)}
-              </p>
+              <div className="rc-digitado">
+                <p className="f4-num" role="status" aria-live="polite" aria-label="Valor digitado">
+                  {formatBRL(valor)}
+                </p>
+              </div>
               <Keypad
                 onDigit={digitar}
                 onBackspace={() => setDigitos((d) => d.slice(0, -1))}
@@ -267,16 +284,22 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
               />
             </>
           ) : (
-            <p className="desconto-valor-info">Devolve tudo o que ainda pode ser estornado: {formatBRL(saldo)}.</p>
+            <p>Devolve tudo o que ainda pode ser estornado: {formatBRL(saldo)}.</p>
           )}
-          <p id="estorno-motivo" className="desconto-rotulo">
+          <p id="estorno-motivo" className="rc-rotulo">
             Motivo (obrigatório)
           </p>
-          <div className="motivos" role="group" aria-labelledby="estorno-motivo">
+          <div className="rc-opcoes" role="group" aria-labelledby="estorno-motivo">
             {MOTIVOS_DE_ESTORNO.map((m) => (
-              <Chip key={m} selected={motivo === m} onClick={() => setMotivo(m)}>
+              <Button
+                key={m}
+                variant="secondary"
+                className="rc-opcao"
+                aria-pressed={motivo === m}
+                onClick={() => setMotivo(m)}
+              >
                 {m}
-              </Chip>
+              </Button>
             ))}
           </div>
           {motivo === "Outro" ? (
@@ -288,7 +311,7 @@ export function EstornoSheet({ open, onOpenChange, comandaId, bloqueio, onEstorn
               onChange={(e) => setTexto(e.target.value)}
             />
           ) : null}
-        </>
+        </div>
       ) : null}
     </BottomSheet>
   );

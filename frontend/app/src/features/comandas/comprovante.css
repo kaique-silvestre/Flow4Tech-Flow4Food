@@ -1,101 +1,120 @@
-/* Pre-bill and receipt (F4-0068). Tokens only; every button is 44px or larger. */
+/* Pre-bill and receipt (F4-0068): the printed slip of the prototype (.pre), white paper in both themes, and the receipt page around it. */
 .comp {
-  margin: 0 0 var(--f4-space-3);
+  max-width: 340px;
+  margin: 0 auto var(--f4-space-3);
+  padding: 20px 22px;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  box-shadow: var(--f4-shadow-popover);
+  font:
+    0.8125rem / 1.55 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
 }
 
-.comp-aviso {
-  margin: 0 0 var(--f4-space-2);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
+.comp p {
+  margin: 0;
+  text-align: center;
 }
 
-.comp-via {
-  margin: 0 0 var(--f4-space-2);
-  font-weight: 600;
+.comp .comp-casa {
+  margin-bottom: var(--f4-space-2);
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 
-.comp-itens,
-.comp-partes {
-  margin: 0 0 var(--f4-space-3);
-  padding: 0;
+.comp-casa span,
+.comp-detalhe {
+  display: block;
+}
+
+.comp ul,
+.comp dl {
+  margin: var(--f4-space-2) 0 0;
+  padding: var(--f4-space-2) 0 0;
+  border-top: 1px dashed #888;
   list-style: none;
 }
 
-.comp-item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+.comp li,
+.comp dl > div {
+  display: flex;
+  justify-content: space-between;
   gap: var(--f4-space-3);
-  padding: var(--f4-space-2) 0;
-  border-bottom: 1px solid var(--f4-border);
 }
 
-.comp-detalhe {
-  display: block;
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
+.comp dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.comp li > :last-child {
+  white-space: nowrap;
+}
+
+.comp-item {
+  flex: 1;
 }
 
 .comp-rotulo {
   margin-left: var(--f4-space-2);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
 }
 
-.comp-conta {
-  margin: 0 0 var(--f4-space-3);
+.comp-detalhe,
+.comp-rotulo,
+.comp .comp-aviso {
+  color: #555;
+  font-size: var(--f4-text-label);
 }
 
-.comp-conta > div,
-.comp-partes li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--f4-space-3);
-  padding: var(--f4-space-1) 0;
-}
-
-.comp-conta dt,
-.comp-conta dd {
-  margin: 0;
-}
-
-.comp-total {
+.comp .comp-via,
+.comp .comp-total {
   font-weight: 700;
-  border-top: 1px solid var(--f4-border-strong);
 }
 
-.comp-sub {
-  margin: 0;
-  color: var(--f4-ink-muted);
+.comp .comp-total {
+  font-size: 0.875rem;
+  text-transform: uppercase;
 }
 
-.comp-status {
-  margin: 0;
-  color: var(--f4-ink-muted);
+.comp .comp-aviso {
+  margin-top: 10px;
 }
 
-.comp-rodape,
 .comp-pagina {
   display: flex;
   flex-direction: column;
   gap: var(--f4-space-3);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.comp-pagina h2,
+.comp-pagina header p {
+  margin: 0;
+}
+
+.comp-pagina header p {
+  color: var(--f4-ink-muted);
 }
 
 .comp-botoes,
 .comp-acoes {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--f4-space-2);
 }
 
-.comp-botoes .f4-btn,
-.comp-acoes .f4-btn {
-  flex: 1 1 8rem;
-  min-height: 44px;
+.comp-botoes .f4-btn:last-child,
+.comp-acoes > * {
+  flex: 1 1 auto;
 }
 
 .comp-voltar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  white-space: nowrap;
   text-decoration: none;
 }

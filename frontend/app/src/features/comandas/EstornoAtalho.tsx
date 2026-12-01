@@ -4,7 +4,6 @@ import { useOnline } from "../fila/conexao";
 import { useComandas } from "./consultas";
 import { EstornoSheet } from "./EstornoSheet";
 import { ESTORNO_SEM_CONEXAO } from "./estorno";
-import "./movimento.css";
 import { type Comanda, combinaBusca, nomeExibido } from "./tipos";
 
 interface DaComandaProps {
@@ -56,7 +55,7 @@ export function EstornoDoCaixa({ onFechar, onEstornado }: Omit<DaComandaProps, "
       }
     >
       {online ? null : <Notice tone="info">{ESTORNO_SEM_CONEXAO}</Notice>}
-      <div className="comandas-busca">
+      <div className="rc-busca">
         <SearchField
           label="Buscar comanda"
           placeholder="Número ou nome"
@@ -78,21 +77,21 @@ export function EstornoDoCaixa({ onFechar, onEstornado }: Omit<DaComandaProps, "
         </Notice>
       ) : null}
       {comandas.data && lista.length === 0 ? (
-        <p className="comandas-vazio">
+        <p className="rc-vazio">
           {busca.trim() === "" ? "Nenhuma comanda aberta." : `Nada com “${busca.trim()}”. Tente o número ou o nome.`}
         </p>
       ) : null}
       {lista.length > 0 ? (
-        <ul className="menu-lista" aria-label="Comandas abertas">
+        <ul className="rc-opcoes rc-uma" aria-label="Comandas abertas">
           {lista.map((c) => (
             <li key={c.id}>
-              <button type="button" className="menu-linha mov-linha" onClick={() => setEscolhida(c)}>
-                <span className="mov-nome">{nomeExibido(c)}</span>
-                <span className="mov-num f4-num">
+              <Button variant="secondary" className="rc-opcao" onClick={() => setEscolhida(c)}>
+                <span>{nomeExibido(c)}</span>
+                <span className="rc-numero f4-num">
                   {c.numeroTexto}
                   {c.consumoCentavos === null ? "" : ` · ${formatBRL(c.consumoCentavos)}`}
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

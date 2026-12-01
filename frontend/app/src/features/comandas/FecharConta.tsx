@@ -1,13 +1,12 @@
 import {
   BottomSheet,
   Button,
-  Chip,
   centsFromDigits,
   formatBRL,
   Keypad,
   Notice,
   Skeleton,
-  ToneBadge,
+  useFaixa,
 } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -15,6 +14,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { enfileirarPagamento, pagamentoNaFila, recebidoNaFila, temAcaoViva, useFila } from "../fila/fila";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { CabecalhoDaConta } from "./conta/CabecalhoDaConta";
+import { Cupom } from "./conta/Cupom";
+import { IconeDoMetodo } from "./conta/IconeDoMetodo";
 import {
   alternarMetodo,
   alvoDoRecebimento,
@@ -30,6 +32,7 @@ import {
 } from "./recebimento";
 import "./recebimento.css";
 import type { ContaDaComanda, ItemDaConta } from "./rodada";
+import type { Comanda } from "./tipos";
 import { uuidv7 } from "./uuid";
 
 type ErroDeApi = { codigo?: string; versaoAtual?: number | null } | undefined;
@@ -38,6 +41,8 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   comandaId: string;
+  /** The comanda of the header the computer draws over the bill. */
+  comanda: Comanda;
   nome: string;
   conta: ContaDaComanda;
   /** The launched items: the courtesies and gifts are listed in the bill as such. */
@@ -47,6 +52,11 @@ interface Props {
   onAtualizar: () => Promise<void>;
   /** Offered after the bill closes, to whoever may reissue the receipt (comanda:reimprimir). */
   onVerRecibo?: () => void;
+  /** The other sheets of the bill, linked from the computer's bill; each is absent for who cannot take it. */
+  onPreConta?: () => void;
+  onDesconto?: () => void;
+  onDividir?: () => void;
+  onEstorno?: () => void;
 }
 
 type Fase =
@@ -59,6 +69,16 @@ type Fase =
 const DINHEIRO_SIMPLES: MetodoDeRecebimento = { id: "dinheiro-simples", nome: "Dinheiro", dinheiro: true };
 
 const GORJETA = "gorjeta";
+
+/** A numbered step of the receipt on the computer (prototype `.step`). */
+function Passo({ numero, id, children }: { numero: number; id?: string; children: string }) {
+  return (
+    <h4 className="rc-passo">
+      <span aria-hidden="true">{numero}</span>
+      <span id={id}>{children}</span>
+    </h4>
+  );
+}
 
 function assinarOnline(ouvinte: () => void) {
   window.addEventListener("online", ouvinte);
@@ -79,7 +99,8 @@ function useOnline(): boolean {
 }
 
 /**
- * Closing the bill (docs/design/refs/salao/05.png, F4-0064): consumption, the service fee (removable only by who may), the total, then HOW it is received: the active methods of the organization as
+ * Closing the bill (prototipos/index.html#m=web&open=3 and #m=mobile&c=12&sheet=close, F4-0064). On the computer it is a window of the comanda's size: the bill on the left, who pays, how and the
+ * receipt on the right; on the phone and the tablet a sheet. In order: consumption, the service fee (removable only by who may), the total, then HOW it is received: the active methods of the organization as
  * chips, one line per method with its amount on the keypad, the balance live (what is received, what is left, the change in large type for cash), an optional tip (pagamento:registrar-gorjeta),
  * several lines (pagamento:dividir) and, when the bill has a current split, whose part is being paid. The payment ids are made on the client, so a retry after a lost answer is one payment.
  * Only ONE line of cash with no tip and no part keeps the old route and its offline queue (the payment waits in the visible queue with no signal); everything else needs the server now and never waits.
@@ -88,14 +109,21 @@ export function FecharContaSheet({
   open,
   onOpenChange,
   comandaId,
+  comanda,
   nome,
   conta,
   itens = [],
   versao,
   onAtualizar,
   onVerRecibo,
+  onPreConta,
+  onDesconto,
+  onDividir,
+  onEstorno,
 }: Props) {
   const permissoes = usePermissoes();
+  const faixa = useFaixa();
+  const computador = faixa === "computador";
   const navegar = useNavigate();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -186,7 +214,7 @@ export function FecharContaSheet({
   const divisao = consultaDivisao.data?.vigente ? consultaDivisao.data : null;
   const consultaPagamentos = useQuery({
     queryKey: ["comanda", comandaId, "pagamentos"],
-    enabled: open && divisao !== null && permissoes.pode("pagamento:ver"),
+    enabled: open && (divisao !== null || (computador && conta.pagoCentavos > 0)) && permissoes.pode("pagamento:ver"),
     retry: false,
     networkMode: "always",
     queryFn: async () => {
@@ -201,6 +229,10 @@ export function FecharContaSheet({
   const escolhida = escolhaDaParte ?? padrao;
   const parte = divisao && escolhida !== "toda" ? (partes.find((p) => p.numero === escolhida) ?? null) : null;
   const alvo = alvoDoRecebimento(saldo, parte);
+  // The list of what came in is shown only while it adds up to what the bill says (after a refund it would not): otherwise the sum alone.
+  const confirmados = (consultaPagamentos.data ?? []).filter((p) => p.estado === "confirmado");
+  const somaConfirmada = confirmados.reduce((soma, p) => soma + Number(p.aplicadoCentavos), 0);
+  const recebidos = computador && confirmados.length > 0 && somaConfirmada === conta.pagoCentavos ? confirmados : null;
 
   // Each time the sheet opens it starts clean: no lines (one tap on a method fills the whole balance), no tip, a new payment id per line.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when the sheet opens; a later change of the balance is handled by `removerTaxa` and the refreshed conta.
@@ -229,12 +261,20 @@ export function FecharContaSheet({
   const calculo = calcularRecebimento(linhas, metodos, alvo);
   const gorjetaCentavos = gorjeta === "" ? 0 : centsFromDigits(gorjeta);
   const tudoPago = saldo === 0;
+  // The window of the computer is short: the pad is brought into view when it appears, and again when the change takes room at its foot.
+  const teclado = useRef<HTMLDivElement>(null);
+  const temTroco = calculo.trocoCentavos > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the line the pad types in and the change are what move it; neither is read.
+  useEffect(() => {
+    if (computador) {
+      teclado.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [computador, ativo, temTroco]);
   const unicaEmDinheiro = linhas.length === 1 && (metodos.find((m) => m.id === linhas[0]?.metodoId)?.dinheiro ?? false);
   // One line of cash, no tip, no part of a split: the old route, which can wait in the queue.
   const simples = unicaEmDinheiro && gorjetaCentavos === 0 && parte === null;
   const podeRemoverTaxa =
     permissoes.pode("comanda:remover-taxa-servico") && !conta.taxaServicoRemovida && conta.taxaServicoCentavos > 0;
-  const percentual = conta.taxaServicoPercentual ?? 0;
 
   async function tentarComVersao<T>(
     escrever: (
@@ -552,17 +592,17 @@ export function FecharContaSheet({
         ) : (
           <>
             {fase.trocoCentavos > 0 ? (
-              <div className="fechar-troco" role="status">
+              <div className="rc-troco rc-troco-grande" role="status">
                 <span>Troco</span>
                 <strong className="f4-num fechar-troco-valor">{formatBRL(fase.trocoCentavos)}</strong>
               </div>
             ) : (
-              <p className="fechar-sem-troco" role="status">
+              <p className="rc-troco rc-troco-grande" role="status">
                 Sem troco.
               </p>
             )}
             {fase.tipo === "parcial" ? (
-              <p className="fechar-resta" role="status">
+              <p role="status">
                 {fase.parte === null ? "" : `Parte ${fase.parte} recebida. `}A comanda segue aberta. Restam{" "}
                 <strong className="f4-num">{formatBRL(fase.restaCentavos)}</strong>.
               </p>
@@ -590,240 +630,292 @@ export function FecharContaSheet({
   const pronto = !tudoPago && motivo === null && !caixaFechado && !bloqueadoPelaFila;
   const nomeDoMetodo = (id: string) => metodos.find((m) => m.id === id)?.nome ?? "";
 
+  // One line says how ("Receber R$ 27,50 em Pix"), several say the sum, nothing chosen says the verb alone.
+  const unica = linhas.length === 1 ? linhas[0] : undefined;
+  const rotuloDoReceber =
+    calculo.aplicadoCentavos > 0
+      ? `Receber ${formatBRL(calculo.aplicadoCentavos)}${unica ? ` em ${nomeDoMetodo(unica.metodoId)}` : ""}`
+      : "Receber";
+  const dividir = computador ? onDividir : undefined;
+  const comQuemPaga = partes.length > 0 || dividir !== undefined;
+
+  const avisos = (
+    <>
+      {bloqueadoPelaFila ? (
+        <Notice tone="info">
+          {guardado > 0
+            ? `Há um recebimento de ${formatBRL(guardado)} nesta comanda esperando na fila. Aguarde ele ser registrado antes de receber de novo.`
+            : "Há um recebimento desta comanda esperando na fila. Aguarde ele ser registrado."}
+        </Notice>
+      ) : null}
+      {caixaFechado ? (
+        <Notice
+          tone="warning"
+          action={
+            <Link to="/salao/caixa" onClick={() => onOpenChange(false)}>
+              Ir para o caixa
+            </Link>
+          }
+        >
+          Abra o caixa para receber.
+        </Notice>
+      ) : null}
+      {!tudoPago && motivo !== null && !bloqueadoPelaFila && !caixaFechado ? (
+        <p role="status" className="rc-motivo">
+          {motivo}
+        </p>
+      ) : null}
+      {erro ? (
+        <p role="alert" className="f4-field-error">
+          {erro}
+        </p>
+      ) : null}
+    </>
+  );
+  const resumo = tudoPago ? null : (
+    <>
+      <p className="rc-resumo" role="group" aria-label="Resumo do recebimento">
+        {parte && partes.length > 0
+          ? `Parte ${parte.numero} de ${partes.length}${parte.assento === null ? "" : ` · assento ${parte.assento}`} · `
+          : ""}
+        Recebendo <span className="f4-num">{formatBRL(calculo.aplicadoCentavos)}</span> · falta{" "}
+        <span className="f4-num">{formatBRL(calculo.faltaCentavos)}</span>
+        {gorjetaCentavos > 0 ? (
+          <>
+            {" "}
+            · gorjeta <span className="f4-num">{formatBRL(gorjetaCentavos)}</span>
+          </>
+        ) : null}
+      </p>
+      {calculo.trocoCentavos > 0 ? (
+        <div className="rc-troco" role="status" aria-live="polite">
+          <span>Troco</span>
+          <strong className="f4-num fechar-troco-valor">{formatBRL(calculo.trocoCentavos)}</strong>
+        </div>
+      ) : null}
+    </>
+  );
+  const fecharAgora = (
+    <Button loading={enviando} disabled={bloqueadoPelaFila} onClick={() => void receber()}>
+      Fechar conta
+    </Button>
+  );
+  const botaoReceber = (
+    <Button className="rc-receber-btn" loading={enviando} disabled={!pronto} onClick={() => void receber()}>
+      {rotuloDoReceber}
+    </Button>
+  );
+
+  const cupom = (
+    <Cupom
+      computador={computador}
+      conta={conta}
+      itens={itens}
+      recebidos={recebidos}
+      enviando={enviando}
+      onRemoverTaxa={podeRemoverTaxa ? () => void removerTaxa() : undefined}
+      onDesconto={computador ? onDesconto : undefined}
+      onEstorno={onEstorno}
+    />
+  );
+
+  const comoReceber = tudoPago ? (
+    <>
+      {computador ? (
+        <p className="rc-banda" data-quitada="true">
+          Conta quitada <strong className="f4-num">{formatBRL(0)}</strong>
+        </p>
+      ) : null}
+      <p className="rc-quitada" role="status">
+        A conta está paga. Falta só fechar.
+      </p>
+    </>
+  ) : (
+    <>
+      <p className="rc-banda" role="group" aria-label="Valor a receber">
+        {parte ? `Parte ${parte.numero}: valor a receber ` : "Valor a receber "}
+        <strong className="f4-num">{formatBRL(alvo)}</strong>
+      </p>
+
+      {comQuemPaga ? (
+        <>
+          {computador ? (
+            <Passo numero={1} id="receb-quem">
+              Quem paga
+            </Passo>
+          ) : (
+            <p id="receb-quem" className="rc-rotulo">
+              Quem paga
+            </p>
+          )}
+          <div className="rc-grade" role="group" aria-labelledby="receb-quem">
+            <Button
+              variant="secondary"
+              className="rc-escolha"
+              aria-pressed={parte === null}
+              onClick={() => setEscolhaDaParte("toda")}
+            >
+              Conta toda
+            </Button>
+            {partes.map((p) => (
+              <Button
+                key={p.numero}
+                variant="secondary"
+                className="rc-escolha"
+                aria-pressed={parte?.numero === p.numero}
+                disabled={p.faltaCentavos === 0}
+                onClick={() => setEscolhaDaParte(p.numero)}
+              >
+                {`Parte ${p.numero}${p.assento === null ? "" : ` · assento ${p.assento}`} · ${p.faltaCentavos === 0 ? "paga" : formatBRL(p.faltaCentavos)}`}
+              </Button>
+            ))}
+            {dividir ? (
+              <Button variant="secondary" className="rc-escolha" disabled={enviando} onClick={dividir}>
+                Dividir
+              </Button>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      {computador ? <Passo numero={comQuemPaga ? 2 : 1}>Como paga</Passo> : null}
+      {modoAntigo ? null : carregandoMetodos ? (
+        <Skeleton rows={1} label="Carregando métodos de pagamento" />
+      ) : (
+        <>
+          <p id="receb-metodo" className="rc-rotulo">
+            {podeVariasLinhas ? "Métodos (um ou mais)" : "Método"}
+          </p>
+          <div className="rc-grade rc-metodos" role="group" aria-labelledby="receb-metodo">
+            {metodos.map((m) => (
+              <Button
+                key={m.id}
+                variant="secondary"
+                className="rc-escolha"
+                aria-pressed={linhas.some((l) => l.metodoId === m.id)}
+                disabled={enviando}
+                onClick={() => alternar(m.id)}
+              >
+                {computador ? <IconeDoMetodo nome={m.nome} dinheiro={m.dinheiro} /> : null}
+                {m.nome}
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+      {podeVerMetodos && consultaMetodos.isError ? (
+        <Notice tone="info">Não deu para ler os métodos de pagamento. Por enquanto só dinheiro.</Notice>
+      ) : null}
+
+      {linhas.length > 0 || podeGorjeta ? (
+        <ul className="rc-linhas" aria-label="Valores por método">
+          {linhas.map((l, i) => (
+            <li key={l.metodoId}>
+              <button
+                type="button"
+                className="rc-linha"
+                aria-pressed={ativo === l.metodoId}
+                aria-label={`${nomeDoMetodo(l.metodoId)}: ${formatBRL(calculo.valores[i] ?? 0)}`}
+                onClick={() => setAtivo(l.metodoId)}
+              >
+                <span>
+                  {nomeDoMetodo(l.metodoId)}
+                  {l.digitos === "" && linhas.length > 1 ? <small> o que falta</small> : null}
+                </span>
+                <strong className="f4-num">{formatBRL(calculo.valores[i] ?? 0)}</strong>
+              </button>
+            </li>
+          ))}
+          {podeGorjeta ? (
+            <li>
+              <button
+                type="button"
+                className="rc-linha"
+                aria-pressed={ativo === GORJETA}
+                aria-label={`Gorjeta: ${formatBRL(gorjetaCentavos)}`}
+                onClick={() => setAtivo(GORJETA)}
+              >
+                <span>
+                  Gorjeta <small>opcional</small>
+                </span>
+                <strong className="f4-num">{formatBRL(gorjetaCentavos)}</strong>
+              </button>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {linhas.length > 0 || (podeGorjeta && ativo === GORJETA) ? (
+        <div className="rc-teclado rc-compacto" ref={teclado}>
+          <Keypad
+            onDigit={digitar}
+            onBackspace={apagar}
+            onCancel={() => onOpenChange(false)}
+            disabled={enviando || ativo === null}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Fechar conta"
-      description={nome}
+      description={computador ? undefined : nome}
+      trail={[nome, "Fechar conta"]}
+      size={computador ? "xl" : faixa === "tablet" ? "md" : "sm"}
       loading={enviando}
       footer={
-        <div className="mov-rodape">
-          {bloqueadoPelaFila ? (
-            <Notice tone="info">
-              {guardado > 0
-                ? `Há um recebimento de ${formatBRL(guardado)} nesta comanda esperando na fila. Aguarde ele ser registrado antes de receber de novo.`
-                : "Há um recebimento desta comanda esperando na fila. Aguarde ele ser registrado."}
-            </Notice>
-          ) : null}
-          {caixaFechado ? (
-            <Notice
-              tone="warning"
-              action={
-                <Link to="/salao/caixa" onClick={() => onOpenChange(false)}>
-                  Ir para o caixa
-                </Link>
-              }
-            >
-              Abra o caixa para receber.
-            </Notice>
-          ) : null}
-          {!tudoPago && motivo !== null && !bloqueadoPelaFila && !caixaFechado ? (
-            <p role="status" className="mov-bloqueio">
-              {motivo}
-            </p>
-          ) : null}
-          {erro ? (
-            <p role="alert" className="f4-field-error">
-              {erro}
-            </p>
-          ) : null}
-          {tudoPago ? null : (
-            <>
-              <p className="mov-resumo receb-resumo" role="group" aria-label="Resumo do recebimento">
-                {parte && partes.length > 0
-                  ? `Parte ${parte.numero} de ${partes.length}${parte.assento === null ? "" : ` · assento ${parte.assento}`} · `
-                  : ""}
-                Recebendo <span className="f4-num">{formatBRL(calculo.aplicadoCentavos)}</span> · falta{" "}
-                <span className="f4-num">{formatBRL(calculo.faltaCentavos)}</span>
-                {gorjetaCentavos > 0 ? (
-                  <>
-                    {" "}
-                    · gorjeta <span className="f4-num">{formatBRL(gorjetaCentavos)}</span>
-                  </>
-                ) : null}
-              </p>
-              {calculo.trocoCentavos > 0 ? (
-                <div className="fechar-troco fechar-troco-linha" role="status" aria-live="polite">
-                  <span>Troco</span>
-                  <strong className="f4-num fechar-troco-valor">{formatBRL(calculo.trocoCentavos)}</strong>
-                </div>
-              ) : null}
-            </>
-          )}
-          <div className="mov-botoes">
-            <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
-              Voltar
-            </Button>
-            {tudoPago ? (
-              <Button loading={enviando} disabled={bloqueadoPelaFila} onClick={() => void receber()}>
-                Fechar conta
+        computador ? (
+          <>
+            {onPreConta ? (
+              <Button variant="secondary" disabled={enviando} onClick={onPreConta}>
+                Ver pré-conta
               </Button>
-            ) : (
-              <Button loading={enviando} disabled={!pronto} onClick={() => void receber()}>
-                Receber
+            ) : null}
+            <span className="rc-pe f4-num">{tudoPago ? "" : `Falta ${formatBRL(saldo)} para fechar`}</span>
+            {tudoPago ? fecharAgora : null}
+          </>
+        ) : (
+          <div className="rc-rodape">
+            {avisos}
+            {resumo}
+            <div className="rc-botoes">
+              <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={enviando}>
+                Voltar
               </Button>
-            )}
+              {tudoPago ? fecharAgora : botaoReceber}
+            </div>
           </div>
-        </div>
+        )
       }
     >
-      <dl className="fechar-conta" aria-label="Conta">
-        <div>
-          <dt>Consumo</dt>
-          <dd className="f4-num">{formatBRL(conta.consumoCentavos)}</dd>
-        </div>
-        {itens
-          .filter((i) => i.tipo === "cortesia" || i.tipo === "brinde")
-          .map((i) => (
-            <div key={i.id} className="fechar-cortesia">
-              <dt>
-                <span className="conta-tipo">
-                  <ToneBadge tone="warning">{i.tipo === "brinde" ? "Brinde" : "Cortesia"}</ToneBadge>
-                </span>
-                {i.quantidade}× {i.produtoNome}
-              </dt>
-              <dd className="f4-num">{formatBRL(0)}</dd>
+      {computador ? (
+        <div className="rc-janela">
+          <CabecalhoDaConta
+            comanda={comanda}
+            nome={nome}
+            consumoCentavos={conta.consumoCentavos}
+            ocupado={enviando}
+            onVoltar={() => onOpenChange(false)}
+          />
+          {cupom}
+          <div className="rc-receber">
+            <div className="rc-passos">{comoReceber}</div>
+            <div className="rc-final">
+              {tudoPago ? null : <Passo numero={comQuemPaga ? 3 : 2}>Receber</Passo>}
+              {resumo}
+              {avisos}
+              {tudoPago ? null : botaoReceber}
             </div>
-          ))}
-        {(conta.descontoCentavos ?? 0) > 0 ? (
-          <div>
-            <dt>Desconto</dt>
-            <dd className="f4-num">−{formatBRL(conta.descontoCentavos ?? 0)}</dd>
           </div>
-        ) : null}
-        <div>
-          <dt>
-            {conta.taxaServicoRemovida ? "Serviço removido" : percentual > 0 ? `Serviço (${percentual}%)` : "Serviço"}
-          </dt>
-          <dd className="f4-num">{formatBRL(conta.taxaServicoCentavos)}</dd>
         </div>
-        {podeRemoverTaxa ? (
-          <div className="fechar-taxa">
-            <Button variant="secondary" onClick={() => void removerTaxa()} disabled={enviando}>
-              Remover serviço
-            </Button>
-          </div>
-        ) : null}
-        <div className="fechar-total">
-          <dt>Total</dt>
-          <dd className="f4-num">{formatBRL(conta.totalCentavos)}</dd>
-        </div>
-        {conta.pagoCentavos > 0 ? (
-          <div>
-            <dt>Já recebido</dt>
-            <dd className="f4-num">{formatBRL(conta.pagoCentavos)}</dd>
-          </div>
-        ) : null}
-      </dl>
-
-      {tudoPago ? (
-        <p className="fechar-resta" role="status">
-          A conta está paga. Falta só fechar.
-        </p>
       ) : (
         <>
-          <p className="fechar-receber" role="group" aria-label="Valor a receber">
-            {parte ? `Parte ${parte.numero}: valor a receber ` : "Valor a receber "}
-            <strong className="f4-num">{formatBRL(alvo)}</strong>
-          </p>
-
-          {partes.length > 0 ? (
-            <>
-              <p id="receb-quem" className="mov-rotulo">
-                Quem paga
-              </p>
-              <div className="receb-chips" role="group" aria-labelledby="receb-quem">
-                <Chip selected={parte === null} onClick={() => setEscolhaDaParte("toda")}>
-                  Conta toda
-                </Chip>
-                {partes.map((p) => (
-                  <Chip
-                    key={p.numero}
-                    selected={parte?.numero === p.numero}
-                    disabled={p.faltaCentavos === 0}
-                    onClick={() => setEscolhaDaParte(p.numero)}
-                  >
-                    {`Parte ${p.numero}${p.assento === null ? "" : ` · assento ${p.assento}`} · ${p.faltaCentavos === 0 ? "paga" : formatBRL(p.faltaCentavos)}`}
-                  </Chip>
-                ))}
-              </div>
-            </>
-          ) : null}
-
-          {modoAntigo ? null : carregandoMetodos ? (
-            <Skeleton rows={1} label="Carregando métodos de pagamento" />
-          ) : (
-            <>
-              <p id="receb-metodo" className="mov-rotulo">
-                {podeVariasLinhas ? "Métodos (um ou mais)" : "Método"}
-              </p>
-              <div className="receb-chips" role="group" aria-labelledby="receb-metodo">
-                {metodos.map((m) => (
-                  <Chip
-                    key={m.id}
-                    selected={linhas.some((l) => l.metodoId === m.id)}
-                    disabled={enviando}
-                    onClick={() => alternar(m.id)}
-                  >
-                    {m.nome}
-                  </Chip>
-                ))}
-              </div>
-            </>
-          )}
-          {podeVerMetodos && consultaMetodos.isError ? (
-            <Notice tone="info">Não deu para ler os métodos de pagamento. Por enquanto só dinheiro.</Notice>
-          ) : null}
-
-          {linhas.length > 0 || podeGorjeta ? (
-            <ul className="receb-linhas" aria-label="Valores por método">
-              {linhas.map((l, i) => (
-                <li key={l.metodoId}>
-                  <button
-                    type="button"
-                    className="receb-linha"
-                    aria-pressed={ativo === l.metodoId}
-                    aria-label={`${nomeDoMetodo(l.metodoId)}: ${formatBRL(calculo.valores[i] ?? 0)}`}
-                    onClick={() => setAtivo(l.metodoId)}
-                  >
-                    <span className="receb-linha-nome">
-                      {nomeDoMetodo(l.metodoId)}
-                      {l.digitos === "" && linhas.length > 1 ? <small> o que falta</small> : null}
-                    </span>
-                    <span className="f4-num receb-linha-valor">{formatBRL(calculo.valores[i] ?? 0)}</span>
-                  </button>
-                </li>
-              ))}
-              {podeGorjeta ? (
-                <li>
-                  <button
-                    type="button"
-                    className="receb-linha"
-                    aria-pressed={ativo === GORJETA}
-                    aria-label={`Gorjeta: ${formatBRL(gorjetaCentavos)}`}
-                    onClick={() => setAtivo(GORJETA)}
-                  >
-                    <span className="receb-linha-nome">
-                      Gorjeta <small>opcional</small>
-                    </span>
-                    <span className="f4-num receb-linha-valor">{formatBRL(gorjetaCentavos)}</span>
-                  </button>
-                </li>
-              ) : null}
-            </ul>
-          ) : null}
-
-          {linhas.length > 0 || (podeGorjeta && ativo === GORJETA) ? (
-            <div className="receb-teclado">
-              <Keypad
-                onDigit={digitar}
-                onBackspace={apagar}
-                onCancel={() => onOpenChange(false)}
-                disabled={enviando || ativo === null}
-              />
-            </div>
-          ) : null}
+          {cupom}
+          {comoReceber}
         </>
       )}
     </BottomSheet>

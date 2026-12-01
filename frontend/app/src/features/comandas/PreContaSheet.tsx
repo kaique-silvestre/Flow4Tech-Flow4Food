@@ -64,12 +64,12 @@ export function PreContaSheet({ open, onOpenChange, comandaId, nome, podePedir, 
       loading={pedindo || ocupado}
       error={erroPedir ?? erro}
       footer={
-        <div className="comp-rodape">
+        <div className="rc-rodape">
           {!online ? (
             <Notice tone="info">Sem conexão. Pedir a conta e compartilhar precisam do servidor.</Notice>
           ) : null}
           {aviso ? (
-            <p role="status" className="comp-status">
+            <p role="status" className="rc-motivo">
               {aviso}
             </p>
           ) : null}

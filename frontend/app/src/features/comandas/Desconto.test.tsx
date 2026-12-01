@@ -396,7 +396,7 @@ describe("the bill", () => {
     const folha = within(await screen.findByRole("dialog", { name: /Fechar/ }));
     const contaDaFolha = folha.getByLabelText("Conta");
     expect(contaDaFolha).toHaveTextContent(/Desconto\s*−R\$\s*2,50/);
-    expect(contaDaFolha).toHaveTextContent(/Brinde\s*2× Água\s*R\$\s*0,00/);
-    expect(contaDaFolha).toHaveTextContent(/Cortesia\s*2× Pastel\s*R\$\s*0,00/);
+    expect(contaDaFolha).toHaveTextContent(/2×\s*Água\s*Brinde\s*R\$\s*0,00/);
+    expect(contaDaFolha).toHaveTextContent(/2×\s*Pastel\s*Cortesia\s*R\$\s*0,00/);
   });
 });

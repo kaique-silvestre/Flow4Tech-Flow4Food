@@ -2,6 +2,7 @@ import { Button, formatBRL, Notice, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useOnline } from "../fila/conexao";
+import { useContextoDaSessao } from "../sessao/contexto";
 import { VoltarNoCelular } from "./comanda/Estados";
 import {
   buscarTexto,
@@ -16,75 +17,99 @@ import {
 } from "./comprovante";
 import "./comprovante.css";
 
-/** The document as the server wrote it. Pre-bill and receipt share it; the receipt adds the payments. Never fiscal: the notice from the server is always shown. */
+/** "14/11/2026 21:05" in the device's zone; empty when the date is not valid. */
+function dataEHora(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.toLocaleDateString("pt-BR")} ${horaCurta(iso)}`;
+}
+
+/**
+ * The document as the server wrote it, drawn as the printed slip (prototype `.pre`): company and unit of the session, the lines, the account. Pre-bill and receipt share it; the receipt adds the
+ * payments. Never fiscal: the notice from the server is always shown. The paper is white in both themes.
+ */
 export function CorpoDoComprovante({ c }: { c: Comprovante }) {
   const { conta } = c;
+  const casa = useContextoDaSessao();
+  const quando = dataEHora(c.fechadaEm ?? c.abertaEm);
   return (
     <div className="comp">
-      <p className="comp-aviso">{c.aviso}</p>
+      {casa ? (
+        <p className="comp-casa">
+          {casa.organizacao}
+          <span>{casa.unidade}</span>
+        </p>
+      ) : null}
+      <p>
+        {c.tipo === "recibo" ? "COMPROVANTE" : "PRÉ-CONTA"} · {c.identificacao || c.numeroTexto}
+      </p>
+      {quando ? (
+        <p>
+          {c.fechadaEm ? "Fechada" : "Aberta"} em {quando}
+        </p>
+      ) : null}
       {c.segundaVia ? <p className="comp-via">2ª via</p> : null}
-      <ul className="comp-itens" aria-label="Itens">
+      <ul aria-label="Itens">
         {c.itens.map((i, n) => {
           const rotulo = rotuloDoItem(i.tipo);
           const detalhe = [...i.opcoes, i.observacao].filter(Boolean).join(" · ");
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: the document is read-only and has no item ids.
-            <li key={n} className="comp-item">
-              <span className="f4-num">{i.quantidade}×</span>
-              <span>
+            <li key={n}>
+              <span>{i.quantidade}×</span>
+              <span className="comp-item">
                 {i.descricao}
                 {rotulo ? <span className="comp-rotulo">{rotulo}</span> : null}
                 {detalhe ? <span className="comp-detalhe">{detalhe}</span> : null}
               </span>
-              <span className="f4-num">{formatBRL(i.totalCentavos)}</span>
+              <span>{formatBRL(i.totalCentavos)}</span>
             </li>
           );
         })}
       </ul>
-      <dl className="comp-conta" aria-label="Conta">
+      <dl aria-label="Conta">
         <div>
           <dt>Consumo</dt>
-          <dd className="f4-num">{formatBRL(conta.consumoCentavos)}</dd>
+          <dd>{formatBRL(conta.consumoCentavos)}</dd>
         </div>
         {conta.descontoCentavos > 0 ? (
           <div>
             <dt>Desconto</dt>
-            <dd className="f4-num">−{formatBRL(conta.descontoCentavos)}</dd>
+            <dd>−{formatBRL(conta.descontoCentavos)}</dd>
           </div>
         ) : null}
         <div>
           <dt>{conta.taxaServicoRemovida ? "Serviço (removido)" : `Serviço (${conta.taxaServicoPercentual}%)`}</dt>
-          <dd className="f4-num">{formatBRL(conta.taxaServicoCentavos)}</dd>
+          <dd>{formatBRL(conta.taxaServicoCentavos)}</dd>
         </div>
         <div className="comp-total">
           <dt>Total</dt>
-          <dd className="f4-num">{formatBRL(conta.totalCentavos)}</dd>
+          <dd>{formatBRL(conta.totalCentavos)}</dd>
         </div>
         {conta.pagoCentavos > 0 ? (
           <div>
             <dt>Pago</dt>
-            <dd className="f4-num">{formatBRL(conta.pagoCentavos)}</dd>
+            <dd>{formatBRL(conta.pagoCentavos)}</dd>
           </div>
         ) : null}
         {c.tipo === "pre-conta" || conta.saldoCentavos > 0 ? (
           <div>
             <dt>Falta pagar</dt>
-            <dd className="f4-num">{formatBRL(conta.saldoCentavos)}</dd>
+            <dd>{formatBRL(conta.saldoCentavos)}</dd>
           </div>
         ) : null}
       </dl>
       {c.partes && c.partes.length > 0 ? (
-        <ul className="comp-partes" aria-label="Partes da divisão">
+        <ul aria-label="Partes da divisão">
           {c.partes.map((p) => (
             <li key={p.numero}>
               <span>Parte {p.numero}</span>
-              <span className="f4-num">{formatBRL(p.totalCentavos)}</span>
+              <span>{formatBRL(p.totalCentavos)}</span>
             </li>
           ))}
         </ul>
       ) : null}
       {c.pagamentos.length > 0 ? (
-        <ul className="comp-partes" aria-label="Pagamentos">
+        <ul aria-label="Pagamentos">
           {c.pagamentos.map((p, n) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the document is read-only and has no payment ids.
             <li key={n}>
@@ -92,11 +117,12 @@ export function CorpoDoComprovante({ c }: { c: Comprovante }) {
                 {p.metodoNome}
                 {p.gorjetaCentavos > 0 ? ` · gorjeta ${formatBRL(p.gorjetaCentavos)}` : ""}
               </span>
-              <span className="f4-num">{formatBRL(p.aplicadoCentavos)}</span>
+              <span>{formatBRL(p.aplicadoCentavos)}</span>
             </li>
           ))}
         </ul>
       ) : null}
+      <p className="comp-aviso">{c.aviso}</p>
     </div>
   );
 }
@@ -176,22 +202,16 @@ export function ReciboDaComanda({ comandaId, nome }: PaginaProps) {
   const c = recibo.data;
   return (
     <section className="comp-pagina" aria-labelledby="recibo-titulo">
-      <header className="comanda-topo">
-        <h2 id="recibo-titulo" className="app-empty-title">
-          Recibo · {nome === "" ? c.identificacao : nome}
-        </h2>
-        <p className="comp-sub">
+      <header>
+        <h2 id="recibo-titulo">Recibo · {nome === "" ? c.identificacao : nome}</h2>
+        <p>
           {c.numeroTexto}
           {c.fechadaEm ? ` · fechada às ${horaCurta(c.fechadaEm)}` : ""}
         </p>
       </header>
       <CorpoDoComprovante c={c} />
       {!online ? <Notice tone="info">Sem conexão. Para compartilhar, espere o sinal voltar.</Notice> : null}
-      {aviso ? (
-        <p role="status" className="comp-status">
-          {aviso}
-        </p>
-      ) : null}
+      {aviso ? <p role="status">{aviso}</p> : null}
       {erro ? (
         <p role="alert" className="f4-field-error">
           {erro}

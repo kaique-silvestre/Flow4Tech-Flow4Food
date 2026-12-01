@@ -167,7 +167,7 @@ test("the cashier closes a comanda and opens its receipt (second copy)", async (
     .getByRole("group", { name: /^Métodos/ })
     .getByRole("button", { name: "Pix" })
     .click();
-  await folha.getByRole("button", { name: "Receber", exact: true }).click();
+  await folha.getByRole("button", { name: /^Receber/ }).click();
   await expect(page.getByRole("dialog", { name: "Conta fechada" })).toBeVisible();
 
   await page.getByRole("button", { name: "Ver recibo" }).click();

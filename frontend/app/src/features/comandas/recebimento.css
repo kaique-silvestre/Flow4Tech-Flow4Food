@@ -1,69 +1,96 @@
-/* Split sheet (F4-0062). */
-.div-partes {
+/* Closing the bill and splitting it (prototype .cup, .bband, .step, .mgrid, .dlg__foot and the phone's closing sheet). Phone and tablet: one column in the sheet. Computer: a window of the
+   comanda's size, the bill on the left and the three steps on the right. */
+.rc-soma,
+.rc-itens,
+.rc-recebidos,
+.rc-linhas,
+.rc-divisao,
+.rc-por-item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-soma > div,
+.rc-por-item li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--f4-space-3);
-}
-
-.div-ajuda {
-  margin: 0 0 var(--f4-space-3);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-}
-
-.div-previa {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.div-previa li {
-  display: flex;
-  justify-content: space-between;
   gap: var(--f4-space-3);
-  padding: var(--f4-space-1) 0;
+  min-height: 40px;
+  padding-block: var(--f4-space-1);
+  border-bottom: 1px solid var(--f4-border);
 }
 
-.div-previa-total {
+.rc-soma dt {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.rc-soma dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.rc-total dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.rc-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  margin: 0 0 var(--f4-space-1);
+  gap: var(--f4-space-2);
+  margin: var(--f4-space-3) 0 0;
+}
+
+.rc-banda strong {
+  font-size: var(--f4-text-sheet-title);
+}
+
+.rc-quitada {
   font-weight: 600;
 }
 
-.div-aviso {
-  margin: 0;
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-}
-
-/* Split preview lives in the pinned footer: a compact grid so up to five parts stay in view with the reason and the confirm button. */
-.div-previa {
+.rc-grade {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--f4-space-4);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--f4-space-2);
 }
 
-.div-previa li {
-  font-size: var(--f4-text-secondary);
+.rc-grade .rc-escolha {
+  flex-direction: column;
+  gap: var(--f4-space-1);
+  min-height: 56px;
+  padding: var(--f4-space-1) 6px;
+  background: var(--f4-bg);
+  font-size: 1rem;
 }
 
-/* Receive with one or several methods (F4-0064). Tokens only; every row is a 44px or larger touch target. The method chips are shared with store credit: styles/legado.css. */
-.receb-linhas {
-  margin: 0 0 var(--f4-space-3);
-  padding: 0;
-  list-style: none;
+.rc-grade .rc-escolha[aria-pressed="true"] {
+  border-color: var(--f4-accent);
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
 }
 
-.receb-linha {
-  box-sizing: border-box;
+.rc-linhas {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin-top: var(--f4-space-3);
+}
+
+.rc-linha {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--f4-space-3);
   width: 100%;
-  min-height: 52px;
+  min-height: var(--f4-btn-h);
   padding: 0 var(--f4-space-3);
   border: 1px solid var(--f4-border);
   border-radius: var(--f4-radius-md);
@@ -74,54 +101,399 @@
   cursor: pointer;
 }
 
-.receb-linhas li + li {
-  margin-top: var(--f4-space-2);
-}
-
-/* The line the keypad types in: the accent border and weight say it, not the color alone (the word "o que falta" and the value stay). */
-.receb-linha[aria-pressed="true"] {
-  border: 2px solid var(--f4-accent);
-  background: var(--f4-surface-2);
+/* The line the keypad types in: the frame and the weight say it, not the color alone. */
+.rc-linha[aria-pressed="true"] {
+  border-color: var(--f4-accent);
+  box-shadow: inset 0 0 0 1px var(--f4-accent);
   font-weight: 600;
 }
 
-.receb-linha:focus-visible {
-  outline: 3px solid var(--f4-accent);
+.rc-linha:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: 2px;
 }
 
-.receb-linha-nome small {
-  margin-left: var(--f4-space-1);
+.rc-linha small {
   color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
   font-weight: 400;
 }
 
-.receb-linha-valor {
-  font-size: var(--f4-text-sheet-title);
+.rc-linha strong {
+  font-size: var(--f4-text-row);
 }
 
-/* The keys are 48px here (the item sheet does the same) so the chips, the lines and the keypad meet in one screen. */
-.receb-teclado .f4-key {
+.rc-teclado {
+  margin-top: var(--f4-space-3);
+}
+
+/* Five lines of keys, the lines above and the footer have to meet in one screen. */
+.rc-teclado .f4-key {
   min-height: 48px;
 }
 
-.receb-resumo {
+.rc-resumo {
+  margin: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-/* Change in the pinned footer: one row, still in large type. */
-.fechar-troco.fechar-troco-linha {
-  flex-direction: row;
+.rc-troco {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--f4-space-3);
   margin: 0;
   padding: var(--f4-space-2) var(--f4-space-3);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-success-soft);
+  color: var(--f4-success);
+  font-weight: 600;
 }
 
-.fechar-troco-linha .fechar-troco-valor {
-  font-size: 1.75rem;
+.rc-troco strong {
+  font-size: var(--f4-text-indicator);
+  line-height: 1.1;
 }
 
-.f4-sheet .fechar-conta > div {
-  padding: var(--f4-space-1) 0;
+.rc-troco-grande {
+  flex-direction: column;
+  padding: var(--f4-space-4);
+}
+
+.rc-troco-grande strong {
+  font-size: var(--f4-text-keypad);
+}
+
+.f4-notice-action a {
+  color: var(--f4-accent);
+}
+
+/* Split sheet */
+.rc-modos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+  margin-bottom: var(--f4-space-3);
+}
+
+.rc-partes {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+  margin-bottom: var(--f4-space-3);
+  color: var(--f4-ink-muted);
+}
+
+.rc-por-item select {
+  flex: none;
+  min-height: var(--f4-field-h);
+  padding: 0 var(--f4-space-2);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-sm);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  font: inherit;
+}
+
+/* The preview lives in the pinned footer: two columns, so five parts stay in view with the confirm button. */
+.rc-divisao {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--f4-space-1) var(--f4-space-4);
+}
+
+.rc-divisao li,
+.rc-divisao-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-2);
+  font-size: var(--f4-text-secondary);
+}
+
+.rc-divisao-total {
+  margin: 0 0 var(--f4-space-1);
+  font-weight: 600;
+}
+
+/* Computer: the window. */
+.f4-sheet:has(> .rc-janela) {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, calc(100% - 96px));
+  height: min(780px, calc(100dvh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The header drawn in the window names the comanda; the title only names the dialog. */
+.f4-sheet:has(> .rc-janela) > .f4-sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rc-janela {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.rc-janela > .cab {
+  grid-column: 1 / -1;
+}
+
+.rc-janela .rc-cupom {
+  overflow-y: auto;
+  padding: var(--f4-space-6) 28px;
+}
+
+.rc-receber {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--f4-border);
+  background: var(--f4-bg);
+}
+
+.rc-passos {
+  flex: 1 1 0;
+  min-height: 160px;
+  overflow-y: auto;
+  padding: 10px var(--f4-space-6) var(--f4-space-4);
+}
+
+.rc-passo {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  margin: var(--f4-space-6) 0 10px;
+  font-size: var(--f4-text-body);
+  font-weight: 600;
+}
+
+.rc-passo > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--f4-border-strong);
+  border-radius: 50%;
+  background: var(--f4-bg);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+/* The third step stays at the foot of its column; the two above scroll. The sum shares the line of its title. */
+.rc-final {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--f4-space-2);
+  padding: var(--f4-space-3) var(--f4-space-6) var(--f4-space-4);
+  border-top: 1px solid var(--f4-border);
+  background: var(--f4-surface);
+}
+
+.rc-final > * {
+  grid-column: 1 / -1;
+}
+
+.rc-final .rc-passo {
+  grid-column: 1;
+  margin: 0;
+}
+
+.rc-final .rc-resumo {
+  grid-column: 2;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 500;
+  text-align: right;
+}
+
+.rc-final .rc-troco {
+  padding-block: var(--f4-space-1);
+}
+
+.rc-final .rc-receber-btn {
+  min-height: 50px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.rc-receber .rc-rotulo {
+  font-weight: 500;
+}
+
+.rc-receber .rc-banda {
+  align-items: center;
+  margin: var(--f4-space-3) 0 0;
+  padding: 14px 18px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  color: var(--f4-ink-muted);
+  font-weight: 500;
+}
+
+.rc-receber .rc-banda strong {
+  color: var(--f4-ink);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rc-receber .rc-banda[data-quitada] {
+  border-color: var(--f4-success);
+  background: var(--f4-success-soft);
+  color: var(--f4-success);
+}
+
+.rc-receber .rc-banda[data-quitada] strong {
+  color: inherit;
+}
+
+.rc-receber .rc-metodos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rc-receber .rc-escolha {
+  min-height: 48px;
+  background: var(--f4-surface);
+}
+
+.rc-receber .rc-metodos .rc-escolha {
+  min-height: 60px;
+  font-size: var(--f4-text-meta);
+}
+
+.rc-receber .rc-grade .rc-escolha[aria-pressed="true"] {
+  border-color: var(--f4-accent);
+  background: color-mix(in srgb, var(--f4-accent) 8%, var(--f4-surface));
+  color: var(--f4-accent);
+  font-weight: 600;
+}
+
+.rc-receber .rc-linha {
+  min-height: 44px;
+}
+
+.rc-sobre {
+  margin: 0 0 6px;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rc-itens li,
+.rc-janela .rc-soma > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: var(--f4-space-2);
+  min-height: 36px;
+  padding-block: 3px;
+  border: 0;
+  font-size: 0.9375rem;
+}
+
+.rc-qtd {
+  flex: none;
+  width: 30px;
+  color: var(--f4-ink-muted);
+  font-weight: 600;
+}
+
+.rc-quanto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rc-janela .rc-soma {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px solid var(--f4-ink);
+  color: var(--f4-ink-muted);
+}
+
+.rc-janela .rc-soma .rc-total {
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--f4-border-strong);
+  color: var(--f4-ink);
+  font-size: var(--f4-text-record-title);
+  font-weight: 700;
+}
+
+.rc-janela .rc-total dd {
+  font-size: var(--f4-text-total);
+  font-weight: 700;
+  line-height: var(--f4-leading);
+}
+
+.rc-recebidos {
+  margin-bottom: var(--f4-space-3);
+}
+
+.rc-recebidos li {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  min-height: 38px;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.rc-recebidos + .rc-sobre,
+.rc-janela [role="group"] + .rc-sobre {
+  margin-top: var(--f4-space-6);
+}
+
+.rc-ok {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--f4-success);
+  color: var(--f4-surface);
+  font-size: var(--f4-text-label);
+}
+
+.rc-meio {
+  flex: 1;
+}
+
+.rc-janela .f4-row-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.f4-sheet:has(> .rc-janela) > .f4-sheet-footer {
+  position: static;
+  align-items: center;
+  margin: 0;
+  padding: 14px var(--f4-space-6);
+  border-top: 1px solid var(--f4-border);
+}
+
+.f4-sheet:has(> .rc-janela) > .f4-sheet-footer > .f4-btn {
+  min-height: 46px;
+  padding-inline: 20px;
+}
+
+.f4-sheet-footer > .rc-pe {
+  flex: 1;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  text-align: right;
 }
