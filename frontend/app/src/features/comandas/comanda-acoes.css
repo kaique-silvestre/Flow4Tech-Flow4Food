@@ -1,11 +1,4 @@
 /* Comanda menu, edit sheets and history */
-.comanda-status-linha {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--f4-space-3);
-}
-
 .menu-lista {
   margin: 0 0 var(--f4-space-2);
   padding: 0;

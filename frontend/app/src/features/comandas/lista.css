@@ -124,11 +124,6 @@
   width: 100%;
 }
 
-.comanda-card:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: 2px;
-}
-
 .comanda-voltar {
   margin: 0 0 var(--f4-space-3);
   color: var(--f4-ink-muted);

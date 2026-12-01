@@ -1,11 +1,4 @@
 /* Tablet and computer (ADR-019, ADR-022): the list takes the page and the open comanda comes over it, a 420px panel on the tablet and a 1120x780 window on the computer. */
-.dividido .comandas-filtros {
-  flex-wrap: wrap;
-  margin-inline: 0;
-  padding-inline: 0;
-  overflow: visible;
-}
-
 /* Below the top bar (--app-cabecalho, the minimum height the shell gives it) and below the connection banner when there is one (--app-fila, its height, set by BarraDeFila). */
 .dividido-painel {
   position: fixed;
@@ -86,8 +79,4 @@
 
 .app-shell[data-faixa="computador"][data-tela="painel"] .app-content {
   padding-block: 20px 40px;
-}
-
-.comanda-card[aria-current="page"] {
-  border-color: var(--f4-accent);
 }

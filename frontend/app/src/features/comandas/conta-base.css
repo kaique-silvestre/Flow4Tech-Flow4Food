@@ -1,12 +1,4 @@
 /* Close the bill in cash */
-.comanda-fechar {
-  margin-top: var(--f4-space-3);
-}
-
-.comanda-fechar .f4-btn {
-  width: 100%;
-}
-
 .fechar-conta {
   margin: 0 0 var(--f4-space-3);
 }

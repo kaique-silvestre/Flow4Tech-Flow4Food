@@ -261,26 +261,11 @@
   padding-top: var(--f4-space-3);
 }
 
-.app-topbar-acoes {
-  display: flex;
-  align-items: center;
-  gap: var(--f4-space-2);
-}
-
-.app-empty {
-  padding: var(--f4-space-6) 0;
-}
-
 .app-empty-title {
   margin: 0 0 var(--f4-space-2);
   font-size: var(--f4-text-sheet-title);
   font-weight: 600;
   text-wrap: balance;
-}
-
-.app-empty p {
-  margin: 0;
-  color: var(--f4-ink-muted);
 }
 
 /* Tab bar (phone). */

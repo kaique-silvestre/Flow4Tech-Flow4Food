@@ -166,9 +166,3 @@
 .entry-card .f4-skeleton {
   height: 52px;
 }
-
-/* The full-width action of the comandas and caixa screens still uses this class. */
-.entry-submit {
-  width: 100%;
-  margin-top: var(--f4-space-2);
-}
