@@ -211,7 +211,7 @@ function Quando({
                 onChange={() => onComUltima(true)}
               />
             </div>
-            <div className="pm-campos">{ultima}</div>
+            {ultima ? <div className="pm-campos">{ultima}</div> : null}
           </Grupo>
         </>
       )}

@@ -128,6 +128,11 @@
   padding: 0;
 }
 
+/* The name over the product box starts and spaces like the label of a field. */
+.pm-editor > div > .f4-field-label {
+  margin: 0 0 -6px;
+}
+
 .pm-campos,
 .pm-duas {
   display: grid;
@@ -284,14 +289,38 @@
     font-weight: 400;
   }
 
-  .pm-linhas {
+  /* Only the list with controls scrolls by itself: a keyboard could not reach a read-only one. */
+  .pm-linhas:has(input) {
     max-height: 52vh;
     overflow-y: auto;
+  }
+
+  /* The title stays while the window scrolls (a time window, the messages of a refused save). */
+  .f4-sheet:has(.pm-editor) {
+    scroll-padding-block: 64px 72px;
+  }
+
+  .f4-sheet:has(.pm-editor) > .f4-sheet-title {
+    position: sticky;
+    top: -20px;
+    z-index: 1;
+    margin: -20px 0 0;
+    padding: 20px 0 4px;
+    background: var(--f4-surface);
   }
 }
 
 @media (min-width: 1000px) {
   .pm-editor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A new rule fits a screen 900px tall, "Ligada" included. */
+  .pm-editor > :first-child {
+    gap: var(--f4-space-2);
+  }
+
+  .pm-editor .pm-linhas:has(input) {
+    max-height: max(11rem, 100dvh - 508px);
   }
 }
