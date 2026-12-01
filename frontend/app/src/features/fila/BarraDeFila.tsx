@@ -1,7 +1,7 @@
 import { type AcaoDaFila, Button, Notice, QueueList } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { useOnline } from "./conexao";
+import { useFraseDeDesatualizacao, useOnline } from "./conexao";
 import { type AcaoDaFilaDeRodada, iniciarProcessador, removerAcao, tentarAgora, useFila } from "./fila";
 
 const SEM_CONEXAO = "Sem conexão";
@@ -58,6 +58,8 @@ function useAlturaDaFaixa() {
 export function BarraDeFila({ naJanela = false }: { naJanela?: boolean }) {
   const queryClient = useQueryClient();
   const online = useOnline();
+  const desatualizada = useFraseDeDesatualizacao();
+  const semSinal = desatualizada ? `${desatualizada} ${NADA_SE_PERDE}` : NADA_SE_PERDE;
   const { acoes, mensagem } = useFila();
   const [aberta, setAberta] = useState(false);
   const [paraRemover, setParaRemover] = useState<string | null>(null);
@@ -144,12 +146,12 @@ export function BarraDeFila({ naJanela = false }: { naJanela?: boolean }) {
           expanded={aberta}
           onClick={() => setAberta((v) => !v)}
         >
-          {online ? quantas : `${quantas} · ${NADA_SE_PERDE}`}
+          {online ? quantas : `${quantas} · ${semSinal}`}
         </Notice>
       ) : null}
       {!online && acoes.length === 0 ? (
         <Notice tone="warning" icon="off" title={SEM_CONEXAO}>
-          {NADA_SE_PERDE}
+          {semSinal}
         </Notice>
       ) : null}
       {mensagem ? <Notice tone="info">{mensagem.texto}</Notice> : null}

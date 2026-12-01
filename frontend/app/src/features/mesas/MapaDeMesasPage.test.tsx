@@ -411,7 +411,7 @@ describe("table map: cards, filters and what each table holds", () => {
     expect(screen.queryByRole("region", { name: "Resumo do salão" })).toBeNull();
   });
 
-  it("says nothing of the connection by itself: the banner of the app is the only one", async () => {
+  it("has the one banner of the app say that the map may be old without a connection", async () => {
     rede();
     await renderEm("/salao/mesas");
     await screen.findByRole("button", { name: /^Mesa 1, / });
@@ -421,7 +421,9 @@ describe("table map: cards, filters and what each table holds", () => {
     window.dispatchEvent(new Event("offline"));
 
     expect(await screen.findAllByText("Sem conexão")).toHaveLength(1);
-    expect(screen.queryByText(/O mapa pode estar desatualizado/)).toBeNull();
+    expect(
+      screen.getByText("O mapa pode estar desatualizado. Você pode seguir lançando. Nada se perde."),
+    ).toBeVisible();
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
   });
 });

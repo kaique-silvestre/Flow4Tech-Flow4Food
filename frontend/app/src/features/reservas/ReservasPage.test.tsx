@@ -154,7 +154,9 @@ describe("reservations screen: the list", () => {
     });
     // The banner of the app is the only one that speaks of the connection.
     expect(await screen.findAllByText("Sem conexão")).toHaveLength(1);
-    expect(screen.queryByText(/A lista pode estar desatualizada/)).toBeNull();
+    expect(
+      screen.getByText("A lista pode estar desatualizada. Você pode seguir lançando. Nada se perde."),
+    ).toBeVisible();
     expect(screen.getByText("Ana Souza")).toBeVisible();
     vi.restoreAllMocks();
   });
@@ -169,6 +171,8 @@ describe("reservations screen: the list", () => {
     });
 
     expect(await screen.findByText("As reservas aparecem quando a conexão voltar.")).toBeVisible();
+    // Nothing is on screen, so nothing is called old.
+    expect(screen.queryByText(/pode estar desatualizada/)).toBeNull();
     expect(screen.queryByRole("status", { name: "Carregando as reservas" })).toBeNull();
     expect(screen.getAllByText("Sem conexão")).toHaveLength(1);
     vi.restoreAllMocks();
@@ -266,6 +270,27 @@ describe("reservations screen: the table of the computer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ver todas" }));
     expect(screen.getByText("Ana Souza")).toBeVisible();
     expect(screen.getByRole("button", { name: "Todas 3" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("draws the cards in the place of the table when the box is too narrow for it", async () => {
+    // jsdom lays nothing out: the box of the screen says it is 486px wide (a 600px window beside the menu rail).
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, 0, this.classList.contains("reservas") ? 486 : 0, 0);
+    });
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    stubRede(base(dia));
+    await renderEm("/gestao/reservas");
+
+    const lista = await screen.findByRole("list", { name: "Reservas" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(lista).getByRole("button", { name: "Chegou, Ana Souza" })).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    // Still the tablet's screen: indicators and filters stay.
+    expect(indicadores()).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Canceladas 1" }));
+    expect(within(screen.getByRole("list", { name: "Reservas" })).getAllByRole("listitem")).toHaveLength(1);
   });
 });
 

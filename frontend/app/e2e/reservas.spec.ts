@@ -200,6 +200,50 @@ test.describe("the header of reservations on the phone", () => {
   });
 });
 
+// The widths between the phone and a wide tablet, where the table is squeezed. Outside the capture matrix, like the header above.
+test.describe("the actions of reservations between the phone and a wide tablet", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, isMobile: false, hasTouch: true });
+
+  // 740 and 760 sit on each side of the change from the cards to the table.
+  for (const largura of [500, 600, 700, 740, 760, 768, 790, 999]) {
+    test(`keeps every action legible and in reach at ${largura}px`, async ({ page }) => {
+      test.skip(test.info().project.name !== "phone-390x844", "sets its own viewport: one project is enough");
+      await page.setViewportSize({ width: largura, height: 1024 });
+      await simularApi(page);
+      await abrir(page);
+      await expect(page.getByRole("button", { name: "Chegou, Família Souza" })).toBeVisible();
+
+      const defeitos = await page.locator(".reservas").evaluate((tela) => {
+        const botoes = [...tela.querySelectorAll<HTMLElement>(".reservas-acoes > *")];
+        const caixas = botoes.map((b) => ({ nome: b.getAttribute("aria-label"), r: b.getBoundingClientRect(), b }));
+        const borda = tela.getBoundingClientRect().right;
+        return [
+          // A label wider than its button prints over the neighbour.
+          ...caixas.filter(({ b }) => b.scrollWidth > b.clientWidth + 1).map(({ nome }) => `cortado: ${nome}`),
+          ...caixas.filter(({ r }) => r.right > borda + 1).map(({ nome }) => `fora da tela: ${nome}`),
+          ...caixas.flatMap((a, i) =>
+            caixas
+              .slice(i + 1)
+              .filter(
+                (c) =>
+                  a.r.left < c.r.right - 1 &&
+                  c.r.left < a.r.right - 1 &&
+                  a.r.top < c.r.bottom - 1 &&
+                  c.r.top < a.r.bottom - 1,
+              )
+              .map((c) => `sobrepostos: ${a.nome} e ${c.nome}`),
+          ),
+          ...[...tela.querySelectorAll(".f4-table-scroll")]
+            .filter((e) => e.scrollWidth > e.clientWidth + 1)
+            .map((e) => `tabela rola: ${e.scrollWidth} > ${e.clientWidth}`),
+        ];
+      });
+      expect(defeitos).toEqual([]);
+      await semRolagemLateral(page);
+    });
+  }
+});
+
 emCadaTela("reservas", "F4-0154", ({ largura, fotografar }) => {
   test("lists the day, waiting first, each state in a word", async ({ page }) => {
     await abrir(page);

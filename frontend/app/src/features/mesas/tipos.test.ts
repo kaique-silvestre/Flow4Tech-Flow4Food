@@ -68,6 +68,27 @@ describe("map parsing", () => {
     expect(todasAsMesas(mapa).map((m) => m.id)).toEqual(["m3", "m9"]);
   });
 
+  it("orders each group by the number of the table, not as text", () => {
+    const grupo = (...nomes: string[]) => nomes.map((identificacao) => ({ id: identificacao, identificacao }));
+    const mapa = paraMapa({
+      areas: [{ id: "a1", nome: "Varanda", mesas: grupo("10", "11", "4", "V10", "V2", "5") }],
+      semArea: grupo("12", "3", "Balcão"),
+    });
+
+    expect(mapa.areas[0]?.mesas.map((m) => m.identificacao)).toEqual(["4", "5", "10", "11", "V2", "V10"]);
+    expect(todasAsMesas(mapa).map((m) => m.identificacao)).toEqual([
+      "4",
+      "5",
+      "10",
+      "11",
+      "V2",
+      "V10",
+      "3",
+      "12",
+      "Balcão",
+    ]);
+  });
+
   it("treats a missing or unknown status as free and a missing list as empty", () => {
     expect(statusDaMesa("qualquer")).toBe("livre");
     expect(statusDaMesa(undefined)).toBe("livre");

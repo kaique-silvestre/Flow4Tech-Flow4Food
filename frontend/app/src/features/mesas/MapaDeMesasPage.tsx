@@ -14,6 +14,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useComandas } from "../comandas/consultas";
 import { paraComanda } from "../comandas/tipos";
+import { useTelaQuePodeDesatualizar } from "../fila/conexao";
 import { TituloDaTela } from "../pagina/titulo";
 import { useReservas } from "../reservas/consultas";
 import { usePermissoes } from "../sessao/permissoes";
@@ -87,6 +88,8 @@ export function MapaDeMesasPage() {
   const podeTrocar = permissoes.pode("comanda:transferir-mesa") && podeVerComandas;
   const podeVerReservas = permissoes.pode("reserva:ver");
   const mapa = useMapaDeMesas(podeVer);
+  // Moving and opening are not queued: without a connection the banner says the map may be old.
+  useTelaQuePodeDesatualizar(podeVer ? "O mapa pode estar desatualizado." : null);
   const consultaDeComandas = useComandas(podeVerComandas);
   const comandas = consultaDeComandas.data ?? [];
   const mesas = mapa.data ? todasAsMesas(mapa.data) : [];

@@ -34,7 +34,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Phone: one card per booking. */
+/* One card per booking: the phone, and any box too narrow for the table. */
 .reservas-cartoes {
   display: grid;
   gap: 10px;
@@ -136,7 +136,7 @@
 @container reservas (max-width: 679px) {
   .reservas-tabela .reservas-acoes {
     display: grid;
-    grid-template-columns: repeat(2, auto);
+    grid-template-columns: repeat(2, max-content);
   }
 
   .reservas-tabela .reservas-acoes > :is([data-variant="primary"], .reservas-ver) {

@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { dataBr } from "../agenda/logica";
 import { useMesas } from "../comandas/consultas";
 import type { Mesa } from "../comandas/tipos";
-import { useOnline } from "../fila/conexao";
+import { useOnline, useTelaQuePodeDesatualizar } from "../fila/conexao";
 import { nomeDaMesa } from "../mesas/tipos";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
@@ -28,6 +28,7 @@ import { api } from "../sessao/sessao";
 import { Recusado, useReservas } from "./consultas";
 import { buscaDeReservas } from "./dia";
 import { aVista, FolhaDeReserva } from "./FolhaDeReserva";
+import { useCaixaEstreita } from "./largura";
 import {
   agrupar,
   chegadaAntecipada,
@@ -203,6 +204,9 @@ interface TabelaProps extends Omit<DaReserva, "reserva"> {
   falhaDe: (reserva: Reserva) => string | undefined;
 }
 
+/** Under this width of the screen's box the table (624px at its narrowest) scrolls sideways with its actions out of sight: the cards take its place. */
+const LARGURA_DA_TABELA = 640;
+
 /** Tablet and computer: the bookings in a table. In a narrow box the people, table and phone columns fold under the name. */
 function Tabela({ reservas, mesaDe, falhaDe, ...props }: TabelaProps) {
   const colunas: Column<Reserva>[] = [
@@ -301,7 +305,7 @@ const nomeDaReservada = (mesaId: string | null, mesas: readonly Mesa[]) => {
 /**
  * Reservations at /gestao/reservas: the bookings of one operating day, "Nova reserva", "Chegou" (the booking becomes a comanda), cancel and no-show. The server decides everything (overlap,
  * opening hours, permission); this screen collects, shows and words the answers. The API has no edit of a booking.
- * No prototype screen exists: the prototype's page header, indicators, chips, table and window; on the phone, one card per booking.
+ * No prototype screen exists: the prototype's page header, indicators, chips, table and window; on the phone and in a narrow box, one card per booking.
  */
 export function ReservasPage() {
   const permissoes = usePermissoes();
@@ -314,6 +318,9 @@ export function ReservasPage() {
   const consulta = useReservas(dia, podeVer);
   const mesas = useMesas(podeVer && permissoes.pode("mesa:ver"));
   const online = useOnline();
+  // The moves are not queued: with a list on screen and no connection, the banner says it may be old.
+  useTelaQuePodeDesatualizar(consulta.data === undefined ? null : "A lista pode estar desatualizada.");
+  const [medir, estreita] = useCaixaEstreita(LARGURA_DA_TABELA);
   // What the date field holds while the person types (the address only takes a whole, real date).
   const [digitado, setDigitado] = useState(dia ?? "");
   const [nova, setNova] = useState(false);
@@ -447,6 +454,16 @@ export function ReservasPage() {
     },
   };
 
+  function cartoes(titulo: string, lista: readonly Reserva[]) {
+    return (
+      <ul className="reservas-cartoes" aria-label={titulo}>
+        {lista.map((reserva) => (
+          <Cartao key={reserva.id} reserva={reserva} mesa={mesaDe(reserva)} falha={falhaDe(reserva)} {...daLinha} />
+        ))}
+      </ul>
+    );
+  }
+
   function grupo(titulo: string, lista: readonly Reserva[]) {
     if (lista.length === 0) {
       return null;
@@ -455,16 +472,12 @@ export function ReservasPage() {
     return (
       <div>
         <h2>{titulo}</h2>
-        <ul className="reservas-cartoes" aria-label={titulo}>
-          {lista.map((reserva) => (
-            <Cartao key={reserva.id} reserva={reserva} mesa={mesaDe(reserva)} falha={falhaDe(reserva)} {...daLinha} />
-          ))}
-        </ul>
+        {cartoes(titulo, lista)}
       </div>
     );
   }
 
-  /** The phone keeps the two groups of cards; from the tablet up, indicators, chips and one table. */
+  /** The phone keeps the two groups of cards; from the tablet up, indicators, chips and one table (cards where the table does not fit). */
   function lista() {
     if (celular) {
       return (
@@ -496,9 +509,7 @@ export function ReservasPage() {
             </Chip>
           ))}
         </div>
-        {mostradas.length > 0 ? (
-          <Tabela reservas={mostradas} mesaDe={mesaDe} falhaDe={falhaDe} {...daLinha} />
-        ) : (
+        {mostradas.length === 0 ? (
           <EmptyState
             title="Nenhuma reserva com este filtro."
             action={
@@ -507,13 +518,17 @@ export function ReservasPage() {
               </Button>
             }
           />
+        ) : estreita ? (
+          cartoes("Reservas", mostradas)
+        ) : (
+          <Tabela reservas={mostradas} mesaDe={mesaDe} falhaDe={falhaDe} {...daLinha} />
         )}
       </>
     );
   }
 
   return (
-    <section className="reservas" aria-labelledby="reservas-titulo">
+    <section ref={medir} className="reservas" aria-labelledby="reservas-titulo">
       <TituloDaTela
         titleId="reservas-titulo"
         title="Reservas"

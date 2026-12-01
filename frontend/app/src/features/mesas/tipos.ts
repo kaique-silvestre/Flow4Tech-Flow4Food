@@ -39,15 +39,20 @@ function paraMesaDoMapa(m: Record<string, unknown>): MesaDoMapa {
   };
 }
 
+/** The server orders the tables as text ("10" before "4"): here the numbers inside the identification count as numbers. */
+const porNumero = (a: MesaDoMapa, b: MesaDoMapa) =>
+  a.identificacao.localeCompare(b.identificacao, "pt-BR", { numeric: true });
+
 export function paraMapa(bruto: Record<string, unknown>): MapaDeMesas {
   const lista = (valor: unknown) => (Array.isArray(valor) ? (valor as Record<string, unknown>[]) : []);
+  const emOrdem = (valor: unknown) => lista(valor).map(paraMesaDoMapa).sort(porNumero);
   return {
     areas: lista(bruto["areas"]).map((a) => ({
       id: String(a["id"]),
       nome: String(a["nome"]),
-      mesas: lista(a["mesas"]).map(paraMesaDoMapa),
+      mesas: emOrdem(a["mesas"]),
     })),
-    semArea: lista(bruto["semArea"]).map(paraMesaDoMapa),
+    semArea: emOrdem(bruto["semArea"]),
   };
 }
 
