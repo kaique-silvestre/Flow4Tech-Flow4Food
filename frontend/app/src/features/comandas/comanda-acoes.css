@@ -121,8 +121,9 @@
   border-radius: var(--f4-radius-md);
 }
 
+/* Never under the height of a field: on touch the computer band keeps the 48px target. */
 .co-picker .f4-input {
-  min-height: 38px;
+  min-height: max(38px, var(--f4-field-h));
   background: var(--f4-bg);
 }
 

@@ -251,11 +251,22 @@ export function useEdicaoDeItens({ comandaId, comanda, versao, atualizarDados, s
     }
   }
 
+  /** On the computer the box is not a window, so another line can be pressed while it is open: each opening starts without the last refusal, and none while a cancel is in flight. */
+  function abrirCancelamento(item: ItemDaConta) {
+    if (cancelando) {
+      return;
+    }
+
+    setErroCancelar(undefined);
+    setParaCancelar(item);
+  }
+
   return {
     itemParaAlterar,
     setItemParaAlterar,
     paraCancelar,
     setParaCancelar,
+    abrirCancelamento,
     cancelando,
     erroCancelar,
     setErroCancelar,

@@ -31,6 +31,7 @@ import {
 } from "./comanda/Rodada";
 import { useComandas } from "./consultas";
 import { AbaConta, type ContextoDaConta } from "./conta/AbaConta";
+import type { AcoesDoCabecalho } from "./conta/CabecalhoDaConta";
 import { FolhasDaConta } from "./conta/FolhasDaConta";
 import { type EstadoDaConta, useEstadoDaConta } from "./conta/useEstadoDaConta";
 import { useConta, useItens } from "./dadosDaComanda";
@@ -222,6 +223,37 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
   // The banner of the shell already says a round is in the queue; the computer window covers it, so there the screen keeps saying it.
   const bannerNaTela = !computador && (!online || filaAgora.length > 0);
   const doCliente = { comanda, versao, atualizarDados, setAviso, pode: permissoes.pode };
+  // The header of the computer's bill. What belongs to the comanda behind it closes the bill, takes the focus to the same control there (so closing what opens gives it back) and opens it.
+  function nosItens(acao: "renomear" | "historico" | "cancelar" | "cliente", abrir: () => void) {
+    estadoDaConta.fechamento.setAberto(false);
+    // After the bill left the page: while it is there it holds the focus.
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>(`.comanda [data-acao="${acao}"]`)?.focus();
+      abrir();
+    });
+  }
+  const seOferece = (acao: "renomear" | "historico" | "cancelar", abrir: () => void) =>
+    acoesDoMenu.includes(acao) ? () => nosItens(acao, abrir) : undefined;
+  const cabecalhoDaConta: AcoesDoCabecalho = {
+    cliente: permissoes.pode("cliente:ver")
+      ? (ocupado) => (
+          <Cliente
+            {...doCliente}
+            aberta={comandaAberta}
+            escolhendo={false}
+            onEscolher={() => nosItens("cliente", () => setEscolhendoCliente(true))}
+            naConta={{ ocupado }}
+          />
+        )
+      : undefined,
+    onRenomear: seOferece("renomear", () => menu.aoEscolherNoMenu("renomear")),
+    onHistorico: seOferece("historico", () => menu.setFolhaHistorico(true)),
+    onCancelar: seOferece("cancelar", () => menu.aoEscolherNoMenu("cancelar")),
+    onSair: () => {
+      estadoDaConta.fechamento.setAberto(false);
+      sair();
+    },
+  };
   const contexto: ContextoDaConta = {
     comanda,
     conta: conta.data,
@@ -306,7 +338,7 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
                   comAcoesDeDesconto={estado.desconto.acoes.length > 0}
                   onDesconto={estado.desconto.abrir}
                   onAlterar={edicaoDeItens.setItemParaAlterar}
-                  onCancelar={edicaoDeItens.setParaCancelar}
+                  onCancelar={edicaoDeItens.abrirCancelamento}
                   onPreConta={computador ? undefined : onPreConta}
                   contaPedida={Boolean(comanda.contaPedidaEm)}
                 />
@@ -365,7 +397,7 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
             />
           )}
 
-          <FolhasDaConta {...contexto} />
+          <FolhasDaConta {...contexto} cabecalho={cabecalhoDaConta} />
           <FolhasDaRodada rodada={rodada} previa={previa} nome={nomeExibido(comanda)} />
           {paraQuantos ? (
             <QuantidadeSheet

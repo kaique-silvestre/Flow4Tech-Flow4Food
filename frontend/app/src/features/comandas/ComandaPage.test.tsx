@@ -994,6 +994,42 @@ describe("cancelling an item", () => {
 
     expect(await within(caixa).findByText("Este item já foi pago na conta e não pode ser cancelado.")).toBeVisible();
   });
+
+  it("another line's box starts without the last refusal, and no line takes over while a cancel is in flight", async () => {
+    const RECUSA = "Este item já foi pago na conta e não pode ser cancelado.";
+    const recusado = () => json({ codigo: "valor-ja-recebido", versaoAtual: null }, { status: 409 });
+    let responder: (r: Response) => void = () => undefined;
+    await abrir(
+      {
+        "POST /comandas/c1/itens/i1/cancelar": recusado,
+        "POST /comandas/c1/itens/i2/cancelar": () =>
+          new Promise<Response>((resolver) => {
+            responder = resolver;
+          }),
+      },
+      [item("i1"), item("i2", { produtoId: "p2", produtoNome: "Porção de batata" })],
+    );
+    const linha = (nome: string) => screen.getByRole("button", { name: `Cancelar ${nome}` });
+    const caixa = () => screen.getByRole("group", { name: "Cancelar item" });
+    await userEvent.click(linha("Chopp 300ml"));
+    await escolher(caixa(), "Cliente desistiu");
+    await userEvent.click(within(caixa()).getByRole("button", { name: "Confirmar cancelamento" }));
+    expect(await within(caixa()).findByText(RECUSA)).toBeVisible();
+
+    await userEvent.click(linha("Porção de batata"));
+
+    expect(caixa()).toHaveTextContent("Cancelar 2× Porção de batata");
+    expect(screen.queryByText(RECUSA)).toBeNull();
+
+    await escolher(caixa(), "Cliente desistiu");
+    await userEvent.click(within(caixa()).getByRole("button", { name: "Confirmar cancelamento" }));
+    await userEvent.click(linha("Chopp 300ml"));
+
+    expect(caixa()).toHaveTextContent("Cancelar 2× Porção de batata");
+    responder(recusado());
+    expect(await within(caixa()).findByText(RECUSA)).toBeVisible();
+    expect(caixa()).toHaveTextContent("Porção de batata");
+  });
 });
 
 describe("the window of the computer (ADR-022)", () => {
@@ -1113,7 +1149,7 @@ describe("closing asked from a card of the list", () => {
     // The request was consumed: nothing in the address or in the history entry asks again.
     await vi.waitFor(() => expect(router.state.location.state.fecharConta).toBeUndefined());
     expect(router.state.location.search).toEqual({});
-    await userEvent.click(within(folha).getByRole("button", { name: "Voltar" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Itens" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: /^Fechar/ })).toBeNull());
     expect(screen.getByRole("dialog", { name: "Comanda aberta" })).toBeVisible();
   });
