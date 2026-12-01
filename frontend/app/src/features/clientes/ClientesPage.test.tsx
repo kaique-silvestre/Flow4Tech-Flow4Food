@@ -504,7 +504,9 @@ describe("clientes: the record", () => {
     rede();
     const { router } = await renderEm("/gestao/clientes");
 
-    await userEvent.click(await screen.findByRole("cell", { name: /maria@email\.com/ }));
+    // The name stays in the tab order: the row alone would not tell a screen reader that it opens anything.
+    expect(await screen.findByRole("link", { name: "Dona Maria" })).not.toHaveAttribute("tabindex");
+    await userEvent.click(screen.getByRole("cell", { name: /maria@email\.com/ }));
 
     await screen.findByRole("dialog", { name: "Dona Maria" });
     expect(router.state.location.search).toEqual({ cliente: "k1" });

@@ -99,12 +99,8 @@
   margin: 0 0 var(--f4-space-3);
 }
 
-.f4-sheet-footer:has(.item-primario) > :first-child {
-  flex: 0 0 auto;
-}
-
 .f4-sheet-footer:has(.item-primario) > .item-primario {
-  flex: 1;
+  flex: 999;
 }
 
 .item-chips {

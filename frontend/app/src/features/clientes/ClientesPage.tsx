@@ -72,8 +72,8 @@ const colunas = (dividas: Dividas): Column<Cliente>[] => [
     cell: (c) => (
       <span className="cli-quem">
         <AvatarDoCliente nome={c.nome} />
-        {/* The row is the keyboard stop; the name stays a link for the pointer and the screen reader. */}
-        <Link to="/gestao/clientes" search={{ cliente: c.id }} className="cli-nome" tabIndex={-1}>
+        {/* The row opens by pointer and keyboard; the name stays in the tab order, a link that says where it goes. */}
+        <Link to="/gestao/clientes" search={{ cliente: c.id }} className="cli-nome">
           {c.nome}
         </Link>
       </span>

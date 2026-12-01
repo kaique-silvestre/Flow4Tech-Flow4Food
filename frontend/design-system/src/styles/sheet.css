@@ -114,12 +114,12 @@
 }
 
 .f4-sheet-footer > * {
-  flex: 1 1 auto;
+  flex: 999 1 auto;
 }
 
-/* Phone: the way back keeps its own width and the primary action, last, takes the rest. */
-.f4-sheet-footer > .f4-btn:is([data-variant="secondary"], [data-variant="ghost"]):not(:last-child) {
-  flex: 0 0 auto;
+/* Phone: beside the primary action (last, it takes the rest) the way back keeps its own width; left alone on a wrapped line, it takes the whole line too. The low specificity lets the window rules below win. */
+.f4-sheet-footer > .f4-btn:where([data-variant="secondary"], [data-variant="ghost"]):where(:not(:last-child)) {
+  flex: 1 0 auto;
 }
 
 /* Tablet and computer (CORTE_TABLET, faixa.ts; a test keeps both equal): every sheet is a centered window. */

@@ -59,7 +59,7 @@ function colunas(estreita: boolean, onReceber: ((id: string) => void) | null): C
       header: "Cliente",
       cell: (c) => (
         <>
-          <Link to="/gestao/clientes" search={fichaNoFiado(c.clienteId)} className="cli-nome" tabIndex={-1}>
+          <Link to="/gestao/clientes" search={fichaNoFiado(c.clienteId)} className="cli-nome">
             {c.nome}
           </Link>
           {estreita ? <small className="cli-sub f4-num">Limite {formatBRL(c.limiteCentavos)}</small> : null}
