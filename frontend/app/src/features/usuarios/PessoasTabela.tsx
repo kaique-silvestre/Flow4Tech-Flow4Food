@@ -60,11 +60,10 @@ export function PessoasTabela({ pessoas, perfis, unidades, eu, onAbrir }: PropsD
           <span>
             <span className="pessoa-marcas">
               {onAbrir ? (
-                // The row is the keyboard stop; the name opens it for the pointer and names the action for a screen reader.
+                // The row opens by pointer and keyboard; the name stays in the tab order, a button that says what it does.
                 <button
                   type="button"
                   className="pessoa-nome"
-                  tabIndex={-1}
                   aria-label={`Abrir ${p.nome}`}
                   onClick={() => onAbrir(p.id)}
                 >

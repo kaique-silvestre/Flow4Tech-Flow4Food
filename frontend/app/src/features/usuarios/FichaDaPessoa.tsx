@@ -1,10 +1,21 @@
-import { Avatar, BottomSheet, Button, Checkbox, Notice, SectionCard, SheetBody } from "@flow4tech/design-system";
-import { acoesPermitidas, nomesDosPerfis, type Perfil, type Pessoa, textoDeAcoes } from "./logica";
+import {
+  Avatar,
+  BottomSheet,
+  Button,
+  Checkbox,
+  LogItem,
+  LogList,
+  Notice,
+  SectionCard,
+  SheetBody,
+} from "@flow4tech/design-system";
+import { acoesPermitidas, nomesDasUnidades, nomesDosPerfis, type Perfil, type Pessoa, textoDeAcoes } from "./logica";
 
 export interface PropsDaFicha {
   /** `null` is closed. */
   pessoa: Pessoa | null;
   perfis: readonly Perfil[];
+  unidades: ReadonlyMap<string, string>;
   /** The person is the one signed in: nothing to change here. */
   propria: boolean;
   celular: boolean;
@@ -25,9 +36,32 @@ function identificacao(pessoa: Pessoa, perfis: readonly Perfil[]): string {
   ].join(" · ");
 }
 
-/** The record of one person (prototype "ficha do usuario"): the profiles, each saved as it is ticked. */
+/** Where the person works, read only: no route changes it. Nothing is said when none of the names could be read. */
+function OndeAtua({ pessoa, unidades }: { pessoa: Pessoa; unidades: ReadonlyMap<string, string> }) {
+  const nomes = nomesDasUnidades(pessoa, unidades);
+  const semNome = pessoa.unidadeIds.length - nomes.length;
+  if (nomes.length === 0 && semNome > 0) {
+    return null;
+  }
+
+  return (
+    <SectionCard title="Onde pode atuar">
+      <LogList label="Unidades">
+        {nomes.length === 0 ? <LogItem title="Sem unidade" /> : null}
+        {nomes.map((nome) => (
+          <LogItem key={nome} title={nome} />
+        ))}
+        {semNome > 0 ? (
+          <LogItem title={`E mais ${semNome} ${semNome === 1 ? "unidade" : "unidades"} fora do seu acesso`} />
+        ) : null}
+      </LogList>
+    </SectionCard>
+  );
+}
+
+/** The record of one person (prototype "ficha do usuario"): the profiles, each saved as it is ticked, and the units. */
 export function FichaDaPessoa(props: PropsDaFicha) {
-  const { pessoa, perfis, propria, celular, emCurso, erro, onAlternar, onFechar } = props;
+  const { pessoa, perfis, unidades, propria, celular, emCurso, erro, onAlternar, onFechar } = props;
   return (
     <BottomSheet
       open={pessoa !== null}
@@ -73,6 +107,7 @@ export function FichaDaPessoa(props: PropsDaFicha) {
               </div>
             </SectionCard>
           )}
+          {pessoa ? <OndeAtua pessoa={pessoa} unidades={unidades} /> : null}
         </div>
       </SheetBody>
     </BottomSheet>

@@ -2,7 +2,8 @@
 .pessoas,
 .perfis,
 .perfis-dois,
-.perfis-detalhe {
+.perfis-detalhe,
+.pessoa-ficha {
   display: flex;
   flex-direction: column;
   gap: var(--f4-space-4);

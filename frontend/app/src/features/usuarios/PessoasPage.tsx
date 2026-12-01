@@ -177,6 +177,7 @@ export function PessoasPage() {
       <FichaDaPessoa
         pessoa={selecionada}
         perfis={perfis}
+        unidades={unidades}
         propria={selecionada !== null && ehOProprio(selecionada, eu)}
         celular={celular}
         emCurso={emCurso}

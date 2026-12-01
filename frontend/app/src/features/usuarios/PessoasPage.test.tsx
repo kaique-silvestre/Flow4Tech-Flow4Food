@@ -263,6 +263,45 @@ describe("pessoas screen", () => {
     expect(await within(folha).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
   });
 
+  it("says in the record where the person works, read only, also to the person themselves", async () => {
+    stubRede(
+      base({
+        "POST /refresh": json(sessaoJson({ accessToken: tokenDe("p1") })),
+        "GET /contas": json([
+          pessoa("p1", "Ana", { unidadeIds: [U1, "outra"] }),
+          pessoa("p2", "Bia", { unidadeIds: [] }),
+          pessoa("p3", "Caio", { unidadeIds: ["outra"] }),
+        ]),
+      }),
+    );
+    await renderEm("/salao/pessoas");
+    const fechar = async (folha: HTMLElement) => userEvent.click(within(folha).getByRole("button", { name: "Fechar" }));
+    const unidadesDe = async (nome: string) => {
+      await abrir(nome);
+      return screen.findByRole("dialog", { name: nome });
+    };
+
+    const ana = await unidadesDe("Ana");
+    const lugares = within(within(ana).getByRole("region", { name: "Onde pode atuar" }));
+    expect(lugares.getAllByRole("listitem").map((l) => l.textContent)).toEqual([
+      "Centro",
+      "E mais 1 unidade fora do seu acesso",
+    ]);
+    expect(within(ana).queryByRole("radio")).toBeNull();
+    await fechar(ana);
+    const bia = await unidadesDe("Bia");
+    expect(within(bia).getByRole("region", { name: "Onde pode atuar" })).toHaveTextContent("Sem unidade");
+    await fechar(bia);
+    // No name at all could be read: nothing is said.
+    expect(within(await unidadesDe("Caio")).queryByRole("region", { name: "Onde pode atuar" })).toBeNull();
+  });
+
+  it("keeps the name of a row in the tab order, so it is announced as what opens the record", async () => {
+    stubRede(base());
+    await renderEm("/salao/pessoas");
+    expect(await screen.findByRole("button", { name: "Abrir Ana" })).not.toHaveAttribute("tabindex");
+  });
+
   it("does not open the record for who cannot assign: the rows are plain text", async () => {
     stubRede(base({ "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, "perfil:ver"] }) }));
     await renderEm("/salao/pessoas");
