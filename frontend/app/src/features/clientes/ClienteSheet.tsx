@@ -1,23 +1,39 @@
 import {
   BottomSheet,
   Button,
+  KeyValue,
+  LogItem,
+  LogList,
   Notice,
+  SectionCard,
+  SheetBody,
   Skeleton,
+  Switch,
   Tab,
   TabList,
   TabPanel,
   Tabs,
   ToneBadge,
+  useFaixa,
 } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { ComandasDoCliente } from "./ComandasDoCliente";
+import { AvatarDoCliente } from "./comum";
 import { type Cliente, chaveDoCliente, useCliente } from "./consultas";
 import { FiadoDoCliente } from "./FiadoDoCliente";
 import { AvisoDeDuplicidade, CamposDoCadastro, useFormularioDoCliente } from "./FormularioDoCliente";
-import { type CamposDoCliente, desde, formatarContato, mensagemDeErro, SEM_CONEXAO, situacaoDoCliente } from "./logica";
+import {
+  type CamposDoCliente,
+  DESCRICAO_DO_ATENDIMENTO,
+  desde,
+  formatarContato,
+  mensagemDeErro,
+  SEM_CONEXAO,
+  situacaoDoCliente,
+} from "./logica";
 import { VouchersDoCliente } from "./VouchersDoCliente";
 
 const paraCampos = (c: Cliente): CamposDoCliente => ({
@@ -54,7 +70,7 @@ function Editar({ cliente, onAbrir }: { cliente: Cliente; onAbrir: (id: string) 
   );
   return (
     <form
-      className="agenda-form"
+      className="cli-pilha"
       onSubmit={(e) => {
         setSalvo(false);
         void formulario.enviar(e);
@@ -62,11 +78,13 @@ function Editar({ cliente, onAbrir }: { cliente: Cliente; onAbrir: (id: string) 
       noValidate
     >
       <AvisoDeDuplicidade candidatos={formulario.candidatos} onAbrir={onAbrir} />
-      <CamposDoCadastro formulario={formulario} />
-      <div className="agenda-acoes">
-        <Button type="submit" loading={formulario.enviando}>
-          {formulario.candidatos ? "Salvar mesmo assim" : "Salvar cadastro"}
-        </Button>
+      <div className="f4-section">
+        <CamposDoCadastro formulario={formulario} naFicha />
+        <div className="cli-acoes">
+          <Button type="submit" size="sm" loading={formulario.enviando}>
+            {formulario.candidatos ? "Salvar mesmo assim" : "Salvar cadastro"}
+          </Button>
+        </div>
       </div>
       {formulario.falha ? <Notice tone="error">{formulario.falha}</Notice> : null}
       {salvo ? <Notice tone="info">Cadastro salvo.</Notice> : null}
@@ -76,46 +94,39 @@ function Editar({ cliente, onAbrir }: { cliente: Cliente; onAbrir: (id: string) 
 
 function Leitura({ cliente }: { cliente: Cliente }) {
   return (
-    <dl className="caixa-valores clientes-dados">
-      {(
-        [
-          ["Telefone", formatarContato("telefone", cliente.telefone)],
-          ["E-mail", cliente.email],
-          ["CPF ou CNPJ", formatarContato("documento", cliente.documento)],
-        ] as const
-      ).map(([rotulo, valor]) => (
-        <div key={rotulo}>
-          <dt>{rotulo}</dt>
-          <dd className="f4-num">{valor ?? "Não informado"}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="f4-section">
+      <KeyValue
+        items={(
+          [
+            ["Telefone", formatarContato("telefone", cliente.telefone)],
+            ["E-mail", cliente.email],
+            ["CPF ou CNPJ", formatarContato("documento", cliente.documento)],
+          ] as const
+        ).map(([label, valor]) => ({ label, value: valor ?? "Não informado" }))}
+      />
+    </div>
   );
 }
 
 const RISCOS = {
   "revogar-consentimento": {
-    botao: "Retirar consentimento",
     titulo: "Retirar o consentimento de",
     confirmar: "Confirmar retirada",
     texto: "O cadastro continua, mas não muda mais nem entra em comanda nova. Não há como registrar de novo por aqui.",
-    gatilho: "secondary",
     variante: "primary",
   },
   anonimizar: {
-    botao: "Anonimizar cliente",
     titulo: "Anonimizar",
     confirmar: "Confirmar anonimização",
     texto:
       "Nome, telefone, e-mail e documento são apagados e não voltam. Comandas e pagamentos antigos continuam, sem identificar a pessoa.",
-    gatilho: "danger",
     variante: "danger",
   },
 } as const;
 
 type Risco = keyof typeof RISCOS;
 
-/** A small window over the record that names who is affected. "Voltar" comes first, so it takes the focus: Enter right after asking does not erase anything. */
+/** A small window over the record that names who is affected. "Cancelar" comes first, so it takes the focus: Enter right after asking does not erase anything. */
 function Confirmacao({
   risco,
   nome,
@@ -141,7 +152,7 @@ function Confirmacao({
       footer={
         <>
           <Button variant="secondary" disabled={enviando} onClick={onVoltar}>
-            Voltar
+            Cancelar
           </Button>
           <Button variant={variante} loading={enviando} onClick={onConfirmar}>
             {confirmar}
@@ -152,7 +163,7 @@ function Confirmacao({
   );
 }
 
-/** Consent and the rights of the person (LGPD). Both actions are one way, so each asks first. */
+/** Consent and the rights of the person (LGPD). Both actions are one way, so each asks first: turning the consent off asks, and it cannot be turned on again here. */
 function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Permissoes }) {
   const queryClient = useQueryClient();
   const guardar = useGuardar();
@@ -160,12 +171,9 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const { consentimento } = cliente;
-  const disponiveis: Risco[] = [
-    ...(permissoes.pode("cliente:editar") && situacaoDoCliente(cliente).vigente
-      ? (["revogar-consentimento"] as const)
-      : []),
-    ...(permissoes.pode("cliente:anonimizar") && cliente.estado === "ativo" ? (["anonimizar"] as const) : []),
-  ];
+  const { vigente } = situacaoDoCliente(cliente);
+  const retira = permissoes.pode("cliente:editar") && vigente;
+  const anonimiza = permissoes.pode("cliente:anonimizar") && cliente.estado === "ativo";
 
   async function confirmar(risco: Risco) {
     setEnviando(true);
@@ -190,22 +198,47 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
   }
 
   return (
-    <div className="agenda-form">
-      <p className="agenda-nota">
-        {consentimento.revogadoEm
-          ? `Consentimento retirado em ${desde(consentimento.revogadoEm)}.`
-          : consentimento.concedido
-            ? `Consentiu em ${desde(consentimento.quando)} · ${consentimento.finalidade}, texto versão ${consentimento.versaoDoTexto}.`
-            : "Sem consentimento registrado."}
-      </p>
-      {disponiveis.length > 0 ? (
-        <div className="agenda-acoes">
-          {disponiveis.map((risco) => (
-            <Button key={risco} variant={RISCOS[risco].gatilho} disabled={enviando} onClick={() => setPedindo(risco)}>
-              {RISCOS[risco].botao}
+    <div className="cli-pilha">
+      <SectionCard title="Consentimento (LGPD)" description="Retirar o consentimento vale na hora e fica registrado.">
+        <LogList>
+          <LogItem
+            title="Atendimento"
+            detail={
+              <>
+                {DESCRICAO_DO_ATENDIMENTO}
+                <br />
+                <span>
+                  {consentimento.revogadoEm
+                    ? `Consentimento retirado em ${desde(consentimento.revogadoEm)}.`
+                    : consentimento.concedido
+                      ? `Consentiu em ${desde(consentimento.quando)} · ${consentimento.finalidade}, texto versão ${consentimento.versaoDoTexto}.`
+                      : "Sem consentimento registrado."}
+                </span>
+              </>
+            }
+            end={
+              <Switch
+                label=""
+                aria-label="Atendimento"
+                checked={vigente}
+                disabled={!retira || enviando}
+                onCheckedChange={() => setPedindo("revogar-consentimento")}
+              />
+            }
+          />
+        </LogList>
+      </SectionCard>
+      {anonimiza ? (
+        <SectionCard
+          title="Direitos do titular"
+          description="O cliente pode pedir que os dados sejam apagados. Anonimizar mantém comandas e pagamentos antigos, sem identificar a pessoa."
+        >
+          <div className="cli-acoes">
+            <Button variant="danger" size="sm" disabled={enviando} onClick={() => setPedindo("anonimizar")}>
+              Anonimizar cliente
             </Button>
-          ))}
-        </div>
+          </div>
+        </SectionCard>
       ) : null}
       {pedindo ? (
         <Confirmacao
@@ -221,6 +254,7 @@ function Privacidade({ cliente, permissoes }: { cliente: Cliente; permissoes: Pe
   );
 }
 
+/** The tabs of the record and, in its scrolling body, the one on screen. */
 function Ficha({
   cliente,
   permissoes,
@@ -242,25 +276,22 @@ function Ficha({
   const anonimizado = cliente.estado !== "ativo";
   const vincula = permissoes.pode("cliente:vincular") && permissoes.pode("comanda:ver");
   return (
-    <>
-      <p>
-        <ToneBadge tone={situacao.tom}>{situacao.texto}</ToneBadge>
-      </p>
-      {anonimizado ? <Notice tone="info">Cadastro anonimizado: não se edita.</Notice> : null}
-      <Tabs value={aba} onValueChange={setAba}>
-        <TabList className="clientes-abas clientes-abas-ficha" aria-label="Seções do cadastro">
-          <Tab value="cadastro">Cadastro</Tab>
-          {vincula ? <Tab value="comandas">Comandas</Tab> : null}
-          {verFiado ? <Tab value="fiado">Fiado</Tab> : null}
-          {verVouchers ? <Tab value="vouchers">Vouchers</Tab> : null}
-          <Tab value="privacidade">Privacidade</Tab>
-        </TabList>
+    <Tabs className="f4-sheet-tabs cli-ficha" value={aba} onValueChange={setAba}>
+      <TabList aria-label="Seções do cadastro">
+        {vincula ? <Tab value="comandas">Comandas</Tab> : null}
+        {verFiado ? <Tab value="fiado">Fiado</Tab> : null}
+        {verVouchers ? <Tab value="vouchers">Vouchers</Tab> : null}
+        <Tab value="cadastro">Cadastro</Tab>
+        <Tab value="privacidade">Privacidade</Tab>
+      </TabList>
+      <SheetBody>
+        {anonimizado ? <Notice tone="info">Cadastro anonimizado: não se edita.</Notice> : null}
         {/* Stays mounted while another tab is on screen: what was typed is not lost. */}
         <TabPanel value="cadastro" forceMount hidden={aba !== "cadastro"}>
-          <div className="agenda-form">
+          <div className="cli-pilha">
             {editavel ? <Editar cliente={cliente} onAbrir={onAbrir} /> : <Leitura cliente={cliente} />}
             {cliente.dadosMascarados && !anonimizado ? (
-              <p className="agenda-nota">
+              <p className="f4-field-hint">
                 {podeEditar
                   ? "Dados pessoais mascarados para o seu perfil: o cadastro não pode ser alterado por quem vê os dados mascarados."
                   : "Dados pessoais mascarados para o seu perfil."}
@@ -286,12 +317,12 @@ function Ficha({
         <TabPanel value="privacidade">
           <Privacidade cliente={cliente} permissoes={permissoes} />
         </TabPanel>
-      </Tabs>
-    </>
+      </SheetBody>
+    </Tabs>
   );
 }
 
-/** The record of one customer: the centered window on the computer, the side panel on the tablet, the bottom sheet on the phone. */
+/** The record of one customer: the 820x760 window from 500px, the bottom sheet on the phone, where "Fechar" stays at its foot. */
 export function ClienteSheet({
   id,
   permissoes,
@@ -307,36 +338,55 @@ export function ClienteSheet({
 }) {
   const consulta = useCliente(id);
   const cliente = consulta.data;
+  const celular = useFaixa() === "celular";
+  const situacao = cliente ? situacaoDoCliente(cliente) : undefined;
   return (
     <BottomSheet
       open
-      janela
+      size="ficha"
       onOpenChange={(aberta) => !aberta && onFechar()}
       title={cliente?.nome ?? "Cliente"}
-      description={cliente ? `Cliente desde ${desde(cliente.criadoEm)}` : undefined}
+      description={
+        cliente
+          ? [formatarContato("telefone", cliente.telefone), `Cliente desde ${desde(cliente.criadoEm)}`]
+              .filter(Boolean)
+              .join(" · ")
+          : undefined
+      }
+      headerStart={cliente ? <AvatarDoCliente nome={cliente.nome} grande /> : undefined}
+      headerEnd={
+        situacao && !situacao.vigente ? <ToneBadge tone={situacao.tom}>{situacao.texto}</ToneBadge> : undefined
+      }
+      closeButton={!celular}
       footer={
-        <Button variant="secondary" onClick={onFechar}>
-          Fechar
-        </Button>
+        celular ? (
+          <Button variant="secondary" onClick={onFechar}>
+            Fechar
+          </Button>
+        ) : undefined
       }
     >
       {cliente ? (
         <Ficha key={cliente.id} cliente={cliente} permissoes={permissoes} abaInicial={abaInicial} onAbrir={onAbrir} />
-      ) : consulta.isPending ? (
-        <Skeleton label="Carregando o cadastro" />
-      ) : consulta.isError ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" onClick={() => void consulta.refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível carregar o cadastro.
-        </Notice>
       ) : (
-        <Notice tone="info">Cliente não encontrado.</Notice>
+        <SheetBody>
+          {consulta.isPending ? (
+            <Skeleton label="Carregando o cadastro" />
+          ) : consulta.isError ? (
+            <Notice
+              tone="error"
+              action={
+                <Button variant="secondary" onClick={() => void consulta.refetch()}>
+                  Tentar novamente
+                </Button>
+              }
+            >
+              Não foi possível carregar o cadastro.
+            </Notice>
+          ) : (
+            <Notice tone="info">Cliente não encontrado.</Notice>
+          )}
+        </SheetBody>
       )}
     </BottomSheet>
   );

@@ -77,7 +77,7 @@ export function Dialogo({
       footer={
         <>
           <Button variant="secondary" disabled={enviando} onClick={onFechar}>
-            Voltar
+            Cancelar
           </Button>
           <Button type="submit" form={id} loading={enviando} disabled={bloqueado}>
             {confirmar}
@@ -87,7 +87,6 @@ export function Dialogo({
     >
       <form
         id={id}
-        className="agenda-form"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

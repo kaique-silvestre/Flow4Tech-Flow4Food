@@ -78,13 +78,17 @@ const secaoDeComandas = async () => {
   return screen.findByRole("list", { name: "Comandas abertas" });
 };
 
+/** The control that asks for a one-way action on the Privacidade tab: the consent switch (turning it off) or the button. */
+const gatilho = (ficha: HTMLElement, nome: string) =>
+  within(ficha).queryByRole(nome === "Atendimento" ? "switch" : "button", { name: nome });
+
 /** Opens the confirmation of a one-way action from the Privacidade tab and returns its dialog. */
-async function pedir(ficha: HTMLElement, botao: string, janela: string) {
-  if (!within(ficha).queryByRole("button", { name: botao })) {
+async function pedir(ficha: HTMLElement, nome: string, janela: string) {
+  if (!gatilho(ficha, nome)) {
     await aba(ficha, "Privacidade");
   }
 
-  await userEvent.click(within(ficha).getByRole("button", { name: botao }));
+  await userEvent.click(gatilho(ficha, nome) as HTMLElement);
   return screen.findByRole("dialog", { name: janela });
 }
 
@@ -110,16 +114,67 @@ describe("clientes: the list", () => {
       within(tabela)
         .getAllByRole("columnheader")
         .map((c) => c.textContent),
-    ).toEqual(["Cliente", "Contato", "Situação"]);
+    ).toEqual(["Cliente", "Contato", "Situação", "Abrir"]);
     const maria = within(tabela).getByRole("row", { name: /Dona Maria/ });
     expect(maria).toHaveTextContent("(31) 99871-2204");
     expect(maria).toHaveTextContent("maria@email.com");
-    expect(maria).toHaveTextContent("Ativo");
+    // Only what is out of the ordinary is marked.
+    expect(maria).not.toHaveTextContent("Ativo");
+    expect(within(maria).getByText("DM")).toHaveAttribute("aria-hidden", "true");
     const rodrigo = within(tabela).getByRole("row", { name: /Rodrigo/ });
     expect(rodrigo).toHaveTextContent("Sem telefone");
     expect(rodrigo).toHaveTextContent("Consentimento retirado");
     expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByText(/mascarados/)).toBeNull();
+  });
+
+  it("pages over what came, back to the first page on a new search", async () => {
+    rede(Array.from({ length: 12 }, (_, i) => cliente({ id: `k${i}`, nome: `Cliente ${i + 1}` })));
+    await renderEm("/gestao/clientes");
+    await screen.findByRole("table", { name: "Clientes" });
+
+    expect(screen.getByText("Mostrando 1 a 10 de 12")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Mostrando 11 a 12 de 12")).toBeVisible();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar cliente" }), "c");
+    expect(screen.getByText("Mostrando 1 a 10 de 12")).toBeVisible();
+  });
+
+  it("shows what is owed and filters who owes, for who may see the store credit", async () => {
+    rede([cliente(), cliente({ id: "k2", nome: "Bruno" })], [...TUDO, "fiado:ver"], {
+      "GET /clientes/fiado": json([
+        { clienteId: "k2", nome: "Bruno", limiteCentavos: 20000, dividaCentavos: 18000, disponivelCentavos: 2000 },
+      ]),
+    });
+    await renderEm("/gestao/clientes");
+
+    const resumo = await screen.findByRole("region", { name: "Resumo" });
+    expect(resumo).toHaveTextContent(/Fiado em aberto.*180,00.*1 cliente/);
+    expect(screen.getByRole("row", { name: /Bruno/ })).toHaveTextContent(/Fiado.*180,00/);
+    await userEvent.click(screen.getByRole("button", { name: "Com fiado em aberto 1" }));
+    expect(screen.queryByRole("row", { name: /Dona Maria/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Todos 2" }));
+    expect(screen.getByRole("row", { name: /Dona Maria/ })).toBeVisible();
+  });
+
+  it("says when nobody owes, also under the filter", async () => {
+    rede([cliente()], [...TUDO, "fiado:ver"], { "GET /clientes/fiado": json([]) });
+    await renderEm("/gestao/clientes");
+
+    expect(await screen.findByRole("region", { name: "Resumo" })).toHaveTextContent("Ninguém devendo");
+    await userEvent.click(screen.getByRole("button", { name: "Com fiado em aberto 0" }));
+    expect(screen.getByText("Mude a busca ou os filtros.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByRole("table", { name: "Clientes" })).toBeVisible();
+  });
+
+  it("asks nothing about the store credit without fiado:ver", async () => {
+    const chamadas = rede();
+    await renderEm("/gestao/clientes");
+    await screen.findByRole("table", { name: "Clientes" });
+
+    expect(screen.queryByRole("region", { name: "Resumo" })).toBeNull();
+    expect(chamadas.some((c) => c.path === "/clientes/fiado")).toBe(false);
   });
 
   it("draws cards on the phone", async () => {
@@ -131,7 +186,7 @@ describe("clientes: the list", () => {
     const lista = await screen.findByRole("list", { name: "Clientes" });
     const maria = within(lista).getByRole("link", { name: /Dona Maria/ });
     expect(maria).toHaveTextContent("(31) 99871-2204 · maria@email.com");
-    expect(maria).toHaveTextContent("Ativo");
+    expect(maria).not.toHaveTextContent("Ativo");
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -180,11 +235,18 @@ describe("clientes: the list", () => {
   });
 
   it("warns that only the first 50 come back", async () => {
-    rede(Array.from({ length: 50 }, (_, i) => cliente({ id: `k${i}`, nome: `Cliente ${i}` })));
+    rede(
+      Array.from({ length: 50 }, (_, i) => cliente({ id: `k${i}`, nome: `Cliente ${i}` })),
+      [...TUDO, "fiado:ver"],
+      { "GET /clientes/fiado": json([]) },
+    );
 
     await renderEm("/gestao/clientes");
 
     expect(await screen.findByText(/Mostrando os primeiros 50/)).toBeVisible();
+    // A list cut at the limit cannot say how many owe: no filter over it.
+    await screen.findByRole("region", { name: "Resumo" });
+    expect(screen.queryByRole("button", { name: /Com fiado/ })).toBeNull();
   });
 
   it("shows the skeleton while loading and the empty state for an organization without customers", async () => {
@@ -240,8 +302,7 @@ describe("clientes: the registration", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Novo cliente" }));
     return screen.findByRole("dialog", { name: "Novo cliente" });
   };
-  const consentir = (folha: HTMLElement) =>
-    userEvent.click(within(folha).getByRole("switch", { name: "O cliente autorizou o uso dos dados" }));
+  const consentir = (folha: HTMLElement) => userEvent.click(within(folha).getByRole("switch", { name: "Atendimento" }));
 
   it("is absent without cliente:cadastrar", async () => {
     rede([cliente()], ["cliente:ver"]);
@@ -257,10 +318,13 @@ describe("clientes: the registration", () => {
     await renderEm("/gestao/clientes");
     const folha = await abrirNovo();
     expect(within(folha).getByRole("switch")).not.toBeChecked();
-    expect(folha).toHaveTextContent("Atendimento: reserva, fiado, aviso de pedido pronto e contato sobre a conta.");
+    expect(within(folha).getByRole("group", { name: "O cliente autorizou" })).toBeVisible();
+    expect(within(folha).getByRole("switch", { name: "Atendimento" })).toHaveAccessibleDescription(
+      "Reserva, fiado, aviso de pedido pronto e contato sobre a conta.",
+    );
 
     await userEvent.type(within(folha).getByLabelText("Nome"), "Ana");
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
 
     expect(within(folha).getByRole("alert")).toHaveTextContent("O cadastro só segue com o consentimento do cliente.");
     expect(escritas(chamadas)).toEqual([]);
@@ -272,8 +336,8 @@ describe("clientes: the registration", () => {
     const folha = await abrirNovo();
     await consentir(folha);
 
-    await userEvent.type(within(folha).getByLabelText("Telefone (opcional)"), "123");
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.type(within(folha).getByLabelText("Telefone"), "123");
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
 
     expect(within(folha).getByText("Informe o nome.")).toBeVisible();
     expect(within(folha).getByText("Use DDD e número.")).toBeVisible();
@@ -288,9 +352,9 @@ describe("clientes: the registration", () => {
     const folha = await abrirNovo();
 
     await userEvent.type(within(folha).getByLabelText("Nome"), "Ana");
-    await userEvent.type(within(folha).getByLabelText("Telefone (opcional)"), "31998124410");
+    await userEvent.type(within(folha).getByLabelText("Telefone"), "31998124410");
     await consentir(folha);
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
 
     expect(await screen.findByText("Cliente cadastrado: Ana.")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -318,9 +382,9 @@ describe("clientes: the registration", () => {
     await renderEm("/gestao/clientes");
     const folha = await abrirNovo();
     await userEvent.type(within(folha).getByLabelText("Nome"), "Maria Souza");
-    await userEvent.type(within(folha).getByLabelText("Telefone (opcional)"), "31998712204");
+    await userEvent.type(within(folha).getByLabelText("Telefone"), "31998712204");
     await consentir(folha);
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
 
     const candidatos = await within(folha).findByRole("list", { name: "Cadastros parecidos" });
     expect(candidatos).toHaveTextContent("Dona Maria");
@@ -347,13 +411,13 @@ describe("clientes: the registration", () => {
     const folha = await abrirNovo();
     await userEvent.type(within(folha).getByLabelText("Nome"), "Maria");
     await consentir(folha);
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
     await within(folha).findByRole("button", { name: "Cadastrar mesmo assim" });
 
-    await userEvent.type(within(folha).getByLabelText("Telefone (opcional)"), "3");
+    await userEvent.type(within(folha).getByLabelText("Telefone"), "3");
 
     expect(within(folha).queryByRole("list", { name: "Cadastros parecidos" })).toBeNull();
-    expect(within(folha).getByRole("button", { name: "Cadastrar cliente" })).toBeEnabled();
+    expect(within(folha).getByRole("button", { name: "Criar cliente" })).toBeEnabled();
   });
 
   it("opens the record that already exists instead of creating another", async () => {
@@ -367,7 +431,7 @@ describe("clientes: the registration", () => {
     const folha = await abrirNovo();
     await userEvent.type(within(folha).getByLabelText("Nome"), "Maria");
     await consentir(folha);
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
 
     await userEvent.click(await within(folha).findByRole("button", { name: "Abrir cadastro de Dona Maria" }));
 
@@ -392,10 +456,10 @@ describe("clientes: the registration", () => {
     await userEvent.type(within(folha).getByLabelText("Nome"), "Ana");
     await consentir(folha);
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
     expect(await within(folha).findByText("Você não tem permissão para isso.")).toBeVisible();
 
-    await userEvent.click(within(folha).getByRole("button", { name: "Cadastrar cliente" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar cliente" }));
     expect(await within(folha).findByText("Sem conexão. Tente de novo.")).toBeVisible();
     expect(within(folha).getByLabelText("Nome")).toHaveValue("Ana");
   });
@@ -422,10 +486,11 @@ describe("clientes: the record", () => {
     expect(router.state.location.search).toEqual({});
   });
 
-  it("is the centered window of the computer, and keeps what was typed when the tab changes", async () => {
+  it("is the record window from 500px, and keeps what was typed when the tab changes", async () => {
     rede();
     const { ficha } = await abrir();
-    expect(ficha).toHaveAttribute("data-janela", "true");
+    expect(ficha).toHaveAttribute("data-size", "ficha");
+    expect(within(ficha).getByRole("button", { name: "Fechar" })).toBeVisible();
     await userEvent.type(within(ficha).getByLabelText("Nome"), " Souza");
 
     await aba(ficha, "Privacidade");
@@ -461,7 +526,7 @@ describe("clientes: the record", () => {
     });
     const { ficha } = await abrir();
 
-    await userEvent.clear(within(ficha).getByLabelText("E-mail (opcional)"));
+    await userEvent.clear(within(ficha).getByLabelText("E-mail"));
     await userEvent.click(within(ficha).getByRole("button", { name: "Salvar cadastro" }));
 
     expect(await within(ficha).findByText("Cadastro salvo.")).toBeVisible();
@@ -503,7 +568,7 @@ describe("clientes: the record", () => {
     expect(within(ficha).queryByRole("textbox")).toBeNull();
     expect(within(ficha).queryByRole("button", { name: "Salvar cadastro" })).toBeNull();
     await aba(ficha, "Privacidade");
-    expect(within(ficha).getByRole("button", { name: "Retirar consentimento" })).toBeVisible();
+    expect(within(ficha).getByRole("switch", { name: "Atendimento" })).toBeEnabled();
     expect(within(ficha).queryByRole("button", { name: "Anonimizar cliente" })).toBeNull();
   });
 
@@ -514,7 +579,8 @@ describe("clientes: the record", () => {
     expect(ficha).toHaveTextContent("(31) 99871-2204");
     expect(within(ficha).queryByRole("textbox")).toBeNull();
     await aba(ficha, "Privacidade");
-    expect(within(ficha).queryByRole("button", { name: "Retirar consentimento" })).toBeNull();
+    expect(within(ficha).getByRole("switch", { name: "Atendimento" })).toBeChecked();
+    expect(within(ficha).getByRole("switch", { name: "Atendimento" })).toBeDisabled();
     expect(ficha).toHaveTextContent("Consentiu em 20/11/2026");
   });
 
@@ -532,14 +598,16 @@ describe("clientes: the record", () => {
     });
     const { ficha } = await abrir();
 
-    const janela = await pedir(ficha, "Retirar consentimento", "Retirar o consentimento de Dona Maria");
+    const janela = await pedir(ficha, "Atendimento", "Retirar o consentimento de Dona Maria");
     expect(escritas(chamadas)).toEqual([]);
     expect(janela).toHaveTextContent(/Não há como registrar de novo por aqui/);
     await userEvent.click(within(janela).getByRole("button", { name: "Confirmar retirada" }));
 
     expect(await within(ficha).findByText("Consentimento retirado em 27/11/2026.")).toBeVisible();
     expect(within(ficha).queryByRole("textbox")).toBeNull();
-    expect(within(ficha).queryByRole("button", { name: "Retirar consentimento" })).toBeNull();
+    // Off, and there is no way to record it again here.
+    expect(within(ficha).getByRole("switch", { name: "Atendimento" })).not.toBeChecked();
+    expect(within(ficha).getByRole("switch", { name: "Atendimento" })).toBeDisabled();
     expect(within(ficha).getByRole("button", { name: "Anonimizar cliente" })).toBeVisible();
   });
 
@@ -562,7 +630,7 @@ describe("clientes: the record", () => {
     const { ficha } = await abrir();
 
     const primeira = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");
-    await userEvent.click(within(primeira).getByRole("button", { name: "Voltar" }));
+    await userEvent.click(within(primeira).getByRole("button", { name: "Cancelar" }));
     expect(escritas(chamadas)).toEqual([]);
     await vi.waitFor(() => expect(within(ficha).getByRole("button", { name: "Anonimizar cliente" })).toHaveFocus());
     const janela = await pedir(ficha, "Anonimizar cliente", "Anonimizar Dona Maria");

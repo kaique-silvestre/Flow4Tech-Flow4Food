@@ -1,4 +1,17 @@
-import { Button, formatBRL, MoneyField, Notice, Skeleton, TextField, ToneBadge } from "@flow4tech/design-system";
+import {
+  Button,
+  formatBRL,
+  LogItem,
+  LogList,
+  MoneyField,
+  Notice,
+  SectionCard,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  TextField,
+  ToneBadge,
+} from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
@@ -109,35 +122,32 @@ function EmitirDialogo({
 
 function Lista({ vouchers }: { vouchers: Voucher[] }) {
   return (
-    <>
-      <div role="group" aria-label="Resumo dos vouchers">
-        <dl className="caixa-valores">
-          <div>
-            <dt>Saldo para usar</dt>
-            <dd className="f4-num">{formatBRL(saldoParaUsar(vouchers))}</dd>
-          </div>
-        </dl>
-      </div>
-      <ul className="agenda-lista" aria-label="Vouchers">
-        {/* The server answers oldest first; the newest is what the person looks for. */}
-        {[...vouchers].reverse().map((v) => {
-          const { tom, texto } = situacaoDoVoucher(v);
-          return (
-            <li key={v.id} className="agenda-excecao">
-              <b className="f4-num">{formatBRL(Number(v.saldoCentavos))}</b>
-              <span className="agenda-nota f4-num">de {formatBRL(Number(v.emitidoCentavos))}</span>
-              <ToneBadge tone={tom}>{texto}</ToneBadge>
-              <span className="clientes-detalhe f4-num">
-                {v.validade ? `Válido até ${diaDoVoucher(v.validade)}` : diaDoVoucher(null)}
+    <LogList label="Vouchers">
+      {/* The server answers oldest first; the newest is what the person looks for. */}
+      {[...vouchers].reverse().map((v) => {
+        const { tom, texto } = situacaoDoVoucher(v);
+        return (
+          <LogItem
+            key={v.id}
+            title={
+              <span className="f4-num">
+                {formatBRL(Number(v.saldoCentavos))} <small>de {formatBRL(Number(v.emitidoCentavos))}</small>
               </span>
-              <span className="agenda-nota clientes-detalhe">
+            }
+            detail={
+              <>
+                <span className="f4-num">
+                  {v.validade ? `Válido até ${diaDoVoucher(v.validade)}` : diaDoVoucher(null)}
+                </span>
+                <br />
                 {v.motivo} · emitido em {desde(v.emitidoEm)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </>
+              </>
+            }
+            end={<ToneBadge tone={tom}>{texto}</ToneBadge>}
+          />
+        );
+      })}
+    </LogList>
   );
 }
 
@@ -157,20 +167,8 @@ export function VouchersDoCliente({
   const recusado = consulta.error instanceof Recusado;
   const vouchers = recusado ? undefined : consulta.data;
   return (
-    <div className="agenda-form">
-      {vigente ? null : <p className="agenda-nota">Sem consentimento vigente, o cliente não recebe voucher.</p>}
-      {vigente && !recusado && permissoes.pode("voucher:emitir") ? (
-        <div className="agenda-acoes">
-          <Button
-            onClick={() => {
-              setAviso(null);
-              setEmitindo(true);
-            }}
-          >
-            Emitir voucher
-          </Button>
-        </div>
-      ) : null}
+    <div className="cli-pilha">
+      {vigente ? null : <p className="f4-field-hint">Sem consentimento vigente, o cliente não recebe voucher.</p>}
       {aviso ? <Notice tone="info">{aviso}</Notice> : null}
       {consulta.error ? (
         <FalhaDoCredito
@@ -179,9 +177,33 @@ export function VouchersDoCliente({
           onTentar={() => void consulta.refetch()}
         />
       ) : null}
-      {consulta.isPending ? <Skeleton rows={2} label="Carregando os vouchers" /> : null}
-      {vouchers?.length === 0 ? <p className="agenda-nota">Nenhum voucher para este cliente.</p> : null}
-      {vouchers && vouchers.length > 0 ? <Lista vouchers={vouchers} /> : null}
+      {vouchers && vouchers.length > 0 ? (
+        <StatGrid label="Resumo dos vouchers">
+          <StatCard label="Saldo para usar" value={formatBRL(saldoParaUsar(vouchers))} />
+        </StatGrid>
+      ) : null}
+      {recusado ? null : (
+        <SectionCard
+          title="Vouchers"
+          actions={
+            vigente && permissoes.pode("voucher:emitir") ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAviso(null);
+                  setEmitindo(true);
+                }}
+              >
+                Emitir voucher
+              </Button>
+            ) : null
+          }
+        >
+          {consulta.isPending ? <Skeleton rows={2} label="Carregando os vouchers" /> : null}
+          {vouchers?.length === 0 ? <p className="f4-field-hint">Nenhum voucher para este cliente.</p> : null}
+          {vouchers && vouchers.length > 0 ? <Lista vouchers={vouchers} /> : null}
+        </SectionCard>
+      )}
       {emitindo ? (
         <EmitirDialogo
           cliente={cliente}

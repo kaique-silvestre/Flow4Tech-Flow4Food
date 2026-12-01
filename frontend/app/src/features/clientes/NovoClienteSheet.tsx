@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../sessao/sessao";
 import type { Cliente } from "./consultas";
 import { AvisoDeDuplicidade, CamposDoCadastro, useFormularioDoCliente } from "./FormularioDoCliente";
-import { CAMPOS_VAZIOS, CONSENTIMENTO, SEM_CONSENTIMENTO } from "./logica";
+import { CAMPOS_VAZIOS, CONSENTIMENTO, DESCRICAO_DO_ATENDIMENTO, SEM_CONSENTIMENTO } from "./logica";
 
 interface Props {
   onFechar: () => void;
@@ -14,6 +14,7 @@ interface Props {
 /** Registration. The consent is an explicit act of the person: it starts off and nothing is sent without it. Mounted only while open, so it always starts empty. */
 export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
   const id = useId();
+  const chave = `${id}-atendimento`;
   const [consentiu, setConsentiu] = useState(false);
   const formulario = useFormularioDoCliente(
     CAMPOS_VAZIOS,
@@ -36,7 +37,7 @@ export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
     <BottomSheet
       open
       onOpenChange={(aberta) => !aberta && onFechar()}
-      janela
+      size="md"
       title="Novo cliente"
       description="Só o nome é obrigatório. Peça o documento apenas quando houver motivo (fiado ou nota com CPF)."
       error={formulario.falha}
@@ -44,28 +45,41 @@ export function NovoClienteSheet({ onFechar, onCadastrado, onAbrir }: Props) {
       footer={
         <>
           <Button variant="secondary" onClick={onFechar}>
-            Voltar
+            Cancelar
           </Button>
           <Button type="submit" form={id} loading={formulario.enviando}>
-            {formulario.candidatos ? "Cadastrar mesmo assim" : "Cadastrar cliente"}
+            {formulario.candidatos ? "Cadastrar mesmo assim" : "Criar cliente"}
           </Button>
         </>
       }
     >
-      <form id={id} className="agenda-form" onSubmit={(e) => void formulario.enviar(e)} noValidate>
+      <form id={id} className="cli-pilha" onSubmit={(e) => void formulario.enviar(e)} noValidate>
         <AvisoDeDuplicidade candidatos={formulario.candidatos} onAbrir={onAbrir} />
         <CamposDoCadastro formulario={formulario} />
-        <p className="agenda-nota">{CONSENTIMENTO.texto}</p>
-        <Switch
-          label="O cliente autorizou o uso dos dados"
-          checked={consentiu}
-          disabled={formulario.enviando}
-          error={formulario.falha === SEM_CONSENTIMENTO}
-          onCheckedChange={(marcado) => {
-            setConsentiu(marcado);
-            formulario.setFalha(undefined);
-          }}
-        />
+        <fieldset className="f4-options">
+          <legend className="f4-field-label">O cliente autorizou</legend>
+          <div className="cli-consent">
+            <Switch
+              id={chave}
+              label=""
+              aria-label="Atendimento"
+              aria-describedby={`${chave}-texto`}
+              checked={consentiu}
+              disabled={formulario.enviando}
+              error={formulario.falha === SEM_CONSENTIMENTO}
+              onCheckedChange={(marcado) => {
+                setConsentiu(marcado);
+                formulario.setFalha(undefined);
+              }}
+            />
+            <label htmlFor={chave}>
+              <b>Atendimento</b>
+              <small id={`${chave}-texto`} className="cli-sub">
+                {DESCRICAO_DO_ATENDIMENTO}
+              </small>
+            </label>
+          </div>
+        </fieldset>
       </form>
     </BottomSheet>
   );

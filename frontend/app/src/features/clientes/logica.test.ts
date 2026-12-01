@@ -3,6 +3,7 @@ import {
   type CamposDoCliente,
   desde,
   formatarContato,
+  iniciais,
   mensagemDeErro,
   paraEnvio,
   situacaoDoCliente,
@@ -74,6 +75,18 @@ describe("situacaoDoCliente", () => {
       texto: "Anonimizado",
       vigente: false,
     });
+  });
+});
+
+describe("iniciais", () => {
+  it.each([
+    ["Dona Maria", "DM"],
+    ["Ana Beatriz Nogueira", "AB"],
+    ["Bruno (balcão)", "B"],
+    ["Tec Vale Ltda.", "TV"],
+    ["  ", ""],
+  ])("takes the first letters of %j", (nome, esperado) => {
+    expect(iniciais(nome)).toBe(esperado);
   });
 });
 

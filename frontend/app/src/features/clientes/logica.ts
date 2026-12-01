@@ -9,6 +9,9 @@ export const CONSENTIMENTO = {
   texto: "Atendimento: reserva, fiado, aviso de pedido pronto e contato sobre a conta.",
 } as const;
 
+/** The same sentence under its name, as a switch shows it: "Atendimento" is the name, this is what it covers. */
+export const DESCRICAO_DO_ATENDIMENTO = "Reserva, fiado, aviso de pedido pronto e contato sobre a conta.";
+
 export interface CamposDoCliente {
   nome: string;
   telefone: string;
@@ -109,6 +112,17 @@ export function situacaoDoCliente(cliente: {
   return cliente.consentimento.concedido && cliente.consentimento.revogadoEm === null
     ? { tom: "success", texto: "Ativo", vigente: true }
     : { tom: "warning", texto: "Consentimento retirado", vigente: false };
+}
+
+/** The first letters of the first two words of a name, leaving out what is in parentheses: "Bruno (balcão)" is "B". */
+export function iniciais(nome: string): string {
+  return nome
+    .replace(/\(.*?\)|\./g, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((palavra) => [...palavra][0] ?? "")
+    .join("");
 }
 
 const data = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });

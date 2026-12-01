@@ -25,9 +25,10 @@ function lido<T>({ data, response }: { data?: T | undefined; response: Response 
 }
 
 /** Who has a limit or owes something, in the server's order (largest debt first). */
-export function useContasDeFiado() {
+export function useContasDeFiado(enabled = true) {
   return useQuery({
     queryKey: [...CHAVE_DO_FIADO, "lista"],
+    enabled,
     queryFn: async () =>
       lido(await api.GET("/clientes/fiado")).map((c) => ({
         clienteId: c.clienteId,

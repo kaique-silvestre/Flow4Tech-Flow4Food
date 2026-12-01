@@ -1,4 +1,4 @@
-import { Button, Notice, TextField } from "@flow4tech/design-system";
+import { Button, LogItem, LogList, Notice, TextField } from "@flow4tech/design-system";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Cliente } from "./consultas";
 import {
@@ -76,7 +76,8 @@ export function useFormularioDoCliente(
 
 type Formulario = ReturnType<typeof useFormularioDoCliente>;
 
-export function CamposDoCadastro({ formulario }: { formulario: Formulario }) {
+/** Two columns from 500px. In the record every contact is already optional by what is written; in the new registration the label says so. */
+export function CamposDoCadastro({ formulario, naFicha = false }: { formulario: Formulario; naFicha?: boolean }) {
   const { campos, erros, enviando, mudar } = formulario;
   const campo = (nome: keyof CamposDoCliente) => ({
     value: campos[nome],
@@ -85,12 +86,23 @@ export function CamposDoCadastro({ formulario }: { formulario: Formulario }) {
     autoComplete: "off",
     onChange: (e: { target: { value: string } }) => mudar({ [nome]: e.target.value }),
   });
+  const opcional = naFicha ? "" : " (opcional)";
   return (
-    <div className="clientes-campos">
+    <div className="cli-campos">
       <TextField label="Nome" maxLength={120} {...campo("nome")} />
-      <TextField label="Telefone (opcional)" inputMode="tel" hint="Com DDD." {...campo("telefone")} />
-      <TextField label="E-mail (opcional)" inputMode="email" {...campo("email")} />
-      <TextField label="CPF ou CNPJ (opcional)" inputMode="numeric" {...campo("documento")} />
+      <TextField label="Telefone" inputMode="tel" placeholder="(00) 00000-0000" {...campo("telefone")} />
+      <TextField
+        label={`E-mail${opcional}`}
+        inputMode="email"
+        placeholder={naFicha ? "Opcional" : undefined}
+        {...campo("email")}
+      />
+      <TextField
+        label={`CPF ou CNPJ${opcional}`}
+        inputMode="numeric"
+        placeholder={naFicha ? "Só quando necessário (fiado, nota)" : undefined}
+        {...campo("documento")}
+      />
     </div>
   );
 }
@@ -115,25 +127,31 @@ export function AvisoDeDuplicidade({
   }
 
   return (
-    <div ref={aviso} className="clientes-duplicidade">
+    <div ref={aviso}>
       <Notice tone="warning" title="Possível duplicidade">
         Já há cadastro com o mesmo telefone, e-mail ou documento. Abra o que existe ou confirme que é outra pessoa.
       </Notice>
-      <ul className="agenda-lista" aria-label="Cadastros parecidos">
+      <LogList label="Cadastros parecidos">
         {candidatos.map((c) => (
-          <li key={c.id} className="agenda-excecao">
-            <b>{c.nome}</b>
-            <span className="f4-num">
-              {[formatarContato("telefone", c.telefone), c.email, formatarContato("documento", c.documento)]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <Button variant="secondary" aria-label={`Abrir cadastro de ${c.nome}`} onClick={() => onAbrir(c.id)}>
-              Abrir cadastro
-            </Button>
-          </li>
+          <LogItem
+            key={c.id}
+            title={c.nome}
+            detail={[formatarContato("telefone", c.telefone), c.email, formatarContato("documento", c.documento)]
+              .filter(Boolean)
+              .join(" · ")}
+            end={
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Abrir cadastro de ${c.nome}`}
+                onClick={() => onAbrir(c.id)}
+              >
+                Abrir cadastro
+              </Button>
+            }
+          />
         ))}
-      </ul>
+      </LogList>
     </div>
   );
 }

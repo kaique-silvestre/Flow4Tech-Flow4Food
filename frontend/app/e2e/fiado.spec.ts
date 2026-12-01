@@ -177,19 +177,29 @@ async function rodapesNaTela(page: Page) {
   }
 }
 
-/** Scrolls the window to its end: the last row is reached and ends above the pinned footer. */
+/** Scrolls the record to its end: the last row is reached and ends inside the window, above the pinned footer where there is one (the phone). */
 async function ateOFim(janela: Locator) {
-  await janela.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  // The phone scrolls the sheet; from 500px only the body of the record scrolls.
+  for (const rolagem of [janela, janela.locator(".f4-sheet-body")]) {
+    await rolagem.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  }
+
   const ultima = janela.getByRole("listitem").last();
   await expect(ultima).toBeInViewport({ ratio: 0.99 });
-  const [linha, rodape] = await Promise.all([ultima.boundingBox(), janela.locator(".f4-sheet-footer").boundingBox()]);
-  expect((linha?.y ?? 0) + (linha?.height ?? 0)).toBeLessThanOrEqual((rodape?.y ?? 0) + 1);
+  const rodape = janela.locator(".f4-sheet-footer");
+  const temRodape = (await rodape.count()) > 0;
+  const [linha, limite] = await Promise.all([ultima.boundingBox(), (temRodape ? rodape : janela).boundingBox()]);
+  const fim = (limite?.y ?? 0) + (temRodape ? 0 : (limite?.height ?? 0));
+  expect((linha?.y ?? 0) + (linha?.height ?? 0)).toBeLessThanOrEqual(fim + 1);
 }
 
 /** Nothing is cut or scrolls sideways: not the page, not a table, not a tab list, not the window on top. */
 async function semCorteLateral(page: Page) {
   const sobras = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll('[role="dialog"], [role="tablist"], .central-rolagem')]
+    [
+      document.documentElement,
+      ...document.querySelectorAll('[role="dialog"], [role="tablist"], .f4-sheet-body, .f4-table-scroll'),
+    ]
       .map((e) => e.scrollWidth - e.clientWidth)
       .filter((sobra) => sobra > 0),
   );
@@ -273,13 +283,13 @@ for (const tamanho of tamanhos) {
         const ficha = await naFicha(page);
         await expect(ficha.getByLabel("Saldo do fiado")).toBeVisible();
         const abas = ficha.getByRole("tab");
-        await expect(abas).toHaveText(["Cadastro", "Comandas", "Fiado", "Vouchers", "Privacidade"]);
+        await expect(abas).toHaveText(["Comandas", "Fiado", "Vouchers", "Cadastro", "Privacidade"]);
         const alturas = await abas.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
         expect(new Set(alturas).size).toBe(1);
         await ficha.getByRole("tab", { name: "Fiado" }).focus();
         for (const [tecla, aba] of [
           ["End", "Privacidade"],
-          ["Home", "Cadastro"],
+          ["Home", "Comandas"],
         ] as const) {
           await page.keyboard.press(tecla);
           const focada = ficha.getByRole("tab", { name: aba });
@@ -291,13 +301,26 @@ for (const tamanho of tamanhos) {
         }
       });
 
+      test("marks who owes on the registrations, with the total and the filter from 500px", async ({ page }) => {
+        await simular(page);
+        await page.goto("/gestao/clientes");
+        await expect(page.getByRole("link", { name: /Dona Maria/ })).toBeVisible();
+        await expect(page.getByText("Fiado R$ 120,00")).toBeVisible();
+        if (!celular) {
+          await expect(page.getByRole("region", { name: "Resumo" })).toContainText("R$ 125.780,00");
+          await page.getByRole("button", { name: "Com fiado em aberto 1" }).click();
+        }
+
+        await fotografar(page, "cadastros-devendo");
+      });
+
       test("receives a debt from the list", async ({ page }) => {
         test.skip(celular, "on the phone the card opens the record, where the receipt is");
         const respostas = await simular(page, {}, CAIXA);
         await page.goto("/gestao/clientes?ltab=fiado");
         await page.getByRole("button", { name: "Receber de Dona Maria" }).click();
         const janela = page.getByRole("dialog", { name: "Receber fiado · Dona Maria" });
-        await janela.getByRole("button", { name: "Pix" }).click();
+        await janela.getByLabel("Forma de pagamento").selectOption({ label: "Pix" });
         await fotografar(page, "lista-receber");
         respostas["GET /clientes/fiado"] = { json: [devedor("k1", "Dona Maria", 30_000, 0)] };
         respostas["POST /clientes/k1/fiado/recebimentos"] = {
@@ -332,13 +355,13 @@ for (const tamanho of tamanhos) {
         const ficha = await naFicha(page, respostas);
         await ficha.getByRole("button", { name: "Receber pagamento" }).click();
         const janela = page.getByRole("dialog", { name: "Receber fiado · Dona Maria" });
-        await expect(janela.getByRole("button", { name: "Pix" })).toBeVisible();
+        await expect(janela.getByLabel("Forma de pagamento")).toBeVisible();
         await fotografar(page, "receber");
         await janela.getByLabel("Valor recebido").fill("99999");
         await expect(janela.getByText(/O valor passa do que está em aberto/)).toBeVisible();
         await fotografar(page, "receber-excede");
         await janela.getByLabel("Valor recebido").fill("5000");
-        await janela.getByRole("button", { name: "Dinheiro" }).click();
+        await janela.getByLabel("Forma de pagamento").selectOption({ label: "Dinheiro" });
         const registrar = janela.getByRole("button", { name: "Registrar recebimento" });
 
         respostas["POST /clientes/k1/fiado/recebimentos"] = { status: 409, json: { codigo: "caixa-fechado" } };
@@ -368,7 +391,7 @@ for (const tamanho of tamanhos) {
         const ficha = await naFicha(page, { "POST /clientes/k1/fiado/recebimentos": "pendente" });
         await ficha.getByRole("button", { name: "Receber pagamento" }).click();
         const janela = page.getByRole("dialog", { name: "Receber fiado · Dona Maria" });
-        await janela.getByRole("button", { name: "Pix" }).click();
+        await janela.getByLabel("Forma de pagamento").selectOption({ label: "Pix" });
         await janela.getByRole("button", { name: "Registrar recebimento" }).click();
         await expect(janela).toHaveAttribute("aria-busy", "true");
         await fotografar(page, "receber-enviando");

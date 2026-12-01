@@ -126,6 +126,8 @@ function rede(permissoes: string[] = GERENTE, extra: Parameters<typeof stubRede>
 }
 
 const escritas = (chamadas: Chamada[]) => chamadas.filter((c) => c.method !== "GET" && c.path !== "/refresh");
+const forma = (janela: HTMLElement) => within(janela).findByRole("combobox", { name: "Forma de pagamento" });
+const escolher = async (janela: HTMLElement, nome: string) => userEvent.selectOptions(await forma(janela), nome);
 
 describe("fiado: the tab of the screen", () => {
   const abrirAba = async () => {
@@ -154,7 +156,7 @@ describe("fiado: the tab of the screen", () => {
       within(tabela)
         .getAllByRole("columnheader")
         .map((c) => c.textContent),
-    ).toEqual(["Cliente", "Limite", "Em aberto", "Disponível", "Situação"]);
+    ).toEqual(["Cliente", "Limite", "Em aberto", "Disponível", "Situação", "Ações"]);
     const linha = within(tabela).getByRole("row", { name: /Dona Maria/ });
     expect(linha).toHaveTextContent("R$ 300,00");
     expect(linha).toHaveTextContent("R$ 120,00");
@@ -163,8 +165,8 @@ describe("fiado: the tab of the screen", () => {
     expect(within(tabela).getByRole("row", { name: /Bruno/ })).toHaveTextContent("Acima do limite");
     expect(within(tabela).getByRole("row", { name: /José/ })).toHaveTextContent("Em dia");
     const resumo = screen.getByLabelText("Resumo do fiado");
-    expect(resumo).toHaveTextContent("Em aberto · 2 clientes devendoR$ 200,00");
-    expect(resumo).toHaveTextContent("Limite concedido · 3 clientes com limiteR$ 450,00");
+    expect(resumo).toHaveTextContent(/Em aberto.*200,00.*2 clientes devendo/);
+    expect(resumo).toHaveTextContent(/Limite concedido.*450,00.*3 clientes com limite/);
     // "Novo cliente" belongs to the registrations.
     expect(screen.queryByRole("button", { name: "Novo cliente" })).toBeNull();
   });
@@ -180,7 +182,7 @@ describe("fiado: the tab of the screen", () => {
       within(tabela)
         .getAllByRole("columnheader")
         .map((c) => c.textContent),
-    ).toEqual(["Cliente", "Em aberto", "Disponível", "Situação"]);
+    ).toEqual(["Cliente", "Em aberto", "Disponível", "Situação", "Ações"]);
     const [cliente] = within(within(tabela).getByRole("row", { name: /Dona Maria/ })).getAllByRole("cell");
     expect(cliente).toHaveTextContent("Dona MariaLimite R$ 300,00");
   });
@@ -214,9 +216,8 @@ describe("fiado: the tab of the screen", () => {
     await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(3));
     soltar(json([]));
 
-    expect(await screen.findByText(/Nenhum cliente com fiado\./)).toHaveTextContent(
-      "Abra um cadastro na aba Clientes e libere o fiado com um limite.",
-    );
+    expect(await screen.findByRole("heading", { name: "Nenhum cliente com fiado" })).toBeVisible();
+    expect(screen.getByText("Abra um cadastro na aba Clientes e libere o fiado com um limite.")).toBeVisible();
     expect(screen.queryByLabelText("Resumo do fiado")).toBeNull();
   });
 
@@ -267,7 +268,7 @@ describe("fiado: the tab of the screen", () => {
     await renderEm("/gestao/clientes?ltab=fiado");
     await userEvent.click(await screen.findByRole("button", { name: "Receber de Dona Maria" }));
     const janela = await screen.findByRole("dialog", { name: "Receber fiado · Dona Maria" });
-    await userEvent.click(await within(janela).findByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
 
     await userEvent.click(within(janela).getByRole("button", { name: "Registrar recebimento" }));
 
@@ -287,7 +288,7 @@ describe("fiado: the tab of the screen", () => {
     const janela = await screen.findByRole("dialog", { name: "Receber fiado · Dona Maria" });
     expect(janela).toHaveTextContent("Em aberto: R$ 120,00.");
     expect(screen.queryByRole("dialog", { name: "Dona Maria" })).toBeNull();
-    await userEvent.click(within(janela).getByRole("button", { name: "Voltar" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Cancelar" }));
 
     await userEvent.click(within(tabela).getByRole("cell", { name: /300,00/ }));
     expect(await screen.findByRole("dialog", { name: "Dona Maria" })).toBeVisible();
@@ -517,7 +518,7 @@ describe("fiado: the limit", () => {
     await renderEm("/gestao/clientes?cliente=k1&ktab=fiado");
     const janela = await abrirLimite("Alterar limite");
 
-    await userEvent.click(within(janela).getByRole("button", { name: "Voltar" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Cancelar" }));
 
     await vi.waitFor(async () =>
       expect(within(await ficha()).getByRole("button", { name: "Alterar limite" })).toHaveFocus(),
@@ -531,7 +532,7 @@ describe("fiado: receiving", () => {
     const janela = await noFiado();
     await userEvent.click(within(janela).getByRole("button", { name: "Receber pagamento" }));
     const dialogo = await screen.findByRole("dialog", { name: "Receber fiado · Dona Maria" });
-    await within(dialogo).findByRole("group", { name: "Forma de pagamento" });
+    await forma(dialogo);
     return dialogo;
   };
   const resposta = (divida: number) => ({
@@ -545,11 +546,13 @@ describe("fiado: receiving", () => {
     const janela = await abrirRecebimento();
 
     expect(within(janela).getByLabelText("Valor recebido")).toHaveDisplayValue(/120,00/);
+    const campoDaForma = await forma(janela);
     expect(
-      within(within(janela).getByRole("group", { name: "Forma de pagamento" }))
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Dinheiro", "Pix"]);
+      within(campoDaForma)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Selecione", "Dinheiro", "Pix"]);
+    expect(campoDaForma).toHaveValue("");
     expect(registrar(janela)).toBeDisabled();
     expect(janela).toHaveTextContent("Escolha a forma de pagamento.");
   });
@@ -557,7 +560,7 @@ describe("fiado: receiving", () => {
   it("does not take more than the debt nor nothing", async () => {
     rede();
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
     const campo = within(janela).getByLabelText("Valor recebido");
 
     await userEvent.type(campo, "1");
@@ -582,7 +585,7 @@ describe("fiado: receiving", () => {
     const campo = within(janela).getByLabelText("Valor recebido");
     await userEvent.clear(campo);
     await userEvent.type(campo, "5000");
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
 
     await userEvent.click(registrar(janela));
 
@@ -598,7 +601,7 @@ describe("fiado: receiving", () => {
   it("says the debt is settled", async () => {
     rede(GERENTE, { "POST /clientes/k1/fiado/recebimentos": () => json(resposta(0), { status: 201 }) });
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Dinheiro" }));
+    await escolher(janela, "Dinheiro");
 
     await userEvent.click(registrar(janela));
 
@@ -617,7 +620,7 @@ describe("fiado: receiving", () => {
       },
     });
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
     await userEvent.click(registrar(janela));
     expect(await within(janela).findByRole("alert")).toHaveTextContent("não é gravado duas vezes");
 
@@ -635,7 +638,7 @@ describe("fiado: receiving", () => {
         n++ === 0 ? json({ codigo: "id-em-uso" }, { status: 409 }) : json(resposta(0)),
     });
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
     await userEvent.click(registrar(janela));
     expect(await within(janela).findByRole("alert")).toHaveTextContent("Confira o saldo antes de registrar outro.");
 
@@ -656,7 +659,7 @@ describe("fiado: receiving", () => {
       },
     });
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
 
     await userEvent.click(registrar(janela));
 
@@ -669,14 +672,14 @@ describe("fiado: receiving", () => {
       "POST /clientes/k1/fiado/recebimentos": () => new Promise<Response>(() => undefined),
     });
     const janela = await abrirRecebimento();
-    await userEvent.click(within(janela).getByRole("button", { name: "Pix" }));
+    await escolher(janela, "Pix");
 
     await userEvent.click(registrar(janela));
     await userEvent.keyboard("{Escape}");
 
     expect(janela).toHaveAttribute("aria-busy", "true");
     expect(registrar(janela)).toBeDisabled();
-    expect(within(janela).getByRole("button", { name: "Voltar" })).toBeDisabled();
+    expect(within(janela).getByRole("button", { name: "Cancelar" })).toBeDisabled();
     expect(escritas(chamadas)).toHaveLength(1);
   });
 
@@ -716,10 +719,10 @@ describe("vouchers", () => {
     const janela = await noVoucher();
 
     const itens = within(await within(janela).findByRole("list", { name: "Vouchers" })).getAllByRole("listitem");
-    expect(itens[0]).toHaveTextContent(/R\$ 15,00.*de R\$ 50,00.*Usado em parte.*Válido até 31\/12\/2026/);
+    expect(itens[0]).toHaveTextContent(/R\$ 15,00.*de R\$ 50,00.*Válido até 31\/12\/2026.*Usado em parte/);
     expect(itens[0]).toHaveTextContent("Aniversário · emitido em 27/11/2026");
-    expect(itens[1]).toHaveTextContent(/R\$ 9,00.*Vencido.*Válido até 01\/11\/2026/);
-    expect(itens[2]).toHaveTextContent(/R\$ 0,00.*Usado.*Sem validade/);
+    expect(itens[1]).toHaveTextContent(/R\$ 9,00.*Válido até 01\/11\/2026.*Vencido/);
+    expect(itens[2]).toHaveTextContent(/R\$ 0,00.*Sem validade.*Usado/);
     expect(janela).toHaveTextContent("Saldo para usarR$ 15,00");
   });
 

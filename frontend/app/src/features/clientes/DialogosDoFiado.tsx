@@ -1,6 +1,6 @@
-import { Button, Chip, formatBRL, MoneyField, Notice, Skeleton } from "@flow4tech/design-system";
+import { Button, formatBRL, MoneyField, Notice, Select, Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
 import { api } from "../sessao/sessao";
 import { CHAVE_DO_FIADO, chaveDaConta, useMetodosParaQuitar } from "./consultasDoCredito";
@@ -24,7 +24,6 @@ export function ReceberDialogo({
 }) {
   const queryClient = useQueryClient();
   const metodos = useMetodosParaQuitar();
-  const rotulo = useId();
   const recebimentoId = useRef(uuidv7());
   const [digitos, setDigitos] = useState(String(dividaCentavos));
   const [escolhido, setEscolhido] = useState<string | null>(null);
@@ -78,9 +77,6 @@ export function ReceberDialogo({
         error={erro ?? undefined}
         disabled={envio.enviando}
       />
-      <p id={rotulo} className="mov-rotulo">
-        Forma de pagamento
-      </p>
       {metodos.isPending ? <Skeleton rows={1} label="Carregando as formas de pagamento" /> : null}
       {metodos.isError ? (
         <Notice
@@ -96,15 +92,23 @@ export function ReceberDialogo({
       ) : null}
       {metodos.data?.length === 0 ? <Notice tone="warning">Nenhuma forma de pagamento ativa.</Notice> : null}
       {metodos.data && metodos.data.length > 0 ? (
-        <div className="receb-chips" role="group" aria-labelledby={rotulo}>
+        <Select
+          label="Forma de pagamento"
+          hint={metodo ? undefined : "Escolha a forma de pagamento."}
+          value={metodo?.id ?? ""}
+          disabled={envio.enviando}
+          onChange={(e) => setEscolhido(e.target.value)}
+        >
+          <option value="" disabled>
+            Selecione
+          </option>
           {metodos.data.map((m) => (
-            <Chip key={m.id} selected={m.id === escolhido} disabled={envio.enviando} onClick={() => setEscolhido(m.id)}>
+            <option key={m.id} value={m.id}>
               {m.nome}
-            </Chip>
+            </option>
           ))}
-        </div>
+        </Select>
       ) : null}
-      {metodo || !metodos.data?.length ? null : <p className="agenda-nota">Escolha a forma de pagamento.</p>}
     </Dialogo>
   );
 }

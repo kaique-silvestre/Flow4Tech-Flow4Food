@@ -146,6 +146,15 @@ for (const tamanho of tamanhos) {
         await ficha.getByRole("tab", { name: "Privacidade" }).click();
         await shoot(page, "ficha-privacidade");
         await axe(page);
+        await expect(ficha.getByRole("switch", { name: "Atendimento" })).toBeChecked();
+        await ficha.getByRole("switch", { name: "Atendimento" }).click();
+        const retirada = page.getByRole("dialog", { name: "Retirar o consentimento de Dona Maria" });
+        await expect(retirada).toBeVisible();
+        await shoot(page, "confirmar-retirada");
+        await axe(page);
+        await page.keyboard.press("Escape");
+        await expect(retirada).toBeHidden();
+        await expect(ficha.getByRole("switch", { name: "Atendimento" })).toBeFocused();
         await ficha.getByRole("button", { name: "Anonimizar cliente" }).click();
         const confirmacao = page.getByRole("dialog", { name: "Anonimizar Dona Maria" });
         await expect(confirmacao).toBeVisible();
@@ -159,10 +168,11 @@ for (const tamanho of tamanhos) {
         await page.getByRole("button", { name: "Novo cliente" }).click();
         const novo = page.getByRole("dialog", { name: "Novo cliente" });
         await novo.getByLabel("Nome", { exact: true }).fill("Maria Souza");
-        await novo.getByLabel("Telefone (opcional)").fill("31998712204");
-        await novo.getByRole("switch", { name: "O cliente autorizou o uso dos dados" }).click();
+        await novo.getByLabel("Telefone", { exact: true }).fill("31998712204");
+        await novo.getByRole("switch", { name: "Atendimento" }).click();
         await shoot(page, "novo");
-        await novo.getByRole("button", { name: "Cadastrar cliente" }).click();
+        await axe(page);
+        await novo.getByRole("button", { name: "Criar cliente" }).click();
         await expect(novo.getByRole("list", { name: "Cadastros parecidos" })).toBeVisible();
         // No scroll from the test: the screen itself must bring the question into view.
         await expect(novo.getByRole("button", { name: "Abrir cadastro de Dona Maria" })).toBeInViewport({ ratio: 1 });
@@ -179,7 +189,9 @@ for (const tamanho of tamanhos) {
         await axe(page);
 
         await page.getByRole("link", { name: /Dona Maria/ }).click();
-        await expect(page.getByRole("dialog", { name: "Dona Maria" }).getByText("***-**04")).toBeVisible();
+        await expect(
+          page.getByRole("dialog", { name: "Dona Maria" }).getByText("***-**04", { exact: true }),
+        ).toBeVisible();
         await shoot(page, "mascarado-ficha");
         await axe(page);
       });
@@ -274,7 +286,7 @@ for (const tamanho of tamanhos) {
         await page.getByRole("button", { name: "Novo cliente" }).click();
         const novo = page.getByRole("dialog", { name: "Novo cliente" });
         await novo.getByLabel("Nome", { exact: true }).fill("Ana");
-        await novo.getByRole("button", { name: "Cadastrar cliente" }).click();
+        await novo.getByRole("button", { name: "Criar cliente" }).click();
         const alerta = novo.getByRole("alert");
         await expect(alerta).toBeInViewport({ ratio: 1 });
         // Above the pinned footer, not behind it.

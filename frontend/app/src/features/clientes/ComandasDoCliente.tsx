@@ -1,4 +1,4 @@
-import { Button, Notice, Skeleton } from "@flow4tech/design-system";
+import { Button, LogItem, LogList, Notice, SectionCard, Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { nomeExibido } from "../comandas/tipos";
@@ -48,63 +48,71 @@ export function ComandasDoCliente({ cliente, vigente }: { cliente: Cliente; vige
   }
 
   return (
-    <div className="agenda-form">
-      <p className="agenda-nota">
-        {vigente
-          ? "Ligar o cliente a uma comanda é opcional."
-          : "Sem consentimento vigente, o cliente não entra em comanda nova."}
-      </p>
-      {consulta.isPending ? <Skeleton rows={2} label="Carregando as comandas" /> : null}
-      {consulta.isError ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" onClick={() => void consulta.refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível carregar as comandas.
-        </Notice>
-      ) : null}
-      {comandas?.length === 0 ? (
-        <p className="agenda-nota">
-          {vigente ? "Nenhuma comanda aberta para vincular." : "Nenhuma comanda aberta com este cliente."}
-        </p>
-      ) : null}
-      {comandas && comandas.length > 0 ? (
-        <ul className="agenda-lista" aria-label="Comandas abertas">
-          {comandas.map((c) => {
-            const deste = c.clienteId === cliente.id;
-            const acao = deste ? "Desvincular" : c.clienteId ? "Substituir cliente" : "Vincular";
-            const nome = `${nomeExibido(c)} ${c.numeroTexto}`;
-            return (
-              <li key={c.id} className="agenda-excecao">
-                <b>{nome}</b>
-                <span>{deste ? "Deste cliente" : c.clienteId ? "Com outro cliente" : "Sem cliente"}</span>
-                <Button
-                  variant="secondary"
-                  aria-label={`${acao} ${nome}`}
-                  loading={enviando === c.id}
-                  disabled={enviando !== null}
-                  onClick={() =>
-                    void vincular(
-                      c.id,
-                      c.versao,
-                      deste ? null : cliente.id,
-                      deste
-                        ? `Cliente desvinculado da comanda ${c.numeroTexto}.`
-                        : `Cliente vinculado à comanda ${c.numeroTexto}.`,
-                    )
+    <div className="cli-pilha">
+      <SectionCard
+        title="Comandas abertas"
+        description={
+          vigente
+            ? "Ligar o cliente a uma comanda é opcional."
+            : "Sem consentimento vigente, o cliente não entra em comanda nova."
+        }
+      >
+        {consulta.isPending ? <Skeleton rows={2} label="Carregando as comandas" /> : null}
+        {consulta.isError ? (
+          <Notice
+            tone="error"
+            action={
+              <Button variant="secondary" onClick={() => void consulta.refetch()}>
+                Tentar novamente
+              </Button>
+            }
+          >
+            Não foi possível carregar as comandas.
+          </Notice>
+        ) : null}
+        {comandas?.length === 0 ? (
+          <p className="f4-field-hint">
+            {vigente ? "Nenhuma comanda aberta para vincular." : "Nenhuma comanda aberta com este cliente."}
+          </p>
+        ) : null}
+        {comandas && comandas.length > 0 ? (
+          <LogList label="Comandas abertas">
+            {comandas.map((c) => {
+              const deste = c.clienteId === cliente.id;
+              const acao = deste ? "Desvincular" : c.clienteId ? "Substituir cliente" : "Vincular";
+              const nome = `${nomeExibido(c)} ${c.numeroTexto}`;
+              return (
+                <LogItem
+                  key={c.id}
+                  title={nome}
+                  detail={deste ? "Deste cliente" : c.clienteId ? "Com outro cliente" : "Sem cliente"}
+                  end={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`${acao} ${nome}`}
+                      loading={enviando === c.id}
+                      disabled={enviando !== null}
+                      onClick={() =>
+                        void vincular(
+                          c.id,
+                          c.versao,
+                          deste ? null : cliente.id,
+                          deste
+                            ? `Cliente desvinculado da comanda ${c.numeroTexto}.`
+                            : `Cliente vinculado à comanda ${c.numeroTexto}.`,
+                        )
+                      }
+                    >
+                      {acao}
+                    </Button>
                   }
-                >
-                  {acao}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+                />
+              );
+            })}
+          </LogList>
+        ) : null}
+      </SectionCard>
       {aviso ? <Notice tone={aviso.tom}>{aviso.texto}</Notice> : null}
     </div>
   );

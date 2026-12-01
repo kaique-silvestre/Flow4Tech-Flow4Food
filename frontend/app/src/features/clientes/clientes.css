@@ -1,106 +1,179 @@
-/* Clientes (/gestao/clientes). Only what the shared desk rules do not cover: rows that open, a 44px name link, names and contacts that wrap and the two columns of the form. */
-.clientes-tabela a {
+/* Customers (/gestao/clientes) and the record of one (prototype #m=web&screen=clientes): only what the design system does not cover. */
+.cli-pilha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.cli-pilha > * {
+  margin: 0;
+}
+
+/* The words only a screen reader gets stay inside the scroller, or they would widen the page. */
+.cli-pilha .f4-table-scroll {
+  position: relative;
+}
+
+/* No gap beside the consent: the switch already leaves room before its (empty) label. */
+.cli-quem,
+.cli-consent {
   display: flex;
   align-items: center;
-  min-height: 44px;
 }
 
-.clientes-busca {
-  margin-bottom: var(--f4-space-3);
+.cli-quem {
+  gap: var(--f4-space-3);
 }
 
-.clientes-dados dd {
+.cli-nome {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--f4-hit-h);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.clientes-tabela tbody tr {
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .clientes-tabela tbody tr:hover {
-    background: var(--f4-hover);
-  }
-}
-
-/* One "Contato" column (prototype), so the table fits the tablet: a number to dial never breaks, the e-mail goes under it. */
-.clientes-telefone,
-.clientes-email {
+.cli-sub {
   display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+  overflow-wrap: anywhere;
 }
 
-.clientes-telefone,
-.clientes-tabela .central-num {
+.cli-fone {
   white-space: nowrap;
 }
 
-.clientes-email {
+.cli-seta {
   color: var(--f4-ink-muted);
-  font-size: var(--f4-text-secondary);
-  overflow-wrap: anywhere;
+  font-size: 1.375rem;
 }
 
-.clientes-situacao {
+/* Phone: one card per customer. */
+.cli-cartoes {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cli-cartao {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--f4-space-2);
+  gap: var(--f4-space-3);
+  color: inherit;
+  text-decoration: none;
 }
 
-.clientes-abrir {
-  color: var(--f4-ink-muted);
-}
-
-/* Names and money share the row: "Receber" goes under the situation instead of pushing the table sideways. */
-.clientes-fiado .clientes-situacao {
-  flex-wrap: wrap;
-}
-
-.clientes-cartoes .comanda-card-nome,
-.clientes-cartoes .comanda-card-meta {
-  white-space: normal;
+.cli-texto {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr auto;
+  gap: var(--f4-space-1) var(--f4-space-3);
+  justify-items: start;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.clientes-abas {
-  margin-bottom: var(--f4-space-3);
+.cli-texto > :not(b) {
+  grid-column: 1 / -1;
 }
 
-/* The record has up to five tabs: one row in a 360px sheet, with the focus ring inside the tab so the scrolling list never cuts it. */
-.clientes-abas-ficha {
-  gap: 0;
-}
-
-.clientes-abas-ficha .f4-tab {
-  flex: 1 0 auto;
-  min-width: 44px;
-  padding: 0 var(--f4-space-1);
-}
-
-.clientes-abas-ficha .f4-tab:focus-visible {
-  outline-offset: -3px;
-}
-
-@media (max-width: 380px) {
-  .clientes-abas-ficha .f4-tab {
-    padding: 0 2px;
-    font-size: var(--f4-text-meta);
-  }
-}
-
-.clientes-detalhe {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-
-.clientes-campos {
+.cli-campos {
   display: grid;
   gap: var(--f4-space-3);
   align-items: start;
 }
 
-@media (min-width: 1000px) {
-  .clientes-campos {
+.cli-campos .f4-field {
+  margin: 0;
+}
+
+/* The button of a line keeps its words on one line; the text beside it wraps. */
+.cli-pilha .f4-log .f4-btn {
+  flex: none;
+}
+
+.cli-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.cli-campos + .cli-acoes,
+.f4-section-head ~ .cli-acoes {
+  margin-top: var(--f4-space-3);
+}
+
+.cli-pilha .f4-section h3 {
+  line-height: 1.25;
+}
+
+/* The three balances of the record share a row while each has room. */
+.cli-ficha .f4-statgrid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.cli-ficha .f4-stat .f4-stat-value {
+  font-size: min(1.5rem, 17cqi);
+}
+
+/* A line of text under a number that keeps the target of the screen. */
+.cli-link {
+  min-height: var(--f4-hit-h);
+  margin-block: calc(-1 * var(--f4-space-2));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f4-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cli-pago {
+  color: var(--f4-success);
+}
+
+@media (min-width: 500px) {
+  .cli-abas {
+    padding: 0 var(--f4-space-3);
+  }
+
+  .cli-campos {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .f4-section .cli-campos {
+    gap: var(--f4-space-4);
+  }
+
+  /* The header of the record (prototype .acc-d__h): the line under the name sits close to it. */
+  .f4-sheet:has(.cli-ficha) .f4-sheet-desc {
+    margin: 0;
+    font-size: var(--f4-text-meta);
+  }
+}
+
+/* Phone: the five tabs of the record in one row of the sheet. */
+@media (max-width: 499px) {
+  .cli-ficha .f4-tablist {
+    margin-bottom: var(--f4-space-3);
+  }
+
+  .cli-ficha .f4-tab {
+    flex: 1 0 auto;
+    padding: 0 var(--f4-space-1);
+  }
+}
+
+@media (max-width: 380px) {
+  .cli-ficha .f4-tab {
+    padding: 0 2px;
+    font-size: var(--f4-text-meta);
   }
 }
