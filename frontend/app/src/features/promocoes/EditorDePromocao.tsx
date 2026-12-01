@@ -1,17 +1,17 @@
 import {
   BottomSheet,
   Button,
-  Chip,
+  Checkbox,
   formatBRL,
   MoneyField,
   Notice,
-  SearchField,
-  Skeleton,
+  Radio,
+  RadioCard,
+  Select,
   Switch,
   TextField,
 } from "@flow4tech/design-system";
-import { useEffect, useId, useRef, useState } from "react";
-import { buscarProdutos, type Produto } from "../comandas/cardapio";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api } from "../sessao/sessao";
 import { enviar } from "./dados";
 import {
@@ -21,31 +21,25 @@ import {
   corpoDeCriacao,
   DIAS_DA_SEMANA,
   type Erros,
+  escolhidos,
   type Formulario,
   formularioDaRegra,
   formularioNovo,
+  lerPercentual,
   nomesEntreAspas,
+  precoComDesconto,
+  precoDeTabela,
   type Regra,
   regraDoFormulario,
   type Tipo,
   textoDaOferta,
   textoDeQuando,
-  textoDosProdutos,
+  textoDoPercentual,
   validar,
 } from "./logica";
+import { type Cardapio, ProdutosDaRegra, SeletorDeProdutos } from "./SeletorDeProdutos";
 
-/** The prototype offers up to 20 units of a product in one set. */
-const QUANTIDADES = Array.from({ length: 21 }, (_, i) => i);
-
-/** The menu as the editor can use it: `permitido` false = the profile cannot read it at all. */
-interface Cardapio {
-  permitido: boolean;
-  produtos: Produto[] | undefined;
-  falhou: boolean;
-  recarregar: () => void;
-}
-
-function soDoCardapio(form: Formulario, produtos: readonly Produto[] | undefined): Formulario {
+function soDoCardapio(form: Formulario, produtos: Cardapio["produtos"]): Formulario {
   if (produtos === undefined) {
     return form;
   }
@@ -80,98 +74,247 @@ const ErroDoGrupo = ({ texto }: { texto: string | undefined }) =>
     </p>
   ) : null;
 
-function Produtos({
-  cardapio,
-  combo,
-  quantidades,
-  onMudar,
+/** One subject of the form under its name (prototype `.pm-fs`). */
+function Grupo({ nome, children }: { nome: string; children: ReactNode }) {
+  return (
+    <fieldset className="pm-grupo">
+      <legend className="f4-field-label">{nome}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+const ATALHOS = [
+  ["Todos os dias", [0, 1, 2, 3, 4, 5, 6]],
+  ["Seg a sex", [1, 2, 3, 4, 5]],
+  ["Sáb e dom", [0, 6]],
+] as const;
+
+/** When the rule holds: one off or repeating, its days, its dates and its hours. */
+function Quando({
+  form,
+  erros,
+  mudar,
+  comUltima,
+  onComUltima,
 }: {
-  cardapio: Cardapio;
-  combo: boolean;
-  quantidades: Formulario["quantidades"];
-  onMudar: (id: string, quantidade: number) => void;
+  form: Formulario;
+  erros: Erros;
+  mudar: (parte: Partial<Formulario>) => void;
+  /** The second date is asked for: a one-off rule from one day to another, a recurring one that ends. */
+  comUltima: boolean;
+  onComUltima: (com: boolean) => void;
 }) {
-  const [busca, setBusca] = useState("");
-  if (!cardapio.permitido) {
-    return <p className="mov-vazio">Seu perfil não vê o cardápio, então não dá para escolher os produtos.</p>;
-  }
-
-  if (cardapio.produtos === undefined) {
-    return cardapio.falhou ? (
-      <Notice
-        tone="error"
-        action={
-          <Button variant="secondary" onClick={cardapio.recarregar}>
-            Tentar novamente
-          </Button>
-        }
-      >
-        Não foi possível carregar o cardápio.
-      </Notice>
-    ) : (
-      <Skeleton rows={3} label="Carregando o cardápio" />
-    );
-  }
-
-  const marcados = Object.values(quantidades).filter((q) => q > 0).length;
-  const visiveis = buscarProdutos(cardapio.produtos, busca);
+  const id = useId();
+  const pontual = form.quando === "pontual";
+  const escolherModo = (quando: Formulario["quando"]) => {
+    onComUltima(form.ultimo !== "");
+    mudar({ quando });
+  };
+  const semUltima = () => {
+    onComUltima(false);
+    mudar({ ultimo: "" });
+  };
+  const ultima = comUltima ? (
+    <TextField
+      label={pontual ? "Até" : "Última data"}
+      type="date"
+      value={form.ultimo}
+      onChange={(e) => mudar({ ultimo: e.target.value })}
+      error={erros.ultimo}
+      hint={pontual ? "Em branco, vale um dia só." : undefined}
+    />
+  ) : null;
   return (
     <>
-      <SearchField
-        label="Buscar produto"
-        placeholder="Buscar produto"
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-      />
-      <p className="mov-rotulo" role="status">
-        {marcados === 0 ? "Nenhum produto marcado" : `${marcados} produto${marcados === 1 ? " marcado" : "s marcados"}`}
-      </p>
-      {visiveis.length === 0 ? (
-        <p className="mov-vazio">
-          {busca.trim() === "" ? "Nenhum produto no cardápio." : `Nada com “${busca.trim()}”.`}
-        </p>
+      <Grupo nome="Quando vale">
+        <div className="pm-duas">
+          <RadioCard
+            name={`${id}-modo`}
+            label="Pontual"
+            description="Um dia ou um período, uma vez só."
+            checked={pontual}
+            onChange={() => escolherModo("pontual")}
+          />
+          <RadioCard
+            name={`${id}-modo`}
+            label="Recorrente"
+            description="Repete nos dias da semana escolhidos."
+            checked={!pontual}
+            onChange={() => escolherModo("recorrente")}
+          />
+        </div>
+      </Grupo>
+      {pontual ? (
+        <>
+          <div className="pm-linha">
+            <Radio name={`${id}-periodo`} label="Um dia específico" checked={!comUltima} onChange={semUltima} />
+            <Radio
+              name={`${id}-periodo`}
+              label="De uma data até outra"
+              checked={comUltima}
+              onChange={() => onComUltima(true)}
+            />
+          </div>
+          <div className="pm-campos">
+            <TextField
+              label={comUltima ? "De" : "Dia"}
+              type="date"
+              value={form.primeiro}
+              onChange={(e) => mudar({ primeiro: e.target.value })}
+              error={erros.primeiro}
+            />
+            {ultima}
+          </div>
+        </>
       ) : (
-        <ul className="mov-lista" aria-label="Produtos">
-          {visiveis.map((p) => (
-            <li key={p.id}>
-              {combo ? (
-                <div className="div-item">
-                  <span className="mov-nome">{p.nome}</span>
-                  <span className="mov-num f4-num">{formatBRL(p.precoCentavos)}</span>
-                  <select
-                    aria-label={`Quantidade de ${p.nome}`}
-                    value={quantidades[p.id] ?? 0}
-                    onChange={(e) => onMudar(p.id, Number(e.target.value))}
-                  >
-                    {QUANTIDADES.map((q) => (
-                      <option key={q} value={q}>
-                        {q}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <label className="mov-linha">
-                  <input
-                    type="checkbox"
-                    checked={(quantidades[p.id] ?? 0) > 0}
-                    onChange={(e) => onMudar(p.id, e.target.checked ? 1 : 0)}
-                  />
-                  <span className="mov-marca" aria-hidden="true" />
-                  <span className="mov-nome">{p.nome}</span>
-                  <span className="mov-num f4-num">{formatBRL(p.precoCentavos)}</span>
-                </label>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <Grupo nome="Dias da semana">
+            <div className="pm-linha">
+              {DIAS_DA_SEMANA.map(({ dia, nome }) => (
+                <Checkbox
+                  key={dia}
+                  className="pm-opcao"
+                  label={nome.toLowerCase()}
+                  checked={form.dias.includes(dia)}
+                  onChange={(e) =>
+                    mudar({ dias: e.target.checked ? [...form.dias, dia] : form.dias.filter((d) => d !== dia) })
+                  }
+                />
+              ))}
+            </div>
+            <div className="pm-linha">
+              {ATALHOS.map(([texto, dias]) => (
+                <Button key={texto} variant="ghost" size="sm" onClick={() => mudar({ dias: [...dias] })}>
+                  {texto}
+                </Button>
+              ))}
+            </div>
+            <ErroDoGrupo texto={erros.dias} />
+          </Grupo>
+          <div className="pm-campos">
+            <TextField
+              label="Começa em (opcional)"
+              type="date"
+              value={form.primeiro}
+              onChange={(e) => mudar({ primeiro: e.target.value })}
+              error={erros.primeiro}
+            />
+          </div>
+          <Grupo nome="Termina">
+            <div className="pm-linha">
+              <Radio name={`${id}-fim`} label="Continua, sem data final" checked={!comUltima} onChange={semUltima} />
+              <Radio
+                name={`${id}-fim`}
+                label="Termina em uma data"
+                checked={comUltima}
+                onChange={() => onComUltima(true)}
+              />
+            </div>
+            <div className="pm-campos">{ultima}</div>
+          </Grupo>
+        </>
       )}
+      <Grupo nome="Horário">
+        <div className="pm-linha">
+          <Radio
+            name={`${id}-horario`}
+            label="O dia todo"
+            checked={!form.comHorario}
+            onChange={() => mudar({ comHorario: false })}
+          />
+          <Radio
+            name={`${id}-horario`}
+            label="Só em um horário"
+            checked={form.comHorario}
+            onChange={() => mudar({ comHorario: true })}
+          />
+        </div>
+        {form.comHorario ? (
+          <div className="pm-campos">
+            <TextField
+              label="Das"
+              type="time"
+              value={form.horaInicio}
+              onChange={(e) => mudar({ horaInicio: e.target.value })}
+              error={erros.horario}
+            />
+            <TextField
+              label="Às"
+              type="time"
+              value={form.horaFim}
+              onChange={(e) => mudar({ horaFim: e.target.value })}
+              hint={
+                atravessaMeiaNoite(form.horaInicio, form.horaFim) && form.horaInicio !== form.horaFim
+                  ? "Termina no dia seguinte."
+                  : undefined
+              }
+            />
+          </div>
+        ) : null}
+      </Grupo>
     </>
   );
 }
 
+/** What is being offered, when and where, in three lines that follow the typing (prototype `.pm-sum`). */
+function Resumo({
+  form,
+  previa,
+  cardapio,
+  unidade,
+}: {
+  form: Formulario;
+  previa: Regra | null;
+  cardapio: Cardapio;
+  unidade: string | undefined;
+}) {
+  const produtos = escolhidos(form);
+  const valor = Number(form.centavos);
+  let oferta: ReactNode;
+  if (form.tipo === "combo") {
+    const tabela = precoDeTabela(produtos, cardapio.produtos ?? []) ?? 0;
+    const economia = tabela - valor;
+    oferta = (
+      <>
+        Combo por <b>{valor > 0 ? formatBRL(valor) : "…"}</b>
+        {valor > 0 && tabela > 0
+          ? ` (soma dos itens ${formatBRL(tabela)}${economia > 0 ? `, economiza ${formatBRL(economia)}` : ""})`
+          : null}
+      </>
+    );
+  } else {
+    const percentual = form.tipo === "percentual" ? lerPercentual(form.percentual) : null;
+    let desconto: string | null = null;
+    if (percentual !== null) {
+      desconto = textoDoPercentual(percentual);
+    } else if (form.tipo === "valor" && valor > 0) {
+      desconto = formatBRL(valor);
+    }
+
+    oferta = (
+      <>
+        <b>{desconto ?? "Desconto"}</b>
+        {desconto === null ? null : form.tipo === "valor" ? " de desconto por unidade" : " de desconto"}
+        {" em "}
+        <b>{produtos.length}</b>
+        {produtos.length === 1 ? " produto" : " produtos"}
+      </>
+    );
+  }
+
+  return (
+    <div className="pm-resumo f4-num" aria-live="polite">
+      <p>{oferta}</p>
+      {previa ? <p>{textoDeQuando(previa)}</p> : null}
+      <p>{form.todasAsUnidades ? "Todas as unidades" : `Só em ${unidade ?? "esta unidade"}`}</p>
+    </div>
+  );
+}
+
 /**
- * Create or change one rule: the phone sheet, the side panel on tablet and computer (the same component). Products come last because the list is the long part. A version conflict keeps what was typed.
+ * Create or change one rule (prototype `.pm-ed`): the phone sheet, a wide window from 500px, in two columns on the computer (the rule on the left, its products and the summary on the right).
+ * A version conflict keeps what was typed.
  */
 export function EditorDePromocao({
   tipo,
@@ -188,6 +331,7 @@ export function EditorDePromocao({
   const formId = useId();
   const [base, setBase] = useState(regra);
   const [digitado, setForm] = useState<Formulario>(() => (regra ? formularioDaRegra(regra) : formularioNovo(tipo)));
+  const [comUltima, setComUltima] = useState(digitado.ultimo !== "");
   /** What the last attempt to save pointed at and is still wrong. */
   const [marcados, setMarcados] = useState<Erros>({});
   const [falha, setFalha] = useState<string | undefined>();
@@ -199,7 +343,9 @@ export function EditorDePromocao({
   const form = nova ? soDoCardapio(digitado, cardapio.produtos) : digitado;
   const combo = form.tipo === "combo";
   // A fixed value drops its message for good: it only comes back on the next attempt, never under the fingers of who is typing.
-  const erros: Erros = Object.fromEntries(Object.entries(validar(form, nova)).filter(([campo]) => campo in marcados));
+  const erros: Erros = Object.fromEntries(
+    Object.entries(validar(form, nova, comUltima)).filter(([campo]) => campo in marcados),
+  );
   const faltando = Object.keys(erros).length;
   if (faltando !== Object.keys(marcados).length) {
     setMarcados(erros);
@@ -216,10 +362,10 @@ export function EditorDePromocao({
   const mudar = (parte: Partial<Formulario>) => setForm((atual) => ({ ...atual, ...parte }));
   const previa = regraDoFormulario(form, base);
   const disputa = previa ? conflitos(previa, regras, agora) : [];
-  const oferta = previa && !validar(form, false).desconto ? textoDaOferta(previa, cardapio.produtos) : null;
+  const precoNovo = (preco: number) => precoComDesconto(form, preco);
 
   async function salvar() {
-    const achados = validar(form, nova);
+    const achados = validar(form, nova, comUltima);
     setMarcados(achados);
     setFalha(undefined);
     if (Object.keys(achados).length > 0) {
@@ -276,6 +422,7 @@ export function EditorDePromocao({
   }
 
   const nomeDoTipo = combo ? "combo" : "promoção";
+  const titulo = nova ? (combo ? "Novo combo" : "Nova promoção") : `Editar ${nomeDoTipo}`;
   return (
     <BottomSheet
       open
@@ -284,8 +431,9 @@ export function EditorDePromocao({
           onFechar();
         }
       }}
-      title={nova ? (combo ? "Novo combo" : "Nova promoção") : `Editar ${nomeDoTipo}`}
-      description="Vale para os próximos lançamentos. O que já foi lançado não muda."
+      size="xl"
+      title={titulo}
+      trail={["Promoções", titulo]}
       loading={enviando}
       error={faltando > 0 ? "Corrija os campos marcados." : falha}
       footer={
@@ -307,7 +455,9 @@ export function EditorDePromocao({
               <Button
                 variant="secondary"
                 onClick={() => {
-                  setForm(formularioDaRegra(outraVersao));
+                  const atual = formularioDaRegra(outraVersao);
+                  setForm(atual);
+                  setComUltima(atual.ultimo !== "");
                   setMarcados({});
                   setMudouFora(false);
                 }}
@@ -322,174 +472,105 @@ export function EditorDePromocao({
       ) : null}
       <form
         id={formId}
+        className="pm-editor"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void salvar();
         }}
       >
-        <TextField
-          label="Nome"
-          value={form.nome}
-          maxLength={80}
-          autoComplete="off"
-          onChange={(e) => mudar({ nome: e.target.value })}
-          error={erros.nome}
-        />
-        {nova && !combo ? (
-          <div className="div-modos" role="group" aria-label="Tipo de desconto">
-            <Chip selected={form.tipo === "percentual"} onClick={() => mudar({ tipo: "percentual" })}>
-              Percentual
-            </Chip>
-            <Chip selected={form.tipo === "valor"} onClick={() => mudar({ tipo: "valor" })}>
-              Valor fixo
-            </Chip>
-          </div>
-        ) : null}
-        {form.tipo === "percentual" ? (
+        <div>
           <TextField
-            label="Percentual (%)"
-            inputMode="decimal"
+            label="Nome"
+            placeholder={combo ? "Ex.: Dobradinha de chope e batata" : "Ex.: Happy hour de chope"}
+            value={form.nome}
+            maxLength={80}
             autoComplete="off"
-            value={form.percentual}
-            onChange={(e) => mudar({ percentual: e.target.value })}
-            error={erros.desconto}
+            onChange={(e) => mudar({ nome: e.target.value })}
+            error={erros.nome}
           />
-        ) : (
-          <MoneyField
-            label={combo ? "Preço do combo" : "Desconto por unidade"}
-            digits={form.centavos}
-            onDigitsChange={(centavos) => mudar({ centavos })}
-            error={erros.desconto}
-          />
-        )}
-
-        <p className="mov-rotulo">Quando vale</p>
-        <div className="div-modos" role="group" aria-label="Quando vale">
-          <Chip selected={form.quando === "recorrente"} onClick={() => mudar({ quando: "recorrente" })}>
-            Recorrente
-          </Chip>
-          <Chip selected={form.quando === "pontual"} onClick={() => mudar({ quando: "pontual" })}>
-            Pontual
-          </Chip>
-        </div>
-        {form.quando === "recorrente" ? (
-          <>
-            <div className="div-modos" role="group" aria-label="Dias da semana">
-              {DIAS_DA_SEMANA.map(({ dia, nome }) => {
-                const marcado = form.dias.includes(dia);
-                return (
-                  <Chip
-                    key={dia}
-                    selected={marcado}
-                    onClick={() => mudar({ dias: marcado ? form.dias.filter((d) => d !== dia) : [...form.dias, dia] })}
-                  >
-                    {nome}
-                  </Chip>
-                );
-              })}
+          <Grupo nome={combo ? "Preço" : "Desconto"}>
+            <div className="pm-campos">
+              {nova && !combo ? (
+                <Select
+                  label="Tipo de desconto"
+                  value={form.tipo}
+                  onChange={(e) => mudar({ tipo: e.target.value as Tipo })}
+                >
+                  <option value="percentual">Percentual (%)</option>
+                  <option value="valor">Valor fixo (R$)</option>
+                </Select>
+              ) : null}
+              {form.tipo === "percentual" ? (
+                <TextField
+                  label="Percentual (%)"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={form.percentual}
+                  onChange={(e) => mudar({ percentual: e.target.value })}
+                  error={erros.desconto}
+                />
+              ) : (
+                <MoneyField
+                  label={combo ? "Preço do combo" : "Desconto por unidade"}
+                  digits={form.centavos}
+                  onDigitsChange={(centavos) => mudar({ centavos })}
+                  error={erros.desconto}
+                />
+              )}
             </div>
-            <div className="div-modos">
-              <Button variant="secondary" onClick={() => mudar({ dias: [0, 1, 2, 3, 4, 5, 6] })}>
-                Todos os dias
-              </Button>
-              <Button variant="secondary" onClick={() => mudar({ dias: [1, 2, 3, 4, 5] })}>
-                Seg a sex
-              </Button>
-              <Button variant="secondary" onClick={() => mudar({ dias: [0, 6] })}>
-                Sáb e dom
-              </Button>
+          </Grupo>
+          <Quando form={form} erros={erros} mudar={mudar} comUltima={comUltima} onComUltima={setComUltima} />
+          <Grupo nome="Onde vale">
+            <div className="pm-linha">
+              <Radio
+                className="pm-opcao"
+                name={`${formId}-onde`}
+                label="Todas as unidades"
+                checked={form.todasAsUnidades}
+                onChange={() => mudar({ todasAsUnidades: true })}
+              />
+              <Radio
+                className="pm-opcao"
+                name={`${formId}-onde`}
+                label={`Só em ${unidade ?? "esta unidade"}`}
+                checked={!form.todasAsUnidades}
+                onChange={() => mudar({ todasAsUnidades: false })}
+              />
             </div>
-            <ErroDoGrupo texto={erros.dias} />
-          </>
-        ) : null}
-        <TextField
-          label={form.quando === "pontual" ? "Dia" : "Começa em (opcional)"}
-          type="date"
-          value={form.primeiro}
-          onChange={(e) => mudar({ primeiro: e.target.value })}
-          error={erros.primeiro}
-        />
-        <TextField
-          label={form.quando === "pontual" ? "Até (opcional)" : "Última data (opcional)"}
-          type="date"
-          value={form.ultimo}
-          onChange={(e) => mudar({ ultimo: e.target.value })}
-          error={erros.ultimo}
-          hint={form.quando === "pontual" ? "Em branco, vale um dia só." : "Em branco, continua sem data final."}
-        />
-        <Switch
-          label="Só em um horário"
-          checked={form.comHorario}
-          onCheckedChange={(comHorario) => mudar({ comHorario })}
-        />
-        {form.comHorario ? (
-          <>
-            <TextField
-              label="Das"
-              type="time"
-              value={form.horaInicio}
-              onChange={(e) => mudar({ horaInicio: e.target.value })}
-              error={erros.horario}
-            />
-            <TextField
-              label="Às"
-              type="time"
-              value={form.horaFim}
-              onChange={(e) => mudar({ horaFim: e.target.value })}
-              hint={
-                atravessaMeiaNoite(form.horaInicio, form.horaFim) && form.horaInicio !== form.horaFim
-                  ? "Termina no dia seguinte."
-                  : undefined
-              }
-            />
-          </>
-        ) : null}
-
-        <p className="mov-rotulo">Onde vale</p>
-        <div className="div-modos" role="group" aria-label="Onde vale">
-          <Chip selected={form.todasAsUnidades} onClick={() => mudar({ todasAsUnidades: true })}>
-            Todas as unidades
-          </Chip>
-          <Chip selected={!form.todasAsUnidades} onClick={() => mudar({ todasAsUnidades: false })}>
-            {`Só em ${unidade ?? "esta unidade"}`}
-          </Chip>
+          </Grupo>
+          <Switch label="Ligada" checked={form.ativo} onCheckedChange={(ativo) => mudar({ ativo })} />
         </div>
-        <Switch label="Ligada" checked={form.ativo} onCheckedChange={(ativo) => mudar({ ativo })} />
-
-        <p className="mov-rotulo">{combo ? "Produtos e quantidades" : "Em quais produtos"}</p>
-        {base ? (
-          <>
-            <p>{textoDosProdutos(base, cardapio.produtos)}</p>
-            <p className="mov-vazio">
-              Tipo e produtos não mudam depois de criados. Para outro conjunto, desative esta regra e crie outra.
-            </p>
-          </>
-        ) : (
-          <>
-            <Produtos
-              cardapio={cardapio}
-              combo={combo}
-              quantidades={form.quantidades}
-              onMudar={(id, quantidade) =>
-                setForm((atual) => ({ ...atual, quantidades: { ...atual.quantidades, [id]: quantidade } }))
-              }
-            />
-            <ErroDoGrupo texto={erros.produtos} />
-          </>
-        )}
-
-        {oferta && previa ? (
-          <p className="mov-resumo" aria-live="polite">
-            {`${oferta.valor}${combo ? " ·" : ""} ${oferta.nota}. ${textoDeQuando(previa)}.`}
-          </p>
-        ) : null}
-        {disputa.length > 0 ? (
-          <Notice tone="warning">
-            {`Conflito com ${nomesEntreAspas(disputa)}: no mesmo produto e momento. Cada item recebe uma promoção só: o combo vem primeiro; entre descontos, vale o maior.`}
-          </Notice>
-        ) : null}
-        <p className="mov-vazio">Os horários valem no relógio da unidade; as datas seguem o relógio deste aparelho.</p>
+        <div>
+          <p className="f4-field-label">{combo ? "Quais produtos e quantos de cada" : "Em quais produtos"}</p>
+          {base ? (
+            <>
+              <ProdutosDaRegra regra={base} cardapio={cardapio} precoNovo={precoNovo} />
+              <p className="pm-nota">
+                Tipo e produtos não mudam depois de criados. Para outro conjunto, desative esta regra e crie outra.
+              </p>
+            </>
+          ) : (
+            <>
+              <SeletorDeProdutos
+                cardapio={cardapio}
+                combo={combo}
+                quantidades={form.quantidades}
+                precoNovo={precoNovo}
+                onMudar={(novas) => setForm((atual) => ({ ...atual, quantidades: { ...atual.quantidades, ...novas } }))}
+              />
+              <ErroDoGrupo texto={erros.produtos} />
+            </>
+          )}
+          <Resumo form={form} previa={previa} cardapio={cardapio} unidade={unidade} />
+          {disputa.length > 0 ? (
+            <Notice tone="warning">
+              {`Conflito com ${nomesEntreAspas(disputa)}: no mesmo produto e momento. Cada item recebe uma promoção só: o combo vem primeiro; entre descontos, vale o maior.`}
+            </Notice>
+          ) : null}
+          <p className="pm-nota">Vale para os próximos lançamentos. O que já foi lançado não muda.</p>
+          <p className="pm-nota">Os horários valem no relógio da unidade; as datas seguem o relógio deste aparelho.</p>
+        </div>
       </form>
     </BottomSheet>
   );

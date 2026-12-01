@@ -80,21 +80,27 @@ const cardapio = jsonDoContrato("get", "/cardapio/produtos", 200, [
 
 type Stubs = Parameters<typeof stubRede>[0];
 
+const categorias = jsonDoContrato("get", "/cardapio/categorias", 200, [
+  { id: "bebidas", nome: "Bebidas", ativa: true, versao: 1, categoriaPaiId: null },
+  { id: "comidas", nome: "Comidas", ativa: true, versao: 1, categoriaPaiId: null },
+]);
+
 const base = (extra: Stubs = {}, permissoes = GERENCIAR): Stubs => ({
   "POST /refresh": json(sessaoJson()),
   "GET /comandas": json([]),
   "GET /sessao/permissoes": json({ permissoes }),
   "GET /promocoes": lista(happy, combo, antiga),
   "GET /cardapio/produtos": cardapio,
+  "GET /cardapio/categorias": () => categorias.clone(),
   ...extra,
 });
 
 const erro = (status: number, codigo: string) => json({ codigo }, { status });
 const linha = async (nome: string) => {
-  const regras = await screen.findByRole("list", { name: "Promoções e combos" });
-  const achada = within(regras)
-    .getAllByRole("listitem")
-    .find((li) => li.querySelector(".gestao-nome")?.firstChild?.textContent === nome);
+  const tabela = await screen.findByRole("table", { name: "Promoções e combos" });
+  const achada = within(tabela)
+    .getAllByRole("row")
+    .find((tr) => tr.querySelector("strong")?.textContent === nome);
   if (!achada) {
     throw new Error(`sem linha ${nome}`);
   }
@@ -110,7 +116,8 @@ describe("lista de promoções e combos", () => {
     const h = await linha("Happy hour de chope");
     expect(await h.findByText("1 produto: Chope 300 ml")).toBeVisible();
     expect(h.getByText("20%")).toBeVisible();
-    expect(h.getByText("Promoção · Recorrente · todos os dias · o dia todo · sem data final")).toBeVisible();
+    expect(h.getByRole("cell", { name: "Promoção" })).toBeVisible();
+    expect(h.getByText("Recorrente · todos os dias · o dia todo · sem data final")).toBeVisible();
     expect(h.getByText("Todas as unidades")).toBeVisible();
     expect(h.getByText("Ativa agora")).toBeVisible();
 
@@ -124,23 +131,54 @@ describe("lista de promoções e combos", () => {
     expect((await linha("Verão passado")).getByText("Desativada")).toBeVisible();
   });
 
-  it("filters by type and by situation, each chip with its count", async () => {
+  it("counts the situations in four indicators and filters by type and by situation", async () => {
     stubRede(base());
     await renderEm("/gestao/promocoes");
     const tipo = within(await screen.findByRole("group", { name: "Tipo" }));
     const situacoes = within(screen.getByRole("group", { name: "Situação" }));
     expect(tipo.getByRole("button", { name: "Todas 3" })).toHaveAttribute("aria-pressed", "true");
-    expect(situacoes.getByRole("button", { name: "Ativas agora 1" })).toBeVisible();
-    expect(situacoes.getByRole("button", { name: "Desativadas ou encerradas 1" })).toBeVisible();
+    const resumo = within(screen.getByRole("region", { name: "Resumo" }));
+    for (const [nome, quantas] of [
+      ["Ativas agora", "1"],
+      ["Agendadas", "1"],
+      ["Fora da janela", "0"],
+      ["Desativadas ou encerradas", "1"],
+    ] as const) {
+      expect(resumo.getByText(nome).nextElementSibling).toHaveTextContent(quantas);
+    }
 
     await userEvent.click(tipo.getByRole("button", { name: "Combos 1" }));
     expect(screen.getByText("Dobradinha")).toBeVisible();
     expect(screen.queryByText("Happy hour de chope")).toBeNull();
 
-    await userEvent.click(situacoes.getByRole("button", { name: "Ativas agora 1" }));
+    await userEvent.click(situacoes.getByRole("button", { name: "Ativas agora" }));
     expect(screen.getByText("Nada por aqui com esse filtro.")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(screen.getByText("Happy hour de chope")).toBeVisible();
+    await userEvent.click(situacoes.getByRole("button", { name: "Desativadas" }));
+    expect(screen.getByText("Verão passado")).toBeVisible();
+    expect(screen.queryByText("Dobradinha")).toBeNull();
+  });
+
+  it("shows one card per rule on the phone, the counts on the chips and no indicators", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    stubRede(base());
+    await renderEm("/gestao/promocoes");
+
+    const regras = await screen.findByRole("list", { name: "Promoções e combos" });
+    expect(within(regras).getAllByRole("listitem")).toHaveLength(3);
+    expect(await within(regras).findByText("1 produto: Chope 300 ml")).toBeVisible();
+    expect(
+      within(regras).getByText("Combo · Recorrente · todos os dias · o dia todo · desde 01/01/2099 · sem data final"),
+    ).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Resumo" })).toBeNull();
+    const situacoes = within(screen.getByRole("group", { name: "Situação" }));
+    expect(situacoes.getByRole("button", { name: "Ativas agora 1" })).toBeVisible();
+    await userEvent.click(situacoes.getByRole("button", { name: "Desativadas ou encerradas 1" }));
+    const filtradas = within(screen.getByRole("list", { name: "Promoções e combos" }));
+    expect(filtradas.getAllByRole("listitem")).toHaveLength(1);
+    expect(filtradas.getByRole("button", { name: "Ativar Verão passado" })).toBeVisible();
   });
 
   it("warns which rules dispute the same product at the same time", async () => {
@@ -169,6 +207,7 @@ describe("lista de promoções e combos", () => {
     expect(screen.getByRole("button", { name: "Nova promoção" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Novo combo" })).toBeVisible();
     expect(screen.queryByRole("group", { name: "Situação" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("shows a skeleton while the list loads", async () => {
@@ -187,14 +226,15 @@ describe("lista de promoções e combos", () => {
     expect(await screen.findByText("Happy hour de chope")).toBeVisible();
   });
 
-  it("says the list may be stale when the connection drops", async () => {
+  it("keeps one offline banner, which says the list may be stale", async () => {
     stubRede(base());
     await renderEm("/gestao/promocoes");
     await linha("Happy hour de chope");
     act(() => {
       window.dispatchEvent(new Event("offline"));
     });
-    expect(screen.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    expect(screen.getByText(/A lista pode estar desatualizada\./)).toBeVisible();
+    expect(screen.getAllByText("Sem conexão")).toHaveLength(1);
     expect(screen.getByText("Happy hour de chope")).toBeVisible();
     act(() => {
       window.dispatchEvent(new Event("online"));
@@ -205,7 +245,8 @@ describe("lista de promoções e combos", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     stubRede(base({ "GET /promocoes": () => new Promise<Response>(() => undefined) }));
     await renderEm("/gestao/promocoes");
-    expect(await screen.findByText("Sem conexão. As promoções aparecem quando a conexão voltar.")).toBeVisible();
+    expect(await screen.findByText("As promoções aparecem quando a conexão voltar.")).toBeVisible();
+    expect(screen.getAllByText("Sem conexão")).toHaveLength(1);
     vi.restoreAllMocks();
   });
 
@@ -346,13 +387,13 @@ describe("criar e agendar", () => {
     await userEvent.type(f.getByLabelText("Nome"), "Quinta do chope");
     await userEvent.type(f.getByLabelText("Percentual (%)"), "15");
     const dias = within(f.getByRole("group", { name: "Dias da semana" }));
-    for (const d of ["Seg", "Ter", "Qua", "Sex"]) {
-      await userEvent.click(dias.getByRole("button", { name: d }));
+    for (const d of ["seg", "ter", "qua", "sex"]) {
+      await userEvent.click(dias.getByRole("checkbox", { name: d }));
     }
-    await userEvent.click(f.getByRole("switch", { name: "Só em um horário" }));
+    await userEvent.click(f.getByRole("radio", { name: "Só em um horário" }));
     mudar(f.getByLabelText("Das"), "17:00");
     mudar(f.getByLabelText("Às"), "19:00");
-    await userEvent.click(await f.findByRole("button", { name: "Só em Unidade Centro" }));
+    await userEvent.click(await f.findByRole("radio", { name: "Só em Unidade Centro" }));
     await userEvent.click(await f.findByRole("checkbox", { name: /Chope 300 ml/ }));
     await userEvent.click(f.getByRole("button", { name: "Criar promoção" }));
 
@@ -381,9 +422,9 @@ describe("criar e agendar", () => {
     const f = await folha("Nova promoção");
 
     await userEvent.type(f.getByLabelText("Nome"), "Réveillon");
-    await userEvent.click(f.getByRole("button", { name: "Valor fixo" }));
+    await userEvent.selectOptions(f.getByLabelText("Tipo de desconto"), "Valor fixo (R$)");
     await userEvent.type(f.getByLabelText("Desconto por unidade"), "200");
-    await userEvent.click(f.getByRole("button", { name: "Pontual" }));
+    await userEvent.click(f.getByRole("radio", { name: "Pontual" }));
     mudar(f.getByLabelText("Dia"), "2099-12-31");
     expect(f.queryByRole("group", { name: "Dias da semana" })).toBeNull();
     await userEvent.click(f.getByRole("switch", { name: "Ligada" }));
@@ -411,10 +452,14 @@ describe("criar e agendar", () => {
 
     await userEvent.type(f.getByLabelText("Nome"), "Torre");
     await userEvent.type(f.getByLabelText("Preço do combo"), "4500");
-    await userEvent.selectOptions(await f.findByLabelText("Quantidade de Água"), "2");
-    await userEvent.selectOptions(f.getByLabelText("Quantidade de Batata frita"), "1");
+    expect(f.getByText("Nenhum produto no combo")).toBeVisible();
+    await userEvent.type(await f.findByLabelText("Quantidade de Água"), "2");
+    await userEvent.type(f.getByLabelText("Quantidade de Batata frita"), "1");
+    expect(f.getByText("2 produtos no combo")).toBeVisible();
     await userEvent.click(f.getByRole("button", { name: "Sáb e dom" }));
-    expect(f.getByText(/R\$ 45,00 · economiza R\$ 5,00/)).toBeVisible();
+    expect(f.getByText(/^Combo por/)).toHaveTextContent(
+      "Combo por R$ 45,00 (soma dos itens R$ 50,00, economiza R$ 5,00)",
+    );
     await userEvent.click(f.getByRole("button", { name: "Criar combo" }));
 
     await screen.findByText(/criada|criado/);
@@ -426,6 +471,93 @@ describe("criar e agendar", () => {
         { produtoId: "agua", quantidade: 2 },
         { produtoId: "batata", quantidade: 1 },
       ],
+    });
+  });
+
+  it("keeps the units of a combo between 0 and 20, digits only", async () => {
+    stubRede(base());
+    await renderEm("/gestao/promocoes");
+    await userEvent.click(await screen.findByRole("button", { name: "Novo combo" }));
+    const f = await folha("Novo combo");
+
+    const agua = await f.findByLabelText("Quantidade de Água");
+    await userEvent.type(agua, "35");
+    expect(agua).toHaveValue("20");
+    mudar(agua, "-2x");
+    expect(agua).toHaveValue("2");
+    mudar(agua, "");
+    expect(agua).toHaveValue("0");
+  });
+
+  it("marks what is on screen by category, shows each new price and clears", async () => {
+    stubRede(
+      base({
+        "GET /cardapio/produtos": jsonDoContrato("get", "/cardapio/produtos", 200, [
+          produto("chope", "Chope 300 ml", 1200),
+          produto("agua", "Água", 505),
+          { ...produto("batata", "Batata frita", 4000), categoriaId: "comidas" },
+        ]),
+      }),
+    );
+    await renderEm("/gestao/promocoes");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova promoção" }));
+    const f = await folha("Nova promoção");
+    await userEvent.type(f.getByLabelText("Percentual (%)"), "10");
+    await f.findByRole("option", { name: "Comidas" });
+    await userEvent.selectOptions(f.getByLabelText("Categoria"), "Bebidas");
+    expect(f.queryByRole("checkbox", { name: /Batata/ })).toBeNull();
+    await userEvent.click(f.getByRole("button", { name: "Marcar os que aparecem" }));
+    expect(f.getByText("2 produtos marcados")).toBeVisible();
+    // Half a cent goes up, as on the server: 10% of R$ 5,05 takes 51 cents.
+    expect(f.getByRole("checkbox", { name: /Água/ })).toHaveAccessibleName(/de R\$\s5,05 por R\$\s4,54/);
+    expect(f.getByText(/de desconto em/)).toHaveTextContent("10% de desconto em 2 produtos");
+    await userEvent.click(f.getByRole("button", { name: "Limpar" }));
+    expect(f.getByText("Nenhum produto marcado")).toBeVisible();
+  });
+
+  it("asks for the last day when told to end on a date, and forgets it when told to go on", async () => {
+    const chamadas = stubRede(base({ "POST /promocoes": criada }));
+    await renderEm("/gestao/promocoes");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova promoção" }));
+    const f = await folha("Nova promoção");
+    await userEvent.type(f.getByLabelText("Nome"), "Quinta");
+    await userEvent.type(f.getByLabelText("Percentual (%)"), "10");
+    await userEvent.click(await f.findByRole("checkbox", { name: /Água/ }));
+    expect(f.queryByLabelText("Última data")).toBeNull();
+    await userEvent.click(f.getByRole("radio", { name: "Termina em uma data" }));
+    await userEvent.click(f.getByRole("button", { name: "Criar promoção" }));
+    expect(f.getByText("Informe a última data, ou escolha “Continua, sem data final”.")).toBeVisible();
+    expect(chamadas.some((c) => c.method === "POST" && c.path === "/promocoes")).toBe(false);
+
+    mudar(f.getByLabelText("Última data"), "2099-12-31");
+    await userEvent.click(f.getByRole("radio", { name: "Continua, sem data final" }));
+    await userEvent.click(f.getByRole("button", { name: "Criar promoção" }));
+    await screen.findByText(/criada\./);
+    expect(chamadas.find((c) => c.method === "POST" && c.path === "/promocoes")?.body).toMatchObject({
+      validoAte: null,
+    });
+  });
+
+  it("holds one day, not the stretch typed before, once a one-off rule is told so", async () => {
+    const chamadas = stubRede(base({ "POST /promocoes": criada }));
+    await renderEm("/gestao/promocoes");
+    await userEvent.click(await screen.findByRole("button", { name: "Nova promoção" }));
+    const f = await folha("Nova promoção");
+    await userEvent.type(f.getByLabelText("Nome"), "Festa");
+    await userEvent.type(f.getByLabelText("Percentual (%)"), "10");
+    await userEvent.click(await f.findByRole("checkbox", { name: /Água/ }));
+    await userEvent.click(f.getByRole("radio", { name: "Pontual" }));
+    await userEvent.click(f.getByRole("radio", { name: "De uma data até outra" }));
+    mudar(f.getByLabelText("De"), "2099-12-30");
+    mudar(f.getByLabelText("Até"), "2099-12-31");
+    await userEvent.click(f.getByRole("radio", { name: "Um dia específico" }));
+    expect(f.queryByLabelText("Até")).toBeNull();
+    expect(f.getByLabelText("Dia")).toHaveValue("2099-12-30");
+    await userEvent.click(f.getByRole("button", { name: "Criar promoção" }));
+    await screen.findByText(/criada\./);
+    expect(chamadas.find((c) => c.method === "POST" && c.path === "/promocoes")?.body).toMatchObject({
+      validoDe: new Date(2099, 11, 30).toISOString(),
+      validoAte: new Date(2099, 11, 31).toISOString(),
     });
   });
 
@@ -473,7 +605,7 @@ describe("criar e agendar", () => {
     await userEvent.click(await f.findByRole("checkbox", { name: /Água/ }));
     expect(f.queryByText("Escolha ao menos um produto.")).toBeNull();
     expect(f.queryByText("Corrija os campos marcados.")).toBeNull();
-    expect(f.getByText(/^10% de desconto\./)).toBeVisible();
+    expect(f.getByText(/de desconto em/)).toHaveTextContent("10% de desconto em 1 produto");
   });
 
   it("warns about a conflict before saving, without blocking", async () => {
@@ -582,9 +714,11 @@ describe("editar", () => {
     const f = await abrir();
 
     expect(f.getByText(/Tipo e produtos não mudam depois de criados/)).toBeVisible();
-    expect(f.getByText("1 produto: Chope 300 ml")).toBeVisible();
-    expect(f.queryByRole("checkbox")).toBeNull();
-    expect(f.queryByRole("button", { name: "Valor fixo" })).toBeNull();
+    const daRegra = within(await f.findByRole("list", { name: "Produtos da regra" }));
+    expect(daRegra.getByRole("listitem")).toHaveTextContent("Chope 300 ml");
+    expect(daRegra.queryByRole("checkbox")).toBeNull();
+    expect(f.queryByLabelText("Tipo de desconto")).toBeNull();
+    expect(f.queryByRole("searchbox")).toBeNull();
     mudar(f.getByLabelText("Percentual (%)"), "25");
     await userEvent.click(f.getByRole("button", { name: "Salvar" }));
 

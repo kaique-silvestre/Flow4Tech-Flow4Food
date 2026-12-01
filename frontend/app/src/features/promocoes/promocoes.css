@@ -1,45 +1,297 @@
-/* Promotions (/gestao/promocoes). Rows, chips and pick lists reuse the management and sheet classes; only the wide row is new. Reference: prototipos/index.html#m=web&screen=promocoes. */
-.promo-linha .gestao-nome {
-  white-space: normal;
+/* Promotions (prototype #m=web&screen=promocoes): filters, cards of the narrow boxes and the two-column editor. Header, indicators, table, chips and window are the design system's. */
+.promo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
 }
 
-.promo-extra {
-  grid-column: 1 / -1;
+.promo :is(.f4-notice, .f4-empty),
+.promo-sem-resultado p,
+.pm-editor .f4-field,
+.pm-nota,
+.pm-resumo p {
   margin: 0;
 }
 
-.promo-cabeca {
-  display: none;
+.promo-chips,
+.pm-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
 }
 
-/* Above 1100 the list is the prototype's table: one set of columns for the headings and every row (DESIGN.md, list and detail). */
-@media (min-width: 1101px) {
-  .promo-tabela {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto auto;
-    column-gap: var(--f4-space-4);
+.pm-linha:not(:has(.pm-opcao)) {
+  column-gap: 18px;
+}
+
+.promo :is(strong, small) {
+  display: block;
+}
+
+.promo small,
+.pm-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 400;
+}
+
+.promo-acoes {
+  display: flex;
+  gap: var(--f4-space-2);
+}
+
+.promo-sem-resultado {
+  display: grid;
+  justify-items: center;
+  gap: var(--f4-space-2);
+}
+
+/* The hidden heading of the actions stays inside the scroller instead of widening the page. */
+.promo .f4-table-scroll,
+.pm-linhas {
+  position: relative;
+}
+
+.promo-nome {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+}
+
+.promo-valor {
+  white-space: nowrap;
+}
+
+.promo-quando {
+  min-width: 13rem;
+}
+
+.promo-cartoes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promo-cartoes > li {
+  display: grid;
+  gap: var(--f4-space-1);
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.promo-cartoes [data-parado] {
+  color: var(--f4-ink-muted);
+}
+
+.promo-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  font-size: var(--f4-text-body);
+}
+
+.promo-topo > :last-child {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+}
+
+/* Editor (prototype .pm-ed). */
+.pm-editor {
+  display: grid;
+  align-items: start;
+  gap: var(--f4-space-4) 28px;
+  padding-top: var(--f4-space-4);
+}
+
+.pm-editor > div,
+.pm-grupo {
+  display: grid;
+  gap: var(--f4-space-3);
+  min-width: 0;
+}
+
+.pm-grupo {
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pm-grupo > legend {
+  padding: 0;
+}
+
+.pm-campos,
+.pm-duas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--f4-space-3);
+}
+
+.pm-opcao {
+  min-height: var(--f4-chip-h);
+  padding: 0 var(--f4-space-3) 0 10px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  font-weight: 500;
+}
+
+.pm-opcao:has(:checked) {
+  border-color: var(--f4-border-strong);
+}
+
+.pm-pick {
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  overflow: hidden;
+}
+
+.pm-busca,
+.pm-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+  padding: 10px;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.pm-busca > .f4-search {
+  flex: 1 1 11rem;
+}
+
+.pm-busca > .f4-field {
+  flex: 0 1 221px;
+}
+
+.pm-cabeca {
+  min-height: 44px;
+  padding: var(--f4-space-2) var(--f4-space-3);
+}
+
+.pm-cabeca > p {
+  flex: 1;
+}
+
+.pm-vazio {
+  padding: var(--f4-space-3);
+}
+
+.pm-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-linhas li {
+  padding: 2px var(--f4-space-3);
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.pm-linhas li:last-child {
+  border-bottom: 0;
+}
+
+.pm-linhas [data-marcado] {
+  background: var(--f4-surface-2);
+}
+
+.pm-linhas .f4-choice-text {
+  flex: 1;
+}
+
+.pm-rotulo,
+.pm-linha-do-combo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-linha-do-combo {
+  min-height: var(--f4-hit-h);
+}
+
+.pm-linha-do-combo:has(input) {
+  padding-block: 6px;
+}
+
+.pm-linha-do-combo input {
+  flex: none;
+  width: 60px;
+  text-align: center;
+}
+
+.pm-produto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pm-preco {
+  white-space: nowrap;
+}
+
+/* The old price stays in the muted ink: the faint gray would not read on the soft fill of a marked line. */
+.pm-preco s {
+  margin-right: var(--f4-space-1);
+  color: var(--f4-ink-muted);
+}
+
+.pm-resumo {
+  padding: var(--f4-space-3) 14px;
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface-2);
+}
+
+/* One line of chips that scrolls sideways on the phone; one field per line there too. */
+@media (max-width: 499px) {
+  .promo-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
   }
 
-  .promo-tabela :is(.promo-cabeca, .gestao-lista, .promo-linha) {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
+  .promo-chips > * {
+    flex: none;
   }
 
-  .promo-tabela .promo-linha {
-    align-items: center;
-    column-gap: var(--f4-space-4);
+  .pm-campos {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .promo-linha .gestao-topo {
-    display: contents;
+  /* The count on its own line, the two shortcuts side by side under it. */
+  .pm-cabeca > p {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 500px) {
+  .promo {
+    gap: 20px;
   }
 
-  .promo-cabeca {
-    padding-bottom: var(--f4-space-2);
-    border-bottom: 1px solid var(--f4-border-strong);
-    color: var(--f4-ink-muted);
-    font-size: var(--f4-text-meta);
-    font-weight: 600;
+  /* The price of a combo reads like the fields beside it, not like a cash entry. */
+  .pm-editor .f4-money .f4-input {
+    font-size: var(--f4-field-fs);
+    font-weight: 400;
+  }
+
+  .pm-linhas {
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1000px) {
+  .pm-editor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -189,12 +189,19 @@ async function abrir(
   return estado;
 }
 
-const lista = (page: Page) => page.getByRole("list", { name: "Promoções e combos" });
+/** The rules: a table where it fits (the computer), one card per rule on the phone, the tablet and any narrower box. */
+const lista = (page: Page) =>
+  page.getByRole("table", { name: "Promoções e combos" }).or(page.getByRole("list", { name: "Promoções e combos" }));
+const regrasNaTela = (page: Page) => lista(page).locator("tbody tr, :scope > li");
 
 emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
   test("lists every situation, warns of the conflict and filters", async ({ page }) => {
     await abrir(page);
-    await expect(lista(page).getByRole("listitem")).toHaveCount(6);
+    await expect(regrasNaTela(page)).toHaveCount(6);
+    // The phone has no indicators: there the chips of the situation carry the counts.
+    await expect(page.getByRole("region", { name: "Resumo" })).toHaveCount(largura < 500 ? 0 : 1);
+    const situacao = (nome: string, quantas: number) =>
+      page.getByRole("button", { name: largura < 500 ? `${nome} ${quantas}` : nome, exact: true });
     for (const selo of ["Ativa agora", "Fora da janela", "Agendada", "Desativada", "Encerrada", "Conflito"]) {
       await expect(lista(page).getByText(selo, { exact: true }).first()).toBeVisible();
     }
@@ -206,36 +213,31 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     }
 
     await fotografar(page, "lista");
-    await lista(page).getByRole("listitem").last().scrollIntoViewIfNeeded();
+    await regrasNaTela(page).last().scrollIntoViewIfNeeded();
     await fotografar(page, "lista-fim");
 
     await page.getByRole("button", { name: "Combos 1" }).click();
-    await expect(lista(page).getByRole("listitem")).toHaveCount(1);
+    await expect(regrasNaTela(page)).toHaveCount(1);
     await fotografar(page, "filtro-combos");
 
-    await page.getByRole("button", { name: "Agendadas 1" }).click();
+    await situacao("Agendadas", 1).click();
     await expect(page.getByText("Nada por aqui com esse filtro.")).toBeVisible();
     await fotografar(page, "filtro-sem-resultado");
     await page.getByRole("button", { name: "Limpar filtros" }).click();
-    await expect(lista(page).getByRole("listitem")).toHaveCount(6);
+    await expect(regrasNaTela(page)).toHaveCount(6);
   });
 
-  test("keeps the columns of the list aligned under their headings on the computer", async ({ page }) => {
-    test.skip(largura <= 1100, "below 1100 the rows stack");
+  test("fits the table in its card, with the actions in sight, on the computer", async ({ page }) => {
+    test.skip(largura < 1280, "below the full computer width the rules are cards");
     await abrir(page);
-    await expect(lista(page).getByRole("listitem")).toHaveCount(6);
-    const colunas = [
-      ["Nome", ".gestao-nome"],
-      ["Oferta", ".gestao-preco"],
-      ["Quando e onde", "li > div.f4-num"],
-      ["Situação", ".gestao-selos"],
-    ] as const;
-    for (const [titulo, celulas] of colunas) {
-      const cabeca = await page.getByRole("main").getByText(titulo, { exact: true }).boundingBox();
-      const esquerdas = await lista(page)
-        .locator(celulas)
-        .evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().x)));
-      expect([...new Set(esquerdas)], titulo).toEqual([Math.round(cabeca?.x ?? -1)]);
+    await expect(page.getByRole("table", { name: "Promoções e combos" })).toBeVisible();
+    const sobra = await page
+      .locator(".promo .f4-table-scroll")
+      .evaluate((e) => ({ largura: e.clientWidth, conteudo: e.scrollWidth }));
+    expect(sobra.conteudo).toBeLessThanOrEqual(sobra.largura);
+    for (const botao of await page.getByRole("button", { name: /^(Editar|Ativar|Desativar) / }).all()) {
+      await botao.scrollIntoViewIfNeeded();
+      await expect(botao).toBeInViewport({ ratio: 1 });
     }
   });
 
@@ -245,9 +247,9 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await page.getByRole("button", { name: "Editar Happy hour do chopp" }).hover();
     await fotografar(page, "hover");
     await page.mouse.move(0, 0);
-    await page.getByRole("button", { name: "Nova promoção" }).focus();
+    await page.getByRole("button", { name: "Novo combo" }).focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Novo combo" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Nova promoção" })).toBeFocused();
     await fotografar(page, "foco");
   });
 
@@ -266,7 +268,8 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await expect(page.getByRole("status", { name: "Carregando as promoções" })).toBeVisible();
     await fotografar(page, "carregando");
     await context.setOffline(true);
-    await expect(page.getByText("Sem conexão. As promoções aparecem quando a conexão voltar.")).toBeVisible();
+    await expect(page.getByText("As promoções aparecem quando a conexão voltar.")).toBeVisible();
+    await expect(page.getByText("Sem conexão", { exact: true })).toHaveCount(1);
     await fotografar(page, "sem-conexao");
   });
 
@@ -274,7 +277,8 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await abrir(page);
     await expect(lista(page)).toBeVisible();
     await context.setOffline(true);
-    await expect(page.getByText("Sem conexão. A lista pode estar desatualizada.")).toBeVisible();
+    await expect(page.getByText(/A lista pode estar desatualizada\./)).toBeVisible();
+    await expect(page.getByText("Sem conexão", { exact: true })).toHaveCount(1);
     await fotografar(page, "sem-conexao-com-lista");
   });
 
@@ -368,12 +372,12 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await abrir(page);
     await page.getByRole("button", { name: "Nova promoção" }).click();
     const folha = page.getByRole("dialog", { name: "Nova promoção" });
-    await expect(folha.getByRole("checkbox").first()).toBeAttached();
+    await expect(folha.getByRole("checkbox", { name: /Chopp 300ml/ })).toBeAttached();
     await fotografar(page, "nova-promocao");
 
     await folha.getByRole("button", { name: "Seg a sex" }).click();
-    for (const dia of ["Seg", "Ter", "Qua", "Qui", "Sex"]) {
-      await folha.getByRole("button", { name: dia, exact: true }).click();
+    for (const dia of ["seg", "ter", "qua", "qui", "sex"]) {
+      await folha.getByRole("checkbox", { name: dia, exact: true }).uncheck();
     }
 
     await folha.getByRole("button", { name: "Criar promoção" }).click();
@@ -387,12 +391,12 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await expect(folha.getByText("Dê um nome à regra.")).toHaveCount(0);
     await folha.getByLabel("Percentual (%)").fill("15");
     await folha.getByRole("button", { name: "Todos os dias" }).click();
-    await folha.getByRole("switch", { name: "Só em um horário" }).click();
-    await folha.getByLabel("Das").fill("19:00");
-    await folha.getByLabel("Às").fill("02:00");
+    await folha.getByRole("radio", { name: "Só em um horário" }).check();
+    await folha.getByLabel("Das", { exact: true }).fill("19:00");
+    await folha.getByLabel("Às", { exact: true }).fill("02:00");
     await expect(folha.getByText("Termina no dia seguinte.")).toBeVisible();
-    await folha.getByRole("checkbox", { name: /Chopp 300ml/ }).check({ force: true });
-    await folha.getByRole("checkbox", { name: /Chopp 500ml/ }).check({ force: true });
+    await folha.getByRole("checkbox", { name: /Chopp 300ml/ }).check();
+    await folha.getByRole("checkbox", { name: /Chopp 500ml/ }).check();
     await expect(folha.getByText("2 produtos marcados")).toBeAttached();
     await folha.getByText("Termina no dia seguinte.").scrollIntoViewIfNeeded();
     await fotografar(page, "nova-promocao-horario");
@@ -413,17 +417,18 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await page.getByRole("button", { name: "Nova promoção" }).click();
     const folha = page.getByRole("dialog", { name: "Nova promoção" });
     await folha.getByLabel("Nome", { exact: true }).fill("Estreia do drink");
-    await folha.getByRole("button", { name: "Valor fixo" }).click();
+    await folha.getByLabel("Tipo de desconto").selectOption({ label: "Valor fixo (R$)" });
     await folha.getByLabel("Desconto por unidade").fill("500");
-    await folha.getByRole("button", { name: "Pontual" }).click();
+    await folha.getByRole("radio", { name: "Pontual" }).check();
     await fotografar(page, "nova-pontual-valor");
     await folha.getByRole("button", { name: "Criar promoção" }).click();
     await expect(folha.getByText("Informe o dia.")).toBeAttached();
     await folha.getByText("Informe o dia.").scrollIntoViewIfNeeded();
     await fotografar(page, "nova-pontual-sem-dia");
-    await folha.getByLabel("Dia", { exact: true }).fill("2026-12-10");
-    await folha.getByLabel("Até (opcional)").fill("2026-12-08");
-    await folha.getByRole("switch", { name: "Só em um horário" }).click();
+    await folha.getByRole("radio", { name: "De uma data até outra" }).check();
+    await folha.getByLabel("De", { exact: true }).fill("2026-12-10");
+    await folha.getByLabel("Até", { exact: true }).fill("2026-12-08");
+    await folha.getByRole("radio", { name: "Só em um horário" }).check();
     await folha.getByRole("button", { name: "Criar promoção" }).click();
     await expect(folha.getByText("A data final vem antes da inicial.")).toBeAttached();
     await folha.getByText("A data final vem antes da inicial.").scrollIntoViewIfNeeded();
@@ -435,7 +440,7 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await page.getByRole("button", { name: "Novo combo" }).click();
     const folha = page.getByRole("dialog", { name: "Novo combo" });
     await folha.getByLabel("Nome", { exact: true }).fill("Combo happy");
-    await folha.getByLabel("Quantidade de Chopp 500ml").selectOption("1");
+    await folha.getByLabel("Quantidade de Chopp 500ml").fill("1");
     await folha.getByRole("button", { name: "Criar combo" }).click();
     await expect(folha.getByText("O combo precisa de 2 unidades ou mais.")).toBeAttached();
     await fimDaFolha(folha);
@@ -443,10 +448,10 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await folha.evaluate((e) => e.scrollTo(0, 0));
     await fotografar(page, "novo-combo");
     await folha.getByLabel("Preço do combo").fill("4990");
-    await folha.getByLabel("Quantidade de Chopp 500ml").selectOption("2");
-    await folha.getByLabel("Quantidade de Porção de batata frita com cheddar e bacon").selectOption("1");
+    await folha.getByLabel("Quantidade de Chopp 500ml").fill("2");
+    await folha.getByLabel("Quantidade de Porção de batata frita com cheddar e bacon").fill("1");
     await fimDaFolha(folha);
-    await expect(folha.getByText(/R\$\s49,90 · economiza/)).toBeVisible();
+    await expect(folha.getByText(/^Combo por/)).toHaveText(/R\$\s49,90 \(soma dos itens R\$\s75,00, economiza/);
     await fotografar(page, "novo-combo-preenchido");
   });
 
@@ -489,7 +494,7 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     const folha = page.getByRole("dialog", { name: "Nova promoção" });
     await folha.getByLabel("Nome", { exact: true }).fill("Água em dobro");
     await folha.getByLabel("Percentual (%)").fill("50");
-    await folha.getByRole("checkbox", { name: /Água sem gás/ }).check({ force: true });
+    await folha.getByRole("checkbox", { name: /Água sem gás/ }).check();
     return folha;
   };
 
@@ -634,10 +639,22 @@ emCadaTela("promocoes", "F4-0152", ({ largura, fotografar }) => {
     await expect(lista(page)).toBeVisible();
     await semAnimacao(page);
     expect(await alvosMenoresQue44(page.getByRole("main"))).toEqual([]);
-    await page.getByRole("button", { name: "Novo combo" }).click();
-    const folha = page.getByRole("dialog", { name: "Novo combo" });
-    await expect(folha.getByRole("combobox").first()).toBeAttached();
-    await folha.getByRole("switch", { name: "Só em um horário" }).click();
-    expect(await alvosMenoresQue44(folha)).toEqual([]);
+    for (const [botao, produtos] of [
+      ["Novo combo", "Quantidade de Chopp 300ml"],
+      ["Nova promoção", /Chopp 300ml/],
+    ] as const) {
+      await page.getByRole("button", { name: botao }).click();
+      const folha = page.getByRole("dialog", { name: botao });
+      await expect(folha.getByLabel(produtos)).toBeAttached();
+      await folha.getByRole("radio", { name: "Só em um horário" }).check();
+      // A radio, like a checkbox, is pressed on its whole label; the shared helper only knows the checkbox, so the labels are measured here.
+      expect((await alvosMenoresQue44(folha)).filter((alvo) => !alvo.startsWith('INPUT "radio"'))).toEqual([]);
+      const rotulos = await folha
+        .locator("label.f4-choice")
+        .evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
+      expect(rotulos.filter((altura) => altura < 44)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(folha).toBeHidden();
+    }
   });
 });

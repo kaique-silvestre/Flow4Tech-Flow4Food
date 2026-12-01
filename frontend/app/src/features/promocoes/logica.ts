@@ -149,10 +149,10 @@ export function textoDeQuando(r: Regra): string {
   ].join(" · ");
 }
 
-const textoDoPercentual = (percentual: number) => `${String(percentual).replace(".", ",")}%`;
+export const textoDoPercentual = (percentual: number) => `${String(percentual).replace(".", ",")}%`;
 
 /** The table price of one full set, or null when a product is not in the menu we have. */
-function precoDeTabela(produtos: Regra["produtos"], cardapio: readonly ProdutoDoCardapio[]): number | null {
+export function precoDeTabela(produtos: Regra["produtos"], cardapio: readonly ProdutoDoCardapio[]): number | null {
   let total = 0;
   for (const p of produtos) {
     const achado = cardapio.find((c) => c.id === p.produtoId);
@@ -363,7 +363,7 @@ function instantes(f: Formulario): { validoDe: string | null; validoAte: string 
 }
 
 /** "12,5" -> 12.5; null unless above 0, up to 100 and with at most two decimals (the server's rule). */
-function lerPercentual(texto: string): number | null {
+export function lerPercentual(texto: string): number | null {
   const limpo = texto.trim();
   if (!/^\d{1,3}([.,]\d{1,2})?$/.test(limpo)) {
     return null;
@@ -373,7 +373,8 @@ function lerPercentual(texto: string): number | null {
   return n > 0 && n <= 100 ? n : null;
 }
 
-const escolhidos = (f: Formulario) =>
+/** The products the form has marked, as the creation route takes them. */
+export const escolhidos = (f: Formulario) =>
   Object.entries(f.quantidades)
     .filter(([, quantidade]) => quantidade > 0)
     .map(([produtoId, quantidade]) => ({ produtoId, quantidade: f.tipo === "combo" ? quantidade : 1 }));
@@ -476,6 +477,28 @@ function erroDosProdutos(f: Formulario): string | undefined {
     : undefined;
 }
 
+/** What one unit costs with the discount being typed, or null while there is none to show (a combo has a price for the whole set only). Whole cents, a percent rounded half up like the server (ADR-018). */
+export function precoComDesconto(f: Formulario, precoCentavos: number): number | null {
+  if (f.tipo === "percentual") {
+    const percentual = lerPercentual(f.percentual);
+    return percentual === null
+      ? null
+      : precoCentavos - Math.round((precoCentavos * Math.round(percentual * 100)) / 10_000);
+  }
+
+  const abate = f.tipo === "valor" ? Number(f.centavos) : 0;
+  return abate > 0 ? Math.max(0, precoCentavos - abate) : null;
+}
+
+/** A recurring rule told to end on a date needs the date: left blank it would never end. (A one-off one with no second date holds its single day.) */
+function erroDaUltima(f: Formulario, terminaEmData: boolean): string | undefined {
+  if (terminaEmData && f.quando === "recorrente" && !f.ultimo) {
+    return "Informe a última data, ou escolha “Continua, sem data final”.";
+  }
+
+  return f.primeiro && f.ultimo && f.ultimo < f.primeiro ? "A data final vem antes da inicial." : undefined;
+}
+
 function erroDoHorario(f: Formulario): string | undefined {
   if (!f.comHorario) {
     return undefined;
@@ -488,14 +511,14 @@ function erroDoHorario(f: Formulario): string | undefined {
   return f.horaInicio === f.horaFim ? "Início e fim do horário não podem ser iguais." : undefined;
 }
 
-/** What the editor can tell before sending (the server checks the same and has the last word). `nova`: products are chosen only when the rule is created. */
-export function validar(f: Formulario, nova: boolean): Erros {
+/** What the editor can tell before sending (the server checks the same and has the last word). `nova`: products are chosen only when the rule is created. `terminaEmData`: the person chose to end it on a date. */
+export function validar(f: Formulario, nova: boolean, terminaEmData = false): Erros {
   const achados = {
     nome: f.nome.trim() === "" ? "Dê um nome à regra." : undefined,
     desconto: erroDoDesconto(f),
     produtos: nova ? erroDosProdutos(f) : undefined,
     primeiro: f.quando === "pontual" && !f.primeiro ? "Informe o dia." : undefined,
-    ultimo: f.primeiro && f.ultimo && f.ultimo < f.primeiro ? "A data final vem antes da inicial." : undefined,
+    ultimo: erroDaUltima(f, terminaEmData),
     dias: f.quando === "recorrente" && f.dias.length === 0 ? "Marque ao menos um dia da semana." : undefined,
     horario: erroDoHorario(f),
   };
