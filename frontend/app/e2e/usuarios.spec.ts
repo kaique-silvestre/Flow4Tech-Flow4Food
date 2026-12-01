@@ -41,10 +41,14 @@ async function alvosPequenos(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("a, button, input, select, textarea")]
       .filter((el) => el.closest("[aria-hidden=true]") === null)
-      .map((el) => ({
-        nome: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName,
-        r: el.getBoundingClientRect(),
-      }))
+      .map((el) => {
+        // A checkbox is hit by its whole label.
+        const alvo = el.matches('input[type="checkbox"]') ? (el.closest("label") ?? el) : el;
+        return {
+          nome: alvo.textContent?.trim() || el.getAttribute("aria-label") || el.tagName,
+          r: alvo.getBoundingClientRect(),
+        };
+      })
       .filter(({ r }) => r.width > 0 && (r.width < 44 || r.height < 44))
       .map(({ nome, r }) => `${nome} ${Math.round(r.width)}x${Math.round(r.height)}`),
   );
@@ -127,7 +131,7 @@ test("the owner creates the model profiles, gives Garçom to a person, and that 
   await page.reload();
   await expect(page.getByRole("button", { name: "Criar perfis modelo" })).toHaveCount(0);
 
-  // The owner cannot change their own profile: the sheet says so before anything is sent.
+  // The owner cannot change their own profile: the record says so before anything is sent.
   await lista.getByRole("button", { name: /^Dono do Bar A/ }).click();
   const propria = page.getByRole("dialog", { name: "Dono do Bar A" });
   await expect(propria.getByText(/Você não pode mudar o seu próprio perfil/)).toBeVisible();
@@ -138,15 +142,15 @@ test("the owner creates the model profiles, gives Garçom to a person, and that 
   const linha = page.getByRole("button").filter({ hasText: /garcom · / });
   await linha.first().click();
   const folha = page.getByRole("dialog").first();
-  const chip = folha.getByRole("button", { name: "Garçom" });
-  if ((await chip.getAttribute("aria-pressed")) === "true") {
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "false");
+  const caixa = folha.getByRole("checkbox", { name: "Garçom" });
+  if (await caixa.isChecked()) {
+    await caixa.click();
+    await expect(caixa).not.toBeChecked();
   }
 
   await shoot(page, "47-pessoas-folha-sem-perfil");
-  await chip.click();
-  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await caixa.click();
+  await expect(caixa).toBeChecked();
   await shoot(page, "47-pessoas-folha-atribuido");
   await semHorizontal(page);
   expect(await alvosPequenos(page)).toEqual([]);

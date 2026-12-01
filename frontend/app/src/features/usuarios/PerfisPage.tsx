@@ -1,4 +1,4 @@
-import { Button, Chip, Notice, SearchField, Skeleton } from "@flow4tech/design-system";
+import { Button, Notice, SearchField, SectionCard, SegmentedControl, Skeleton } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -6,8 +6,9 @@ import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { CHAVE_DA_MATRIZ, EditorDePerfil } from "./EditorDePerfil";
+import { ListaDePerfis } from "./ListaDePerfis";
 import { MatrizComparativa } from "./MatrizComparativa";
-import { type Matriz, nomeDoPerfil, type Rascunho } from "./matriz";
+import type { Matriz, Rascunho } from "./matriz";
 import "./usuarios.css";
 import "./perfis.css";
 
@@ -33,6 +34,12 @@ export function PerfisPage() {
   const { view, perfil } = useSearch({ strict: false });
   const navigate = useNavigate();
   const dados = useQuery({ queryKey: CHAVE_DA_MATRIZ, queryFn: carregar, enabled: podeVer });
+  // How many people use each profile is a nicety: without the answer the screen leaves the number out.
+  const contas = useQuery({
+    queryKey: ["perfis-contas"],
+    queryFn: async () => (await api.GET("/contas")).data ?? null,
+    enabled: podeVer,
+  });
   const [busca, setBusca] = useState("");
   /** Unsaved changes by profile: switching profile or view keeps them until saved or discarded. */
   const [rascunhos, setRascunhos] = useState<Record<string, Rascunho>>({});
@@ -66,9 +73,9 @@ export function PerfisPage() {
   const mostrar = (busca: { view?: "matriz"; perfil?: string }) =>
     void navigate({ to: "/gestao/perfis", search: busca, replace: true });
   const guardado = perfil ? { perfil } : {};
+  const usam = (id: string) => contas.data?.filter((c) => c.perfilIds.includes(id)).length;
   const campoDeBusca = (
     <SearchField
-      className="comandas-busca"
       label="Buscar permissão"
       placeholder="Buscar permissão"
       value={busca}
@@ -77,7 +84,7 @@ export function PerfisPage() {
   );
 
   return (
-    <section aria-labelledby="perfis-titulo">
+    <section aria-labelledby="perfis-titulo" className="perfis">
       <TituloDaTela
         titleId="perfis-titulo"
         title="Perfis e permissões"
@@ -85,42 +92,41 @@ export function PerfisPage() {
       />
 
       {matriz.perfis.some((c) => c.editavel) ? null : (
-        <div className="pessoas-modelos">
-          <p>Ainda não há perfis para editar. Os perfis padrão só podem ser consultados.</p>
+        <SectionCard title="Ainda não há perfis para editar" description="Os perfis padrão só podem ser consultados.">
           {podeGerir ? (
-            <p className="comanda-voltar">
-              <Link to="/salao/pessoas">Criar perfis modelo em Usuários</Link>
-            </p>
+            <Link to="/salao/pessoas" className="f4-btn pessoas-ligacao" data-variant="secondary" data-size="sm">
+              Criar perfis modelo em Usuários
+            </Link>
           ) : null}
-        </div>
+        </SectionCard>
       )}
 
-      <div className="pessoa-sheet-perfis" role="group" aria-label="Visão">
-        <Chip selected={view !== "matriz"} onClick={() => mostrar(guardado)}>
-          Por perfil
-        </Chip>
-        <Chip selected={view === "matriz"} onClick={() => mostrar({ ...guardado, view: "matriz" })}>
-          Matriz comparativa
-        </Chip>
+      <div>
+        <SegmentedControl
+          label="Visão"
+          options={[
+            { value: "perfil", label: "Por perfil" },
+            { value: "matriz", label: "Matriz comparativa" },
+          ]}
+          value={view === "matriz" ? "matriz" : "perfil"}
+          onChange={(v) => mostrar(v === "matriz" ? { ...guardado, view: "matriz" } : guardado)}
+        />
       </div>
       {view === "matriz" ? (
-        <>
-          {campoDeBusca}
-          <MatrizComparativa matriz={matriz} busca={busca.trim()} />
-        </>
+        <MatrizComparativa matriz={matriz} busca={busca.trim()} campoDeBusca={campoDeBusca} />
       ) : escolhida ? (
         <div className="perfis-dois">
-          <div className="pessoa-sheet-perfis perfis-lista" role="group" aria-label="Perfis">
-            {matriz.perfis.map((c) => (
-              <Chip key={c.chave} selected={c === escolhida} onClick={() => mostrar({ perfil: c.chave })}>
-                {nomeDoPerfil(c)}
-              </Chip>
-            ))}
-          </div>
+          <ListaDePerfis
+            matriz={matriz}
+            escolhida={escolhida}
+            pessoas={usam}
+            onEscolher={(chave) => mostrar({ perfil: chave })}
+          />
           <EditorDePerfil
             key={escolhida.chave}
             matriz={matriz}
             coluna={escolhida}
+            pessoas={escolhida.id === null ? undefined : usam(escolhida.id)}
             campoDeBusca={campoDeBusca}
             busca={busca.trim()}
             rascunho={rascunhos[escolhida.chave] ?? {}}

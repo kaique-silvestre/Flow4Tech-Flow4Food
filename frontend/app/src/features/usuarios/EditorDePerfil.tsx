@@ -1,7 +1,18 @@
-import { Button, Chip, MoneyField, Notice, TextField, ToneBadge } from "@flow4tech/design-system";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  MoneyField,
+  Notice,
+  Tag,
+  TextField,
+  ToneBadge,
+  Toolbar,
+} from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../sessao/sessao";
+import { textoDePessoas } from "./ListaDePerfis";
 import {
   agruparPermissoes,
   alterar,
@@ -15,6 +26,7 @@ import {
   type Matriz,
   modeloSeguido,
   nomeDoPerfil,
+  permitida,
   type Rascunho,
   situacaoNoPerfil,
   textoDosLimites,
@@ -29,8 +41,6 @@ const RECUSAS: Readonly<Record<number, string>> = {
   409: "Perfil padrão: não é editável. Atualize a tela.",
 };
 
-const permitida = (estado: string) => estado === "concedida" || estado === "restrita";
-
 interface LinhaProps {
   linha: LinhaDaMatriz;
   matriz: Matriz;
@@ -44,6 +54,7 @@ interface LinhaProps {
 /** One permission of the profile: the box, what changes its meaning (inherited, blocked, one unit only) and the limits, typed by who edits and in words for who reads. */
 function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: LinhaProps) {
   const { chave, rotulo } = linha;
+  const ajuda = useId();
   const { estado, herdadaDe } = situacaoNoPerfil(coluna, matriz.perfis, chave);
   const efetivas = [...coluna.regras, ...(herdadaDe?.regras ?? [])].filter((r) => r.permissao === chave);
   const atual = rascunho[chave] ?? edicaoDe(efetivas, chave);
@@ -57,29 +68,26 @@ function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: 
   const emPalavras = marcada && !comCampos ? textoDosLimites(atual) : "";
 
   return (
-    <li className="perfis-item">
-      <label className="perfis-linha">
-        <input
-          type="checkbox"
-          checked={marcada}
-          disabled={travada || ocupada}
-          onChange={(e) => onMudar({ conceder: e.target.checked })}
-        />
-        <span className="pessoa-corpo">
-          <span>{rotulo}</span>
-          <code className="pessoa-meta">{chave}</code>
-        </span>
-      </label>
-      <div className="pessoa-perfis">
-        {herdadaDe ? <ToneBadge tone="neutral">{`Vem do perfil ${nomeDoPerfil(herdadaDe)}`}</ToneBadge> : null}
+    <li className="pessoa-marcas perfis-item">
+      <Checkbox
+        label={
+          <>
+            {rotulo}
+            <code>{chave}</code>
+          </>
+        }
+        checked={marcada}
+        disabled={travada || ocupada}
+        onChange={(e) => onMudar({ conceder: e.target.checked })}
+      />
+      <div className="pessoa-marcas">
+        {herdadaDe ? <Tag>{`Vem do perfil ${nomeDoPerfil(herdadaDe)}`}</Tag> : null}
         {bloqueada ? <ToneBadge tone="alert">Bloqueada</ToneBadge> : null}
-        {efetivas.some((r) => r.unidadeDaRegraId !== null) ? (
-          <ToneBadge tone="warning">Tem regra por unidade</ToneBadge>
-        ) : null}
+        {efetivas.some((r) => r.unidadeDaRegraId !== null) ? <Tag tone="warning">Tem regra por unidade</Tag> : null}
         {emPalavras ? <span className="pessoa-meta">{emPalavras}</span> : null}
       </div>
       {comCampos ? (
-        <div className="perfis-limites" role="group" aria-label={`Limites de ${rotulo}`}>
+        <div className="pessoa-marcas perfis-limites" role="group" aria-label={`Limites de ${rotulo}`}>
           {campos.map((campo) =>
             campo === "percentual" ? (
               <TextField
@@ -87,7 +95,8 @@ function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: 
                 label="Percentual máximo"
                 inputMode="decimal"
                 autoComplete="off"
-                hint="Vazio: sem limite."
+                placeholder="sem limite"
+                aria-describedby={ajuda}
                 disabled={ocupada}
                 value={atual.percentual}
                 error={erroDoPercentual(atual.percentual)}
@@ -97,13 +106,16 @@ function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: 
               <MoneyField
                 key={campo}
                 label={campo === "valor" ? "Valor máximo por vez" : "Teto por dia"}
-                hint="Vazio: sem limite."
+                aria-describedby={ajuda}
                 disabled={ocupada}
                 digits={atual[campo]}
                 onDigitsChange={(digitos) => onMudar({ [campo]: digitos })}
               />
             ),
           )}
+          <p id={ajuda} className="f4-field-hint">
+            Vazio: sem limite.
+          </p>
         </div>
       ) : null}
     </li>
@@ -113,6 +125,8 @@ function Linha({ linha, matriz, coluna, rascunho, editavel, ocupada, onMudar }: 
 export interface EditorProps {
   matriz: Matriz;
   coluna: Coluna;
+  /** How many people hold this profile; left out while not known. */
+  pessoas: number | undefined;
   /** The search of the permissions, held by the screen (the matrix shares it) and shown inside the detail. */
   campoDeBusca: ReactNode;
   busca: string;
@@ -126,7 +140,7 @@ export interface EditorProps {
 
 /** The permissions of one profile (prototype "Por perfil"): areas that open, a box per permission, and a bar that saves the changes together. The server decides every save. */
 export function EditorDePerfil(props: EditorProps) {
-  const { matriz, coluna, campoDeBusca, busca, rascunho, onRascunho, podeGerir, salvando, onSalvando } = props;
+  const { matriz, coluna, pessoas, campoDeBusca, busca, rascunho, onRascunho, podeGerir, salvando, onSalvando } = props;
   const queryClient = useQueryClient();
   const [soConcedidas, setSoConcedidas] = useState(false);
   const [erro, setErro] = useState<string | undefined>();
@@ -178,92 +192,116 @@ export function EditorDePerfil(props: EditorProps) {
   }
 
   return (
-    <section aria-labelledby="perfis-nome">
-      <h3 id="perfis-nome" className="app-empty-title">
-        {nomeDoPerfil(coluna)}
-      </h3>
-      <p className="pessoas-lead">
-        {`${coluna.editavel ? "Personalizado" : "Padrão"} · ${matriz.permissoes.filter(marcada).length} de ${matriz.permissoes.length} permissões`}
-      </p>
+    <section aria-labelledby="perfis-nome" className="f4-section perfis-detalhe">
+      <div>
+        <div className="pessoa-marcas">
+          <h2 id="perfis-nome" className="f4-sheet-title">
+            {nomeDoPerfil(coluna)}
+          </h2>
+          <Tag>{coluna.editavel ? "Personalizado" : "Padrão"}</Tag>
+        </div>
+        <p className="pessoa-meta">
+          <b>{matriz.permissoes.filter(marcada).length}</b>
+          {` de ${matriz.permissoes.length} permissões`}
+          {pessoas === undefined ? "" : ` · ${textoDePessoas(pessoas)} ${pessoas === 1 ? "usa" : "usam"} este perfil`}
+        </p>
+      </div>
       {!coluna.editavel ? (
-        <Notice tone="info">Perfil padrão: não é editável.</Notice>
+        <Notice tone="info" icon="menu-perfis">
+          Perfil padrão: não é editável.
+        </Notice>
       ) : !podeGerir ? (
-        <Notice tone="info">Você só consulta os perfis.</Notice>
+        <Notice tone="info" icon="menu-perfis">
+          Você só consulta os perfis.
+        </Notice>
       ) : modelo ? (
-        <Notice tone="info">{`Acompanha o perfil ${nomeDoPerfil(modelo)}: o que vem dele muda junto e não se edita aqui.`}</Notice>
+        <Notice
+          tone="info"
+          icon="menu-perfis"
+        >{`Acompanha o perfil ${nomeDoPerfil(modelo)}: o que vem dele muda junto e não se edita aqui.`}</Notice>
       ) : null}
-      {campoDeBusca}
-      <div className="pessoa-sheet-perfis">
+      <Toolbar>
+        {campoDeBusca}
         <Chip selected={soConcedidas} onClick={() => setSoConcedidas(!soConcedidas)}>
           Só as concedidas
         </Chip>
-      </div>
+      </Toolbar>
 
       {grupos.length === 0 ? (
-        <p className="pessoas-lead">
+        <p className="pessoa-meta">
           {busca ? `Nenhuma permissão com “${busca}”.` : "Este perfil não concede nenhuma permissão."}
         </p>
       ) : (
-        grupos.map((g) => {
-          const todas = total.find((t) => t.grupo === g.grupo)?.linhas ?? [];
-          return (
-            <details key={g.grupo} className="perfis-grupo" open={busca !== "" || soConcedidas || undefined}>
-              <summary>{`${g.grupo} · ${todas.filter((l) => marcada(l.chave)).length} de ${todas.length}`}</summary>
-              <ul className="pessoas-lista">
-                {g.linhas.map((linha) => (
-                  <Linha
-                    key={linha.chave}
-                    linha={linha}
-                    matriz={matriz}
-                    coluna={coluna}
-                    rascunho={rascunho}
-                    editavel={editavel}
-                    ocupada={salvando}
-                    onMudar={(mudanca) => {
-                      setErro(undefined);
-                      setSalvo(false);
-                      onRascunho(alterar(rascunho, coluna.regras, linha.chave, mudanca));
-                    }}
-                  />
-                ))}
-              </ul>
-            </details>
-          );
-        })
+        <div className="f4-options">
+          {grupos.map((g) => {
+            const todas = total.find((t) => t.grupo === g.grupo)?.linhas ?? [];
+            return (
+              <details
+                key={g.grupo}
+                className="f4-table-card perfis-grupo"
+                open={busca !== "" || soConcedidas || undefined}
+              >
+                <summary>
+                  <span>{g.grupo}</span>
+                  <span className="f4-visually-hidden"> · </span>
+                  <span className="pessoa-meta">{`${todas.filter((l) => marcada(l.chave)).length} de ${todas.length}`}</span>
+                </summary>
+                <ul className="f4-log">
+                  {g.linhas.map((linha) => (
+                    <Linha
+                      key={linha.chave}
+                      linha={linha}
+                      matriz={matriz}
+                      coluna={coluna}
+                      rascunho={rascunho}
+                      editavel={editavel}
+                      ocupada={salvando}
+                      onMudar={(mudanca) => {
+                        setErro(undefined);
+                        setSalvo(false);
+                        onRascunho(alterar(rascunho, coluna.regras, linha.chave, mudanca));
+                      }}
+                    />
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </div>
       )}
 
       {/* The confirmation takes the place of the save bar: pinned to the bottom, where the person pressed Salvar. */}
       {salvo ? (
-        <div className="perfis-salvar">
+        <div className="perfis-pe">
           <Notice tone="info">Perfil salvo. Quem usa este perfil precisa entrar de novo.</Notice>
         </div>
       ) : null}
       {editavel && coluna.id !== null && alteracoes > 0 ? (
-        <section className="perfis-salvar" aria-label="Alterações pendentes">
-          <p className="pessoas-lead">
+        <section className="f4-section pessoa-marcas perfis-pe perfis-salvar" aria-label="Alterações pendentes">
+          <p>
             <strong>{alteracoes === 1 ? "1 alteração" : `${alteracoes} alterações`}</strong>
-            {invalido ? " · Corrija o limite em destaque." : " · Quem usa este perfil precisa entrar de novo."}
+            <small className="pessoa-meta">
+              {invalido ? "Corrija o limite em destaque." : "Quem usa este perfil precisa entrar de novo."}
+            </small>
           </p>
-          <div className="pessoa-sheet-perfis">
-            <Button
-              loading={salvando}
-              disabled={invalido}
-              error={erro}
-              onClick={() => coluna.id !== null && void salvar(coluna.id)}
-            >
-              Salvar
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={salvando}
-              onClick={() => {
-                setErro(undefined);
-                onRascunho({});
-              }}
-            >
-              Descartar
-            </Button>
-          </div>
+          <Button
+            loading={salvando}
+            disabled={invalido}
+            error={erro}
+            onClick={() => coluna.id !== null && void salvar(coluna.id)}
+          >
+            Salvar
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={salvando}
+            onClick={() => {
+              setErro(undefined);
+              onRascunho({});
+            }}
+          >
+            Descartar
+          </Button>
         </section>
       ) : null}
     </section>

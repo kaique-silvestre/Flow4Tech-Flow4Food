@@ -42,6 +42,9 @@ export function situacaoNoPerfil(
   return { estado, herdadaDe };
 }
 
+/** Whether the state is a permission the profile holds, whole or in part. */
+export const permitida = (estado: Estado) => estado === "concedida" || estado === "restrita";
+
 export type Limite = "percentual" | "valor" | "teto";
 
 const POR_VALOR: readonly Limite[] = ["valor", "teto"];

@@ -1,19 +1,14 @@
-import { BottomSheet, Button, Chip, Notice, ToneBadge } from "@flow4tech/design-system";
+import { Button, EmptyState, Notice, SectionCard, Skeleton, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api, contaDaSessao } from "../sessao/sessao";
-import {
-  acoesPermitidas,
-  ehOProprio,
-  nomesDasUnidades,
-  nomesDosPerfis,
-  type Perfil,
-  type Pessoa,
-  textoDeAcoes,
-} from "./logica";
+import { FichaDaPessoa } from "./FichaDaPessoa";
+import { ehOProprio, type Perfil, type Pessoa } from "./logica";
+import { PessoasLista } from "./PessoasLista";
+import { PessoasTabela } from "./PessoasTabela";
 import "./usuarios.css";
 
 interface Dados {
@@ -43,28 +38,12 @@ async function carregar(): Promise<Dados> {
   };
 }
 
-/** Loading looks like what will load: the title and rows of three lines (name, unit, profile), never a centered spinner. */
-function EsqueletoDePessoas() {
-  return (
-    <section role="status" aria-label="Carregando as pessoas" aria-busy="true">
-      <div className="f4-skeleton pessoas-esq-titulo" aria-hidden="true" />
-      <div className="f4-skeleton pessoas-esq-lead" aria-hidden="true" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="pessoas-esq-linha" aria-hidden="true">
-          <div className="f4-skeleton pessoas-esq-nome" />
-          <div className="f4-skeleton pessoas-esq-meta" />
-          <div className="f4-skeleton pessoas-esq-selo" />
-        </div>
-      ))}
-    </section>
-  );
-}
-
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 
 export function PessoasPage() {
   const queryClient = useQueryClient();
   const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
   const [aberta, setAberta] = useState<string | null>(null);
   const [emCurso, setEmCurso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -120,7 +99,7 @@ export function PessoasPage() {
   }
 
   if (!permissoes.carregado || dados.isPending) {
-    return <EsqueletoDePessoas />;
+    return <Skeleton rows={6} label="Carregando as pessoas" />;
   }
 
   if (!permissoes.pode("perfil:ver") || dados.error instanceof Recusado) {
@@ -146,126 +125,65 @@ export function PessoasPage() {
   const podeAtribuir = permissoes.pode("permissao:atribuir");
   const podeCriarModelos = permissoes.pode("perfil:gerir") && perfis.length === 0;
   const selecionada = pessoas.find((p) => p.id === aberta) ?? null;
-  const proprio = selecionada !== null && ehOProprio(selecionada, contaDaSessao());
+  const eu = contaDaSessao();
+  const Pessoas = celular ? PessoasLista : PessoasTabela;
+  const abrir = (id: string) => {
+    setErro(null);
+    setAberta(id);
+  };
 
   return (
-    <section aria-labelledby="pessoas-titulo">
+    <section aria-labelledby="pessoas-titulo" className="pessoas">
       <TituloDaTela
         titleId="pessoas-titulo"
         title="Usuários"
-        subtitle="Quem trabalha com você e o perfil de cada um."
+        subtitle="Quem acessa o sistema e o que cada pessoa pode fazer."
       />
-      <p className="comanda-voltar">
-        <Link to="/gestao/perfis">Perfis e permissões</Link>
-      </p>
+      {/* Tablet and computer reach the profiles by the side menu; the phone's bar has no place for them. */}
+      {celular ? (
+        <div>
+          <Link to="/gestao/perfis" className="f4-btn pessoas-ligacao" data-variant="secondary" data-size="sm">
+            Perfis e permissões
+          </Link>
+        </div>
+      ) : null}
 
       {criados && criados.length > 0 ? (
         <Notice tone="info">{`Perfis criados: ${criados.join(", ")}. Agora escolha o perfil de cada pessoa.`}</Notice>
       ) : null}
 
       {podeCriarModelos ? (
-        <div className="pessoas-modelos">
-          <p>Ainda não há perfis. Crie os modelos Garçom, Caixa e Gerente com um toque.</p>
+        <SectionCard title="Ainda não há perfis" description="Crie os modelos Garçom, Caixa e Gerente com um toque.">
           <Button loading={criando} error={erroModelos ?? undefined} onClick={() => void criarModelos()}>
             Criar perfis modelo
           </Button>
-        </div>
+        </SectionCard>
       ) : null}
 
       {pessoas.length === 0 ? (
-        <p className="pessoas-lead">
-          Nenhuma pessoa cadastrada. Quando o dono convidar alguém, a pessoa aparece aqui para receber um perfil.
-        </p>
+        <EmptyState title="Nenhuma pessoa cadastrada">
+          Quando o dono convidar alguém, a pessoa aparece aqui para receber um perfil.
+        </EmptyState>
       ) : (
-        <ul className="pessoas-lista" aria-label="Pessoas">
-          {pessoas.map((p) => {
-            const perfisDela = nomesDosPerfis(p, perfis);
-            const lugares = nomesDasUnidades(p, unidades);
-            const conteudo = (
-              <>
-                <span className="pessoa-nome">{p.nome}</span>
-                <span className="pessoa-meta">
-                  {[p.usuario, lugares.length > 0 ? lugares.join(", ") : "Sem unidade"].filter(Boolean).join(" · ")}
-                </span>
-                <span className="pessoa-perfis">
-                  {p.dono ? <ToneBadge tone="success">Dono</ToneBadge> : null}
-                  {!p.ativa ? <ToneBadge tone="alert">Inativa</ToneBadge> : null}
-                  {perfisDela.length === 0 && !p.dono ? <ToneBadge tone="warning">Sem perfil</ToneBadge> : null}
-                  {perfisDela.map((nome) => (
-                    <ToneBadge key={nome} tone="neutral">
-                      {nome}
-                    </ToneBadge>
-                  ))}
-                </span>
-              </>
-            );
-            return (
-              <li key={p.id}>
-                {podeAtribuir ? (
-                  <button
-                    type="button"
-                    className="pessoa-linha"
-                    onClick={() => {
-                      setErro(null);
-                      setAberta(p.id);
-                    }}
-                  >
-                    <span className="pessoa-corpo">{conteudo}</span>
-                    <span className="pessoa-seta" aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                ) : (
-                  <div className="pessoa-linha">
-                    <span className="pessoa-corpo">{conteudo}</span>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <Pessoas
+          pessoas={pessoas}
+          perfis={perfis}
+          unidades={unidades}
+          eu={eu}
+          onAbrir={podeAtribuir ? abrir : undefined}
+        />
       )}
 
-      <BottomSheet
-        open={selecionada !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setAberta(null);
-          }
-        }}
-        title={selecionada?.nome ?? "Pessoa"}
-        description="Escolha os perfis desta pessoa. Ela entra de novo para valer."
-        error={erro ?? undefined}
-        loading={emCurso !== null}
-        footer={<Button onClick={() => setAberta(null)}>Pronto</Button>}
-      >
-        {selecionada && proprio ? (
-          <Notice tone="info">Você não pode mudar o seu próprio perfil. Peça a outra pessoa com acesso.</Notice>
-        ) : selecionada && perfis.length === 0 ? (
-          <Notice tone="info">Não há perfis ainda. Crie os perfis modelo na lista.</Notice>
-        ) : selecionada ? (
-          <>
-            <div className="pessoa-sheet-perfis" role="group" aria-label="Perfis">
-              {perfis.map((perfil) => (
-                <Chip
-                  key={perfil.id}
-                  selected={selecionada.perfilIds.includes(perfil.id)}
-                  loading={emCurso === perfil.id}
-                  disabled={emCurso !== null}
-                  onClick={() => void alternar(selecionada, perfil)}
-                >
-                  {perfil.nome}
-                </Chip>
-              ))}
-            </div>
-            <ul className="pessoa-sheet-resumo" aria-label="O que cada perfil permite">
-              {perfis.map((perfil) => (
-                <li key={perfil.id}>{`${perfil.nome}: ${textoDeAcoes(acoesPermitidas(perfil))}`}</li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-      </BottomSheet>
+      <FichaDaPessoa
+        pessoa={selecionada}
+        perfis={perfis}
+        propria={selecionada !== null && ehOProprio(selecionada, eu)}
+        celular={celular}
+        emCurso={emCurso}
+        erro={erro}
+        onAlternar={(pessoa, perfil) => void alternar(pessoa, perfil)}
+        onFechar={() => setAberta(null)}
+      />
     </section>
   );
 }

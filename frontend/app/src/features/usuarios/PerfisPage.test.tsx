@@ -6,7 +6,12 @@ import type { Coluna, Regra } from "./matriz";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  larguraDaJanela(1024);
 });
+
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
 
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 const GERE = [...TODAS_AS_PERMISSOES, "perfil:ver", "perfil:gerir"];
@@ -51,6 +56,7 @@ const base = (extra: Record<string, Parameters<typeof stubRede>[0][string]> = {}
   "POST /refresh": json(sessaoJson()),
   "GET /sessao/permissoes": json({ permissoes: GERE }),
   "GET /perfis/matriz": matriz(),
+  "GET /contas": json([]),
   ...extra,
 });
 
@@ -85,7 +91,7 @@ describe("profile matrix: states", () => {
     expect(await screen.findByText("Não foi possível carregar os perfis.")).toBeVisible();
     falha = false;
     await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect(await screen.findByRole("button", { name: "Turno" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: /^Turno/ })).toBeVisible();
   });
 
   it("says there is nothing to edit and points to the models when only read-only profiles exist", async () => {
@@ -152,13 +158,53 @@ describe("profile matrix: comparison view", () => {
   });
 });
 
+/** The heading of an area: its name and, apart, how many of its permissions the profile holds. */
+const cabecalhoDoGrupo = (nome: RegExp) =>
+  screen.findByText((_, e) => e?.tagName === "SUMMARY" && nome.test(e.textContent ?? ""));
+
 async function abrirGrupo(nome: RegExp) {
-  await userEvent.click(await screen.findByText(nome, { selector: "summary" }));
+  await userEvent.click(await cabecalhoDoGrupo(nome));
 }
 
 const caixa = (nome: string) => screen.getByRole("checkbox", { name: new RegExp(`^${nome}`) });
 const limites = (nome: string) => within(screen.getByRole("group", { name: `Limites de ${nome}` }));
 const barra = () => within(screen.getByRole("region", { name: "Alterações pendentes" }));
+
+describe("profile matrix: the profiles", () => {
+  const conta = (id: string, perfilIds: string[]) => ({
+    id,
+    nome: id,
+    usuario: id,
+    dono: false,
+    ativa: true,
+    unidadeIds: [],
+    perfilIds,
+  });
+
+  it("says how many people use each profile and how much it allows", async () => {
+    stubRede(base({ "GET /contas": json([conta("a", ["t1"]), conta("b", [])]) }));
+    await renderEm("/gestao/perfis");
+
+    const lista = within(await screen.findByRole("group", { name: "Perfis" }));
+    await vi.waitFor(() =>
+      expect(lista.getByRole("button", { name: /^Turno/ })).toHaveAccessibleName(/1 pessoa · 2 permissões/),
+    );
+    expect(lista.getByRole("button", { name: /^Turno/ })).toHaveAttribute("aria-pressed", "true");
+    // A built-in profile has nobody assigned from here: only what it allows.
+    expect(lista.getByRole("button", { name: /^Raiz/ })).toHaveAccessibleName(/^Raiz\s*3 permissões$/);
+    expect(screen.getByRole("region", { name: "Turno" })).toHaveTextContent(
+      "2 de 3 permissões · 1 pessoa usa este perfil",
+    );
+  });
+
+  it("leaves the number of people out when it cannot read them", async () => {
+    stubRede(base({ "GET /contas": new Response("{}", { status: 500 }) }));
+    await renderEm("/gestao/perfis");
+
+    expect(await screen.findByRole("button", { name: /^Turno/ })).toHaveAccessibleName(/^Turno\s*2 permissões/);
+    expect(screen.queryByText(/usam este perfil|usa este perfil/)).toBeNull();
+  });
+});
 
 describe("profile matrix: editing a profile", () => {
   it("keeps the search of the permissions inside the detail of the profile, beside the list of profiles", async () => {
@@ -170,7 +216,7 @@ describe("profile matrix: editing a profile", () => {
     expect(within(detalhe).queryByRole("group", { name: "Perfis" })).toBeNull();
 
     await userEvent.type(busca, "sangria");
-    await userEvent.click(screen.getByRole("button", { name: "Raiz" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Raiz/ }));
     // What was typed stays when the profile changes.
     const outro = screen.getByRole("region", { name: "Raiz" });
     expect(within(outro).getByRole("searchbox", { name: "Buscar permissão" })).toHaveValue("sangria");
@@ -181,8 +227,8 @@ describe("profile matrix: editing a profile", () => {
     await renderEm("/gestao/perfis");
 
     expect(await screen.findByRole("heading", { name: "Turno" })).toBeVisible();
-    expect(screen.getByText("Comandas · 2 de 2", { selector: "summary" })).toBeVisible();
-    expect(screen.getByText("Caixa · 0 de 1", { selector: "summary" })).toBeVisible();
+    expect(await cabecalhoDoGrupo(/^Comandas · 2 de 2$/)).toBeVisible();
+    expect(await cabecalhoDoGrupo(/^Caixa · 0 de 1$/)).toBeVisible();
     await abrirGrupo(/Comandas/);
     expect(caixa("Ver comandas")).toBeChecked();
     expect(caixa("Ver comandas")).toHaveAccessibleName(/comanda:ver/);
@@ -231,9 +277,9 @@ describe("profile matrix: editing a profile", () => {
 
     await abrirGrupo(/Caixa/);
     await userEvent.click(caixa("Sangria"));
-    await userEvent.click(screen.getByRole("button", { name: "Raiz" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Raiz/ }));
     expect(screen.queryByRole("region", { name: "Alterações pendentes" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Turno" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Turno/ }));
     expect(barra().getByText("1 alteração")).toBeVisible();
 
     await userEvent.click(barra().getByRole("button", { name: "Descartar" }));
@@ -248,8 +294,8 @@ describe("profile matrix: editing a profile", () => {
     await abrirGrupo(/Caixa/);
     await userEvent.click(caixa("Sangria"));
     await userEvent.click(barra().getByRole("button", { name: "Salvar" }));
-    await userEvent.click(screen.getByRole("button", { name: "Raiz" }));
-    await userEvent.click(screen.getByRole("button", { name: "Turno" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Raiz/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Turno/ }));
 
     expect(barra().getByRole("button", { name: "Salvar" })).toBeDisabled();
     await abrirGrupo(/Caixa/);
@@ -402,11 +448,22 @@ describe("profile matrix: how to get there", () => {
     expect(await screen.findByRole("link", { name: "Perfis e permissões" })).toHaveAttribute("href", "/gestao/perfis");
   });
 
-  it("is linked from the people screen, on every size", async () => {
-    stubRede(base({ "GET /contas": json([]), "GET /perfis": json([]), "GET /unidades": json([]) }));
+  it("is linked from the people screen on the phone, where the bar has no place for it", async () => {
+    larguraDaJanela(390);
+    stubRede(base({ "GET /perfis": json([]), "GET /unidades": json([]) }));
     await renderEm("/salao/pessoas");
 
     const tela = within(await screen.findByRole("main"));
     expect(await tela.findByRole("link", { name: "Perfis e permissões" })).toHaveAttribute("href", "/gestao/perfis");
+  });
+
+  it("is reached by the side menu from the people screen on the computer, with no second link", async () => {
+    stubRede(base({ "GET /perfis": json([]), "GET /unidades": json([]) }));
+    await renderEm("/salao/pessoas");
+
+    const tela = await screen.findByRole("main");
+    await within(tela).findByText("Nenhuma pessoa cadastrada");
+    expect(screen.getAllByRole("link", { name: "Perfis e permissões" })).toHaveLength(1);
+    expect(within(tela).queryByRole("link", { name: "Perfis e permissões" })).toBeNull();
   });
 });

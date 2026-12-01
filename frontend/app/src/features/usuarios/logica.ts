@@ -29,3 +29,32 @@ export function acoesPermitidas(perfil: Perfil): number {
 export function textoDeAcoes(n: number): string {
   return n === 1 ? "1 ação permitida" : `${n} ações permitidas`;
 }
+
+export interface Filtro {
+  busca: string;
+  situacao: "todas" | "ativas" | "inativas";
+  /** "" is every profile. */
+  perfilId: string;
+  /** An account with a user name signs in with it (operational); the others have an e-mail. */
+  conta: "" | "email" | "usuario";
+}
+
+export const SEM_FILTRO: Filtro = { busca: "", situacao: "todas", perfilId: "", conta: "" };
+
+const semAcento = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+/** The people the table shows: a filter of what was read, never a question to the server. */
+export function filtrar(pessoas: readonly Pessoa[], { busca, situacao, perfilId, conta }: Filtro): Pessoa[] {
+  const procurado = semAcento(busca.trim());
+  return pessoas.filter(
+    (p) =>
+      (situacao === "todas" || p.ativa === (situacao === "ativas")) &&
+      (perfilId === "" || p.perfilIds.includes(perfilId)) &&
+      (conta === "" || (p.usuario === null) === (conta === "email")) &&
+      semAcento(`${p.nome} ${p.usuario ?? ""}`).includes(procurado),
+  );
+}

@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   acoesPermitidas,
   ehOProprio,
+  filtrar,
   nomesDasUnidades,
   nomesDosPerfis,
   type Perfil,
   type Pessoa,
+  SEM_FILTRO,
   textoDeAcoes,
 } from "./logica";
 
@@ -47,5 +49,22 @@ describe("pessoas logic", () => {
     expect(acoesPermitidas(perfil("a", "A", ["allow", "deny", "allow"]))).toBe(2);
     expect(textoDeAcoes(1)).toBe("1 ação permitida");
     expect(textoDeAcoes(0)).toBe("0 ações permitidas");
+  });
+
+  it("filters the people by name or user, situation, profile and kind of account", () => {
+    const todas = [
+      pessoa({ id: "p1", nome: "João", usuario: "jjunior" }),
+      pessoa({ id: "p2", nome: "Bia", usuario: null, perfilIds: [], ativa: false }),
+    ];
+    const ids = (filtro: Partial<typeof SEM_FILTRO>) => filtrar(todas, { ...SEM_FILTRO, ...filtro }).map((p) => p.id);
+    expect(ids({})).toEqual(["p1", "p2"]);
+    expect(ids({ busca: " joao " })).toEqual(["p1"]);
+    expect(ids({ busca: "JJUN" })).toEqual(["p1"]);
+    expect(ids({ situacao: "inativas" })).toEqual(["p2"]);
+    expect(ids({ situacao: "ativas" })).toEqual(["p1"]);
+    expect(ids({ perfilId: "g" })).toEqual(["p1"]);
+    expect(ids({ conta: "email" })).toEqual(["p2"]);
+    expect(ids({ conta: "usuario" })).toEqual(["p1"]);
+    expect(ids({ busca: "ninguém" })).toEqual([]);
   });
 });

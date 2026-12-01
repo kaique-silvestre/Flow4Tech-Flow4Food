@@ -96,6 +96,26 @@ const daCasa: Coluna = {
 };
 const recepcao = personalizado("p3", "Recepção", []);
 const PERFIS = [conta, dono, turno, garcom, daCasa, recepcao];
+const CONTAS: components["schemas"]["ContaDaListaDto"][] = [
+  {
+    id: "conta-1",
+    nome: "Marina Alves",
+    usuario: null,
+    dono: true,
+    ativa: true,
+    unidadeIds: ["u1"],
+    perfilIds: [],
+  },
+  {
+    id: "conta-2",
+    nome: "Rafael Costa",
+    usuario: "rafael",
+    dono: false,
+    ativa: true,
+    unidadeIds: ["u1"],
+    perfilIds: ["p1"],
+  },
+];
 
 interface Opcoes {
   permissoes?: readonly string[];
@@ -111,6 +131,11 @@ async function abrir(page: Page, { permissoes = GERE, perfis = PERFIS, leitura }
     escrita: undefined,
   };
   await permitir(page, permissoes);
+  // How many people use each profile comes from the accounts.
+  await page.route(
+    (url) => url.pathname === "/contas",
+    (route) => route.fulfill({ json: CONTAS }),
+  );
   await page.route(
     (url) => url.pathname.startsWith("/perfis/"),
     (route) => {
@@ -156,7 +181,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
   });
 
   test("puts the list of profiles beside the detail on the computer", async ({ page }) => {
-    test.skip(largura <= 1100, "below 1100 the profiles stay above the detail (prototype)");
+    test.skip(largura < 1000, "on a narrow screen the profiles stay above the detail (prototype)");
     await abrir(page);
     const lista = page.getByRole("group", { name: "Perfis" });
     const detalhe = page.getByRole("region", { name: "Gerente de turno" });
@@ -169,7 +194,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     expect(new Set(esquerdas).size).toBe(1);
     await abrirGrupo(page, "Comandas");
     await grupo(page, "Comandas").getByRole("checkbox").last().scrollIntoViewIfNeeded();
-    const conta = lista.getByRole("button", { name: "Conta", exact: true });
+    const conta = lista.getByRole("button", { name: /^Conta/ });
     await expect(conta).toBeInViewport({ ratio: 1 });
     await conta.click({ trial: true });
   });
@@ -207,7 +232,7 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     await abrirGrupo(page, "Comandas");
     await expect(caixinha(page, "comanda:desconto")).toBeDisabled();
     await fotografar(page, "padrao");
-    await page.getByRole("button", { name: "Conta", exact: true }).click();
+    await page.getByRole("button", { name: /^Conta/ }).click();
     await page.getByRole("button", { name: "Só as concedidas" }).click();
     await expect(caixinha(page, "sessao:trocar-senha")).toBeDisabled();
     await fotografar(page, "padrao-conta");
@@ -397,32 +422,12 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
   }
 
   test("reaches the screen from Pessoas", async ({ page }) => {
-    const contas: components["schemas"]["ContaDaListaDto"][] = [
-      {
-        id: "conta-1",
-        nome: "Marina Alves",
-        usuario: "marina",
-        dono: true,
-        ativa: true,
-        unidadeIds: ["u1"],
-        perfilIds: [],
-      },
-      {
-        id: "conta-2",
-        nome: "Rafael Costa",
-        usuario: "rafael",
-        dono: false,
-        ativa: true,
-        unidadeIds: ["u1"],
-        perfilIds: ["p1"],
-      },
-    ];
     const perfis: components["schemas"]["PerfilDto"][] = [
       { id: "p1", nome: "Gerente de turno", modelo: null, acompanhaModelo: false, regras: turno.regras },
     ];
     await permitir(page, GERE);
     for (const [caminho, json] of [
-      ["/contas", contas],
+      ["/contas", CONTAS],
       ["/perfis", perfis],
       ["/unidades", [{ id: "u1", nome: "Unidade Centro" }]],
     ] as const) {
@@ -433,9 +438,12 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
     }
 
     await page.goto("/salao/pessoas");
-    const atalho = page.getByRole("main").getByRole("link", { name: "Perfis e permissões" });
+    // The phone has no menu item for the profiles, so the people screen links to them; above it the side menu does.
+    const atalho = page
+      .getByRole(largura < 500 ? "main" : "navigation")
+      .getByRole("link", { name: "Perfis e permissões" });
     await expect(atalho).toBeVisible();
-    await expect(page.getByRole("list", { name: "Pessoas" })).toBeVisible();
+    await expect(page.getByRole(largura < 500 ? "list" : "table", { name: "Pessoas" })).toBeVisible();
     await fotografar(page, "atalho-em-pessoas");
   });
 

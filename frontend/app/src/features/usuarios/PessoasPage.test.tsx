@@ -5,7 +5,15 @@ import { json, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES, tokenDe } fr
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  larguraDaJanela(1024);
 });
+
+function larguraDaJanela(px: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+}
+
+const tabela = () => screen.findByRole("table", { name: "Pessoas" });
+const abrir = async (nome: string) => userEvent.click(await screen.findByRole("button", { name: `Abrir ${nome}` }));
 
 const U1 = "0197e2e0-0000-7000-8000-0000000000a1";
 const pronta = { "POST /refresh": json(sessaoJson()), "GET /comandas": json([]) };
@@ -41,11 +49,87 @@ describe("pessoas screen", () => {
     stubRede(base());
     await renderEm("/salao/pessoas");
 
-    const lista = await screen.findByRole("list", { name: "Pessoas" });
-    const ana = within(within(lista).getByRole("button", { name: /^Ana/ }));
+    const linhas = await tabela();
+    const ana = within(within(linhas).getByRole("row", { name: /Ana/ }));
     expect(ana.getByText("Garçom")).toBeVisible();
-    expect(ana.getByText(/Centro/)).toBeVisible();
-    expect(within(lista).getByRole("button", { name: /^Bia/ })).toHaveTextContent("Sem perfil");
+    expect(ana.getByText("Centro")).toBeVisible();
+    expect(ana.getByText("ana · usuário e senha")).toBeVisible();
+    expect(ana.getByText("Ativa")).toBeVisible();
+    expect(within(linhas).getByRole("row", { name: /Bia/ })).toHaveTextContent("Sem perfil");
+  });
+
+  it("counts the active and the operational accounts, and tells the owner and the signed-in person apart", async () => {
+    stubRede(
+      base({
+        "POST /refresh": json(sessaoJson({ accessToken: tokenDe("p2") })),
+        "GET /contas": json([
+          pessoa("p1", "Zeca", { dono: true, usuario: null }),
+          pessoa("p2", "Bia", { perfilIds: ["g"] }),
+          pessoa("p3", "Caio", { ativa: false }),
+        ]),
+      }),
+    );
+    await renderEm("/salao/pessoas");
+
+    const resumo = within(await screen.findByRole("region", { name: "Resumo" }));
+    expect(resumo.getByText("Usuários ativos").parentElement).toHaveTextContent("2");
+    expect(resumo.getByText("1 inativa")).toBeVisible();
+    expect(resumo.getByText("Contas operacionais").parentElement).toHaveTextContent("1");
+    const linhas = within(await tabela());
+    expect(linhas.getByRole("row", { name: /Zeca/ })).toHaveTextContent("Conta com e-mail");
+    // The tag and the profile of the owner.
+    expect(within(linhas.getByRole("row", { name: /Zeca/ })).getAllByText("Dono")).toHaveLength(2);
+    expect(linhas.getByRole("row", { name: /Bia/ })).toHaveTextContent("Você");
+  });
+
+  it("filters the table and offers the way back when nobody is left", async () => {
+    stubRede(base());
+    await renderEm("/salao/pessoas");
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Perfil" }), "g");
+    expect(screen.queryByRole("row", { name: /Bia/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Inativas 0" }));
+    expect(screen.getByText("Ninguém encontrado")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByRole("row", { name: /Bia/ })).toBeVisible();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Buscar pessoa" }), "bia");
+    expect(screen.queryByRole("row", { name: /Ana/ })).toBeNull();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tipo de conta" }), "email");
+    expect(screen.getByText("Ninguém encontrado")).toBeVisible();
+  });
+
+  it("turns the pages of a long list", async () => {
+    stubRede(base({ "GET /contas": json(Array.from({ length: 12 }, (_, i) => pessoa(`p${i}`, `Pessoa ${i + 10}`))) }));
+    await renderEm("/salao/pessoas");
+
+    expect(await screen.findByText("Mostrando 1 a 10 de 12")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Mostrando 11 a 12 de 12")).toBeVisible();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Por página" }), "25");
+    expect(screen.getByText("Mostrando 1 a 12 de 12")).toBeVisible();
+  });
+
+  it("keeps the list on the phone, with a row per person that opens the record", async () => {
+    larguraDaJanela(390);
+    stubRede(
+      base({
+        "GET /contas": json([pessoa("p1", "Ana", { perfilIds: ["g"], ativa: false }), pessoa("p2", "Bia")]),
+      }),
+    );
+    await renderEm("/salao/pessoas");
+
+    const lista = await screen.findByRole("list", { name: "Pessoas" });
+    const ana = within(lista).getByRole("button", { name: /Ana/ });
+    expect(ana).toHaveTextContent("ana · Centro");
+    expect(ana).toHaveTextContent("Garçom");
+    expect(ana).toHaveTextContent("Inativa");
+    expect(within(lista).getByRole("button", { name: /Bia/ })).toHaveTextContent("Sem perfil");
+    expect(screen.queryByRole("table")).toBeNull();
+
+    await userEvent.click(ana);
+    const folha = await screen.findByRole("dialog", { name: "Ana" });
+    await userEvent.click(within(folha).getByRole("button", { name: "Pronto" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows the tab only to who may see profiles", async () => {
@@ -103,11 +187,11 @@ describe("pessoas screen", () => {
       }),
     );
     await renderEm("/salao/pessoas");
-    await screen.findByRole("list", { name: "Pessoas" });
+    await tabela();
     expect(screen.queryByRole("button", { name: "Criar perfis modelo" })).toBeNull();
   });
 
-  it("assigns and removes a profile in the sheet", async () => {
+  it("assigns and removes a profile in the record", async () => {
     const chamadas = stubRede(
       base({
         "PUT /contas/:id/perfis/:pid": new Response(null, { status: 204 }),
@@ -116,21 +200,41 @@ describe("pessoas screen", () => {
     );
     await renderEm("/salao/pessoas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Bia/ }));
+    await abrir("Bia");
     const folha = await screen.findByRole("dialog", { name: "Bia" });
-    expect(within(folha).getByText("Garçom: 3 ações permitidas")).toBeVisible();
-    await userEvent.click(within(folha).getByRole("button", { name: "Garçom" }));
-    await userEvent.click(within(folha).getByRole("button", { name: "Pronto" }));
-    await userEvent.click(screen.getByRole("button", { name: /^Ana/ }));
-    await userEvent.click(
-      within(await screen.findByRole("dialog", { name: "Ana" })).getByRole("button", { name: "Garçom" }),
-    );
+    const garcom = within(folha).getByRole("checkbox", { name: "Garçom" });
+    expect(garcom).toHaveAccessibleDescription("3 ações permitidas");
+    expect(garcom).not.toBeChecked();
+    await userEvent.click(garcom);
+    await userEvent.click(within(folha).getByRole("button", { name: "Fechar" }));
+    await abrir("Ana");
+    const daAna = within(await screen.findByRole("dialog", { name: "Ana" })).getByRole("checkbox", { name: "Garçom" });
+    expect(daAna).toBeChecked();
+    await userEvent.click(daAna);
 
     const escritas = chamadas.filter((c) => c.method === "PUT" || c.method === "DELETE");
     expect(escritas.map((c) => `${c.method} ${c.path}`)).toEqual([
       "PUT /contas/p2/perfis/g",
       "DELETE /contas/p1/perfis/g",
     ]);
+  });
+
+  it("holds every profile while one change is in flight, without disabling the box in focus", async () => {
+    const chamadas = stubRede(base({ "PUT /contas/:id/perfis/:pid": () => new Promise<Response>(() => undefined) }));
+    await renderEm("/salao/pessoas");
+
+    await abrir("Bia");
+    const folha = await screen.findByRole("dialog", { name: "Bia" });
+    const garcom = within(folha).getByRole("checkbox", { name: "Garçom" });
+    await userEvent.click(garcom);
+    await userEvent.click(within(folha).getByRole("checkbox", { name: "Caixa" }));
+
+    expect(garcom).toHaveAttribute("aria-busy", "true");
+    expect(garcom).toHaveAccessibleDescription("Salvando…");
+    expect(garcom).toBeEnabled();
+    expect(within(folha).getByRole("checkbox", { name: "Caixa" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(folha).getByRole("checkbox", { name: "Caixa" })).not.toBeChecked();
+    expect(chamadas.filter((c) => c.method === "PUT")).toHaveLength(1);
   });
 
   it("says a person cannot change their own profile, without sending anything", async () => {
@@ -141,28 +245,30 @@ describe("pessoas screen", () => {
     );
     await renderEm("/salao/pessoas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Ana/ }));
+    await abrir("Ana");
     const folha = await screen.findByRole("dialog", { name: "Ana" });
     expect(within(folha).getByText(/Você não pode mudar o seu próprio perfil/)).toBeVisible();
-    expect(within(folha).queryByRole("button", { name: "Garçom" })).toBeNull();
+    expect(within(folha).queryByRole("checkbox")).toBeNull();
     expect(chamadas.some((c) => c.method === "PUT")).toBe(false);
   });
 
-  it("shows a 403 on assign as no permission and keeps the sheet open", async () => {
+  it("shows a 403 on assign as no permission and keeps the record open", async () => {
     stubRede(base({ "PUT /contas/:id/perfis/:pid": new Response(null, { status: 403 }) }));
     await renderEm("/salao/pessoas");
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Bia/ }));
+    await abrir("Bia");
     const folha = await screen.findByRole("dialog", { name: "Bia" });
-    await userEvent.click(within(folha).getByRole("button", { name: "Caixa" }));
+    await userEvent.click(within(folha).getByRole("checkbox", { name: "Caixa" }));
 
     expect(await within(folha).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
   });
 
-  it("does not open the sheet for who cannot assign: the rows are plain text", async () => {
+  it("does not open the record for who cannot assign: the rows are plain text", async () => {
     stubRede(base({ "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, "perfil:ver"] }) }));
     await renderEm("/salao/pessoas");
-    await screen.findByRole("list", { name: "Pessoas" });
-    expect(screen.queryByRole("button", { name: /^Ana/ })).toBeNull();
+    const linhas = await tabela();
+    expect(screen.queryByRole("button", { name: "Abrir Ana" })).toBeNull();
+    await userEvent.click(within(linhas).getByText("Ana"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
