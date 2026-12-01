@@ -41,10 +41,12 @@ export function useRegrasDeDesconto(enabled: boolean): RegrasDeDesconto {
   return consulta.data ?? SEM_REGRAS;
 }
 
-export function useConta(comandaId: string, enabled: boolean) {
+/** The bill the server computes. `aCada` reads it again on a timer, for a screen that has no other news of the comanda. */
+export function useConta(comandaId: string, enabled: boolean, aCada?: number) {
   return useQuery<ContaDaComanda>({
     queryKey: ["comanda", comandaId, "conta"],
     enabled,
+    refetchInterval: aCada ?? false,
     queryFn: async () => {
       const { data } = await api.GET("/comandas/{comandaId}/conta", { params: { path: { comandaId } } });
       if (!data) {

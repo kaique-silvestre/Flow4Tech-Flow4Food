@@ -8,21 +8,24 @@ interface Forma {
   centavos: number | null;
 }
 
-/** What the system recorded per payment method in the open shift: the cash received, then each other method that took money. */
+/**
+ * What the system recorded per payment method in the open shift: the cash received, then each other method that took money. No total: the other methods come net of refunds, and the API does not say
+ * what was refunded in cash, so the cash line is what came in before refunds and the two do not add up.
+ */
 export function FormasDePagamento({ resumo }: { resumo: Resumo }) {
   const cego = esperadoDaGaveta(resumo) === null;
   const formas: Forma[] = [
-    { id: "dinheiro", nome: "Dinheiro", centavos: cego ? null : resumo.turno.recebidoDinheiroCentavos },
+    {
+      id: "dinheiro",
+      nome: "Dinheiro recebido, antes de estornos",
+      centavos: cego ? null : resumo.turno.recebidoDinheiroCentavos,
+    },
     ...resumo.porMetodo.map((m) => ({
       id: m.metodoId,
       nome: m.metodoNome,
       centavos: cego ? null : m.esperadoCentavos,
     })),
   ];
-  const total = formas.reduce<number | null>(
-    (soma, f) => (soma === null || f.centavos === null ? null : soma + f.centavos),
-    0,
-  );
   return (
     <div className="caixa-tabela">
       <SectionCard title="Por forma de pagamento">
@@ -44,7 +47,6 @@ export function FormasDePagamento({ resumo }: { resumo: Resumo }) {
           ]}
           rows={formas}
           rowKey={(f) => f.id}
-          totals={total === null || formas.length < 2 ? undefined : { forma: "Total", valor: formatBRL(total) }}
         />
       </SectionCard>
     </div>

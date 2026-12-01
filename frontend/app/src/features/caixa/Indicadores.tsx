@@ -31,7 +31,7 @@ export function Indicadores({ resumo }: { resumo: Resumo }) {
         <StatCard
           label="Recebido em dinheiro"
           value={formatBRL(turno.recebidoDinheiroCentavos)}
-          note="Sem o fundo de troco."
+          note="Sem o fundo de troco, antes de estornos."
         />
       )}
       <StatCard

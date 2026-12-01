@@ -1,5 +1,6 @@
 import { Button, formatBRL, Notice, SectionCard, Skeleton, Tag } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useAgora } from "../comandas/agora";
 import { useComandas } from "../comandas/consultas";
 import { useConta } from "../comandas/dadosDaComanda";
@@ -8,6 +9,9 @@ import { usePermissoes } from "../sessao/permissoes";
 
 /** More than this and the rest is read on the comandas screen (each line asks the server for its bill). */
 const LIMITE = 8;
+
+/** The same pace as the list of comandas. A refund does not change the version of a comanda, so the version alone would miss it. */
+const RELER_A_CADA_MS = 15_000;
 
 /** The comandas whose bill was requested, the longest wait first. */
 export function useEsperandoOCaixa(enabled: boolean) {
@@ -20,7 +24,15 @@ export function useEsperandoOCaixa(enabled: boolean) {
 
 function Linha({ comanda, receber, agora }: { comanda: Comanda; receber: boolean; agora: number }) {
   // The balance comes from the server's bill (service fee, discounts and what was already paid): no money is added up here.
-  const conta = useConta(comanda.id, true);
+  // No stream of the comanda reaches this screen: the bill is read again when the list shows a newer version, and on a timer.
+  const conta = useConta(comanda.id, true, RELER_A_CADA_MS);
+  const { refetch } = conta;
+  const versaoLida = conta.data?.versao;
+  useEffect(() => {
+    if (versaoLida !== undefined && versaoLida < comanda.versao) {
+      void refetch();
+    }
+  }, [versaoLida, comanda.versao, refetch]);
   const ha = tempoDecorrido(comanda.abertaEm, agora);
   return (
     <li>

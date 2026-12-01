@@ -1,8 +1,8 @@
 import type { components } from "@flow4tech/api-client";
 import { formatBRL } from "@flow4tech/design-system";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { json, renderEm, sessaoJson, stubRede } from "../../test-utils";
 
 const brl = (centavos: number) => formatBRL(centavos).replace(/ /g, " ");
@@ -43,7 +43,7 @@ const comanda = (id: string, numero: number, contaPedidaEm: string | null, ident
   garcomNome: "Carlos",
   contaPedidaEm,
 });
-const conta = (saldoCentavos: number) =>
+const conta = (saldoCentavos: number, versao = 1) =>
   json({
     consumoCentavos: saldoCentavos,
     taxaServicoCentavos: 0,
@@ -52,7 +52,7 @@ const conta = (saldoCentavos: number) =>
     saldoCentavos,
     taxaServicoRemovida: false,
     taxaServicoPercentual: 10,
-    versao: 1,
+    versao,
     estado: "aberta",
     descontoCentavos: 0,
   });
@@ -86,7 +86,7 @@ const rede = (extra: Record<string, Response> = {}, permissoes: readonly string[
 });
 
 describe("indicators and payment methods", () => {
-  it("says how long the shift is open and where, and totals what each method recorded", async () => {
+  it("says how long the shift is open and where, and what each method recorded, without adding them up", async () => {
     stubRede(rede());
     await renderEm("/salao/caixa");
 
@@ -96,7 +96,11 @@ describe("indicators and payment methods", () => {
     expect(screen.getByText("Recebimentos do turno, sangria e fechamento. Unidade Centro.")).toBeVisible();
     const formas = screen.getByRole("table", { name: "Valores por forma de pagamento" });
     expect(texto(within(formas).getByRole("row", { name: /Pix/ }))).toContain(brl(4_000));
-    expect(texto(within(formas).getByRole("row", { name: /Total/ }))).toContain(brl(6_750));
+    // Cash comes before refunds and the other methods after them: no total adds the two.
+    const dinheiro = within(formas).getByRole("row", { name: /Dinheiro recebido, antes de estornos/ });
+    expect(texto(dinheiro)).toContain(brl(2_750));
+    expect(within(formas).queryByRole("row", { name: /Total/ })).toBeNull();
+    expect(within(resumo).getByText("Sem o fundo de troco, antes de estornos.")).toBeVisible();
   });
 });
 
@@ -128,6 +132,50 @@ describe("comandas waiting for the cash register", () => {
 
     await userEvent.click(within(cartao).getByRole("link", { name: "Abrir Comandas" }));
     expect(router.state.location.pathname).toBe("/salao");
+  });
+
+  it("reads the balance again when the list shows the comanda changed on another device", async () => {
+    let versao = 1;
+    const rotas = rede();
+    stubRede({
+      ...rotas,
+      "GET /comandas": () => json([{ ...comanda("c2", 2, "2026-11-06T16:00:00Z", "Ana"), versao }]),
+      "GET /comandas/c2/conta": () => conta(versao === 1 ? 7_810 : 9_000, versao),
+    });
+    const { queryClient } = await renderEm("/salao/caixa");
+    const cartao = await screen.findByRole("region", { name: "Comandas esperando o caixa" });
+    const valor = (centavos: number) =>
+      within(cartao).findByText((t) => t.replace(/\s/g, " ") === brl(centavos).replace(/\s/g, " "));
+    expect(await valor(7_810)).toBeVisible();
+
+    versao = 2;
+    // Only the list is read again, as its own timer does.
+    await act(() => queryClient.invalidateQueries({ queryKey: ["comandas"], exact: true }));
+
+    expect(await valor(9_000)).toBeVisible();
+  });
+
+  it("reads the balance again on a timer, for what leaves the version as it was (a refund)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    let saldo = 7_810;
+    stubRede({
+      ...rede(),
+      "GET /comandas": () => json([comanda("c2", 2, "2026-11-06T16:00:00Z", "Ana")]),
+      "GET /comandas/c2/conta": () => conta(saldo),
+    });
+    await renderEm("/salao/caixa");
+    const cartao = await screen.findByRole("region", { name: "Comandas esperando o caixa" });
+    const valor = (centavos: number) =>
+      within(cartao).findByText((t) => t.replace(/\s/g, " ") === brl(centavos).replace(/\s/g, " "));
+    expect(await valor(7_810)).toBeVisible();
+
+    saldo = 9_000;
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+
+    expect(await valor(9_000)).toBeVisible();
   });
 
   it("offers to receive when exactly one waits, asking the comanda to open its closing sheet", async () => {
