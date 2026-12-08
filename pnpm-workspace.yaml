@@ -5,3 +5,7 @@ packages:
   - frontend/packages/api-client
 allowBuilds:
   esbuild: true
+# F4-0217: transitive versions with high or critical advisories (pnpm audit gate).
+overrides:
+  "cross-spawn@<7.1.1": "^7.1.1"
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
