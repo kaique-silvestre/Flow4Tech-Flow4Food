@@ -2318,6 +2318,9 @@ export interface components {
             ultimaAtividadeEm?: null | string;
             /** Format: uuid */
             clienteId?: null | string;
+            /** Format: int32 */
+            quantidadeDeItens?: null | number | string;
+            ultimoItem?: null | components["schemas"]["UltimoItemDto"];
         };
         ComandaErro: {
             codigo: string;
@@ -3581,6 +3584,13 @@ export interface components {
             /** Format: date-time */
             fechadaEm: null | string;
             itens: components["schemas"]["ItemDto"][];
+        };
+        UltimoItemDto: {
+            nome: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: date-time */
+            lancadoEm: string;
         };
         UnidadeAtivaResponse: {
             /** Format: uuid */

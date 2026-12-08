@@ -9243,6 +9243,25 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "quantidadeDeItens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ultimoItem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UltimoItemDto"
+              }
+            ]
           }
         }
       },
@@ -14508,6 +14527,31 @@
             "items": {
               "$ref": "#/components/schemas/ItemDto"
             }
+          }
+        }
+      },
+      "UltimoItemDto": {
+        "required": [
+          "nome",
+          "quantidade",
+          "lancadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lancadoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

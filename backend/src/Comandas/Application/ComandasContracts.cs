@@ -366,8 +366,11 @@ public sealed record GarcomDaUnidade(Guid Id, string Nome);
 /// <summary>What the list needs to know about a comanda to summarize it: who holds it and since when.</summary>
 public sealed record ComandaParaResumir(Guid Id, Guid GarcomId, DateTimeOffset AbertaEm);
 
-/// <summary>The waiter's name, the consumption in cents and the instant of the last launch (the opening when nothing was launched) of a comanda, for the list.</summary>
-public sealed record ResumoDaComanda(string GarcomNome, long ConsumoCentavos, DateTimeOffset UltimaAtividadeEm);
+/// <summary>The waiter's name, the consumption in cents, the instant of the last launch (the opening when nothing was launched), the launched units and the last launched item of a comanda, for the list.</summary>
+public sealed record ResumoDaComanda(string GarcomNome, long ConsumoCentavos, DateTimeOffset UltimaAtividadeEm, int QuantidadeDeItens, UltimoItemLancado? UltimoItem);
+
+/// <summary>The last item still launched on a comanda: product name and quantity of the line, and when its round was sent.</summary>
+public sealed record UltimoItemLancado(string Nome, int Quantidade, DateTimeOffset LancadoEm);
 
 /// <summary>A comanda of the list with its summary.</summary>
 public sealed record ComandaDaLista(Comanda Comanda, ResumoDaComanda Resumo);

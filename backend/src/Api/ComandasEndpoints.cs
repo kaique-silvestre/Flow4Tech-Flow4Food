@@ -5,8 +5,9 @@ using Flow4Tech.Pagamentos.Application;
 namespace Flow4Tech.Api;
 
 /// <summary>
-/// A comanda. The last three fields are filled only by the list (<c>GET /comandas</c>) and are null on every other route: <c>GarcomNome</c> (who holds it), <c>ConsumoCentavos</c> (launched items, the bill's consumption) and
-/// <c>UltimaAtividadeEm</c> (the last launch, the opening when none).  <c>ClienteId</c> is the linked customer (null when none; the customer itself is read at <c>GET /clientes/{id}</c>, with its masking).
+/// A comanda. <c>GarcomNome</c>, <c>ConsumoCentavos</c>, <c>UltimaAtividadeEm</c>, <c>QuantidadeDeItens</c> and <c>UltimoItem</c> are filled only by the lists (<c>GET /comandas</c> and <c>/comandas/central</c>) and are null on every other route: <c>GarcomNome</c> (who holds it), <c>ConsumoCentavos</c> (launched items, the bill's consumption) and
+/// <c>UltimaAtividadeEm</c> (the last launch, the opening when none), <c>QuantidadeDeItens</c> (units launched and not cancelled) and
+/// <c>UltimoItem</c> (the last of them; null also when there is none). <c>ClienteId</c> is the linked customer (null when none; the customer itself is read at <c>GET /clientes/{id}</c>, with its masking).
 /// </summary>
 internal sealed record ComandaDto(
     Guid Id,
@@ -28,7 +29,12 @@ internal sealed record ComandaDto(
     string? GarcomNome = null,
     long? ConsumoCentavos = null,
     DateTimeOffset? UltimaAtividadeEm = null,
-    Guid? ClienteId = null);
+    Guid? ClienteId = null,
+    int? QuantidadeDeItens = null,
+    UltimoItemDto? UltimoItem = null);
+
+/// <summary>The last item still launched on a comanda: product name, quantity of the line and when its round was sent.</summary>
+internal sealed record UltimoItemDto(string Nome, int Quantidade, DateTimeOffset LancadoEm);
 
 /// <summary>Every field is optional on purpose: a comanda opens with a number only. Unit, waiter and channel never come from the body.</summary>
 internal sealed record AbrirComandaRequest(string? Identificacao, Guid? MesaId, int? Pessoas);
@@ -456,7 +462,14 @@ internal static class ComandasEndpoints
     }
 
     private static ComandaDto DtoDaLista(ComandaDaLista item) =>
-        Dto(item.Comanda) with { GarcomNome = item.Resumo.GarcomNome, ConsumoCentavos = item.Resumo.ConsumoCentavos, UltimaAtividadeEm = item.Resumo.UltimaAtividadeEm };
+        Dto(item.Comanda) with
+        {
+            GarcomNome = item.Resumo.GarcomNome,
+            ConsumoCentavos = item.Resumo.ConsumoCentavos,
+            UltimaAtividadeEm = item.Resumo.UltimaAtividadeEm,
+            QuantidadeDeItens = item.Resumo.QuantidadeDeItens,
+            UltimoItem = item.Resumo.UltimoItem is { } u ? new UltimoItemDto(u.Nome, u.Quantidade, u.LancadoEm) : null,
+        };
 
     private static IResult Erro(ResultadoDaTroca r) => r.Resultado switch
     {

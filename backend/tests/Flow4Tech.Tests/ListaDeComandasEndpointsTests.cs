@@ -9,7 +9,9 @@ namespace Flow4Tech.Tests;
 /// </summary>
 public sealed partial class ComandasEndpointsTests
 {
-    private sealed record ComandaDaListaBody(Guid Id, string NumeroTexto, Guid GarcomId, string? GarcomNome, long? ConsumoCentavos, DateTimeOffset AbertaEm, DateTimeOffset? UltimaAtividadeEm);
+    private sealed record ComandaDaListaBody(Guid Id, string NumeroTexto, Guid GarcomId, string? GarcomNome, long? ConsumoCentavos, DateTimeOffset AbertaEm, DateTimeOffset? UltimaAtividadeEm, int? QuantidadeDeItens, UltimoItemBody? UltimoItem);
+
+    private sealed record UltimoItemBody(string Nome, int Quantidade, DateTimeOffset LancadoEm);
 
     private sealed record ContextoBody(string Organizacao, string Unidade, string Usuario);
 
@@ -45,6 +47,38 @@ public sealed partial class ComandasEndpointsTests
     }
 
     [Fact]
+    public async Task The_list_counts_the_launched_units_and_names_the_last_launched_item_leaving_cancelled_ones_out()
+    {
+        var clock = new MovableClock(DateTimeOffset.UtcNow);
+        await using var api = ClockApi(clock);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var chopp = await CreateProductAsync(client, t.Dono, "CHOPP", "Chopp", 1000);
+        var caldo = await CreateProductAsync(client, t.Dono, "CALDO", "Caldinho", 1500);
+        var vazia = await OpenAsync(client, t.Garcom);
+        var comanda = await OpenAsync(client, t.Garcom);
+        var primeira = await LaunchOkAsync(client, t.Garcom, comanda.Id, comanda.Versao, chopp.Id, quantidade: 3);
+        clock.UtcNow += TimeSpan.FromMinutes(5);
+        var segunda = await LaunchOkAsync(client, t.Garcom, comanda.Id, primeira.ComandaVersao, caldo.Id, quantidade: 2);
+
+        var lista = await ListWithSummaryAsync(client, t.Garcom);
+
+        var antes = lista.Single(c => c.Id == comanda.Id);
+        Assert.Equal(5, antes.QuantidadeDeItens);
+        Assert.Equal(new UltimoItemBody("Caldinho", 2, segunda.EnviadaEm), antes.UltimoItem);
+        var semItens = lista.Single(c => c.Id == vazia.Id);
+        Assert.Equal(0, semItens.QuantidadeDeItens);
+        Assert.Null(semItens.UltimoItem);
+
+        using var cancelado = await CancelAsync(client, t.Garcom, comanda.Id, segunda.Itens[0].Id, segunda.ComandaVersao, "cliente-desistiu");
+        Assert.Equal(HttpStatusCode.OK, cancelado.StatusCode);
+
+        var depois = (await ListWithSummaryAsync(client, t.Garcom)).Single(c => c.Id == comanda.Id);
+        Assert.Equal(3, depois.QuantidadeDeItens);
+        Assert.Equal(new UltimoItemBody("Chopp", 3, primeira.EnviadaEm), depois.UltimoItem);
+    }
+
+    [Fact]
     public async Task The_list_summary_follows_the_same_visibility_and_leaves_other_organizations_out()
     {
         await using var api = new Api(_appConnection);
@@ -56,7 +90,11 @@ public sealed partial class ComandasEndpointsTests
 
         Assert.Empty(await ListWithSummaryAsync(client, t.Garcom2));
         Assert.Empty(await ListWithSummaryAsync(client, t.DonoB));
-        Assert.Equal(1000L, Assert.Single(await ListWithSummaryAsync(client, t.Garcom)).ConsumoCentavos);
+        await OpenAsync(client, t.DonoB);
+        var daOutra = Assert.Single(await ListWithSummaryAsync(client, t.DonoB));
+        Assert.Equal((0, (UltimoItemBody?)null), (daOutra.QuantidadeDeItens, daOutra.UltimoItem));
+        var minha = Assert.Single(await ListWithSummaryAsync(client, t.Garcom));
+        Assert.Equal((1000L, 1, "Chopp"), (minha.ConsumoCentavos, minha.QuantidadeDeItens, minha.UltimoItem?.Nome));
     }
 
     [Fact]

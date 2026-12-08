@@ -1325,8 +1325,10 @@ public sealed class PostgresGarconsDaUnidade : IGarconsDaUnidade
 }
 
 /// <summary>
-/// What the comanda list shows beside each row: the waiter's name, the consumption and the last launch. Joins the caller's unit of work, one query per table for the whole list (never one per comanda); RLS
+/// What the comanda list shows beside each row: the waiter's name, the consumption, the last launch, the launched units and the last launched item. Joins the caller's unit of work, one query per table for the whole list (never one per comanda); RLS
 /// filters, nothing names the organization. The consumption is the one the bill uses (<see cref="RegrasDeRodada.Consumo"/>): launched items, price with options times quantity, courtesies and gifts at zero.
+/// Count and last item look only at launched items (cancelled ones, undone rounds included, are out; courtesies and gifts are in): the count is the sum of quantities, the last item is that of the latest sent
+/// round and, inside it, of the highest position.
 /// </summary>
 public sealed class PostgresResumosDasComandas : IResumosDasComandas
 {
@@ -1344,15 +1346,23 @@ public sealed class PostgresResumosDasComandas : IResumosDasComandas
         var itens = await context.Itens.AsNoTracking().Where(i => ids.Contains(i.ComandaId)).ToListAsync(cancellationToken);
         var escolhas = await PostgresRodadasStore.EscolhasAsync(context, itens, cancellationToken);
         var consumo = itens.Select(i => PostgresRodadasStore.ParaItem(i, escolhas)).ToLookup(i => i.ComandaId);
-        var rodadas = await context.Rodadas.AsNoTracking().Where(r => ids.Contains(r.ComandaId) && r.DesfeitaEm == null).Select(r => new { r.ComandaId, r.EnviadaEm }).ToListAsync(cancellationToken);
+        var rodadas = await context.Rodadas.AsNoTracking().Where(r => ids.Contains(r.ComandaId) && r.DesfeitaEm == null).Select(r => new { r.Id, r.ComandaId, r.EnviadaEm }).ToListAsync(cancellationToken);
+        var enviadaEm = rodadas.ToDictionary(r => r.Id, r => r.EnviadaEm);
         var ultima = rodadas.GroupBy(r => r.ComandaId).ToDictionary(g => g.Key, g => g.Max(r => r.EnviadaEm));
         var nomes = (await context.Database.SqlQuery<GarcomRow>($"""SELECT c.id AS "Id", c.nome AS "Nome" FROM contas c WHERE c.id = ANY({garcomIds})""").ToListAsync(cancellationToken)).ToDictionary(r => r.Id, r => r.Nome);
         return comandas.ToDictionary(
             c => c.Id,
-            c => new ResumoDaComanda(
-                nomes.GetValueOrDefault(c.GarcomId, string.Empty),
-                RegrasDeRodada.Consumo(consumo[c.Id]),
-                ultima.TryGetValue(c.Id, out var quando) && quando > c.AbertaEm ? quando : c.AbertaEm));
+            c =>
+            {
+                var lancados = consumo[c.Id].Where(i => i.Estado == EstadoDoItem.Lancado).ToList();
+                var item = lancados.OrderByDescending(i => enviadaEm[i.RodadaId]).ThenByDescending(i => i.RodadaId).ThenByDescending(i => i.Posicao).FirstOrDefault();
+                return new ResumoDaComanda(
+                    nomes.GetValueOrDefault(c.GarcomId, string.Empty),
+                    RegrasDeRodada.Consumo(consumo[c.Id]),
+                    ultima.TryGetValue(c.Id, out var quando) && quando > c.AbertaEm ? quando : c.AbertaEm,
+                    lancados.Sum(i => i.Quantidade),
+                    item is null ? null : new UltimoItemLancado(item.ProdutoNome, item.Quantidade, enviadaEm[item.RodadaId]));
+            });
     }
 }
 
