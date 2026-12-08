@@ -70,3 +70,9 @@ Não há rota que crie conta operacional (só o seed). Emitir credencial tempor�
 
 ## S-04 (noturno) Quem pode mudar preço no cardápio (F4-0048)
 `cardapio:preco-alterar` é permissão com limite (percentual). Os perfis modelo garçom/caixa/gerente NÃO a receberam (nenhum percentual foi escolhido), então hoje só o dono (ou concessão explícita) altera preço de produto existente; antes do F4-0048 quem tinha `produto:gerenciar` alterava. O dono define o limite percentual do gerente e se o modelo gerente recebe a permissão.
+
+## F4-0215
+Com o pool padrão do Npgsql (100) e max_connections 100, a API responde 500 sob concorrência. Medições em F4-0157, achado 1.
+
+## F4-0216
+Host sem OutboxDispatcher nem OutboxSweeper. Medições em F4-0157, achado 3. Bloqueia F4-0203.
