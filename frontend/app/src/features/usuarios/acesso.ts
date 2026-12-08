@@ -2,17 +2,6 @@ import type { components } from "@flow4tech/api-client";
 
 export type Regra = components["schemas"]["RegraDto"];
 
-/**
- * Whether the person's own rules give a permission in the active unit (a deny beats an allow). It only HIDES or SHOWS an
- * action the app has no other way to know about (`GET /sessao/permissoes` does not offer it); the server decides.
- */
-export function concede(regras: readonly Regra[], permissao: string, unidadeId: string | null): boolean {
-  const valem = regras.filter(
-    (r) => r.permissao === permissao && (r.unidadeDaRegraId === null || r.unidadeDaRegraId === unidadeId),
-  );
-  return valem.length > 0 && valem.every((r) => r.efeito === "allow");
-}
-
 /** The set after giving or blocking one permission for the whole organization, without limits. */
 export function comRegra(regras: readonly Regra[], efeito: "allow" | "deny", permissao: string): Regra[] {
   return [

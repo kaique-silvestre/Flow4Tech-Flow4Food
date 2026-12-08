@@ -143,6 +143,7 @@ export function CardapioPage() {
   const escolhido = produtos.find((p) => p.id === aberto?.id) ?? null;
   const vazio = produtos.length === 0;
   const emCategorias = aba === "categorias";
+  const podePreco = permissoes.pode("cardapio:preco-alterar");
   const acoes = (
     <>
       {permissoes.pode("cardapio:importar") ? (
@@ -199,7 +200,7 @@ export function CardapioPage() {
               Importe o cardápio por planilha ou cadastre os produtos.
             </EmptyState>
           ) : celular ? (
-            <ProdutosLista {...lista} onEditar={(id) => setAberto({ id, janela: true })} />
+            <ProdutosLista {...lista} podePreco={podePreco} onEditar={(id) => setAberto({ id, janela: true })} />
           ) : (
             <ProdutosTabela {...lista} />
           )}
@@ -230,6 +231,7 @@ export function CardapioPage() {
         emCurso={emCurso && emCurso.id === escolhido?.id ? emCurso.qual : null}
         erro={escolhido ? erros[escolhido.id] : undefined}
         comOpcoes={permissoes.pode("produto:ver")}
+        podePreco={podePreco}
         onFechar={() => setAberto(null)}
         onAtivo={(ativo) => escolhido && void alternar(escolhido, { ativo })}
         onSalvar={gravar}

@@ -139,6 +139,27 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal("Adicionais", (await QueryAsync(OrgA, UnitA, $"SELECT nome FROM grupos_opcao WHERE id = '{grupo.Id:D}'", r => r.GetString(0))).Single());
     }
 
+    [Fact]
+    public async Task Saving_the_groups_of_a_product_keeps_the_links_to_inactive_groups()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var produto = await CreateProductAsync(client, t.Dono, "HAMB", "Hamburguer", 2500);
+        var adicionais = await CreateGroupAsync(client, t.Dono, "Adicionais", 0, 1, ("Bacon", 500));
+        var molhos = await CreateGroupAsync(client, t.Dono, "Molhos", 0, 1, ("Barbecue", 0));
+        await LinkGroupsAsync(client, t.Dono, produto.Id, adicionais.Id, molhos.Id);
+        using var off = await SendAsync(client, HttpMethod.Put, $"/cardapio/grupos-opcao/{molhos.Id:D}", t.Dono, new { nome = "Molhos", minimo = 0, maximo = 1, ativo = false, versao = 1, opcoes = new[] { new { id = molhos.Opcoes[0].Id, nome = "Barbecue", precoCentavos = 0 } } });
+        Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+
+        // The screen only knows the active links, so it never sends the inactive one: even an empty list keeps it.
+        await LinkGroupsAsync(client, t.Dono, produto.Id, adicionais.Id);
+        await LinkGroupsAsync(client, t.Dono, produto.Id);
+
+        var vinculos = await QueryAsync(OrgA, UnitA, $"SELECT grupo_id FROM produto_grupos_opcao WHERE produto_id = '{produto.Id:D}'", r => r.GetGuid(0));
+        Assert.Equal([molhos.Id], vinculos);
+    }
+
     private static async Task<string> ReadBodyAsync(HttpResponseMessage response) => await response.Content.ReadAsStringAsync();
 
     private static async Task AssertCardapioErrorAsync(HttpResponseMessage response, HttpStatusCode status, string codigo)

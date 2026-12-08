@@ -131,7 +131,7 @@ export function OpcoesDoProduto({ produtoId }: { produtoId: string }) {
                 }}
               />
             ) : (
-              <p>{g.nome}: grupo inativo. Salvar as opções do produto o retira daqui.</p>
+              <p>{g.nome}: grupo inativo. Não aparece no lançamento; quem já o usa continua ligado a ele.</p>
             )}
             <span className="cdp-acoes">
               <Button variant="ghost" size="sm" aria-label={`Editar grupo ${g.nome}`} onClick={() => setEditando(g)}>
@@ -172,6 +172,8 @@ export function OpcoesDoProduto({ produtoId }: { produtoId: string }) {
               }
 
               setEditando(null);
+              // The link list only carries active groups: turning one on or off changes it.
+              await cliente.invalidateQueries({ queryKey: chaveDoProduto });
               await atualizar();
             }}
             onDesatualizado={() => void todos.refetch()}

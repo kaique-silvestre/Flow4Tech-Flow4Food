@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aparelho, comRegra, concede, type Regra, semRegra } from "./acesso";
+import { aparelho, comRegra, type Regra, semRegra } from "./acesso";
 
 const regra = (efeito: "allow" | "deny", permissao: string, extra: Partial<Regra> = {}): Regra => ({
   efeito,
@@ -9,20 +9,6 @@ const regra = (efeito: "allow" | "deny", permissao: string, extra: Partial<Regra
   maxValorCentavos: null,
   tetoDiarioCentavos: null,
   ...extra,
-});
-
-describe("concede: what only hides or shows an action", () => {
-  const P = "usuario:redefinir-acesso";
-  it("needs an allow, and any deny that applies beats it", () => {
-    expect(concede([], P, "u1")).toBe(false);
-    expect(concede([regra("allow", P)], P, "u1")).toBe(true);
-    expect(concede([regra("allow", P), regra("deny", P)], P, "u1")).toBe(false);
-  });
-
-  it("ignores the rules of another unit", () => {
-    expect(concede([regra("allow", P, { unidadeDaRegraId: "u2" })], P, "u1")).toBe(false);
-    expect(concede([regra("allow", P), regra("deny", P, { unidadeDaRegraId: "u2" })], P, "u1")).toBe(true);
-  });
 });
 
 describe("the extra permissions are sent as a whole set", () => {

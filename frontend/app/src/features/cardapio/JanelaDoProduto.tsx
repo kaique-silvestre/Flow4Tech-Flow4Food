@@ -33,6 +33,8 @@ interface Props {
   erro: string | undefined;
   /** The caller may read the menu (what the options tab needs). */
   comOpcoes: boolean;
+  /** The caller may change the price of an existing product (a new one always takes its price). */
+  podePreco: boolean;
   onFechar: () => void;
   onAtivo: (ativo: boolean) => void;
   onSalvar: (produto: ProdutoGestao, mudanca: Mudanca) => Promise<Resultado>;
@@ -68,6 +70,7 @@ function Conteudo({
   emCurso,
   erro,
   comOpcoes,
+  podePreco,
   onFechar,
   onAtivo,
   onSalvar,
@@ -86,6 +89,7 @@ function Conteudo({
   const [salvando, setSalvando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const preco = usePreco(produto, salvando);
+  const comPreco = produto === null || podePreco;
   const mudar = (campo: keyof typeof de) => (e: { target: { value: string } }) =>
     setCampos({ ...campos, [campo]: e.target.value });
 
@@ -105,7 +109,8 @@ function Conteudo({
     }
 
     setErros(achados);
-    const mudanca = preco.ler();
+    // Hidden fields are not validated: nothing of the price is sent as a change.
+    const mudanca: Mudanca | null = comPreco ? preco.ler() : {};
     if (!mudanca || Object.keys(achados).length > 0) {
       return;
     }
@@ -177,11 +182,13 @@ function Conteudo({
                 </Select>
               </div>
             </SectionCard>
-            <SectionCard title="Preço" description={AVISO_DO_PRECO}>
-              {produto ? <AvisoDaUnidade produto={produto} /> : null}
-              <div className="cdp-campos">{preco.campos}</div>
-            </SectionCard>
-            {produto ? <PrecoDaUnidade produto={produto} onGravar={onGravarNaUnidade} /> : null}
+            {comPreco ? (
+              <SectionCard title="Preço" description={AVISO_DO_PRECO}>
+                {produto ? <AvisoDaUnidade produto={produto} /> : null}
+                <div className="cdp-campos">{preco.campos}</div>
+              </SectionCard>
+            ) : null}
+            {produto && podePreco ? <PrecoDaUnidade produto={produto} onGravar={onGravarNaUnidade} /> : null}
             <SectionCard
               title="Produto ativo"
               description="Inativo sai do lançamento de comandas. O que já foi lançado não muda."

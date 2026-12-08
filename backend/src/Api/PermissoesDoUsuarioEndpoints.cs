@@ -1,6 +1,7 @@
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Identidade.Application;
+using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Permissoes.Application;
 
@@ -15,7 +16,7 @@ internal static class PermissoesDoUsuarioEndpoints
     private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:"];
 
     /// <summary>Offered by exact name: what the users screen and the agenda need (the other <c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
-    private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar];
+    private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso];
 
     public static void MapPermissoesDoUsuario(this IEndpointRouteBuilder app, IEnumerable<string> catalog)
     {
@@ -23,7 +24,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -32,6 +33,14 @@ internal static class PermissoesDoUsuarioEndpoints
                     {
                         permitidas.Add(permissao);
                     }
+                }
+
+                // The price change is limited, and a limit with nothing measured denies: ask with a zero change, which fits any limit, so the answer is "may change a price at all".
+                // A daily cap reserves that zero, which needs a unit of work. The route that changes a price still decides with the real numbers.
+                if (await unitOfWork.ExecuteAsync(request.Organization, ct => preco.PodeAlterarAsync(request, 0m, 0, ct), cancellationToken))
+                {
+                    permitidas.Add(CardapioPermissions.AlterarPreco);
+                    permitidas.Sort(StringComparer.Ordinal);
                 }
 
                 return Results.Ok(new PermissoesDoUsuarioResponse(permitidas));

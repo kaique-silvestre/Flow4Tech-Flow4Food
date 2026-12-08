@@ -4,8 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
-import { api, contaDaSessao, useSessao } from "../sessao/sessao";
-import { concede } from "./acesso";
+import { api, contaDaSessao } from "../sessao/sessao";
 import { FichaDaPessoa } from "./FichaDaPessoa";
 import { ehOProprio, type Perfil, type Pessoa } from "./logica";
 import { PessoasLista } from "./PessoasLista";
@@ -53,19 +52,8 @@ export function PessoasPage() {
   const [criados, setCriados] = useState<string[] | null>(null);
 
   const dados = useQuery({ queryKey: ["pessoas"], queryFn: carregar });
-  const sessao = useSessao();
   const eu = contaDaSessao();
   const souDono = dados.data?.pessoas.some((p) => p.id === eu && p.dono) ?? false;
-  // The owner holds the whole catalog; anyone else is asked what their own profiles and extras give.
-  const meus = useQuery({
-    queryKey: ["pessoas", "meus-direitos", eu],
-    enabled: eu !== null && dados.data !== undefined && !souDono,
-    queryFn: async () => {
-      const { data } = await api.GET("/contas/{id}/perfis", { params: { path: { id: eu ?? "" } } });
-      return data ? [...data.perfis.flatMap((p) => p.regras), ...data.overrides] : [];
-    },
-  });
-
   async function criarModelos() {
     setErroModelos(null);
     setCriando(true);
@@ -138,8 +126,7 @@ export function PessoasPage() {
   const podeAtribuir = permissoes.pode("permissao:atribuir");
   const podeCriarModelos = permissoes.pode("perfil:gerir") && perfis.length === 0;
   const selecionada = pessoas.find((p) => p.id === aberta) ?? null;
-  const unidadeAtiva = sessao.status === "ativa" ? sessao.unidadeAtivaId : null;
-  const podeRedefinir = souDono || concede(meus.data ?? [], "usuario:redefinir-acesso", unidadeAtiva);
+  const podeRedefinir = permissoes.pode("usuario:redefinir-acesso");
   const Pessoas = celular ? PessoasLista : PessoasTabela;
   const abrir = (id: string) => {
     setErro(null);

@@ -5,7 +5,7 @@ import { json, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES, tokenDe } fr
 
 afterEach(() => vi.unstubAllGlobals());
 
-const PERMISSOES = [...TODAS_AS_PERMISSOES, "perfil:ver", "permissao:atribuir"];
+const PERMISSOES = [...TODAS_AS_PERMISSOES, "perfil:ver", "permissao:atribuir", "usuario:redefinir-acesso"];
 const SEGREDO = "tmp-7Kq-93xZ-valor";
 const pessoa = (id: string, nome: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -95,8 +95,15 @@ describe("reset of access", () => {
     expect(comEmail.queryByRole("button", { name: "Redefinir acesso" })).toBeNull();
   });
 
-  it("is absent, with the sessions, for who is not the owner and has no such rule", async () => {
-    const chamadas = stubRede(rede({}, false));
+  it("is absent, with the sessions, for who is not the owner and has no such permission", async () => {
+    const chamadas = stubRede(
+      rede(
+        {
+          "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, "perfil:ver", "permissao:atribuir"] }),
+        },
+        false,
+      ),
+    );
     const f = await ficha("Ana");
     await f.findByRole("region", { name: "Permissões extras" });
     expect(f.queryByRole("button", { name: "Redefinir acesso" })).toBeNull();
@@ -108,8 +115,9 @@ describe("reset of access", () => {
     stubRede(
       rede(
         {
-          "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, "perfil:ver"] }),
-          "GET /contas/:id/perfis": direitos([regra("allow", "usuario:redefinir-acesso")]),
+          "GET /sessao/permissoes": json({
+            permissoes: [...TODAS_AS_PERMISSOES, "perfil:ver", "usuario:redefinir-acesso"],
+          }),
         },
         false,
       ),

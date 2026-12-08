@@ -5,9 +5,10 @@ import { agrupar, type CategoriaGestao, type ProdutoGestao, situacaoDe } from ".
 type Linha = Pick<PropsDosProdutos, "emCurso" | "erros" | "onAlterar" | "onAbrir"> & {
   produto: ProdutoGestao;
   onEditar: (id: string) => void;
+  podePreco: boolean;
 };
 
-function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar }: Linha) {
+function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar, podePreco }: Linha) {
   const qual = emCurso?.id === produto.id ? emCurso.qual : null;
   const erro = erros[produto.id];
   const situacao = situacaoDe(produto);
@@ -52,9 +53,11 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar 
           <Button variant="ghost" aria-label={`Editar ${produto.nome}`} onClick={() => onEditar(produto.id)}>
             Editar
           </Button>
-          <Button variant="secondary" aria-label={`Preço de ${produto.nome}`} onClick={() => onAbrir(produto.id)}>
-            Preço
-          </Button>
+          {podePreco ? (
+            <Button variant="secondary" aria-label={`Preço de ${produto.nome}`} onClick={() => onAbrir(produto.id)}>
+              Preço
+            </Button>
+          ) : null}
         </span>
       </div>
       {erro ? (
@@ -73,7 +76,11 @@ export function ProdutosLista({
   filtro,
   onFiltrar,
   ...linha
-}: PropsDosProdutos & { categorias: readonly CategoriaGestao[]; onEditar: (id: string) => void }) {
+}: PropsDosProdutos & {
+  categorias: readonly CategoriaGestao[];
+  onEditar: (id: string) => void;
+  podePreco: boolean;
+}) {
   const grupos = agrupar(peloFiltro(produtos, filtro), categorias);
   return (
     <>

@@ -25,7 +25,8 @@ function renderComQuery(ui: React.ReactElement) {
   );
 }
 
-const GERE = [...TODAS_AS_PERMISSOES, "produto:ver", "produto:gerenciar"];
+const SEM_PRECO = [...TODAS_AS_PERMISSOES, "produto:ver", "produto:gerenciar"];
+const GERE = [...SEM_PRECO, "cardapio:preco-alterar"];
 const produto = (id: string, nome: string, categoriaId: string, extra: Record<string, unknown> = {}) => ({
   id,
   categoriaId,
@@ -68,6 +69,13 @@ const base = (extra: Record<string, unknown> = {}) => ({
 
 describe("menu management screen on the phone", () => {
   beforeEach(() => larguraDaJanela(390));
+
+  it("offers no price button to who cannot change prices", async () => {
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: SEM_PRECO }) }));
+    await renderEm("/salao/cardapio");
+    expect(await screen.findByRole("button", { name: "Editar Água" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Preço de Água" })).toBeNull();
+  });
 
   it("lists products by category and subcategory, and searches by name or code", async () => {
     stubRede(base());
@@ -709,6 +717,43 @@ describe("menu functions (F4-0192)", () => {
         { id: null, nome: "Laranja", precoCentavos: 150, ativa: true },
       ],
     });
+  });
+
+  it("shows no price control on an existing product to who cannot change prices, and keeps the price on a new one", async () => {
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: SEM_PRECO }) }));
+    await renderEm("/salao/cardapio");
+    const janela = await abrirAgua();
+    expect(within(janela).getByLabelText("Nome")).toBeVisible();
+    expect(within(janela).queryByLabelText("Preço normal")).toBeNull();
+    expect(within(janela).queryByLabelText("Preço promocional")).toBeNull();
+    expect(within(janela).queryByLabelText("Preço nesta unidade")).toBeNull();
+    await userEvent.click(within(janela).getByRole("button", { name: "Cancelar" }));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Novo produto" }));
+    const nova = await screen.findByRole("dialog", { name: "Novo produto" });
+    expect(within(nova).getByLabelText("Preço normal")).toBeVisible();
+  });
+
+  it("reads the product's links again after a group is saved: a reactivated group comes back ticked", async () => {
+    let ativo = false;
+    stubRede(
+      base({
+        "GET /cardapio/grupos-opcao": json([grupo("gelo", "Gelo", { ativo: false })]),
+        "GET /cardapio/produtos/:id/grupos-opcao": () => json(ativo ? [grupo("gelo", "Gelo")] : []),
+        "PUT /cardapio/grupos-opcao/:id": () => {
+          ativo = true;
+          return json(grupo("gelo", "Gelo", { versao: 3 }));
+        },
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirOpcoes();
+    await userEvent.click(await within(janela).findByRole("button", { name: "Editar grupo Gelo" }));
+    const editor = await screen.findByRole("dialog", { name: "Editar grupo de opções" });
+    await userEvent.click(within(editor).getByRole("switch", { name: "Grupo ativo" }));
+    await userEvent.click(within(editor).getByRole("button", { name: "Salvar grupo" }));
+
+    await waitFor(() => expect(within(janela).getByRole("checkbox", { name: "Gelo" })).toBeChecked());
   });
 
   it("hides the options tab from who cannot read the menu", async () => {

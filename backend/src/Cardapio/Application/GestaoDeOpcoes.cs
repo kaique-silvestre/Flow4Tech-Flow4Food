@@ -111,7 +111,7 @@ public sealed class GestaoDeOpcoes(IUnitOfWork unitOfWork, IOpcoesStore store, I
             cancellationToken);
     }
 
-    /// <summary>Replaces the groups a product offers (the order is kept). An empty list removes them all.</summary>
+    /// <summary>Replaces the ACTIVE groups a product offers (the order is kept). Links to inactive groups are kept, after the listed ones: the screen does not know them, so leaving one out is not a request to unlink it.</summary>
     public Task<ResultadoGruposDoProduto> DefinirGruposDoProdutoAsync(IRequestContext request, Guid produtoId, IReadOnlyList<Guid>? grupoIds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -137,7 +137,7 @@ public sealed class GestaoDeOpcoes(IUnitOfWork unitOfWork, IOpcoesStore store, I
                 }
 
                 var antes = await store.GruposDoProdutoAsync(org, produtoId, ct);
-                await store.DefinirGruposDoProdutoAsync(org, produtoId, ids, ct);
+                await store.DefinirGruposDoProdutoAsync(org, produtoId, [.. ids, .. antes.Where(g => !g.Ativo && !ids.Contains(g.Id)).Select(g => g.Id)], ct);
                 var depois = await store.GruposDoProdutoAsync(org, produtoId, ct);
                 await audit.RecordAsync(
                     request,

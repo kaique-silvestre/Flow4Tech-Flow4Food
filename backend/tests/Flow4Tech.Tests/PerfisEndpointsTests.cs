@@ -605,6 +605,36 @@ public sealed partial class PerfisEndpointsTests : IAsyncLifetime
         Assert.DoesNotContain("cardapio:importar", someBody.Permissoes);
     }
 
+    [Fact]
+    public async Task The_session_permissions_offer_the_access_reset_and_the_limited_price_change_only_to_who_holds_them()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var perfis = api.Services.GetRequiredService<GestaoDePerfis>();
+        var request = new FakeRequest(DonoA, new OrganizationContext(OrgA, UnitA));
+        // Limited by percent AND by a daily cap: with no operation to measure, the question is still "may this person change a price at all".
+        var perfil = await perfis.CriarAsync(request, "Preco com limite", [new RegraDeAcesso(RuleEffect.Allow, "cardapio:preco-alterar", MaxPercent: 10m, DailyCapCents: 5000), new RegraDeAcesso(RuleEffect.Allow, "usuario:redefinir-acesso")]);
+        Assert.Equal(ResultadoGestao.Ok, await perfis.AtribuirAsync(request, Gerente, perfil.Id!.Value));
+
+        async Task<List<string>> OfAsync(Guid user, Guid org, Guid unit)
+        {
+            using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", await TokenAsync(api, user, org, unit));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<PermissoesBody>())!.Permissoes;
+        }
+
+        var allowed = await OfAsync(Gerente, OrgA, UnitA);
+        var denied = await OfAsync(Garcom, OrgA, UnitA);
+        var otherOrganization = await OfAsync(ContaB, OrgB, UnitB);
+
+        foreach (var permission in new[] { "cardapio:preco-alterar", "usuario:redefinir-acesso" })
+        {
+            Assert.Contains(permission, allowed);
+            Assert.DoesNotContain(permission, denied);
+            Assert.DoesNotContain(permission, otherOrganization);
+        }
+    }
+
     private sealed record ContaBody(Guid Id, string Nome, string? Usuario, bool Dono, bool Ativa, List<Guid> UnidadeIds, List<Guid> PerfilIds);
 
     private sealed record PermissoesBody(List<string> Permissoes);

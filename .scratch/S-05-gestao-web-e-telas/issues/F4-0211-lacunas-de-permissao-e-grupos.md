@@ -4,7 +4,7 @@
 
 **Blocked by:** F4-0192, F4-0193
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Rota com teste de permitido, negado e outra organização
-- [ ] Grupo inativo continua vinculado depois de salvar
+- [x] Rota com teste de permitido, negado e outra organização
+- [x] Grupo inativo continua vinculado depois de salvar
