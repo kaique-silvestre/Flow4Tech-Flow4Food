@@ -241,8 +241,9 @@ test("the owner gives and removes an extra permission, ends a person's sessions 
 }) => {
   test.setTimeout(150_000);
   await entrar(page, "dono@bar-a.test");
+  const celular = page.viewportSize()!;
 
-  for (const tamanho of [page.viewportSize()!, { width: 1440, height: 900 }]) {
+  for (const tamanho of [{ width: 1440, height: 900 }, celular]) {
     await page.setViewportSize(tamanho);
     await page.goto("/salao/pessoas");
     const ficha = await abrirFicha(page, "caixa");
@@ -274,7 +275,7 @@ test("the owner gives and removes an extra permission, ends a person's sessions 
   await ficha.getByRole("button", { name: "Deslogar de tudo" }).click();
   await page.getByRole("button", { name: "Deslogar", exact: true }).click();
   await expect(ficha.getByText("Ninguém logado agora.")).toBeVisible();
-  await ficha.getByRole("button", { name: /^Fechar/ }).click();
+  await ficha.getByRole("button", { name: "Pronto" }).click();
   await outro.close();
 
   await abrirFicha(page, "novato");
