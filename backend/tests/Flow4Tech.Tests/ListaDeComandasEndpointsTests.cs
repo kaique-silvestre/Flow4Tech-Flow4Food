@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Kernel;
+using Npgsql;
 
 namespace Flow4Tech.Tests;
 
@@ -44,6 +47,30 @@ public sealed partial class ComandasEndpointsTests
         var semItens = lista.Single(c => c.Id == vazia.Id);
         Assert.Equal(("Garcom Dois", 0L), (semItens.GarcomNome, semItens.ConsumoCentavos));
         Assert.Equal(semItens.AbertaEm, semItens.UltimaAtividadeEm);
+    }
+
+    [Fact]
+    public async Task The_list_survives_a_round_undone_between_its_two_reads()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var produto = await CreateProductAsync(client, t.Dono, "CHOPP", "Chopp", 1000);
+        var comanda = await OpenAsync(client, t.Garcom);
+        var rodada = await LaunchOkAsync(client, t.Garcom, comanda.Id, comanda.Versao, produto.Id, quantidade: 3);
+        // What the two reads see in the race: the items as they were, the round already undone.
+        await using var source = NpgsqlDataSource.Create(_appConnection);
+        await using (var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA)))
+        {
+            await Exec(tx, $"UPDATE rodadas SET desfeita_em = enviada_em WHERE id = '{rodada.Id:D}'");
+            await tx.CommitAsync();
+        }
+
+
+        var minha = (await ListWithSummaryAsync(client, t.Garcom)).Single(c => c.Id == comanda.Id);
+
+        Assert.Equal((0, 0L), (minha.QuantidadeDeItens, minha.ConsumoCentavos));
+        Assert.Null(minha.UltimoItem);
     }
 
     [Fact]

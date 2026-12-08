@@ -83,6 +83,24 @@ public enum ResultadoDoInsumo
 
 public sealed record RespostaDoInsumo(ResultadoDoInsumo Resultado, Insumo? Insumo = null);
 
+/// <summary>The store's refusal of a name or barcode another write took after the lookup. It aborts the unit of work.</summary>
+public sealed class InsumoRepetidoException : Exception
+{
+    public InsumoRepetidoException()
+    {
+    }
+
+    public InsumoRepetidoException(string message)
+        : base(message)
+    {
+    }
+
+    public InsumoRepetidoException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
 /// <summary>An item and, only for who may see cost and when the unit holds a balance, that balance.</summary>
 public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo);
 
@@ -117,8 +135,10 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
             return Task.FromResult(new RespostaDoInsumo(ResultadoDoInsumo.Invalido));
         }
 
-        return unitOfWork.ExecuteAsync(
+        return SemRepetirAsync(
             request,
+            insumo,
+            null,
             async ct =>
             {
                 var org = request.Organization.OrganizationId;
@@ -139,8 +159,12 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
-        return unitOfWork.ExecuteAsync(
+        // The values another write may take: what is compared if the store refuses.
+        var pretendido = Montar(id, "un", true, versao, dados with { Embalagens = [] });
+        return SemRepetirAsync(
             request,
+            pretendido,
+            id,
             async ct =>
             {
                 var org = request.Organization.OrganizationId;
@@ -173,6 +197,20 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
                 ? await GravarAsync(request, ativo ? EstoqueAuditActions.InsumoReativar : EstoqueAuditActions.InsumoDesativar, atual, atual with { Ativo = ativo, Versao = versao + 1 }, versao, ct)
                 : new RespostaDoInsumo(ResultadoDoInsumo.NaoEncontrado),
             cancellationToken);
+    }
+
+    /// <summary>Runs the write; if the unique constraint refused it, asks again in a new unit of work which value is taken.</summary>
+    private async Task<RespostaDoInsumo> SemRepetirAsync(IRequestContext request, Insumo? insumo, Guid? exceto, Func<CancellationToken, Task<RespostaDoInsumo>> gravar, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await unitOfWork.ExecuteAsync(request, gravar, cancellationToken);
+        }
+        catch (InsumoRepetidoException) when (insumo is not null)
+        {
+            var repetido = await unitOfWork.ExecuteAsync(request, ct => RepetidoAsync(request.Organization.OrganizationId, insumo, exceto, ct), cancellationToken);
+            return new RespostaDoInsumo(repetido ?? ResultadoDoInsumo.VersaoDesatualizada);
+        }
     }
 
     private static Insumo? Montar(Guid id, string unidadeBase, bool ativo, int versao, DadosDoInsumo dados) =>

@@ -1345,9 +1345,10 @@ public sealed class PostgresResumosDasComandas : IResumosDasComandas
         var garcomIds = comandas.Select(c => c.GarcomId).Distinct().ToList();
         var itens = await context.Itens.AsNoTracking().Where(i => ids.Contains(i.ComandaId)).ToListAsync(cancellationToken);
         var escolhas = await PostgresRodadasStore.EscolhasAsync(context, itens, cancellationToken);
-        var consumo = itens.Select(i => PostgresRodadasStore.ParaItem(i, escolhas)).ToLookup(i => i.ComandaId);
         var rodadas = await context.Rodadas.AsNoTracking().Where(r => ids.Contains(r.ComandaId) && r.DesfeitaEm == null).Select(r => new { r.Id, r.ComandaId, r.EnviadaEm }).ToListAsync(cancellationToken);
         var enviadaEm = rodadas.ToDictionary(r => r.Id, r => r.EnviadaEm);
+        // A round undone between the two reads leaves its items as they were in the first one: they are out of the bill, as the undo cancels them.
+        var consumo = itens.Where(i => enviadaEm.ContainsKey(i.RodadaId)).Select(i => PostgresRodadasStore.ParaItem(i, escolhas)).ToLookup(i => i.ComandaId);
         var ultima = rodadas.GroupBy(r => r.ComandaId).ToDictionary(g => g.Key, g => g.Max(r => r.EnviadaEm));
         var nomes = (await context.Database.SqlQuery<GarcomRow>($"""SELECT c.id AS "Id", c.nome AS "Nome" FROM contas c WHERE c.id = ANY({garcomIds})""").ToListAsync(cancellationToken)).ToDictionary(r => r.Id, r => r.Nome);
         return comandas.ToDictionary(

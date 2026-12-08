@@ -2,7 +2,7 @@ import { BottomSheet, Button, LogItem, LogList, SectionCard, Select, Tag } from 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api } from "../sessao/sessao";
-import { aparelho, comRegra, type Regra, semRegra } from "./acesso";
+import { aparelho, comRegra, liberarPedeConfirmacao, limitesDe, type Regra, semRegra } from "./acesso";
 import type { Pessoa } from "./logica";
 import { AREAS, ROTULOS } from "./rotulos";
 
@@ -163,13 +163,17 @@ function useEncerrar() {
   const queryClient = useQueryClient();
   return async (ids: readonly string[]) => {
     let falhas = 0;
-    for (const id of ids) {
-      const { response } = await api.POST("/sessoes/{id}/revogar", { params: { path: { id } } });
-      // 404: it ended meanwhile.
-      falhas += response.ok || response.status === 404 ? 0 : 1;
+    try {
+      for (const id of ids) {
+        const { response } = await api.POST("/sessoes/{id}/revogar", { params: { path: { id } } });
+        // 404: it ended meanwhile.
+        falhas += response.ok || response.status === 404 ? 0 : 1;
+      }
+    } finally {
+      // Also when the connection drops half way: some sessions already ended.
+      await queryClient.invalidateQueries({ queryKey: ["sessoes"] });
     }
 
-    await queryClient.invalidateQueries({ queryKey: ["sessoes"] });
     if (falhas === 0) {
       return undefined;
     }
@@ -310,7 +314,14 @@ export function PermissoesExtras({
   const catalogo = useQuery({
     queryKey: ["pessoas", "catalogo"],
     enabled: pessoa.ativa,
-    queryFn: async () => (await api.GET("/perfis/matriz")).data?.permissoes ?? [],
+    queryFn: async () => {
+      const { data } = await api.GET("/perfis/matriz");
+      if (!data) {
+        throw new Error("catalogo");
+      }
+
+      return data.permissoes;
+    },
   });
 
   async function gravar(mudar: (atuais: Regra[]) => Regra[]) {
@@ -340,6 +351,16 @@ export function PermissoesExtras({
 
   function adicionar() {
     if (efeito === "allow") {
+      if (liberarPedeConfirmacao(extras.data ?? [], permissao)) {
+        perguntar({
+          titulo: `Liberar "${rotulo(permissao)}"?`,
+          descricao: `${pessoa.nome} passa a poder fazer isso sem limite, no lugar de um bloqueio ou limite desta pessoa ou do perfil, e precisa entrar de novo.`,
+          ok: "Liberar",
+          fazer: () => gravar((atuais) => comRegra(atuais, "allow", permissao)),
+        });
+        return;
+      }
+
       void liberar();
       return;
     }
@@ -371,7 +392,12 @@ export function PermissoesExtras({
                   key={`${r.efeito} ${r.permissao} ${r.unidadeDaRegraId}`}
                   title={`${r.efeito === "allow" ? "Liberada" : "Bloqueada"} · ${rotulo(r.permissao)}`}
                   detail={
-                    r.unidadeDaRegraId ? `Só em ${unidades.get(r.unidadeDaRegraId) ?? "outra unidade"}` : undefined
+                    [
+                      r.unidadeDaRegraId ? `Só em ${unidades.get(r.unidadeDaRegraId) ?? "outra unidade"}` : "",
+                      limitesDe(r),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || undefined
                   }
                   end={
                     pessoa.ativa ? (
@@ -396,6 +422,9 @@ export function PermissoesExtras({
               ))}
             </LogList>
           )}
+          {catalogo.isError ? (
+            <Falha onTentar={() => void catalogo.refetch()}>Não foi possível carregar as permissões.</Falha>
+          ) : null}
           {pessoa.ativa ? (
             <div className="pessoa-extra">
               <Select label="Permissão" value={permissao} onChange={(e) => setPermissao(e.target.value)}>

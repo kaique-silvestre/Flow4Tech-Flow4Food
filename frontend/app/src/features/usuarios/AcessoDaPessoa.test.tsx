@@ -169,6 +169,25 @@ describe("sessions", () => {
     expect(chamadas.filter((c) => c.path.endsWith("/revogar"))).toHaveLength(2);
   });
 
+  it("reads the sessions again when the connection drops in the middle of signing out", async () => {
+    const chamadas = stubRede(
+      rede({
+        "POST /sessoes/s1/revogar": new Response(null, { status: 204 }),
+        "POST /sessoes/s2/revogar": () => {
+          throw new TypeError("rede");
+        },
+      }),
+    );
+    const f = await ficha("Ana");
+    await userEvent.click(await f.findByRole("button", { name: "Deslogar de tudo" }));
+    const lidas = () => chamadas.filter((c) => c.path === "/sessoes/todas").length;
+    const antes = lidas();
+    await userEvent.click(await screen.findByRole("button", { name: "Deslogar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão. Tente de novo.");
+    expect(lidas()).toBeGreaterThan(antes);
+  });
+
   it("never offers to end the session in use", async () => {
     stubRede(rede());
     const f = await ficha("Marina");
@@ -207,6 +226,53 @@ describe("extra permissions", () => {
     expect(chamadas.filter((c) => c.method === "PUT")).toHaveLength(1);
     await userEvent.click(await screen.findByRole("button", { name: "Remover" }));
     await waitFor(() => expect(atuais).toEqual([regra("allow", "caixa:abrir")]));
+  });
+
+  const adicionar = async (permissao: string, nome: string) => {
+    const f = await ficha("Ana");
+    const extras = within(await f.findByRole("region", { name: "Permissões extras" }));
+    await extras.findByRole("option", { name: nome });
+    await userEvent.selectOptions(extras.getByRole("combobox", { name: "Permissão" }), permissao);
+    await userEvent.click(extras.getByRole("button", { name: "Adicionar" }));
+    return extras;
+  };
+
+  it.each([
+    ["replaces a block", [regra("deny", "caixa:abrir")], "caixa:abrir", "Abrir caixa"],
+    ["replaces a limit", [{ ...regra("allow", "caixa:abrir"), maxValorCentavos: 500 }], "caixa:abrir", "Abrir caixa"],
+    ["gives a permission that takes a limit", [], "comanda:desconto", "Aplicar desconto"],
+  ])("asks before a grant that %s", async (_caso, atuais, permissao, nome) => {
+    const chamadas = stubRede(
+      rede({
+        "GET /contas/:id/perfis": direitos(atuais),
+        "PUT /contas/:id/overrides": new Response(null, { status: 204 }),
+      }),
+    );
+    await adicionar(permissao, nome);
+
+    const pergunta = within(await screen.findByRole("dialog", { name: `Liberar "${nome}"?` }));
+    expect(chamadas.some((c) => c.method === "PUT")).toBe(false);
+    await userEvent.click(pergunta.getByRole("button", { name: "Liberar" }));
+    await waitFor(() => expect(chamadas.some((c) => c.method === "PUT")).toBe(true));
+  });
+
+  it("lists the limits of a rule", async () => {
+    stubRede(
+      rede({
+        "GET /contas/:id/perfis": direitos([
+          { ...regra("allow", "comanda:desconto"), maxPercentual: 7.5, tetoDiarioCentavos: 10000 },
+        ]),
+      }),
+    );
+    const f = await ficha("Ana");
+    expect(await f.findByText(/até 7,5% · teto de R\$\s100,00 por dia/)).toBeVisible();
+  });
+
+  it("says the catalog did not load, with a way to retry", async () => {
+    stubRede(rede({ "GET /perfis/matriz": new Response("{}", { status: 500 }) }));
+    const f = await ficha("Ana");
+    expect(await f.findByText("Não foi possível carregar as permissões.")).toBeVisible();
+    expect(f.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   });
 
   it("does not offer to block the owner", async () => {

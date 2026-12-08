@@ -257,6 +257,83 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
         Assert.Equal(["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:desativar", "insumo:editar"], corpo.Permissoes.Where(p => p.StartsWith("estoque:", StringComparison.Ordinal) || p.StartsWith("insumo:", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("LIMAO", null, "nome-em-uso")]
+    [InlineData("Lima", "78912345", "codigo-de-barras-em-uso")]
+    public async Task A_name_or_barcode_taken_by_a_concurrent_write_answers_conflict(string nome, string? codigo, string erro)
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var outro = await CreateAsync(client, tokens.Estoquista, Novo("Sal"));
+
+        foreach (var (method, path, body) in new (HttpMethod, string, object)[]
+        {
+            (HttpMethod.Post, Rota, Novo(nome, codigo)),
+            (HttpMethod.Put, $"{Rota}/{outro.Id}", new { nome, categoria = "X", codigoDeBarras = codigo, versao = 1 }),
+        })
+        {
+            using var resposta = await DuringARivalInsertAsync(client, method, path, tokens.Estoquista, body);
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            Assert.Equal(erro, (await resposta.Content.ReadFromJsonAsync<Erro>())!.Codigo);
+        }
+    }
+
+    /// <summary>Another write of "Limão" is still uncommitted when the request looks it up, so the request's own write waits on the unique index. The rival row is removed afterwards.</summary>
+    private async Task<HttpResponseMessage> DuringARivalInsertAsync(HttpClient client, HttpMethod method, string path, string token, object body)
+    {
+        var rivalId = Guid.CreateVersion7();
+        await using var source = NpgsqlDataSource.Create(_postgres.GetConnectionString());
+        await using var rival = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA));
+        await Exec(rival, "INSERT INTO insumos (id, organizacao_id, nome, categoria, unidade_base, codigo_barras, controla_estoque, ativo, versao, criado_em, atualizado_em) VALUES (@i, @o, 'Limão', 'X', 'un', '78912345', true, true, 1, now(), now())", ("i", rivalId), ("o", OrgA));
+        var pedido = SendAsync(client, method, path, token, body);
+        while (!pedido.IsCompleted && (await QueryAsync("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", r => r.GetInt32(0))).Count == 0)
+        {
+            await Task.Delay(20);
+        }
+
+        await rival.CommitAsync();
+        var resposta = await pedido;
+        await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "DELETE FROM insumos WHERE id = @i", ("i", rivalId)));
+        return resposta;
+    }
+
+    [Fact]
+    public async Task Activating_without_the_field_is_refused_and_changes_nothing()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var item = await CreateAsync(client, tokens.Estoquista, Novo("Limão"));
+
+        using var resposta = await SendAsync(client, HttpMethod.Put, $"{Rota}/{item.Id}/ativo", tokens.Estoquista, new { versao = 1 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var intacto = Assert.Single(await ListAsync(client, tokens.Estoquista));
+        Assert.Equal((true, 1), (intacto.Ativo, intacto.Versao));
+    }
+
+    [Fact]
+    public async Task Reading_the_permissions_reserves_nothing_of_a_daily_cap()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var perfis = api.Services.GetRequiredService<GestaoDePerfis>();
+        var dono = new FakeRequest(DonoA, new OrganizationContext(OrgA, UnitA));
+        var perfil = await perfis.CriarAsync(dono, "Preco com teto", [new RegraDeAcesso(RuleEffect.Allow, "cardapio:preco-alterar", DailyCapCents: 1000)]);
+        Assert.Equal(ResultadoGestao.Ok, await perfis.AtribuirAsync(dono, Garcom, perfil.Id!.Value));
+        var versao = (await QueryAsync($"SELECT versao_credencial FROM contas WHERE id = '{Garcom:D}'", r => r.GetInt32(0))).Single();
+        var token = (await api.Services.GetRequiredService<Sessoes>().IniciarAsync(Garcom, OrgA, versao, false, new ClienteDaSessao("127.0.0.1", "testes"))).AccessToken;
+
+        using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("cardapio:preco-alterar", (await response.Content.ReadFromJsonAsync<Permitidas>())!.Permissoes);
+        Assert.Empty(await QueryAsync("SELECT 1 FROM limites_consumo", r => r.GetInt32(0)));
+    }
+
     [Fact]
     public async Task The_model_matches_the_migrated_schema()
     {

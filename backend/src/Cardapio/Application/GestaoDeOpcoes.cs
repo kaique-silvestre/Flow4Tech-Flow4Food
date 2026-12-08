@@ -144,7 +144,7 @@ public sealed class GestaoDeOpcoes(IUnitOfWork unitOfWork, IOpcoesStore store, I
                     new AuditEntry { Action = OpcoesAuditActions.GruposDoProdutoDefinir, ObjectType = "produto", ObjectId = produtoId.ToString("D"), Before = Ids(antes), After = Ids(depois) },
                     ct);
                 await eventos.PublicarAsync(request.Organization, new GruposDoProdutoDefinidos(EntityId.New().Value, produtoId, depois.Select(g => g.Id).ToList()), ct);
-                return new ResultadoGruposDoProduto(ResultadoDoCardapio.Ok, depois);
+                return new ResultadoGruposDoProduto(ResultadoDoCardapio.Ok, depois.Where(g => g.Ativo).ToList());
             },
             cancellationToken);
     }

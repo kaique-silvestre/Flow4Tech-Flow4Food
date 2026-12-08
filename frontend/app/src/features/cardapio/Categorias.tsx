@@ -110,15 +110,17 @@ export function Categorias({ categorias, produtos, celular, folha, onFolha, onRe
       return;
     }
 
+    // The sheet holds the category as it was opened; after a 409 the reloaded list has the version that counts.
     const certo =
       folha.tipo === "nova"
         ? await gravar(
             () => api.POST("/cardapio/categorias", { body: { nome, categoriaPaiId: folha.pai?.id ?? null } }),
             "nova",
           )
-        : await alterar(
-            folha.tipo === "renomear" ? { ...folha.categoria, nome } : { ...folha.categoria, ativa: false },
-          );
+        : await alterar({
+            ...(categorias.find((c) => c.id === folha.categoria.id) ?? folha.categoria),
+            ...(folha.tipo === "renomear" ? { nome } : { ativa: false }),
+          });
     if (certo) {
       fechar();
     }

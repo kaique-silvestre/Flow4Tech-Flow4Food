@@ -1,4 +1,5 @@
 import type { components } from "@flow4tech/api-client";
+import { camposDeLimite, textoDosLimites } from "./matriz";
 
 export type Regra = components["schemas"]["RegraDto"];
 
@@ -15,6 +16,27 @@ export function comRegra(regras: readonly Regra[], efeito: "allow" | "deny", per
       tetoDiarioCentavos: null,
     },
   ];
+}
+
+/** The limits of one rule in words ("" when there is none). */
+export function limitesDe(r: Regra): string {
+  const texto = (v: number | string | null) => (v === null ? "" : String(v));
+  return textoDosLimites({
+    conceder: true,
+    percentual: texto(r.maxPercentual).replace(".", ","),
+    valor: texto(r.maxValorCentavos),
+    teto: texto(r.tetoDiarioCentavos),
+  });
+}
+
+/** A grant is asked about first when it removes a block or a limit of this person, or gives without limit what can be limited. */
+export function liberarPedeConfirmacao(regras: readonly Regra[], permissao: string): boolean {
+  return (
+    camposDeLimite(permissao).length > 0 ||
+    regras.some(
+      (r) => r.permissao === permissao && r.unidadeDaRegraId === null && (r.efeito === "deny" || limitesDe(r) !== ""),
+    )
+  );
 }
 
 export function semRegra(regras: readonly Regra[], alvo: Regra): Regra[] {

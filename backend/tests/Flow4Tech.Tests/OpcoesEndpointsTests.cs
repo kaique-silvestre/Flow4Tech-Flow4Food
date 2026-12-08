@@ -154,7 +154,8 @@ public sealed partial class ComandasEndpointsTests
 
         // The screen only knows the active links, so it never sends the inactive one: even an empty list keeps it.
         await LinkGroupsAsync(client, t.Dono, produto.Id, adicionais.Id);
-        await LinkGroupsAsync(client, t.Dono, produto.Id);
+        using var salvo = await SendAsync(client, HttpMethod.Put, $"/cardapio/produtos/{produto.Id:D}/grupos-opcao", t.Dono, new { grupoIds = Array.Empty<Guid>() });
+        Assert.Empty((await salvo.Content.ReadFromJsonAsync<List<GrupoBody>>())!);
 
         var vinculos = await QueryAsync(OrgA, UnitA, $"SELECT grupo_id FROM produto_grupos_opcao WHERE produto_id = '{produto.Id:D}'", r => r.GetGuid(0));
         Assert.Equal([molhos.Id], vinculos);

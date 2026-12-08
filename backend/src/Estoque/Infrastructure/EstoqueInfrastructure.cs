@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Infrastructure.Data;
@@ -171,7 +172,7 @@ public sealed class PostgresInsumoStore : IInsumoStore
             CriadoEm = now,
             AtualizadoEm = now,
         });
-        await context.SaveChangesAsync(cancellationToken);
+        await RecusandoRepetidoAsync(() => context.SaveChangesAsync(cancellationToken));
         context.Embalagens.AddRange(Linhas(organizationId, insumo));
         await context.SaveChangesAsync(cancellationToken);
     }
@@ -180,7 +181,7 @@ public sealed class PostgresInsumoStore : IInsumoStore
     {
         ArgumentNullException.ThrowIfNull(novo);
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.Insumos
+        var rows = await RecusandoRepetidoAsync(() => context.Insumos
             .Where(i => i.Id == novo.Id && i.Versao == versaoEsperada)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(i => i.Nome, novo.Nome)
@@ -190,7 +191,7 @@ public sealed class PostgresInsumoStore : IInsumoStore
                     .SetProperty(i => i.Ativo, novo.Ativo)
                     .SetProperty(i => i.Versao, novo.Versao)
                     .SetProperty(i => i.AtualizadoEm, now),
-                cancellationToken);
+                cancellationToken));
         if (rows != 1)
         {
             return false;
@@ -200,6 +201,19 @@ public sealed class PostgresInsumoStore : IInsumoStore
         context.Embalagens.AddRange(Linhas(organizationId, novo));
         await context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    /// <summary>Turns a unique violation of the item (name or barcode taken meanwhile) into the refusal Application understands.</summary>
+    private static async Task<int> RecusandoRepetidoAsync(Func<Task<int>> gravar)
+    {
+        try
+        {
+            return await gravar();
+        }
+        catch (Exception ex) when ((ex as DbException ?? ex.InnerException as DbException)?.SqlState == "23505")
+        {
+            throw new InsumoRepetidoException("Name or barcode already in use.", ex);
+        }
     }
 
     private static IEnumerable<EmbalagemRow> Linhas(Guid organizationId, Insumo insumo) =>

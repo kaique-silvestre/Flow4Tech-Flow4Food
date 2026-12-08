@@ -78,6 +78,7 @@ function Conteudo({
   onGravarNaUnidade,
 }: Props) {
   const [aba, setAba] = useState("dados");
+  const [viuOpcoes, setViuOpcoes] = useState(false);
   const [de] = useState({
     nome: produto?.nome ?? "",
     codigo: produto?.codigo ?? "",
@@ -155,7 +156,14 @@ function Conteudo({
 
   return (
     <>
-      <Tabs className="f4-sheet-tabs" value={aba} onValueChange={setAba}>
+      <Tabs
+        className="f4-sheet-tabs"
+        value={aba}
+        onValueChange={(nova) => {
+          setAba(nova);
+          setViuOpcoes((viu) => viu || nova === "opcoes");
+        }}
+      >
         <TabList aria-label="Seções do produto">
           <Tab value="dados">Produto</Tab>
           {produto && comOpcoes ? <Tab value="opcoes">Opções</Tab> : null}
@@ -209,9 +217,10 @@ function Conteudo({
               ) : null}
             </SectionCard>
           </TabPanel>
+          {/* Read on the first visit, then kept: what was ticked and not saved is not lost. */}
           {produto && comOpcoes ? (
-            <TabPanel value="opcoes" className="cdp">
-              <OpcoesDoProduto produtoId={produto.id} />
+            <TabPanel value="opcoes" forceMount hidden={aba !== "opcoes"} className="cdp">
+              {viuOpcoes ? <OpcoesDoProduto produtoId={produto.id} /> : null}
             </TabPanel>
           ) : null}
         </SheetBody>

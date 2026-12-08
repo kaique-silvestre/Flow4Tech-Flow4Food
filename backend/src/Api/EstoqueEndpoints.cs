@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Estoque.Domain;
 
@@ -29,7 +30,7 @@ internal sealed record CriarInsumoRequest(string? Nome, string? Categoria, strin
 
 internal sealed record AlterarInsumoRequest(string? Nome, string? Categoria, int Versao, string? CodigoDeBarras = null, bool ControlaEstoque = true, List<EmbalagemRequest>? Embalagens = null);
 
-internal sealed record AtivarInsumoRequest(bool Ativo, int Versao);
+internal sealed record AtivarInsumoRequest([property: JsonRequired] bool Ativo, int Versao);
 
 internal sealed record EstoqueErro(string Codigo);
 
@@ -91,6 +92,7 @@ internal static class EstoqueEndpoints
             .WithBodyLimit(Body)
             .RequirePermission(EstoquePermissions.DesativarInsumo)
             .Produces<InsumoDto>()
+            .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<EstoqueErro>(StatusCodes.Status404NotFound)

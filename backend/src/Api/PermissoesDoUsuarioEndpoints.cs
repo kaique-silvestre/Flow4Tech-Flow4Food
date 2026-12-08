@@ -36,8 +36,25 @@ internal static class PermissoesDoUsuarioEndpoints
                 }
 
                 // The price change is limited, and a limit with nothing measured denies: ask with a zero change, which fits any limit, so the answer is "may change a price at all".
-                // A daily cap reserves that zero, which needs a unit of work. The route that changes a price still decides with the real numbers.
-                if (await unitOfWork.ExecuteAsync(request.Organization, ct => preco.PodeAlterarAsync(request, 0m, 0, ct), cancellationToken))
+                // A daily cap reserves that zero, which needs a unit of work; this is a read, so it is always rolled back. The route that changes a price still decides with the real numbers.
+                bool? podePreco = null;
+                try
+                {
+                    await unitOfWork.ExecuteAsync<bool>(
+                        request.Organization,
+                        async ct =>
+                        {
+                            podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
+                            throw new OperationCanceledException("Answered: roll back.");
+                        },
+                        cancellationToken);
+                }
+                catch (OperationCanceledException) when (podePreco is not null)
+                {
+                    // The rollback asked for above.
+                }
+
+                if (podePreco == true)
                 {
                     permitidas.Add(CardapioPermissions.AlterarPreco);
                     permitidas.Sort(StringComparer.Ordinal);

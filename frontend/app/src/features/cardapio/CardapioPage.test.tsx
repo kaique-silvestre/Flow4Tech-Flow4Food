@@ -658,6 +658,23 @@ describe("menu functions (F4-0192)", () => {
     return janela;
   };
 
+  it("keeps the options ticked and not saved while the other tab is on screen", async () => {
+    stubRede(
+      base({
+        "GET /cardapio/grupos-opcao": json([grupo("gelo", "Gelo")]),
+        "GET /cardapio/produtos/:id/grupos-opcao": json([]),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirOpcoes();
+    await userEvent.click(await within(janela).findByRole("checkbox", { name: "Gelo" }));
+
+    await userEvent.click(within(janela).getByRole("tab", { name: "Produto" }));
+    await userEvent.click(within(janela).getByRole("tab", { name: "Opções" }));
+
+    expect(within(janela).getByRole("checkbox", { name: "Gelo" })).toBeChecked();
+  });
+
   it("links option groups to the product", async () => {
     const chamadas = stubRede(
       base({
@@ -787,6 +804,39 @@ describe("menu functions (F4-0192)", () => {
       categoriaPaiId: "bebidas",
     });
     expect(within(tabela).getByText("Sucos")).toBeVisible();
+  });
+
+  it.each([
+    ["Renomear", "Renomear categoria", "Salvar"],
+    ["Desativar", "Desativar Comidas", "Desativar"],
+  ])("%s a category after a 409 sends the version read again", async (botao, titulo, confirmar) => {
+    let versao = 1;
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/categorias": () => json([{ ...categoria("comidas", "Comidas"), versao }]),
+        "PUT /cardapio/categorias/:id": (c: Chamada) => {
+          if (versao === 1) {
+            versao = 7;
+            return new Response("{}", { status: 409 });
+          }
+
+          return json({ ...categoria("comidas", "Comidas"), ...(c.body as object), versao: 8 });
+        },
+      }),
+    );
+    await renderEm("/salao/cardapio?aba=categorias");
+    await userEvent.click(await screen.findByRole("button", { name: `${botao} Comidas` }));
+    const folha = await screen.findByRole("dialog", { name: titulo });
+    await userEvent.click(within(folha).getByRole("button", { name: confirmar }));
+    await within(folha).findByText(/mudaram em outro aparelho/);
+    await waitFor(() => expect(chamadas.filter((c) => c.path === "/cardapio/categorias")).toHaveLength(2));
+
+    await userEvent.click(within(folha).getByRole("button", { name: confirmar }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: titulo })).toBeNull());
+    expect(chamadas.filter((c) => c.method === "PUT").map((c) => (c.body as { versao: number }).versao)).toEqual([
+      1, 7,
+    ]);
   });
 
   it("deactivates a category after saying what that does, and activates it again", async () => {
