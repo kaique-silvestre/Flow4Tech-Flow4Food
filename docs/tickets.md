@@ -14,6 +14,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-03 | `.scratch/S-03-dominio-salao/` | 2026-11-05 | 2026-11-06 | F4-0024..F4-0038 |
 | S-04 | `.scratch/S-04-salao-rapido/` | 2026-11-06 | em andamento | F4-0044..F4-0072 |
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
+| S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | a registrar |
 
 ## Tickets
 
@@ -214,3 +215,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0193 | Visual parity 3.5: reset access, sessions and extra permissions | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0194 | Visual parity 3.6: Ctrl+K search and items on the comanda card | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0195 | Visual parity 4.1: cleanup, recapture, tablet, dark theme and final budget | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0195-visual-fechamento.md` | `dev-v2` | - | done |
+| F4-0196 | Spec of Fase 3: stock and purchases | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | - | `dev-v2` | - | done |
