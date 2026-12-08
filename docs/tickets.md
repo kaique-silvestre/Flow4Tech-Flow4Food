@@ -213,4 +213,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0192 | Visual parity 3.4: new product, categories and options | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0193 | Visual parity 3.5: reset access, sessions and extra permissions | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0194 | Visual parity 3.6: Ctrl+K search and items on the comanda card | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
-| F4-0195 | Visual parity 4.1: cleanup, recapture, tablet, dark theme and final budget | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0195-visual-fechamento.md` | `dev-v2` | - | ready-for-agent |
+| F4-0195 | Visual parity 4.1: cleanup, recapture, tablet, dark theme and final budget | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0195-visual-fechamento.md` | `dev-v2` | - | done |

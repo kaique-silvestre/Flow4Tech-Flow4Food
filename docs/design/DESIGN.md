@@ -14,7 +14,7 @@ A calm, neutral phone tool that disappears while a waiter works one-handed in a 
 A waiter standing between tables in a loud, dim-to-bright restaurant, phone in one hand and a tray in the other, glancing for under two seconds at a time: light and dark themes both ship, and every status carries a word or icon so it survives glare and low light.
 
 ## Visual parity with the prototype (ADR-022, 2026-11-29)
-The prototype also rules density and shape; phone and touch lose no target. Decided by the owner (`.scratch/S-05-gestao-web-e-telas/visual-F4-0175/plano.md`, section 10) and built by the F4-0177 to F4-0195 packages: until a package lands, the code may still show the older measures. Rationale and the full list: `docs/adr/022-densidade-web-e-janelas.md`.
+The prototype also rules density and shape; phone and touch lose no target. Decided by the owner (`.scratch/S-05-gestao-web-e-telas/visual-F4-0175/plano.md`, section 10) and built by the F4-0177 to F4-0195 packages. Deferred, so not yet as the prototype: F4-0188 and F4-0191 to F4-0194. Rationale and the full list: `docs/adr/022-densidade-web-e-janelas.md`.
 
 ## Tokens
 All values below are OKLCH converted from the prototype hex values (`:root` and `[data-theme=dark]` in the prototype). Neutrals carry 0.005-0.04 chroma toward the brand hue (about 263).

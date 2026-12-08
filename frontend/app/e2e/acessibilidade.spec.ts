@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { lerSeed, SENHA } from "./seed";
 
 /**
@@ -53,6 +53,30 @@ async function entrarComoCaixa(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
 }
 
+async function entrarComoDono(page: Page) {
+  await page.goto("/salao/entrar");
+  await page.getByLabel("Usuário ou e-mail").fill("dono@bar-a.test");
+  await page.getByLabel("Senha").fill(SENHA);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
+}
+
+/** Owner screens no other spec scans. `pronta` must only be visible once the DATA is on screen: scanning a skeleton passes and proves nothing. */
+const telasDoDono: { tela: string; rota: string; pronta: (page: Page) => Locator }[] = [
+  { tela: "mesas", rota: "/salao/mesas", pronta: (page) => page.getByRole("heading", { level: 2, name: /Varanda/ }) },
+  {
+    tela: "promocoes",
+    rota: "/gestao/promocoes",
+    // The seed creates no promotion: either the empty state or a row left by `promocoes` flows, never the skeleton.
+    pronta: (page) =>
+      page
+        .getByText(/Nenhuma promoção/)
+        .or(page.getByRole("table"))
+        .first(),
+  },
+  { tela: "perfis", rota: "/gestao/perfis", pronta: (page) => page.getByText("Garçom").first() },
+];
+
 test.describe("accessibility (axe-core)", () => {
   test("the scan is not vacuous: it reports a known violation", async ({ page }) => {
     await page.setContent('<main><img src="x.png"><button></button></main>');
@@ -87,5 +111,16 @@ test.describe("accessibility (axe-core)", () => {
         await varrer(page, "caixa", tema);
       }
     });
+
+    for (const { tela, rota, pronta } of telasDoDono) {
+      test(`owner screen: ${tela}`, async ({ page }) => {
+        await entrarComoDono(page);
+        await page.goto(rota);
+        await expect(pronta(page)).toBeVisible();
+        for (const tema of ["light", "dark"] as const) {
+          await varrer(page, tela, tema);
+        }
+      });
+    }
   });
 });
