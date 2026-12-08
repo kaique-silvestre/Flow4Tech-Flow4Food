@@ -14,7 +14,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-03 | `.scratch/S-03-dominio-salao/` | 2026-11-05 | 2026-11-06 | F4-0024..F4-0038 |
 | S-04 | `.scratch/S-04-salao-rapido/` | 2026-11-06 | em andamento | F4-0044..F4-0072 |
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
-| S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | a registrar |
+| S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210 |
 
 ## Tickets
 
@@ -216,3 +216,17 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0194 | Visual parity 3.6: Ctrl+K search and items on the comanda card | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | - | - | - | deferred |
 | F4-0195 | Visual parity 4.1: cleanup, recapture, tablet, dark theme and final budget | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0195-visual-fechamento.md` | `dev-v2` | - | done |
 | F4-0196 | Spec of Fase 3: stock and purchases | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | - | `dev-v2` | - | done |
+| F4-0197 | Stock supplies: register, units, conversions and stock keeper profile | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0197-insumos.md` | - | - | ready-for-agent |
+| F4-0198 | Stock movements: manual entry, statement, reversal and average cost | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0198-movimentos-e-saldo.md` | - | - | ready-for-agent |
+| F4-0199 | Recipe sheet: sub-recipes, options, cost, margin and possible production | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0199-ficha-tecnica.md` | - | - | ready-for-agent |
+| F4-0200 | Reserve stock on launch and write it off on closing | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0200-reserva-e-baixa.md` | - | - | ready-for-agent |
+| F4-0201 | Suppliers and immediate purchase with stock entry | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0201-fornecedores-e-compra.md` | - | - | ready-for-agent |
+| F4-0202 | Scheduled and on-credit purchases, partial receipt, cancel and reversal | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0202-compras-completas.md` | - | - | ready-for-agent |
+| F4-0203 | Low stock alerts with layered limits and no noise | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0203-alertas.md` | - | - | ready-for-agent |
+| F4-0204 | Menu availability driven by stock | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0204-disponibilidade-automatica.md` | - | - | ready-for-agent |
+| F4-0205 | Losses and internal consumption with daily limit | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0205-perdas-e-consumo-interno.md` | - | - | ready-for-agent |
+| F4-0206 | Blind stock count with approval of differences | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0206-inventario.md` | - | - | ready-for-agent |
+| F4-0207 | Transfer stock between units | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0207-transferencia.md` | - | - | ready-for-agent |
+| F4-0208 | NF-e import with matching and safe parsing | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0208-nfe.md` | - | - | ready-for-agent |
+| F4-0209 | Spreadsheet import of supplies, suppliers and opening balances | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0209-importacao-por-planilha.md` | - | - | ready-for-agent |
+| F4-0210 | Phase 3 closing: exit criteria and owner approval | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0210-fechamento.md` | - | - | ready-for-agent |
