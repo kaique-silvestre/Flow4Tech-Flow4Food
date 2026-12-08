@@ -167,7 +167,7 @@ test("offline at confirm keeps the file; the retry succeeds once the network is 
   await expect(page.getByText("Pronta")).toBeVisible();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Confirmar importação" }).click();
-  await expect(page.getByText(/Sem conexão/)).toBeVisible();
+  await expect(page.getByText(/Seu arquivo continua aqui/)).toBeVisible();
   await shoot(page, "70-importar-offline");
   await context.setOffline(false);
   await page.getByRole("button", { name: "Tentar de novo" }).click();
