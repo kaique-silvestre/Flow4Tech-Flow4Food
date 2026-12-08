@@ -3,6 +3,7 @@ using Flow4Tech.Identidade.Application;
 using Flow4Tech.Identidade.Infrastructure;
 using Flow4Tech.Infrastructure.Audit;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Caixa.Infrastructure;
 using Flow4Tech.Pagamentos.Infrastructure;
@@ -71,6 +72,13 @@ builder.Services.AddTenantData(
     provider => provider.GetRequiredService<IConfiguration>()["Flow4Tech:Banco:PoolMaximo"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
+// Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 15; 0 turns it off), with the application credential, one organization context at a time.
+builder.Services.AddOutboxWorker(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Outbox:IntervaloSegundos", 15);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 // Layered settings (ticket 10): the catalog is collected from the modules; the SYSTEM layer of an option is its declared default, overridden by configuration (SettingDefinition.SystemConfigPath,
 // which keeps the old Flow4Tech:Sessoes:* and Flow4Tech:Identidade:Bloqueio:* keys working). Read late, after every configuration source is loaded.
 builder.Services.AddOrganizacao(

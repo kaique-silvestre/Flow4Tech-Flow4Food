@@ -1,5 +1,6 @@
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Isolation.Tests;
+using Flow4Tech.Kernel.Audit;
 using static Flow4Tech.Isolation.Tests.TestDatabase;
 
 namespace Flow4Tech.Outbox.Tests;
@@ -8,6 +9,14 @@ namespace Flow4Tech.Outbox.Tests;
 [Collection(PostgresDefinition.Name)]
 public sealed class OutboxDispatcherIntegrationTests(PostgresFixture postgres)
 {
+    private sealed class RecordingLog : ITechnicalLog
+    {
+        public List<(LogSeverity Severity, string Event, IReadOnlyDictionary<string, object?> Fields)> Lines { get; } = [];
+
+        public void Write(LogSeverity severity, string eventName, IReadOnlyDictionary<string, object?>? fields = null) =>
+            Lines.Add((severity, eventName, fields!));
+    }
+
     private static OutboxDispatcher Dispatcher(Env env, params RecordingConsumer[] consumers) => new(env.Tenant, consumers, env.Clock);
 
     [Fact]
@@ -66,13 +75,18 @@ public sealed class OutboxDispatcherIntegrationTests(PostgresFixture postgres)
         await using var env = await Env.CreateAsync(postgres);
         var bad = await env.CreateItemAsync(Ctx(OrgA), "bad");
         var consumer = new RecordingConsumer { FailWhen = _ => true };
-        var dispatcher = new OutboxDispatcher(env.Tenant, [consumer], env.Clock, new OutboxOptions { MaxAttempts = 3 });
+        var log = new RecordingLog();
+        var dispatcher = new OutboxDispatcher(env.Tenant, [consumer], env.Clock, new OutboxOptions { MaxAttempts = 3 }, log);
 
         for (var i = 0; i < 5; i++)
         {
             await dispatcher.DispatchAsync(Ctx(OrgA));
         }
 
+        // One alert, when it is parked (ADR-003 F1); it carries ids, never the error text or the payload.
+        var alert = Assert.Single(log.Lines);
+        Assert.Equal((LogSeverity.Error, "outbox.event-parked"), (alert.Severity, alert.Event));
+        Assert.Equal([bad.EventId, OrgA], new[] { alert.Fields["EventoId"], alert.Fields["OrganizacaoId"] }.Cast<Guid>());
         Assert.Equal(3, consumer.Deliveries.Count);
         Assert.Equal(0, await env.PendingEventsAsync(Ctx(OrgA)));
         Assert.Equal(1, await env.CountAsync(Ctx(OrgA), "SELECT count(*) FROM outbox_eventos WHERE id = @id AND falhou_em IS NOT NULL AND processado_em IS NULL", ("id", bad.EventId)));

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flow4Tech.Infrastructure.Outbox;
@@ -18,7 +19,7 @@ public sealed record OutboxOptions
 /// the whole transaction back: the event stays pending and is redelivered, never lost; consumers see a repeat and must be idempotent.
 /// No global ordering: concurrent dispatchers and retries can reorder events.
 /// </summary>
-public sealed class OutboxDispatcher(TenantDatabase tenant, IEnumerable<IOutboxConsumer> consumers, IClock clock, OutboxOptions? options = null)
+public sealed class OutboxDispatcher(TenantDatabase tenant, IEnumerable<IOutboxConsumer> consumers, IClock clock, OutboxOptions? options = null, ITechnicalLog? log = null)
 {
     /// <summary>Job type for <see cref="IBackgroundJobs"/>: "dispatch the pending events of the job's organization".</summary>
     public const string JobType = "outbox.dispatch";
@@ -60,7 +61,7 @@ public sealed class OutboxDispatcher(TenantDatabase tenant, IEnumerable<IOutboxC
             }
 
             failedThisRun.Add(step.Message.Id);
-            await RecordFailureAsync(organization, step.Message.Id, step.Failure, cancellationToken);
+            await RecordFailureAsync(step.Message, step.Failure, cancellationToken);
         }
     }
 
@@ -103,15 +104,24 @@ public sealed class OutboxDispatcher(TenantDatabase tenant, IEnumerable<IOutboxC
         }
     }
 
-    private async Task RecordFailureAsync(OrganizationContext organization, Guid id, string error, CancellationToken cancellationToken)
+    private async Task RecordFailureAsync(OutboxMessage message, string error, CancellationToken cancellationToken)
     {
-        await using var tx = await tenant.BeginAsync(organization, cancellationToken);
+        await using var tx = await tenant.BeginAsync(message.Organization, cancellationToken);
         await using var context = new OutboxContext(tx);
         var now = clock.UtcNow;
         var max = _options.MaxAttempts;
-        await context.Database.ExecuteSqlAsync(
-            $"UPDATE outbox_eventos SET tentativas = tentativas + 1, ultimo_erro = {error}, falhou_em = CASE WHEN tentativas + 1 >= {max} THEN {now} ELSE NULL END WHERE id = {id}",
-            cancellationToken);
+        var id = message.Id;
+        var parked = await context.Database.SqlQuery<bool>(
+            $"UPDATE outbox_eventos SET tentativas = tentativas + 1, ultimo_erro = {error}, falhou_em = CASE WHEN tentativas + 1 >= {max} THEN {now} ELSE NULL END WHERE id = {id} RETURNING falhou_em IS NOT NULL AS \"Value\"")
+            .ToListAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
+        if (parked is [true])
+        {
+            // ADR-003 F1: a parked event is never retried by itself; ids only, the error text may carry personal data and stays in the row.
+            log?.Write(
+                LogSeverity.Error,
+                "outbox.event-parked",
+                new Dictionary<string, object?>(StringComparer.Ordinal) { ["EventoId"] = id, ["OrganizacaoId"] = message.Organization.OrganizationId, ["Tipo"] = message.EventType });
+        }
     }
 }

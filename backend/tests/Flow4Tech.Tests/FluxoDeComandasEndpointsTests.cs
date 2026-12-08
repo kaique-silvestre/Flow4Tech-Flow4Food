@@ -164,6 +164,21 @@ public sealed partial class ComandasEndpointsTests
     }
 
     [Fact]
+    public async Task An_event_already_delivered_by_the_outbox_worker_still_reaches_the_stream()
+    {
+        await using var api = StreamApi();
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var comanda = await OpenAsync(client, t.Garcom);
+        using var stream = await SseClient.ConnectAsync(client, t.Supervisor);
+
+        // Written already marked, as the dispatcher leaves it (F4-0216): the stream reads by time, never by the mark.
+        await InsertOutboxEventAsync(OrgA, UnitA, "comanda.rodada-enviada", $$"""{"UnidadeId":"{{UnitA}}","ComandaId":"{{comanda.Id}}"}""", delivered: true);
+
+        Assert.Equal(comanda.Id, (await stream.NextAsync()).Versions.Single().Comanda);
+    }
+
+    [Fact]
     public async Task A_client_that_reconnects_gets_a_resync_with_the_current_versions_and_then_only_what_is_new()
     {
         await using var api = StreamApi();
@@ -284,11 +299,11 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal([(theirs.Id, 1)], (await stream.NextAsync()).Versions);
     }
 
-    private async Task InsertOutboxEventAsync(Guid org, Guid unit, string type, string payload)
+    private async Task InsertOutboxEventAsync(Guid org, Guid unit, string type, string payload, bool delivered = false)
     {
         await using var source = NpgsqlDataSource.Create(_appConnection);
         await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(org, unit));
-        await Exec(tx, "INSERT INTO outbox_eventos (id, organizacao_id, tipo, payload, ocorrido_em) VALUES (@i, @o, @t, @p::jsonb, now())", ("i", Guid.CreateVersion7()), ("o", org), ("t", type), ("p", payload));
+        await Exec(tx, "INSERT INTO outbox_eventos (id, organizacao_id, tipo, payload, ocorrido_em, processado_em) VALUES (@i, @o, @t, @p::jsonb, now(), CASE WHEN @d THEN now() END)", ("i", Guid.CreateVersion7()), ("o", org), ("t", type), ("p", payload), ("d", delivered));
         await tx.CommitAsync();
     }
 }
