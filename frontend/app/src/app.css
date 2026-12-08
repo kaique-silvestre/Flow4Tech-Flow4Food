@@ -2,7 +2,6 @@
 @import "./styles/base.css";
 @import "./shell/shell.css";
 @import "./features/entrar/entrada.css";
-@import "./styles/legado.css";
 @import "./features/caixa/caixa-base.css";
 @import "./features/comandas/lista.css";
 @import "./features/comandas/comanda.css";

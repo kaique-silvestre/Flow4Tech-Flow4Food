@@ -274,11 +274,6 @@
   margin: 0 auto var(--f4-space-2);
 }
 
-/* The bill. */
-.comanda-topo {
-  margin-bottom: var(--f4-space-3);
-}
-
 .comanda-secao {
   display: flex;
   align-items: center;

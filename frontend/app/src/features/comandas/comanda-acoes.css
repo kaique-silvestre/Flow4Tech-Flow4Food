@@ -256,30 +256,3 @@
   justify-content: space-between;
   margin-bottom: var(--f4-space-3);
 }
-
-/* The list of comandas of the refund shortcut (EstornoAtalho). */
-.menu-lista {
-  margin: 0 0 var(--f4-space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.menu-linha {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 0 var(--f4-space-1);
-  border: 0;
-  border-bottom: 1px solid var(--f4-border);
-  background: transparent;
-  color: var(--f4-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.menu-linha:focus-visible {
-  outline: 3px solid var(--f4-accent);
-  outline-offset: -3px;
-}

@@ -141,10 +141,3 @@
   justify-content: space-between;
   margin: var(--f4-space-3) 0 0;
 }
-
-.motivos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--f4-space-2);
-  margin-bottom: var(--f4-space-3);
-}
