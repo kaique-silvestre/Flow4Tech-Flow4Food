@@ -34,6 +34,7 @@ import { EstornoDaComanda } from "../EstornoAtalho";
 import { NovaComandaSheet } from "../NovaComandaSheet";
 import type { Comanda, Mesa } from "../tipos";
 import { Cartoes } from "./Cartoes";
+import { useItensDasComandas } from "./itens";
 import { NovaComandaJanela } from "./NovaComandaJanela";
 import { useFixadas, useOrdemDaTabela, useOrdemDosCartoes } from "./preferencias";
 import { Resumo } from "./Resumo";
@@ -117,6 +118,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
   const [aviso, setAviso] = useState<string | null>(null);
   const [garcons, setGarcons] = useState<OpcaoDeGarcom[]>([]);
   const todas = comandas.data;
+  const itens = useItensDasComandas(todas);
   useEffect(() => {
     setGarcons((antes) => juntarGarcons(antes, [...(todas ?? []), ...(base ?? [])], filtros.garcom));
   }, [todas, base, filtros.garcom]);
@@ -134,7 +136,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
   const filtrada = filtrarNaWeb(base ?? [], filtro, busca, agora);
   const lista =
     filtros.vista === "tabela"
-      ? ordenarTabela(filtrada, ordemDaTabela, fixadas)
+      ? ordenarTabela(filtrada, ordemDaTabela, fixadas, itens)
       : ordenarCartoes(filtrada, ordem, fixadas);
 
   const semCabecalho = comandaAberta && !computador;
@@ -212,6 +214,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
       <Tabela
         comandas={lista}
         agora={agora}
+        itens={itens}
         ordem={ordemDaTabela}
         onOrdenar={(coluna) => setOrdemDaTabela(ordenarPor(ordemDaTabela, coluna))}
         onEstornar={estornar}
@@ -220,6 +223,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
       <Cartoes
         comandas={lista}
         agora={agora}
+        itens={itens}
         fixadas={fixadas}
         onFixar={alternarFixada}
         onEstornar={estornar}

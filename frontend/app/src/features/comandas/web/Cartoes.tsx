@@ -4,11 +4,13 @@ import { useId } from "react";
 import { minutosAberta } from "../lista";
 import { type Comanda, nomeExibido } from "../tipos";
 import { useAcoesDaComanda } from "./acoes";
-import { duracaoNaWeb, emAlerta } from "./regras";
+import type { ItensPorComanda } from "./itens";
+import { duracaoNaWeb, emAlerta, hora } from "./regras";
 
 interface Props {
   comandas: readonly Comanda[];
   agora: number;
+  itens: ItensPorComanda;
   fixadas: ReadonlySet<string>;
   onFixar: (id: string) => void;
   /** Opens the refund window of a comanda; absent for who cannot see payments. */
@@ -18,10 +20,10 @@ interface Props {
 }
 
 /**
- * One card per comanda (prototype `.cm`): number and name, total, time open (in the alert color and said in words after 90 minutes) and waiter. The whole card opens the comanda; pinning it,
+ * One card per comanda (prototype `.cm`): number and name, total, time open (in the alert color and said in words after 90 minutes), waiter, item count and last item. The whole card opens the comanda; pinning it,
  * "Fechar conta" (opens the comanda with its closing sheet) and, for who may see payments, its menu sit over it.
  */
-export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar, podeFechar }: Props) {
+export function Cartoes({ comandas, agora, itens, fixadas, onFixar, onEstornar, podeFechar }: Props) {
   const acoesDe = useAcoesDaComanda(onEstornar);
   const id = useId();
   return (
@@ -32,6 +34,7 @@ export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar, podeFec
         const minutos = minutosAberta(comanda, agora);
         const nome = nomeExibido(comanda);
         const fixada = fixadas.has(comanda.id);
+        const lancados = itens.get(comanda.id);
         return (
           <li key={comanda.id} className="cw-cartao" data-alerta={alerta || undefined}>
             <Link to="/salao/comanda/$comandaId" params={{ comandaId: comanda.id }} search className="cw-cartao-link">
@@ -51,8 +54,20 @@ export function Cartoes({ comandas, agora, fixadas, onFixar, onEstornar, podeFec
                   {minutos < 1 ? "aberta agora" : `${duracaoNaWeb(minutos)} aberta`}
                   {alerta ? <span className="f4-visually-hidden">, em alerta</span> : null}
                 </span>{" "}
-                {comanda.garcomNome ? <span>{comanda.garcomNome}</span> : null}
+                {comanda.garcomNome ? <span>{comanda.garcomNome}</span> : null}{" "}
+                {lancados ? (
+                  <span>
+                    {lancados.quantidade} {lancados.quantidade === 1 ? "item" : "itens"}
+                  </span>
+                ) : null}
               </span>
+              {lancados ? (
+                <span className="cw-ultimo f4-num">
+                  {lancados.ultimo
+                    ? `Último: ${lancados.ultimo.quantidade}× ${lancados.ultimo.nome} · ${hora(lancados.ultimo.lancadoEm)}`
+                    : "Sem itens ainda"}
+                </span>
+              ) : null}
               {aguardando || onEstornar || podeFechar ? (
                 <span className="cw-pe" data-menu={onEstornar ? true : undefined} data-fechar={podeFechar || undefined}>
                   {aguardando ? <StatusBadge status="aguardando-pagamento" /> : null}

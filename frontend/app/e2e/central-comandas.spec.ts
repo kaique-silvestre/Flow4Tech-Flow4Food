@@ -38,7 +38,11 @@ for (const tema of ["light", "dark"] as const) {
         (route) =>
           route.fulfill({
             json: [
-              comanda(7, "Ana", 2500),
+              {
+                ...comanda(7, "Ana", 2500),
+                quantidadeDeItens: 2,
+                ultimoItem: { nome: "Chopp 300ml", quantidade: 2, lancadoEm: minutosAtras(2) },
+              },
               { ...comanda(8, "Bia", 8900), contaPedidaEm: minutosAtras(3) },
               {
                 ...comanda(9, "Balcão 1", 4200),
@@ -67,6 +71,7 @@ for (const tema of ["light", "dark"] as const) {
       await expect(lista.getByRole("link")).toHaveCount(3);
       // The list takes the whole width: no empty panel beside it.
       expect(Math.round((await page.locator(".comandas").boundingBox())?.width ?? 0)).toBeGreaterThan(1000);
+      await expect(lista.getByRole("link", { name: /Ana/ })).toContainText(/2 itens.*Último: 2× Chopp 300ml/);
       await shoot(page, `central-cartoes-${tema}`);
       await axe(page);
 
@@ -89,6 +94,7 @@ for (const tema of ["light", "dark"] as const) {
       await expect(tabela.getByRole("row")).toHaveCount(4);
       await expect(page).toHaveURL(/vista=tabela/);
       await expect(page.getByRole("link", { name: "Comandas" })).toHaveAttribute("aria-current", "page");
+      await expect(tabela.getByRole("columnheader", { name: /^Itens/ })).toBeVisible();
       await shoot(page, `central-tabela-${tema}`);
       await axe(page);
 

@@ -3,20 +3,20 @@ import { Link, useParams } from "@tanstack/react-router";
 import { minutosAberta } from "../lista";
 import { type Comanda, nomeExibido } from "../tipos";
 import { useAbrirComanda, useAcoesDaComanda } from "./acoes";
-import { type Coluna, duracaoNaWeb, emAlerta, type OrdemDaTabela } from "./regras";
-
-const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+import type { ItensPorComanda } from "./itens";
+import { type Coluna, duracaoNaWeb, emAlerta, hora, type OrdemDaTabela } from "./regras";
 
 interface Props {
   comandas: readonly Comanda[];
   agora: number;
+  itens: ItensPorComanda;
   ordem: OrdemDaTabela;
   onOrdenar: (coluna: Coluna) => void;
   onEstornar: ((comanda: Comanda) => void) | undefined;
 }
 
 /** The same comandas in columns (prototype `#m=web&view=table`): headings that sort, a row that opens (click, Enter or Space) and its menu. */
-export function Tabela({ comandas, agora, ordem, onOrdenar, onEstornar }: Props) {
+export function Tabela({ comandas, agora, itens, ordem, onOrdenar, onEstornar }: Props) {
   const abrir = useAbrirComanda();
   const acoesDe = useAcoesDaComanda(onEstornar);
   const aberta = useParams({ strict: false }).comandaId;
@@ -60,10 +60,7 @@ export function Tabela({ comandas, agora, ordem, onOrdenar, onEstornar }: Props)
       className: "cw-col-abertura",
       header: "Abertura",
       sortable: true,
-      cell: (c) => {
-        const quando = new Date(c.abertaEm);
-        return <span className="f4-num">{Number.isNaN(quando.getTime()) ? "" : hora.format(quando)}</span>;
-      },
+      cell: (c) => <span className="f4-num">{hora(c.abertaEm)}</span>,
     },
     {
       key: "tempo",
@@ -78,6 +75,14 @@ export function Tabela({ comandas, agora, ordem, onOrdenar, onEstornar }: Props)
           </span>
         );
       },
+    },
+    {
+      key: "itens",
+      className: "cw-col-itens",
+      header: "Itens",
+      sortable: true,
+      align: "end",
+      cell: (c) => <span className="f4-num">{itens.get(c.id)?.quantidade ?? ""}</span>,
     },
     {
       key: "total",

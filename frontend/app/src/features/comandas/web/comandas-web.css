@@ -192,18 +192,30 @@
   letter-spacing: 0;
 }
 
+.cw-meta,
+.cw-ultimo {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
 .cw-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 6px var(--f4-space-3);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-meta);
 }
 
 .cw-meta [data-alerta],
 .cw-tempo[data-alerta] {
   color: var(--f4-error);
   font-weight: 600;
+}
+
+.cw-ultimo {
+  padding-top: var(--f4-space-2);
+  overflow: hidden;
+  border-top: 1px solid var(--f4-border);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* The foot of the card: the state, and the room the menu sits in. */
@@ -329,6 +341,7 @@
 }
 
 @container cw (max-width: 719px) {
+  .cw-tabela .cw-col-itens,
   .cw-tabela .cw-col-garcom {
     display: none;
   }

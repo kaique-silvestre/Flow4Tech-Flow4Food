@@ -1,0 +1,127 @@
+/* Global search (prototype .pal): a narrow window near the top, the field on its first line, the results and a line of keys. */
+.f4-sheet:has(.busca) {
+  --f4-sheet-px: 0px;
+  --f4-sheet-pb: 0px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 500px) {
+  .f4-sheet[data-janela]:has(.busca) {
+    top: 9vh;
+    width: min(420px, calc(100% - 32px));
+    max-height: min(320px, 60vh);
+    padding-top: 0;
+  }
+}
+
+.f4-sheet:has(.busca) .f4-sheet-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.busca {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.busca-campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--f4-border);
+  color: var(--f4-ink-muted);
+}
+
+.busca-campo:focus-within {
+  box-shadow: inset 0 0 0 var(--f4-focus-w) var(--f4-accent);
+}
+
+.busca-campo input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.busca-corpo {
+  padding: 8px;
+  overflow: auto;
+}
+
+.busca-grupo {
+  margin: 0;
+  padding: 8px 8px 4px;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+.busca-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-radius: var(--f4-radius-sm);
+  cursor: pointer;
+}
+
+.busca-opcao[aria-selected="true"] {
+  background: var(--f4-hover);
+}
+
+.busca-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.busca-texto > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.busca-texto b {
+  font-weight: 500;
+}
+
+.busca-texto > span {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}
+
+.busca-texto mark {
+  background: none;
+  color: var(--f4-accent);
+}
+
+.busca-aviso {
+  margin: 0;
+  padding: var(--f4-space-4) var(--f4-space-2);
+  color: var(--f4-ink-muted);
+  text-align: center;
+}
+
+.busca-pe {
+  display: flex;
+  gap: var(--f4-space-3);
+  margin: 0;
+  padding: 6px 14px;
+  border-top: 1px solid var(--f4-border);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-label);
+}

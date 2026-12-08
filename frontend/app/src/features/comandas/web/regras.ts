@@ -1,5 +1,14 @@
 import { minutosAberta } from "../lista";
 import { type Comanda, combinaBusca, nomeExibido } from "../tipos";
+import type { ItensPorComanda } from "./itens";
+
+const relogio = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** "21:14"; empty for an instant that is not one. */
+export function hora(quando: string): string {
+  const data = new Date(quando);
+  return Number.isNaN(data.getTime()) ? "" : relogio.format(data);
+}
 
 /* The rules of the comandas screen of the tablet and the computer (prototype #m=web): here the alert is the age of the comanda, and the filters and orders are the web's. Kept apart from
    lista.ts so the phone does not download them. */
@@ -70,7 +79,7 @@ export function filtrarNaWeb(
 export const ORDENS = ["recentes", "antigas", "valor", "tempo"] as const;
 export type Ordem = (typeof ORDENS)[number];
 
-export const COLUNAS = ["numero", "status", "comanda", "garcom", "abertura", "tempo", "total"] as const;
+export const COLUNAS = ["numero", "status", "comanda", "garcom", "abertura", "tempo", "itens", "total"] as const;
 export type Coluna = (typeof COLUNAS)[number];
 
 export interface OrdemDaTabela {
@@ -112,6 +121,7 @@ export function ordenarTabela(
   comandas: readonly Comanda[],
   ordem: OrdemDaTabela,
   fixadas: ReadonlySet<string>,
+  itens: ItensPorComanda = new Map(),
 ): Comanda[] {
   const por: Record<Coluna, (a: Comanda, b: Comanda) => number> = {
     numero: (a, b) => a.numero - b.numero,
@@ -121,6 +131,7 @@ export function ordenarTabela(
     abertura: (a, b) => instante(a.abertaEm) - instante(b.abertaEm),
     // The longer it has been open, the earlier it was opened.
     tempo: (a, b) => instante(b.abertaEm) - instante(a.abertaEm),
+    itens: (a, b) => (itens.get(a.id)?.quantidade ?? -1) - (itens.get(b.id)?.quantidade ?? -1),
     total: (a, b) => (a.consumoCentavos ?? -1) - (b.consumoCentavos ?? -1),
   };
   const sentido = ordem.direction === "ascending" ? 1 : -1;

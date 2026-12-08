@@ -552,3 +552,27 @@ button.app-org:focus-visible {
 .app-shell[data-menu="trilho"] .app-recolher .f4-icon {
   transform: scaleX(-1);
 }
+
+/* The way into the global search: drawn as a quiet field; the narrow tablet keeps the icon (the words stay for the screen reader). */
+.app-topbar .app-busca {
+  justify-content: flex-start;
+  gap: var(--f4-space-2);
+  width: 280px;
+  color: var(--f4-ink-muted);
+  font-weight: 400;
+}
+
+.app-busca .f4-kbd {
+  margin-left: auto;
+}
+
+@media (max-width: 999px) {
+  .app-topbar .app-busca {
+    width: auto;
+    min-width: 44px;
+  }
+
+  .app-busca-texto {
+    display: none;
+  }
+}

@@ -13,6 +13,7 @@ import { useContextoDaSessao } from "./features/sessao/contexto";
 import { usePermissoes } from "./features/sessao/permissoes";
 import { useSessao } from "./features/sessao/sessao";
 import { abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
+import { BuscaGlobal } from "./shell/busca";
 import { Organizacao, Usuario } from "./shell/Identidade";
 import { BarraDeAbas, type Contagem, MenuLateral } from "./shell/Navegacao";
 import { BotaoDeTema, CaixaDoCabecalho, Hoje, Migalhas } from "./shell/Topo";
@@ -135,6 +136,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                   >
                     <Icon name="panel" size={18} />
                   </Button>
+                  <BuscaGlobal faixa={faixa} telas={visiveis} verComandas={permissoes.pode("comanda:ver")} />
                   <p className="app-contexto">
                     <Hoje />
                     {caixa}

@@ -258,7 +258,7 @@ describe("comandas on the web: table", () => {
       within(tabela)
         .getAllByRole("columnheader")
         .map((c) => c.textContent?.replace(/[↑↓]/, "")),
-    ).toEqual(["Nº", "Status", "Comanda", "Garçom", "Abertura", "Tempo", "Total", "Ações"]);
+    ).toEqual(["Nº", "Status", "Comanda", "Garçom", "Abertura", "Tempo", "Itens", "Total", "Ações"]);
     expect(within(tabela).getByRole("columnheader", { name: /Tempo/ })).toHaveAttribute("aria-sort", "descending");
     const linhas = within(tabela).getAllByRole("row").slice(1);
     expect(linhas[0]).toHaveTextContent(/#7Aberta.*Ana #7.*Marina.*\d{2}:\d{2}1h40, em alerta/);
@@ -522,5 +522,43 @@ describe("comandas on the web: with a comanda open and the new comanda window", 
     expect(within(janela).queryByRole("group", { name: "Mesas livres" })).toBeNull();
     await userEvent.type(within(janela).getByRole("textbox", { name: "Número ou nome" }), "7");
     expect(within(janela).getByText("Enter cria Comanda 7 e abre para lançar os itens.")).toBeVisible();
+  });
+});
+
+describe("comandas on the web: items", () => {
+  const comItens = () =>
+    json([
+      comanda(1, {
+        quantidadeDeItens: 5,
+        ultimoItem: { nome: "Chopp 300ml", quantidade: 2, lancadoEm: new Date(2026, 11, 8, 21, 14).toISOString() },
+      }),
+      comanda(2, { quantidadeDeItens: 0, ultimoItem: null }),
+      comanda(3),
+    ]);
+
+  it("says on the card how many items there are and the last one; nothing when the server did not say", async () => {
+    stubRede({ ...base, "GET /comandas": comItens() });
+
+    await renderEm("/salao");
+    const lista = await cartoes();
+    const cartao = (nome: string) => within(lista).getByRole("link", { name: new RegExp(nome) });
+
+    await waitFor(() => expect(cartao("Comanda 1")).toHaveTextContent("5 itens"));
+    expect(cartao("Comanda 1")).toHaveTextContent("Último: 2× Chopp 300ml · 21:14");
+    expect(cartao("Comanda 2")).toHaveTextContent("0 itens");
+    expect(cartao("Comanda 2")).toHaveTextContent("Sem itens ainda");
+    expect(cartao("Comanda 3")).not.toHaveTextContent(/itens|Último/);
+  });
+
+  it("has an Itens column in the table that sorts", async () => {
+    stubRede({ ...base, "GET /comandas": comItens() });
+
+    await renderEm("/salao?vista=tabela");
+    const tabela = await screen.findByRole("table", { name: "Comandas abertas" });
+    await within(tabela).findByRole("cell", { name: "5" });
+    await userEvent.click(within(tabela).getByRole("button", { name: /^Itens/ }));
+    await userEvent.click(within(tabela).getByRole("button", { name: /^Itens/ }));
+
+    expect(within(tabela).getAllByRole("row")[1]).toHaveTextContent("Comanda 1");
   });
 });

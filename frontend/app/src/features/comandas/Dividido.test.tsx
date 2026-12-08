@@ -170,7 +170,7 @@ describe("salão on the computer band", () => {
     expect(screen.getByRole("list", { name: "Comandas abertas", hidden: true })).toBeInTheDocument();
   });
 
-  it("Esc closes the window; then Ctrl+K focuses the search and N opens the new-comanda sheet; a letter typed in a field stays text", async () => {
+  it("Esc closes the window; then Ctrl+K opens the global search and N opens the new-comanda sheet; a letter typed in a field stays text", async () => {
     rede();
     const { router } = await renderEm("/salao/comanda/c7");
     await screen.findByRole("heading", { level: 2, name: "Ana" });
@@ -183,11 +183,11 @@ describe("salão on the computer band", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await userEvent.keyboard("{Control>}k{/Control}");
-    expect(screen.getByLabelText("Buscar comanda")).toHaveFocus();
+    const termo = await screen.findByRole("combobox", { name: "Buscar tela ou comanda" });
     await userEvent.keyboard("n");
-    expect(screen.getByLabelText("Buscar comanda")).toHaveValue("n");
-    await userEvent.clear(screen.getByLabelText("Buscar comanda"));
-    await userEvent.click(document.body);
+    expect(termo).toHaveValue("n");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     await userEvent.keyboard("n");
     expect(await screen.findByRole("dialog", { name: "Nova comanda" })).toBeVisible();

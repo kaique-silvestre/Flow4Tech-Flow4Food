@@ -66,7 +66,7 @@ for (const tema of ["light", "dark"] as const) {
       await axe(page);
     });
 
-    test("the window owns the keyboard; Esc closes it, then N opens the new-comanda sheet, Ctrl+K focuses the search and [ folds the menu", async ({
+    test("the window owns the keyboard; Esc closes it, then N opens the new-comanda sheet, Ctrl+K opens the global search and [ folds the menu", async ({
       page,
     }) => {
       await page.goto("/salao/comanda/c7");
@@ -96,11 +96,29 @@ for (const tema of ["light", "dark"] as const) {
       await expect(folha).toHaveCount(0);
 
       await page.keyboard.press("Control+k");
-      await expect(page.getByLabel("Buscar comanda")).toBeFocused();
+      const busca = page.getByRole("dialog", { name: "Busca" });
+      const termo = busca.getByRole("combobox", { name: "Buscar tela ou comanda" });
+      await expect(termo).toBeFocused();
       await page.keyboard.type("n[");
-      await expect(page.getByLabel("Buscar comanda")).toHaveValue("n[");
-      await page.getByLabel("Buscar comanda").fill("");
-      await page.locator("body").click({ position: { x: 700, y: 5 } });
+      await expect(termo).toHaveValue("n[");
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await termo.fill("ana");
+      await expect(busca.getByRole("option", { name: /Ana #7/ })).toBeVisible();
+      await semAnimacao(page);
+      await shoot(page, `computador-busca-${tema}`);
+      await axe(page);
+      await page.keyboard.press("Escape");
+      await expect(busca).toHaveCount(0);
+
+      await page.keyboard.press("Control+k");
+      await termo.fill("ana");
+      await expect(busca.getByRole("option", { name: /Ana #7/ })).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/salao\/comanda\/c7$/);
+      const aberta = page.getByRole("dialog", { name: "Comanda aberta" });
+      await expect(aberta.getByLabel("Buscar produto")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
 
       await page.keyboard.press("[");
       await expect(page.locator(".app-shell")).toHaveAttribute("data-menu", "trilho");
