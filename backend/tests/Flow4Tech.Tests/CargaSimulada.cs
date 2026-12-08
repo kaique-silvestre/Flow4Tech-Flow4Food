@@ -27,7 +27,7 @@ namespace Flow4Tech.Tests;
 
 public sealed record CasaDeCarga(int Garcons, int Caixas, int Comandas);
 
-/// <summary>Two organizations working at once. <c>Pausa</c> is the mean pause between two actions of a person (zero saturates the server). <c>PoolDaApi</c> caps the connection pool of the API; null keeps the driver's default, as deployed today.</summary>
+/// <summary>Two organizations working at once. <c>Pausa</c> is the mean pause between two actions of a person (zero saturates the server). <c>PoolDaApi</c> caps the connection pool of the API; null keeps the API's own cap, as deployed.</summary>
 public sealed record PerfilDeCarga(CasaDeCarga Principal, CasaDeCarga Vizinha, int Rodadas, TimeSpan Pausa, int? PoolDaApi = null);
 
 public sealed record ResultadoDaCarga(
@@ -169,7 +169,7 @@ public sealed class CargaSimulada(string ownerConnection)
         void Linha(FormattableString linha) => texto.AppendLine(FormattableString.Invariant(linha));
         Linha($"Início (UTC): {iniciadaEm:yyyy-MM-dd HH:mm:ss}");
         Linha($"Perfil: casa A {perfil.Principal.Garcons} garçons, {perfil.Principal.Caixas} caixas, {perfil.Principal.Comandas} comandas; casa B {perfil.Vizinha.Garcons} garçons, {perfil.Vizinha.Caixas} caixas, {perfil.Vizinha.Comandas} comandas; {perfil.Rodadas} rodadas por comanda; pausa média {perfil.Pausa.TotalMilliseconds:F0} ms; {telas.Count} telas ao vivo.");
-        Linha($"Ambiente: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture}), {Environment.ProcessorCount} CPUs; .NET {Environment.Version}, build {Compilacao}; {banco.Versao}, max_connections {banco.MaxConexoes}; pool da API: {perfil.PoolDaApi?.ToString(CultureInfo.InvariantCulture) ?? "padrão do Npgsql"}; conexões que não são da API no início da carga: {alheias}.");
+        Linha($"Ambiente: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture}), {Environment.ProcessorCount} CPUs; .NET {Environment.Version}, build {Compilacao}; {banco.Versao}, max_connections {banco.MaxConexoes}; pool da API: {perfil.PoolDaApi?.ToString(CultureInfo.InvariantCulture) ?? "teto padrão da aplicação"}; conexões que não são da API no início da carga: {alheias}.");
         Linha($"Carga: {duracao.TotalSeconds:F1} s, {requisicoes} requisições respondidas com sucesso, {requisicoes / duracao.TotalSeconds:F1} req/s; comandas fechadas (com aquecimento) {fechadas}.");
         Linha($"");
         Linha($"| Operação | n | p50 ms | p95 ms | p99 ms | máx ms | meta p95 ms |");

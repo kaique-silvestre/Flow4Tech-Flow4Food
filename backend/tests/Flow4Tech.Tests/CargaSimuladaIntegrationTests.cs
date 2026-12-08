@@ -20,7 +20,7 @@ public sealed class CargaFactAttribute : FactAttribute
 /// F4-0157: simulated load of the dining room against the real host as a process (Kestrel on loopback, application credential, RLS on) and a throwaway PostgreSQL container; two organizations work at the same time.
 /// The small run is a gate (no error, every change heard by the live stream, nothing from another organization, shifts closed with no difference); the measured run is on demand:
 /// <c>CARGA=1 CARGA_OUT=/tmp/carga.md dotnet test backend/tests/Flow4Tech.Tests/Flow4Tech.Tests.csproj -c Release --filter "FullyQualifiedName~CargaSimuladaIntegrationTests.Medicao"</c>.
-/// Size: CARGA_GARCONS (20), CARGA_CAIXAS (4), CARGA_COMANDAS (1500), CARGA_GARCONS_B (5), CARGA_CAIXAS_B (2), CARGA_COMANDAS_B (200), CARGA_RODADAS (3), CARGA_PAUSA_MS (0, the pause between two actions of a person), CARGA_POOL (unset: the API keeps the driver's default connection pool).
+/// Size: CARGA_GARCONS (20), CARGA_CAIXAS (4), CARGA_COMANDAS (1500), CARGA_GARCONS_B (5), CARGA_CAIXAS_B (2), CARGA_COMANDAS_B (200), CARGA_RODADAS (3), CARGA_PAUSA_MS (0, the pause between two actions of a person), CARGA_POOL (unset: the API keeps its own default cap).
 /// </summary>
 public sealed class CargaSimuladaIntegrationTests : IAsyncLifetime
 {

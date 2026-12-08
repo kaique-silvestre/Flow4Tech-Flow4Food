@@ -99,7 +99,7 @@ public sealed class DatabaseUrlTests
     {
         var ex = Assert.Throws<FormatException>(() => DatabaseUrl.Normalize(value));
 
-        Assert.Contains("only sslmode", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("only sslmode and maxpoolsize", ex.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("SECRETVALUE", ex.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("sslmod=", ex.ToString(), StringComparison.Ordinal);
     }

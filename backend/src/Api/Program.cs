@@ -65,7 +65,10 @@ builder.Services.AddOpenApi(options => options.AddOperationTransformer((operatio
 
     return Task.CompletedTask;
 }));
-builder.Services.AddTenantData(provider => provider.GetRequiredService<IConfiguration>().GetConnectionString("Default"));
+// The pool is capped below the application role's connection slots (Flow4Tech:Banco:PoolMaximo, per instance; see DatabasePool).
+builder.Services.AddTenantData(
+    provider => provider.GetRequiredService<IConfiguration>().GetConnectionString("Default"),
+    provider => provider.GetRequiredService<IConfiguration>()["Flow4Tech:Banco:PoolMaximo"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
 // Layered settings (ticket 10): the catalog is collected from the modules; the SYSTEM layer of an option is its declared default, overridden by configuration (SettingDefinition.SystemConfigPath,

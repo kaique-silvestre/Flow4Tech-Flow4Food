@@ -74,9 +74,20 @@ public static class DatabaseUrl
         foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = pair.Split('=', 2);
+            if (parts.Length == 2 && parts[0].Equals("maxpoolsize", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var size) || size < 1)
+                {
+                    throw Invalid("maxpoolsize is not a positive number");
+                }
+
+                builder.MaxPoolSize = size;
+                continue;
+            }
+
             if (parts.Length != 2 || !parts[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
             {
-                throw Invalid("only sslmode is supported as a query parameter");
+                throw Invalid("only sslmode and maxpoolsize are supported as query parameters");
             }
 
             if (!Enum.TryParse<SslMode>(Uri.UnescapeDataString(parts[1]).Replace("-", string.Empty, StringComparison.Ordinal), ignoreCase: true, out var mode))
