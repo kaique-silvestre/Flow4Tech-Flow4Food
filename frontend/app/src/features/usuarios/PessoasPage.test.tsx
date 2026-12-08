@@ -37,6 +37,8 @@ const pessoa = (id: string, nome: string, extra: Record<string, unknown> = {}) =
 });
 const base = (extra: Record<string, unknown> = {}) => ({
   ...pronta,
+  "GET /contas/:id/perfis": json({ perfis: [], overrides: [] }),
+  "GET /perfis/matriz": json({ permissoes: [], perfis: [] }),
   "GET /sessao/permissoes": json({ permissoes: COM_PERFIS }),
   "GET /unidades": json([{ id: U1, nome: "Centro" }]),
   "GET /perfis": json([perfil("g", "Garçom", 3), perfil("c", "Caixa")]),

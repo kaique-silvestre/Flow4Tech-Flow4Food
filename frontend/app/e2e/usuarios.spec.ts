@@ -220,3 +220,75 @@ test("the states of the screen: loading, error, forbidden by the server, and no 
   await shoot(page, "47-pessoas-vazio");
   await semHorizontal(page);
 });
+
+/** Opens the record of an operational account, from the list (phone) or the table. */
+async function abrirFicha(page: Page, usuario: string) {
+  const linha =
+    page.viewportSize()!.width < 500
+      ? page.getByRole("button").filter({ hasText: new RegExp(`${usuario} · `) })
+      : page
+          .getByRole("row")
+          .filter({ hasText: `${usuario} · usuário e senha` })
+          .getByRole("button", { name: /^Abrir/ });
+  await linha.first().click();
+  return page.getByRole("dialog").first();
+}
+
+test("the owner gives and removes an extra permission, ends a person's sessions and resets an operational access", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(150_000);
+  await entrar(page, "dono@bar-a.test");
+
+  for (const tamanho of [page.viewportSize()!, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(tamanho);
+    await page.goto("/salao/pessoas");
+    const ficha = await abrirFicha(page, "caixa");
+    const extras = ficha.getByRole("region", { name: "Permissões extras" });
+    await extras.getByRole("combobox", { name: "Permissão" }).selectOption("caixa:abrir");
+    await extras.getByRole("button", { name: "Adicionar" }).click();
+    await expect(extras.getByText("Liberada · Abrir caixa")).toBeVisible();
+    await extras.scrollIntoViewIfNeeded();
+    await shoot(page, "193-extras");
+    await semHorizontal(page);
+    await axe(page, "ficha-acesso");
+    await extras.getByRole("button", { name: "Remover Abrir caixa" }).click();
+    const pergunta = page.getByRole("dialog", { name: "Remover permissão extra?" });
+    await shoot(page, "193-confirmar");
+    await axe(page, "ficha-confirmar");
+    await pergunta.getByRole("button", { name: "Remover" }).click();
+    await expect(extras.getByText("Nenhuma. Vale só o perfil.")).toBeVisible();
+  }
+
+  // The person signs in on another device (the changes above ended what they had).
+  const outro = await browser.newContext({ baseURL: baseURL! });
+  await entrar(await outro.newPage(), "caixa");
+  await page.reload();
+  const ficha = await abrirFicha(page, "caixa");
+  await ficha.getByRole("tab", { name: /^Onde entrou [1-9]/ }).click();
+  await shoot(page, "193-sessoes");
+  await semHorizontal(page);
+  await axe(page, "ficha-sessoes");
+  await ficha.getByRole("button", { name: "Deslogar de tudo" }).click();
+  await page.getByRole("button", { name: "Deslogar", exact: true }).click();
+  await expect(ficha.getByText("Ninguém logado agora.")).toBeVisible();
+  await ficha.getByRole("button", { name: /^Fechar/ }).click();
+  await outro.close();
+
+  await abrirFicha(page, "novato");
+  await page.getByRole("button", { name: "Redefinir acesso" }).click();
+  await page.getByRole("button", { name: "Redefinir", exact: true }).click();
+  const nova = page.getByRole("dialog", { name: "Nova credencial" });
+  const valor = nova.locator("code").nth(1);
+  await expect(valor).not.toBeEmpty();
+  // The real value never goes into an image.
+  await valor.evaluate((el) => {
+    el.textContent = "xxxx-xxxx-xxxx";
+  });
+  await shoot(page, "193-credencial");
+  await axe(page, "ficha-credencial");
+  await nova.getByRole("button", { name: "Já anotei, fechar" }).click();
+  await expect(nova).toHaveCount(0);
+});

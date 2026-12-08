@@ -8,7 +8,21 @@ import {
   Notice,
   SectionCard,
   SheetBody,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
 } from "@flow4tech/design-system";
+import { useState } from "react";
+import {
+  Confirmacao,
+  DeslogarDeTudo,
+  OndeEntrou,
+  type Pedido,
+  PermissoesExtras,
+  RedefinirAcesso,
+  useSessoes,
+} from "./AcessoDaPessoa";
 import { acoesPermitidas, nomesDasUnidades, nomesDosPerfis, type Perfil, type Pessoa, textoDeAcoes } from "./logica";
 
 export interface PropsDaFicha {
@@ -19,6 +33,11 @@ export interface PropsDaFicha {
   /** The person is the one signed in: nothing to change here. */
   propria: boolean;
   celular: boolean;
+  /** What the signed-in person may do here: absent, not disabled, when they may not. */
+  podeAtribuir: boolean;
+  podeRedefinir: boolean;
+  /** The server lets only an owner see and end other people's sessions. */
+  veSessoes: boolean;
   /** The profile whose change is in flight. */
   emCurso: string | null;
   erro: string | null;
@@ -59,9 +78,9 @@ function OndeAtua({ pessoa, unidades }: { pessoa: Pessoa; unidades: ReadonlyMap<
   );
 }
 
-/** The record of one person (prototype "ficha do usuario"): the profiles, each saved as it is ticked, and the units. */
+/** The record of one person (prototype "ficha do usuario"): reset and sign out on top, then access and sessions. */
 export function FichaDaPessoa(props: PropsDaFicha) {
-  const { pessoa, perfis, unidades, propria, celular, emCurso, erro, onAlternar, onFechar } = props;
+  const { pessoa, perfis, celular, emCurso, erro, onFechar } = props;
   return (
     <BottomSheet
       open={pessoa !== null}
@@ -79,37 +98,82 @@ export function FichaDaPessoa(props: PropsDaFicha) {
       loading={emCurso !== null}
       footer={celular ? <Button onClick={onFechar}>Pronto</Button> : undefined}
     >
-      <SheetBody>
-        <div className="pessoa-ficha">
-          {pessoa === null ? null : propria ? (
-            <Notice tone="info">Você não pode mudar o seu próprio perfil. Peça a outra pessoa com acesso.</Notice>
-          ) : perfis.length === 0 ? (
-            <Notice tone="info">Não há perfis ainda. Crie os perfis modelo na lista.</Notice>
-          ) : (
-            <SectionCard title="Perfil" description="Escolha os perfis desta pessoa. Ela entra de novo para valer.">
-              <div className="f4-options" role="group" aria-label="Perfis">
-                {perfis.map((perfil) => (
-                  <Checkbox
-                    key={perfil.id}
-                    label={perfil.nome}
-                    description={emCurso === perfil.id ? "Salvando…" : textoDeAcoes(acoesPermitidas(perfil))}
-                    checked={pessoa.perfilIds.includes(perfil.id)}
-                    // Held while a change is in flight, without `disabled`: a disabled box would drop the keyboard focus.
-                    aria-disabled={emCurso !== null || undefined}
-                    aria-busy={emCurso === perfil.id || undefined}
-                    onChange={() => {
-                      if (emCurso === null) {
-                        onAlternar(pessoa, perfil);
-                      }
-                    }}
-                  />
-                ))}
-              </div>
-            </SectionCard>
-          )}
-          {pessoa ? <OndeAtua pessoa={pessoa} unidades={unidades} /> : null}
-        </div>
-      </SheetBody>
+      {pessoa ? <Conteudo key={pessoa.id} {...props} pessoa={pessoa} /> : null}
     </BottomSheet>
+  );
+}
+
+type PropsDoConteudo = PropsDaFicha & { pessoa: Pessoa };
+
+function Conteudo(props: PropsDoConteudo) {
+  const { pessoa, propria, podeRedefinir, veSessoes } = props;
+  const [pedido, setPedido] = useState<Pedido | null>(null);
+  const sessoes = useSessoes(pessoa.id, veSessoes);
+  // The route only resets an active operational account, never one's own.
+  const redefine = podeRedefinir && !propria && pessoa.ativa && pessoa.usuario !== null;
+  const acesso = <Acesso {...props} perguntar={setPedido} />;
+  return (
+    <>
+      {redefine || veSessoes ? (
+        <div className="pessoa-acoes">
+          {redefine ? <RedefinirAcesso pessoa={pessoa} perguntar={setPedido} /> : null}
+          {veSessoes ? <DeslogarDeTudo pessoa={pessoa} sessoes={sessoes} perguntar={setPedido} /> : null}
+        </div>
+      ) : null}
+      {veSessoes ? (
+        <Tabs defaultValue="acesso" className="f4-sheet-tabs">
+          <TabList aria-label="Ficha">
+            <Tab value="acesso">Acesso</Tab>
+            <Tab value="sessoes">{`Onde entrou${sessoes.data ? ` ${sessoes.data.length}` : ""}`}</Tab>
+          </TabList>
+          <SheetBody>
+            <TabPanel value="acesso">{acesso}</TabPanel>
+            <TabPanel value="sessoes">
+              <OndeEntrou sessoes={sessoes} perguntar={setPedido} />
+            </TabPanel>
+          </SheetBody>
+        </Tabs>
+      ) : (
+        <SheetBody>{acesso}</SheetBody>
+      )}
+      <Confirmacao pedido={pedido} onFechar={() => setPedido(null)} />
+    </>
+  );
+}
+
+/** The profiles, each saved as it is ticked, the units and the extra permissions. */
+function Acesso(props: PropsDoConteudo & { perguntar: (p: Pedido) => void }) {
+  const { pessoa, perfis, unidades, propria, podeAtribuir, emCurso, onAlternar, perguntar } = props;
+  return (
+    <div className="pessoa-ficha">
+      {!podeAtribuir ? null : propria ? (
+        <Notice tone="info">Você não pode mudar o seu próprio perfil. Peça a outra pessoa com acesso.</Notice>
+      ) : perfis.length === 0 ? (
+        <Notice tone="info">Não há perfis ainda. Crie os perfis modelo na lista.</Notice>
+      ) : (
+        <SectionCard title="Perfil" description="Escolha os perfis desta pessoa. Ela entra de novo para valer.">
+          <div className="f4-options" role="group" aria-label="Perfis">
+            {perfis.map((perfil) => (
+              <Checkbox
+                key={perfil.id}
+                label={perfil.nome}
+                description={emCurso === perfil.id ? "Salvando…" : textoDeAcoes(acoesPermitidas(perfil))}
+                checked={pessoa.perfilIds.includes(perfil.id)}
+                // Held while a change is in flight, without `disabled`: a disabled box would drop the keyboard focus.
+                aria-disabled={emCurso !== null || undefined}
+                aria-busy={emCurso === perfil.id || undefined}
+                onChange={() => {
+                  if (emCurso === null) {
+                    onAlternar(pessoa, perfil);
+                  }
+                }}
+              />
+            ))}
+          </div>
+        </SectionCard>
+      )}
+      <OndeAtua pessoa={pessoa} unidades={unidades} />
+      {podeAtribuir && !propria ? <PermissoesExtras pessoa={pessoa} unidades={unidades} perguntar={perguntar} /> : null}
+    </div>
   );
 }

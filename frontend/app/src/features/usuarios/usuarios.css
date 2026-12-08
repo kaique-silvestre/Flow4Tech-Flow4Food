@@ -81,9 +81,35 @@ button.pessoa-linha,
   text-decoration: none;
 }
 
+.pessoa-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.pessoa-credencial,
+.pessoa-extra {
+  display: grid;
+  gap: var(--f4-space-2);
+}
+
+.pessoa-credencial {
+  justify-items: start;
+}
+
+.pessoa-credencial code {
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  user-select: all;
+}
+
 /* The record of a person: the window opens in a portal, so it is found by its body. */
 @media (min-width: 500px) {
-  .f4-sheet:has(.pessoa-ficha) .f4-sheet-desc {
+  .f4-sheet:has(.pessoa-ficha, .pessoa-acoes) .f4-sheet-desc {
     margin: -4px 0 0;
+  }
+
+  .pessoa-acoes {
+    padding: 0 24px 12px;
   }
 }
