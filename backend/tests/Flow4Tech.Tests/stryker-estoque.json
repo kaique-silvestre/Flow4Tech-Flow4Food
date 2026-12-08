@@ -1,0 +1,16 @@
+{
+  "stryker-config": {
+    "project": "Flow4Tech.Estoque.Domain.csproj",
+    "test-case-filter": "FullyQualifiedName~InsumoRulesTests|FullyQualifiedName~InsumoPropertyTests",
+    "reporters": [
+      "progress",
+      "json"
+    ],
+    "concurrency": 4,
+    "thresholds": {
+      "high": 100,
+      "low": 90,
+      "break": 90
+    }
+  }
+}

@@ -156,6 +156,14 @@ const clientesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
 });
 
+/** The stock items of the organization, desk work. */
+const estoqueRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/estoque",
+  staticData: { titulo: "Estoque", grupo: "Gestão" },
+  component: lazyRouteComponent(() => import("./features/estoque/EstoquePage"), "EstoquePage"),
+});
+
 /** Promotions and combos of the unit, desk work. */
 const promocoesRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -228,6 +236,7 @@ const routeTree = rootRoute.addChildren([
     centralRoute,
     agendaRoute,
     clientesRoute,
+    estoqueRoute,
     promocoesRoute,
     reservasRoute,
     perfisRoute,

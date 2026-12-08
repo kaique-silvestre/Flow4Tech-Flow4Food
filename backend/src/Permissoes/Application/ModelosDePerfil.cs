@@ -9,12 +9,15 @@ namespace Flow4Tech.Permissoes.Application;
 public sealed record ModeloDePerfil(string Chave, string Nome, IReadOnlyList<string> Permissoes, IReadOnlyList<RegraDeAcesso> Limites);
 
 /// <summary>
-/// The model profiles of the salão (waiter, cashier, manager). They are DATA: a list of names and permissions that <see cref="GestaoDePerfis.CriarModelosAsync"/> turns into
+/// The model profiles (waiter, cashier, manager, stock keeper). They are DATA: a list of names and permissions that <see cref="GestaoDePerfis.CriarModelosAsync"/> turns into
 /// ordinary custom profiles; nothing reads a profile name afterwards. Permissions of later tickets of the phase are added to these lists as they land (a permission the catalog
 /// does not know yet is skipped on creation, so adding it here early is harmless).
 /// </summary>
 public static class ModelosDePerfil
 {
+    // Stock keeper (F4-0197, 02d column E): the stock items, with cost. Later stock tickets add their permissions here.
+    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar"];
+
     private static readonly string[] Garcom =
     [
         "comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular",
@@ -45,6 +48,7 @@ public static class ModelosDePerfil
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
+        "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).
@@ -74,6 +78,7 @@ public static class ModelosDePerfil
         new("garcom", "Garçom", Garcom, []),
         new("caixa", "Caixa", Caixa, LimitesDoCaixa),
         new("gerente", "Gerente", Gerente, LimitesDoGerente),
+        new("estoquista", "Estoquista", Estoquista, []),
     ];
 
     /// <summary>The rules a model becomes: its limited rule where it has one, a plain allow otherwise. Permissions the catalog does not know are the caller's to skip.</summary>

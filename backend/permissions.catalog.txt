@@ -39,10 +39,15 @@ comanda:ver-comandas-de-outros
 comanda:ver-historico
 conta:gerir-google
 convite:aceitar
+estoque:ver
+estoque:ver-custo
 fiado:definir-limite
 fiado:receber
 fiado:vender
 fiado:ver
+insumo:criar
+insumo:desativar
+insumo:editar
 mesa:gerenciar
 mesa:ver
 metodo-pagamento:gerenciar

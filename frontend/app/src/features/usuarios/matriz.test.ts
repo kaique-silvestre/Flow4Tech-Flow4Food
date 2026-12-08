@@ -74,11 +74,11 @@ describe("what a profile says about a permission", () => {
 
 describe("matriz rows", () => {
   it("groups the catalog by area with Portuguese names, and keeps an unknown permission by its key", () => {
-    const grupos = agruparPermissoes(["caixa:abrir", "comanda:desconto", "estoque:contar", "pagamento:estornar"], "");
+    const grupos = agruparPermissoes(["caixa:abrir", "comanda:desconto", "evento:contar", "pagamento:estornar"], "");
 
     expect(grupos.map((g) => g.grupo)).toEqual(["Comandas", "Pagamentos", "Caixa", "Outras"]);
     expect(grupos[0]?.linhas).toEqual([{ chave: "comanda:desconto", rotulo: "Aplicar desconto" }]);
-    expect(grupos[3]?.linhas).toEqual([{ chave: "estoque:contar", rotulo: "estoque:contar" }]);
+    expect(grupos[3]?.linhas).toEqual([{ chave: "evento:contar", rotulo: "evento:contar" }]);
   });
 
   it("searches by name or key, ignoring case and accents, and drops empty groups", () => {

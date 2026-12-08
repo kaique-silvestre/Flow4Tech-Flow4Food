@@ -740,6 +740,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/insumos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInsumos"];
+        put?: never;
+        post: operations["criarInsumo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarInsumo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/ativo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirInsumoAtivo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/caixa/turnos/atual": {
         parameters: {
             query?: never;
@@ -2107,6 +2155,16 @@ export interface components {
             versao: number | string;
             opcoes?: null | components["schemas"]["OpcaoRequest"][];
         };
+        AlterarInsumoRequest: {
+            nome: null | string;
+            categoria: null | string;
+            /** Format: int32 */
+            versao: number | string;
+            codigoDeBarras?: null | string;
+            /** @default true */
+            controlaEstoque: boolean;
+            embalagens?: null | components["schemas"]["EmbalagemRequest"][];
+        };
         AlterarItemRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -2197,6 +2255,11 @@ export interface components {
             id: string;
             nome: string;
             mesas: components["schemas"]["MesaNoMapaDto"][];
+        };
+        AtivarInsumoRequest: {
+            ativo: boolean;
+            /** Format: int32 */
+            versao: number | string;
         };
         AtualizarAreaRequest: {
             nome: null | string;
@@ -2549,6 +2612,15 @@ export interface components {
             ativo: boolean;
             opcoes?: null | components["schemas"]["OpcaoRequest"][];
         };
+        CriarInsumoRequest: {
+            nome: null | string;
+            categoria: null | string;
+            unidadeBase: null | string;
+            codigoDeBarras?: null | string;
+            /** @default true */
+            controlaEstoque: boolean;
+            embalagens?: null | components["schemas"]["EmbalagemRequest"][];
+        };
         CriarMesaRequest: {
             identificacao: null | string;
             /** Format: int32 */
@@ -2600,6 +2672,13 @@ export interface components {
             /** Format: uuid */
             mesaId: null | string;
             observacao: null | string;
+        };
+        CustoDoInsumoDto: {
+            /** Format: int64 */
+            valorEmEstoqueCentavos: number | string;
+            /** Format: int64 */
+            custoMedioCentavos: number | string;
+            custoMedioPor: string;
         };
         DarComoRequest: {
             /** Format: int32 */
@@ -2704,6 +2783,17 @@ export interface components {
             /** @default false */
             confirmarDuplicidade: boolean;
         };
+        EmbalagemDto: {
+            nome: string;
+            /** Format: double */
+            quantidade: number | string;
+        };
+        EmbalagemRequest: {
+            nome: null | string;
+            /** Format: double */
+            quantidade: number | string;
+            medida?: null | string;
+        };
         EmitirVoucherRequest: {
             /** Format: uuid */
             voucherId: string;
@@ -2729,6 +2819,9 @@ export interface components {
         EstenderHojeRequest: {
             fecha: null | string;
             motivo: null | string;
+        };
+        EstoqueErro: {
+            codigo: string;
         };
         EstornarPagamentoRequest: {
             /** Format: int64 */
@@ -2844,6 +2937,20 @@ export interface components {
         };
         IniciarGoogleResponse: {
             url: string;
+        };
+        InsumoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            categoria: string;
+            unidadeBase: string;
+            codigoDeBarras: null | string;
+            controlaEstoque: boolean;
+            ativo: boolean;
+            /** Format: int32 */
+            versao: number | string;
+            embalagens: components["schemas"]["EmbalagemDto"][];
+            custo: null | components["schemas"]["CustoDoInsumoDto"];
         };
         ItemAlteradoDto: {
             item: components["schemas"]["ItemDto"];
@@ -6092,6 +6199,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviaDaImportacaoDto"];
+                };
+            };
+        };
+    };
+    listInsumos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarInsumoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    alterarInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarInsumoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    definirInsumoAtivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtivarInsumoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
                 };
             };
         };

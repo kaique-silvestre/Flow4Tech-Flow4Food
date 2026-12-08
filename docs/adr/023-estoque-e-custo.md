@@ -1,0 +1,27 @@
+# 023. Estoque e custo
+
+- Status: accepted (ticket F4-0197; spec `.scratch/S-06-estoque-e-compras/spec.md`, itens *(proposta)* valem até o dono vetar)
+- Date: 2026-12-08
+
+## Context
+O salão vende sem saber o que há na cozinha e no bar nem quanto custa o que vende. Compra-se em caixa, fardo e quilo e consome-se em unidade, grama e mililitro. Um grama custa menos de um centavo.
+
+## Decision
+- **Módulos.** `Estoque` (insumos, conversões, movimentos, saldo, reserva, ficha técnica, inventário, alertas, transferência) e, depois, `Compras`. Arestas: Compras e Comandas usam Estoque; Estoque usa Cardapio (declarada em `modules.dependencies.json` só quando o código a usar). O Cardapio não conhece o Estoque.
+- **Quantidade** em decimal exato (`numeric(18,6)`) na unidade base do insumo (`un`, `g`, `ml`), que não muda depois de criado. Conversão só na entrada e na exibição; entrada com até 3 casas e até 1.000.000, então o produto cabe exato em 6 casas. Nunca ponto flutuante.
+- **Embalagem** é por insumo (nome e quantidade na unidade base); kg e L são as únicas conversões embutidas.
+- **Movimentos** append-only (sem UPDATE nem DELETE para a aplicação), com chave de idempotência e saldo após; o saldo materializado muda na mesma transação.
+- **Custo.** Guarda-se quantidade e valor total em centavos por insumo e unidade (`estoque_saldos`); o custo médio é a razão, calculada na leitura, com uma regra só: centavos por `un`, `kg` ou `L`, arredondando o meio para longe do zero. Sem saldo positivo não há custo médio.
+- **Custo é dado sensível:** `estoque:ver-custo`; sem ela o servidor não envia o valor.
+- **Reserva e baixa:** o lançamento reserva na mesma unidade de trabalho (saldo travado em ordem estável de insumo) e o fechamento converte em saída. Estoque negativo permitido por padrão; bloqueio é configuração em camadas.
+- **Insumo nunca é apagado:** desativar mantém movimentos e auditoria.
+- **Perfil estoquista** é um modelo de perfil (dado, `ModelosDePerfil`), como garçom, caixa e gerente; os perfis em código (`dono`, `conta`) não mudam.
+
+## Consequences
+O saldo sempre se explica pela soma dos movimentos e o custo não acumula erro de arredondamento. Trocar a unidade base exige outro insumo. O custo por grama não existe como número guardado: toda tela usa a regra de leitura.
+
+## Alternatives considered
+- Custo unitário em centavos guardado: perde valor abaixo de um centavo.
+- Saldo só por soma na leitura: não permite travar a reserva.
+- Reserva por evento assíncrono: duas comandas venderiam a mesma última unidade.
+- Tabela de conversões entre quaisquer unidades: nada pede mais que embalagem, kg e L.

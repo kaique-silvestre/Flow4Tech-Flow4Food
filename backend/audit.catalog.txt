@@ -55,6 +55,10 @@ fiado:definir-limite
 fiado:receber
 grupo-opcao:alterar
 grupo-opcao:criar
+insumo:alterar
+insumo:criar
+insumo:desativar
+insumo:reativar
 mesa:criar
 mesa:definir-area
 metodo-pagamento:alterar

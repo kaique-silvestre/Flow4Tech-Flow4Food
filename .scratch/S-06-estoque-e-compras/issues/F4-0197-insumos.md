@@ -8,10 +8,10 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Conversões vão e voltam sem perda (teste de propriedade), em decimal exato
-- [ ] Insumo sem controle de estoque é aceito; desativado mantém o histórico
-- [ ] Perfil estoquista de fábrica; custo oculto sem a permissão
-- [ ] ADR de estoque e custo escrito
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Conversões vão e voltam sem perda (teste de propriedade), em decimal exato
+- [x] Insumo sem controle de estoque é aceito; desativado mantém o histórico
+- [x] Perfil estoquista de fábrica; custo oculto sem a permissão
+- [x] ADR de estoque e custo escrito
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

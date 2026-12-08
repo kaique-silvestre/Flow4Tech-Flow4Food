@@ -1,0 +1,31 @@
+/* Stock items (prototype #screen=estoque): only what the menu screen's styles do not give. */
+.est-campos {
+  display: grid;
+  justify-items: start;
+  gap: var(--f4-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.est-campos > .cdp-campos {
+  justify-self: stretch;
+}
+
+.est-titulo {
+  margin: var(--f4-space-2) 0 0;
+  font-size: var(--f4-text-row);
+}
+
+.est-embalagem {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
+  justify-self: stretch;
+  gap: var(--f4-space-2);
+}
+
+.est-linha {
+  min-height: 44px;
+}

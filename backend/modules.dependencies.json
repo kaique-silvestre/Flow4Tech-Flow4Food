@@ -4,6 +4,7 @@
   "Identidade": [],
   "Cardapio": [],
   "Caixa": [],
+  "Estoque": [],
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": [],
   "Comandas": ["Cardapio", "Pagamentos", "Clientes"]

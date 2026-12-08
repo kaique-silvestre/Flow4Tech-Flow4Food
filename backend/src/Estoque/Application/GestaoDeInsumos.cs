@@ -1,0 +1,221 @@
+using System.Text.Json.Nodes;
+using Flow4Tech.Estoque.Domain;
+using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Kernel.Authorization;
+
+namespace Flow4Tech.Estoque.Application;
+
+[PermissionCatalog]
+public static class EstoquePermissions
+{
+    /// <summary>See the stock items.</summary>
+    public const string Ver = "estoque:ver";
+
+    /// <summary>See average cost and stock value (sensitive).</summary>
+    public const string VerCusto = "estoque:ver-custo";
+
+    public const string CriarInsumo = "insumo:criar";
+
+    public const string EditarInsumo = "insumo:editar";
+
+    /// <summary>Deactivate and reactivate an item.</summary>
+    public const string DesativarInsumo = "insumo:desativar";
+}
+
+[AuditCatalog]
+public static class EstoqueAuditActions
+{
+    public const string InsumoCriar = "insumo:criar";
+
+    public const string InsumoAlterar = "insumo:alterar";
+
+    public const string InsumoDesativar = "insumo:desativar";
+
+    public const string InsumoReativar = "insumo:reativar";
+}
+
+/// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>
+public interface IPermissaoDoEstoque
+{
+    Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken);
+}
+
+/// <summary>What the unit holds of one item: the stored pair the average cost is computed from.</summary>
+public sealed record Saldo(decimal Quantidade, long ValorCentavos);
+
+/// <summary>Port: the stock rows of the current organization. Runs inside a unit of work (RLS filters; nothing here names the organization in a filter).</summary>
+public interface IInsumoStore
+{
+    /// <summary>All items, active or not, by name.</summary>
+    Task<IReadOnlyList<Insumo>> ListarAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, Saldo>> SaldosAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    Task<Insumo?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Ignores case and accents.</summary>
+    Task<bool> NomeEmUsoAsync(Guid organizationId, string nome, Guid? exceto, CancellationToken cancellationToken);
+
+    Task<bool> CodigoDeBarrasEmUsoAsync(Guid organizationId, string codigo, Guid? exceto, CancellationToken cancellationToken);
+
+    Task InserirAsync(Guid organizationId, Insumo insumo, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Optimistic update of the item and its packages: false when the stored version is not <paramref name="versaoEsperada"/>.</summary>
+    Task<bool> AlterarAsync(Guid organizationId, Insumo novo, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+public enum ResultadoDoInsumo
+{
+    Ok,
+
+    /// <summary>Unknown id, or one of another organization (RLS makes both the same).</summary>
+    NaoEncontrado,
+
+    Invalido,
+
+    NomeEmUso,
+
+    CodigoDeBarrasEmUso,
+
+    VersaoDesatualizada,
+}
+
+public sealed record RespostaDoInsumo(ResultadoDoInsumo Resultado, Insumo? Insumo = null);
+
+/// <summary>An item and, only for who may see cost and when the unit holds a balance, that balance.</summary>
+public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo);
+
+public sealed record DadosDoInsumo(string? Nome, string? Categoria, string? CodigoDeBarras, bool ControlaEstoque, IReadOnlyList<NovaEmbalagem>? Embalagens);
+
+/// <summary>Registering and changing stock items. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
+public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, IClock clock)
+{
+    private static readonly IReadOnlyDictionary<Guid, Saldo> SemSaldos = new Dictionary<Guid, Saldo>();
+
+    public Task<IReadOnlyList<InsumoNaUnidade>> ListarAsync(IRequestContext request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync<IReadOnlyList<InsumoNaUnidade>>(
+            request,
+            async ct =>
+            {
+                var org = request.Organization.OrganizationId;
+                var insumos = await store.ListarAsync(org, ct);
+                var saldos = await permissoes.PodeAsync(request, EstoquePermissions.VerCusto, ct) ? await store.SaldosAsync(org, request.Organization.UnitId, ct) : SemSaldos;
+                return [.. insumos.Select(i => new InsumoNaUnidade(i, saldos.GetValueOrDefault(i.Id)))];
+            },
+            cancellationToken);
+    }
+
+    public Task<RespostaDoInsumo> CriarAsync(IRequestContext request, DadosDoInsumo dados, string? unidadeBase, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(dados);
+        if (!RegrasDeInsumo.UnidadeValida(unidadeBase) || Montar(EntityId.New().Value, unidadeBase!, true, 1, dados) is not { } insumo)
+        {
+            return Task.FromResult(new RespostaDoInsumo(ResultadoDoInsumo.Invalido));
+        }
+
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var org = request.Organization.OrganizationId;
+                if (await RepetidoAsync(org, insumo, null, ct) is { } repetido)
+                {
+                    return new RespostaDoInsumo(repetido);
+                }
+
+                await store.InserirAsync(org, insumo, clock.UtcNow, ct);
+                await RegistrarAsync(request, EstoqueAuditActions.InsumoCriar, null, insumo, ct);
+                return new RespostaDoInsumo(ResultadoDoInsumo.Ok, insumo);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Everything but the base unit (stored quantities are in it) and the active flag (its own permission).</summary>
+    public Task<RespostaDoInsumo> AlterarAsync(IRequestContext request, Guid id, DadosDoInsumo dados, int versao, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(dados);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var org = request.Organization.OrganizationId;
+                if (await store.AcharAsync(org, id, ct) is not { } atual)
+                {
+                    return new RespostaDoInsumo(ResultadoDoInsumo.NaoEncontrado);
+                }
+
+                if (Montar(id, atual.UnidadeBase, atual.Ativo, versao + 1, dados) is not { } novo)
+                {
+                    return new RespostaDoInsumo(ResultadoDoInsumo.Invalido);
+                }
+
+                if (await RepetidoAsync(org, novo, id, ct) is { } repetido)
+                {
+                    return new RespostaDoInsumo(repetido);
+                }
+
+                return await GravarAsync(request, EstoqueAuditActions.InsumoAlterar, atual, novo, versao, ct);
+            },
+            cancellationToken);
+    }
+
+    public Task<RespostaDoInsumo> DefinirAtivoAsync(IRequestContext request, Guid id, bool ativo, int versao, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => await store.AcharAsync(request.Organization.OrganizationId, id, ct) is { } atual
+                ? await GravarAsync(request, ativo ? EstoqueAuditActions.InsumoReativar : EstoqueAuditActions.InsumoDesativar, atual, atual with { Ativo = ativo, Versao = versao + 1 }, versao, ct)
+                : new RespostaDoInsumo(ResultadoDoInsumo.NaoEncontrado),
+            cancellationToken);
+    }
+
+    private static Insumo? Montar(Guid id, string unidadeBase, bool ativo, int versao, DadosDoInsumo dados) =>
+        RegrasDeInsumo.Nome(dados.Nome) is { } nome
+        && RegrasDeInsumo.Categoria(dados.Categoria) is { } categoria
+        && RegrasDeInsumo.CodigoDeBarras(dados.CodigoDeBarras, out var codigo)
+        && RegrasDeInsumo.Embalagens(unidadeBase, dados.Embalagens) is { } embalagens
+            ? new Insumo(id, nome, categoria, unidadeBase, codigo, dados.ControlaEstoque, ativo, versao, embalagens)
+            : null;
+
+    private async Task<ResultadoDoInsumo?> RepetidoAsync(Guid org, Insumo insumo, Guid? exceto, CancellationToken ct)
+    {
+        if (await store.NomeEmUsoAsync(org, insumo.Nome, exceto, ct))
+        {
+            return ResultadoDoInsumo.NomeEmUso;
+        }
+
+        return insumo.CodigoDeBarras is { } codigo && await store.CodigoDeBarrasEmUsoAsync(org, codigo, exceto, ct) ? ResultadoDoInsumo.CodigoDeBarrasEmUso : null;
+    }
+
+    private async Task<RespostaDoInsumo> GravarAsync(IRequestContext request, string acao, Insumo antes, Insumo depois, int versaoEsperada, CancellationToken ct)
+    {
+        if (!await store.AlterarAsync(request.Organization.OrganizationId, depois, versaoEsperada, clock.UtcNow, ct))
+        {
+            return new RespostaDoInsumo(ResultadoDoInsumo.VersaoDesatualizada);
+        }
+
+        await RegistrarAsync(request, acao, antes, depois, ct);
+        return new RespostaDoInsumo(ResultadoDoInsumo.Ok, depois);
+    }
+
+    private Task RegistrarAsync(IRequestContext request, string acao, Insumo? antes, Insumo depois, CancellationToken ct) =>
+        audit.RecordAsync(request, new AuditEntry { Action = acao, ObjectType = "insumo", ObjectId = depois.Id.ToString("D"), Before = antes is null ? null : Retrato(antes), After = Retrato(depois) }, ct);
+
+    private static JsonObject Retrato(Insumo insumo) => new()
+    {
+        ["nome"] = insumo.Nome,
+        ["categoria"] = insumo.Categoria,
+        ["unidadeBase"] = insumo.UnidadeBase,
+        ["codigoDeBarras"] = insumo.CodigoDeBarras,
+        ["controlaEstoque"] = insumo.ControlaEstoque,
+        ["ativo"] = insumo.Ativo,
+        ["versao"] = insumo.Versao,
+        ["embalagens"] = new JsonArray([.. insumo.Embalagens.Select(e => (JsonNode)new JsonObject { ["nome"] = e.Nome, ["quantidade"] = e.Quantidade })]),
+    };
+}

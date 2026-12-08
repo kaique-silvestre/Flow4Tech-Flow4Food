@@ -2338,6 +2338,237 @@
         "x-permission": "cardapio:importar"
       }
     },
+    "/estoque/insumos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listInsumos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InsumoDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "estoque:ver"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "criarInsumo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarInsumoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsumoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "insumo:criar"
+      }
+    },
+    "/estoque/insumos/{id}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarInsumo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarInsumoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsumoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "insumo:editar"
+      }
+    },
+    "/estoque/insumos/{id}/ativo": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirInsumoAtivo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtivarInsumoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsumoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "insumo:desativar"
+      }
+    },
     "/caixa/turnos/atual": {
       "get": {
         "tags": [
@@ -8344,6 +8575,55 @@
           }
         }
       },
+      "AlterarInsumoRequest": {
+        "required": [
+          "nome",
+          "categoria",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoria": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "codigoDeBarras": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlaEstoque": {
+            "type": "boolean",
+            "default": true
+          },
+          "embalagens": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EmbalagemRequest"
+            }
+          }
+        }
+      },
       "AlterarItemRequest": {
         "required": [
           "versao",
@@ -8733,6 +9013,26 @@
             "items": {
               "$ref": "#/components/schemas/MesaNoMapaDto"
             }
+          }
+        }
+      },
+      "AtivarInsumoRequest": {
+        "required": [
+          "ativo",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10231,6 +10531,53 @@
           }
         }
       },
+      "CriarInsumoRequest": {
+        "required": [
+          "nome",
+          "categoria",
+          "unidadeBase"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categoria": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidadeBase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codigoDeBarras": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlaEstoque": {
+            "type": "boolean",
+            "default": true
+          },
+          "embalagens": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EmbalagemRequest"
+            }
+          }
+        }
+      },
       "CriarMesaRequest": {
         "required": [
           "identificacao",
@@ -10484,6 +10831,35 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CustoDoInsumoDto": {
+        "required": [
+          "valorEmEstoqueCentavos",
+          "custoMedioCentavos",
+          "custoMedioPor"
+        ],
+        "type": "object",
+        "properties": {
+          "valorEmEstoqueCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoMedioPor": {
+            "type": "string"
           }
         }
       },
@@ -10899,6 +11275,55 @@
           }
         }
       },
+      "EmbalagemDto": {
+        "required": [
+          "nome",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "EmbalagemRequest": {
+        "required": [
+          "nome",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "medida": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EmitirVoucherRequest": {
         "required": [
           "voucherId",
@@ -10999,6 +11424,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "EstoqueErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
           }
         }
       },
@@ -11434,6 +11870,72 @@
         "properties": {
           "url": {
             "type": "string"
+          }
+        }
+      },
+      "InsumoDto": {
+        "required": [
+          "id",
+          "nome",
+          "categoria",
+          "unidadeBase",
+          "codigoDeBarras",
+          "controlaEstoque",
+          "ativo",
+          "versao",
+          "embalagens",
+          "custo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": "string"
+          },
+          "codigoDeBarras": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controlaEstoque": {
+            "type": "boolean"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "embalagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmbalagemDto"
+            }
+          },
+          "custo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustoDoInsumoDto"
+              }
+            ]
           }
         }
       },
