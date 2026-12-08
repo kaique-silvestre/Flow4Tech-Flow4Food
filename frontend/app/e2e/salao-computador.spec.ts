@@ -196,3 +196,41 @@ test.describe("salão on the computer, the phone has no shortcut (control)", () 
     await expect(page.getByLabel("Buscar comanda")).not.toBeFocused();
   });
 });
+
+test.describe("short touch window", () => {
+  test.use({ viewport: { width: 1000, height: 700 }, hasTouch: true, isMobile: true });
+
+  test("cash with change keeps the typed amount and the whole pad in view", async ({ page }) => {
+    await simularApi(page);
+    const responder = (caminho: string, json: unknown) =>
+      page.route(
+        (url) => url.pathname === caminho,
+        (rota) => rota.fulfill({ json }),
+      );
+    await responder("/sessao/permissoes", {
+      permissoes: [
+        "comanda:ver",
+        "comanda:fechar",
+        "comanda:receber-pagamento",
+        "caixa:ver",
+        "pagamento:ver",
+        "pagamento:registrar-gorjeta",
+      ],
+    });
+    await responder("/pagamentos/metodos", [{ id: "m1", nome: "Dinheiro", dinheiro: true, ativo: true, ordem: 1 }]);
+    await responder("/caixa/turnos/atual", { id: "t1" });
+    await page.goto("/salao");
+    await page.getByText("Ana").first().click();
+    await page.getByRole("button", { name: "Fechar conta" }).click();
+    const folha = page.getByRole("dialog", { name: "Fechar conta" });
+    await folha.getByRole("button", { name: "Dinheiro", exact: true }).click();
+    const teclado = folha.getByRole("group", { name: "Teclado numérico" });
+    for (const digito of "5000") {
+      await teclado.getByRole("button", { name: digito, exact: true }).click();
+    }
+
+    await expect(folha.locator(".fechar-troco-valor")).toContainText("22,50");
+    await expect(folha.getByRole("button", { name: /^Dinheiro: / })).toBeInViewport({ ratio: 1 });
+    await expect(teclado).toBeInViewport({ ratio: 1 });
+  });
+});

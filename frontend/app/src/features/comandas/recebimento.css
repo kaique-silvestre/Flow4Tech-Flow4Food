@@ -524,7 +524,22 @@
   }
 
   .rc-final {
+    gap: var(--f4-space-1);
     padding-block: var(--f4-space-2);
+  }
+
+  /* With the change in the footer, the line being typed and the touch pad still share the column. */
+  .rc-receber .rc-linhas {
+    gap: var(--f4-space-1);
+    margin-top: var(--f4-space-2);
+  }
+
+  .rc-receber .rc-teclado {
+    margin-top: var(--f4-space-2);
+  }
+
+  .rc-receber .rc-teclado .f4-key {
+    min-height: 44px;
   }
 
   .rc-final .rc-passo {
