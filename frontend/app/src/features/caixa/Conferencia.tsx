@@ -25,7 +25,18 @@ const NOME = "Conferência por método";
  * The count of a closed shift: cash first, then each counted method, then what happens to the difference (concluded, waiting for approval, approved).
  * A table from the tablet up; lines on the phone.
  */
-export function Conferencia({ turno, contagens }: { turno: Turno; contagens: readonly Contagem[] }) {
+export function Conferencia({
+  turno,
+  contagens,
+  nome = NOME,
+  semSituacao = false,
+}: {
+  turno: Turno;
+  contagens: readonly Contagem[];
+  /** The name of the table, when there is more than one on screen. */
+  nome?: string;
+  semSituacao?: boolean;
+}) {
   const celular = useFaixa() === "celular";
   const linhas: Linha[] = [
     {
@@ -46,7 +57,7 @@ export function Conferencia({ turno, contagens }: { turno: Turno; contagens: rea
   return (
     <div className="caixa-conf">
       {celular ? (
-        <LogList label={NOME}>
+        <LogList label={nome}>
           {linhas.map((l) => (
             <LogItem
               key={l.id}
@@ -58,7 +69,7 @@ export function Conferencia({ turno, contagens }: { turno: Turno; contagens: rea
         </LogList>
       ) : (
         <DataTable
-          caption={NOME}
+          caption={nome}
           columns={[
             { key: "forma", header: "Forma", cell: (l) => l.nome },
             { key: "esperado", header: "Esperado", align: "end", cell: (l) => formatBRL(l.esperado) },
@@ -69,10 +80,12 @@ export function Conferencia({ turno, contagens }: { turno: Turno; contagens: rea
           rowKey={(l) => l.id}
         />
       )}
-      <p className="caixa-situacao" data-situacao={turno.situacao}>
-        {PALAVRA_DA_SITUACAO[turno.situacao]}
-        {turno.situacao === "pendente" ? ": a diferença passou da tolerância e um gerente precisa decidir." : "."}
-      </p>
+      {semSituacao ? null : (
+        <p className="caixa-situacao" data-situacao={turno.situacao}>
+          {PALAVRA_DA_SITUACAO[turno.situacao]}
+          {turno.situacao === "pendente" ? ": a diferença passou da tolerância e um gerente precisa decidir." : "."}
+        </p>
+      )}
     </div>
   );
 }

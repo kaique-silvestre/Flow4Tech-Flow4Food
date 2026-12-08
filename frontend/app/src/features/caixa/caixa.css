@@ -1,9 +1,43 @@
 /* Cash register (prototype cj*, F4-0182): header, indicators, two columns, tables in cards and the windows. */
 .caixa {
   container-type: inline-size;
+}
+
+.caixa,
+.caixa-painel,
+.caixa-detalhe {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+/* An inactive panel is `hidden`, which the flex above would undo. */
+.caixa-painel[hidden] {
+  display: none;
+}
+
+.caixa-detalhe {
+  gap: var(--f4-space-4);
+}
+
+/* A card does not shrink in the scrolling window. */
+.caixa-detalhe > * {
+  flex: none;
+}
+
+.caixa-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.caixa-selo {
+  padding-left: var(--f4-space-1);
+  color: var(--f4-error);
+}
+
+.caixa-total {
+  font-size: var(--f4-text-row);
 }
 
 .caixa .f4-notice,
@@ -86,20 +120,18 @@
   white-space: nowrap;
 }
 
-.caixa-esperando,
-.caixa-lista {
+.caixa-esperando {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.caixa-esperando li + li,
-.caixa-lista li + li {
+.caixa-esperando li + li {
   border-top: 1px solid var(--f4-border);
 }
 
 .caixa-esperando a,
-.caixa-pendente {
+.caixa-linha {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -121,7 +153,7 @@
   margin-top: var(--f4-space-1);
 }
 
-.caixa-pendente {
+.caixa-linha {
   border: 0;
   background: none;
   font: inherit;
@@ -129,19 +161,25 @@
   cursor: pointer;
 }
 
-.caixa-pendente > :first-child {
+.caixa-linha-texto {
+  display: grid;
   flex: 1;
+  min-width: 0;
+}
+
+.caixa-linha-texto small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.caixa-turnos .f4-log > li {
+  display: block;
 }
 
 .caixa-esperando a:focus-visible,
-.caixa-pendente:focus-visible,
-.caixa-pendencias:focus-visible {
+.caixa-linha:focus-visible {
   outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: 2px;
-}
-
-.caixa-pendencias {
-  scroll-margin-top: 72px;
 }
 
 .caixa-botoes {
@@ -191,7 +229,8 @@
     flex: 1 1 auto;
   }
 
-  .caixa-tabela .f4-section-head .f4-btn {
+  .caixa-tabela .f4-section-head .f4-btn,
+  .caixa-turno-link {
     margin-left: calc(-1 * var(--f4-btn-sm-px));
   }
 }

@@ -40,9 +40,42 @@ function Valor({ movimento }: { movimento: Movimento }) {
   );
 }
 
-/** The supplies and withdrawals of the shift: when, what, why and where to, how much, newest last as the server sends them. The phone reads them as lines. */
-export function Movimentos({ consulta, onEstornar }: Props) {
+/** Supplies and withdrawals as the server sends them: a table from the tablet up, lines on the phone. */
+export function ListaDeMovimentos({ movimentos }: { movimentos: Movimento[] }) {
   const celular = useFaixa() === "celular";
+  return celular ? (
+    <LogList>
+      {movimentos.map((m) => (
+        <LogItem
+          key={m.id}
+          title={<Tipo tipo={m.tipo} />}
+          detail={descricao(m)}
+          end={
+            <span className="caixa-fim">
+              <Valor movimento={m} />
+              <span className="caixa-mudo f4-num">{hora(m.criadoEm)}</span>
+            </span>
+          }
+        />
+      ))}
+    </LogList>
+  ) : (
+    <DataTable
+      caption="Suprimentos e sangrias"
+      columns={[
+        { key: "hora", header: "Hora", cell: (m) => <span className="caixa-mudo f4-num">{hora(m.criadoEm)}</span> },
+        { key: "tipo", header: "Tipo", cell: (m) => <Tipo tipo={m.tipo} /> },
+        { key: "descricao", header: "Descrição", className: "caixa-descricao", cell: descricao },
+        { key: "valor", header: "Valor", align: "end", cell: (m) => <Valor movimento={m} /> },
+      ]}
+      rows={movimentos}
+      rowKey={(m) => m.id}
+    />
+  );
+}
+
+/** The movements card of the open shift: when, what, why and where to, how much, newest last. */
+export function Movimentos({ consulta, onEstornar }: Props) {
   return (
     <div className="caixa-tabela">
       <SectionCard
@@ -70,38 +103,8 @@ export function Movimentos({ consulta, onEstornar }: Props) {
           </Notice>
         ) : consulta.data.length === 0 ? (
           <p className="caixa-vazio">Nenhum suprimento ou sangria neste turno.</p>
-        ) : celular ? (
-          <LogList>
-            {consulta.data.map((m) => (
-              <LogItem
-                key={m.id}
-                title={<Tipo tipo={m.tipo} />}
-                detail={descricao(m)}
-                end={
-                  <span className="caixa-fim">
-                    <Valor movimento={m} />
-                    <span className="caixa-mudo f4-num">{hora(m.criadoEm)}</span>
-                  </span>
-                }
-              />
-            ))}
-          </LogList>
         ) : (
-          <DataTable
-            caption="Suprimentos e sangrias"
-            columns={[
-              {
-                key: "hora",
-                header: "Hora",
-                cell: (m) => <span className="caixa-mudo f4-num">{hora(m.criadoEm)}</span>,
-              },
-              { key: "tipo", header: "Tipo", cell: (m) => <Tipo tipo={m.tipo} /> },
-              { key: "descricao", header: "Descrição", className: "caixa-descricao", cell: descricao },
-              { key: "valor", header: "Valor", align: "end", cell: (m) => <Valor movimento={m} /> },
-            ]}
-            rows={consulta.data}
-            rowKey={(m) => m.id}
-          />
+          <ListaDeMovimentos movimentos={consulta.data} />
         )}
       </SectionCard>
     </div>

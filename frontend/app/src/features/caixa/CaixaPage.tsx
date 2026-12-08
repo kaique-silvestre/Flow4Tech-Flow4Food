@@ -1,13 +1,17 @@
-import { Button, EmptyState, Notice, Skeleton } from "@flow4tech/design-system";
+import { Button, EmptyState, Notice, Skeleton, Tab, TabList, TabPanel, Tabs } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { EstornoDoCaixa } from "../comandas/EstornoAtalho";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { AbrirCaixaSheet } from "./AbrirCaixaSheet";
+import { Aprovacoes } from "./Aprovacoes";
 import { ComandasEsperando } from "./ComandasEsperando";
 import "./caixa.css";
+import { type Decisao, DecisaoSheet } from "./DecisaoSheet";
+import { DetalheDoTurnoSheet } from "./DetalheDoTurnoSheet";
 import { useLeituraDoCaixa, useMovimentos, usePendentes } from "./dados";
 import { FecharCaixaSheet } from "./FecharCaixaSheet";
 import { FormasDePagamento } from "./FormasDePagamento";
@@ -15,7 +19,7 @@ import { Indicadores } from "./Indicadores";
 import type { TipoDeMovimento } from "./logica";
 import { MovimentoSheet } from "./MovimentoSheet";
 import { Movimentos } from "./Movimentos";
-import { Pendentes } from "./Pendentes";
+import { Turnos } from "./Turnos";
 
 /** Opening or closing the shift takes away the button that did it: when the focus is left nowhere, it goes to the title. */
 function useFocoNoTitulo(estado: string | undefined) {
@@ -38,7 +42,10 @@ export function CaixaPage() {
   const [movimento, setMovimento] = useState<TipoDeMovimento | null>(null);
   const [estornando, setEstornando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const secaoDasPendencias = useRef<HTMLDivElement>(null);
+  const [vendo, setVendo] = useState<string | null>(null);
+  const [decisao, setDecisao] = useState<Decisao | null>(null);
+  const { aba: abaDaUrl } = useSearch({ strict: false });
+  const navigate = useNavigate();
 
   const leitura = useLeituraDoCaixa();
   const aberto = leitura.data?.tipo === "turno";
@@ -87,15 +94,29 @@ export function CaixaPage() {
   const veComandas = permissoes.pode("comanda:ver");
   // The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments opens the window and the server decides.
   const podeEstornar = permissoes.pode("pagamento:ver") && veComandas;
+  // The tab lives in the address; one the caller may not see falls back to the first.
+  const aba = abaDaUrl === "turnos" || (abaDaUrl === "aprovacoes" && verTodos) ? abaDaUrl : "agora";
+  const irPara = (nova: string) =>
+    void navigate({
+      to: "/salao/caixa",
+      search: nova === "turnos" || nova === "aprovacoes" ? { aba: nova } : {},
+      replace: true,
+    });
+  const subtitulo =
+    aba === "turnos"
+      ? `Histórico de turnos, movimentos e diferenças.${verTodos ? "" : " Você vê só os seus turnos."}`
+      : aba === "aprovacoes"
+        ? "Fechamentos com diferença acima da tolerância esperam aqui."
+        : "Recebimentos do turno, sangria e fechamento.";
   return (
     <section className="caixa" aria-labelledby="caixa-titulo">
       <TituloDaTela
         titleId="caixa-titulo"
         title="Caixa"
         reservaDeFoco
-        subtitle={`Recebimentos do turno, sangria e fechamento.${unidade ? ` ${unidade}.` : ""}`}
+        subtitle={`${subtitulo}${unidade ? ` ${unidade}.` : ""}`}
         actions={
-          resumo ? (
+          resumo && aba === "agora" ? (
             <>
               <Button variant="secondary" className="caixa-acao" onClick={() => setMovimento("suprimento")}>
                 Suprimento
@@ -124,58 +145,92 @@ export function CaixaPage() {
           {aviso}
         </Notice>
       ) : null}
-      {esperando > 0 ? (
-        // No sum of the differences: the list brings only the cash one, and a method may be what is out.
-        <Notice
-          tone="warning"
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                secaoDasPendencias.current?.scrollIntoView?.({ block: "start" });
-                secaoDasPendencias.current?.focus({ preventScroll: true });
-              }}
+      <Tabs value={aba} onValueChange={irPara}>
+        <TabList aria-label="Seções do caixa">
+          <Tab value="agora">Agora</Tab>
+          <Tab value="turnos">Turnos</Tab>
+          {verTodos ? (
+            <Tab value="aprovacoes">
+              Aprovações{esperando > 0 ? <span className="caixa-selo f4-num">{` ${esperando}`}</span> : null}
+            </Tab>
+          ) : null}
+        </TabList>
+        <TabPanel value="agora" className="caixa-painel">
+          {esperando > 0 ? (
+            // No sum of the differences: the list brings only the cash one, and a method may be what is out.
+            <Notice
+              tone="warning"
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    irPara("aprovacoes");
+                    // The button goes away with its tab: the title takes the focus.
+                    document.querySelector<HTMLElement>("[data-foco-reserva]")?.focus();
+                  }}
+                >
+                  Ver aprovações
+                </Button>
+              }
             >
-              Ver aprovações
-            </Button>
-          }
-        >
-          <b>
-            {esperando === 1
-              ? "1 fechamento com diferença aguarda aprovação"
-              : `${esperando} fechamentos com diferença aguardam aprovação`}
-          </b>
-        </Notice>
-      ) : null}
-      {resumo ? (
-        <>
-          <Indicadores resumo={resumo} />
-          <div className="caixa-duas" data-lateral={veComandas || undefined}>
-            <div className="caixa-coluna">
-              <FormasDePagamento resumo={resumo} />
-              <Movimentos consulta={movimentos} onEstornar={podeEstornar ? () => setEstornando(true) : undefined} />
+              <b>
+                {esperando === 1
+                  ? "1 fechamento com diferença aguarda aprovação"
+                  : `${esperando} fechamentos com diferença aguardam aprovação`}
+              </b>
+            </Notice>
+          ) : null}
+          {resumo ? (
+            <>
+              <Indicadores resumo={resumo} />
+              <div className="caixa-duas" data-lateral={veComandas || undefined}>
+                <div className="caixa-coluna">
+                  <FormasDePagamento resumo={resumo} />
+                  <Movimentos consulta={movimentos} onEstornar={podeEstornar ? () => setEstornando(true) : undefined} />
+                </div>
+                {veComandas ? <ComandasEsperando /> : null}
+              </div>
+            </>
+          ) : (
+            <div className="caixa-fechado">
+              <EmptyState
+                plain
+                title="Você não tem caixa aberto"
+                action={
+                  permissoes.pode("caixa:abrir") ? (
+                    <Button onClick={() => setAbrindo(true)}>Abrir caixa</Button>
+                  ) : undefined
+                }
+              >
+                Caixa fechado. Abra o caixa para receber.
+              </EmptyState>
             </div>
-            {veComandas ? <ComandasEsperando /> : null}
-          </div>
-        </>
-      ) : (
-        <div className="caixa-fechado">
-          <EmptyState
-            plain
-            title="Você não tem caixa aberto"
-            action={
-              permissoes.pode("caixa:abrir") ? <Button onClick={() => setAbrindo(true)}>Abrir caixa</Button> : undefined
-            }
-          >
-            Caixa fechado. Abra o caixa para receber.
-          </EmptyState>
-        </div>
-      )}
-      {verTodos ? (
-        <div ref={secaoDasPendencias} tabIndex={-1} className="caixa-pendencias">
-          <Pendentes consulta={pendentes} />
-        </div>
+          )}
+        </TabPanel>
+        <TabPanel value="turnos" className="caixa-painel">
+          <Turnos onVer={setVendo} />
+        </TabPanel>
+        {verTodos ? (
+          <TabPanel value="aprovacoes" className="caixa-painel">
+            <Aprovacoes consulta={pendentes} onVer={setVendo} onDecidir={setDecisao} />
+          </TabPanel>
+        ) : null}
+      </Tabs>
+      {vendo ? (
+        <DetalheDoTurnoSheet
+          id={vendo}
+          onClose={() => setVendo(null)}
+          onDecidir={
+            verTodos
+              ? (nova) => {
+                  setVendo(null);
+                  setDecisao(nova);
+                }
+              : undefined
+          }
+        />
       ) : null}
+      {decisao ? <DecisaoSheet {...decisao} onClose={() => setDecisao(null)} /> : null}
 
       {resumo ? (
         <>

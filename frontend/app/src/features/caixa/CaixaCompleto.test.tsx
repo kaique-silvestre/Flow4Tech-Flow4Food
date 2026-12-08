@@ -425,10 +425,16 @@ describe("pending differences for managers", () => {
     ...extra,
   });
 
+  async function decidir(botao: "Aprovar diferença" | "Recontar") {
+    const alvo = await screen.findByRole("button", { name: botao });
+    await vi.waitFor(() => expect(alvo).toBeEnabled());
+    await userEvent.click(alvo);
+  }
+
   it("lists them for who may see everyone's shifts", async () => {
     stubRede(gerente());
-    await renderEm("/salao/caixa");
-    expect(await screen.findByRole("heading", { level: 3, name: "Diferenças para aprovar" })).toBeVisible();
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    expect(await screen.findByRole("heading", { level: 3, name: /^Turno de/ })).toBeVisible();
     expect(await screen.findByText(`Falta ${brl(3_000)}`)).toBeVisible();
   });
 
@@ -436,19 +442,19 @@ describe("pending differences for managers", () => {
     const chamadas = stubRede(aberto());
     await renderEm("/salao/caixa");
     await screen.findByRole("region", { name: "Resumo do seu turno" });
-    expect(screen.queryByRole("heading", { name: "Diferenças para aprovar" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Aprovações/ })).toBeNull();
     expect(chamadas.some((c) => c.path === "/caixa/turnos/pendentes")).toBe(false);
   });
 
   it("says there is nothing to decide when the list is empty", async () => {
     stubRede(gerente({ "GET /caixa/turnos/pendentes": json([]) }));
-    await renderEm("/salao/caixa");
-    expect(await screen.findByText("Nenhuma diferença esperando decisão.")).toBeVisible();
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    expect(await screen.findByText("Nada para aprovar")).toBeVisible();
   });
 
   it("offers a retry when the list fails", async () => {
     stubRede(gerente({ "GET /caixa/turnos/pendentes": new Response(null, { status: 500 }) }));
-    await renderEm("/salao/caixa");
+    await renderEm("/salao/caixa?aba=aprovacoes");
     expect(await screen.findByText("Não foi possível carregar as diferenças pendentes.")).toBeVisible();
   });
 
@@ -456,11 +462,8 @@ describe("pending differences for managers", () => {
     const chamadas = stubRede(
       gerente({ "POST /caixa/turnos/t9/diferenca/aprovar": json(pendente({ situacao: "aprovada" })) }),
     );
-    await renderEm("/salao/caixa");
-    await userEvent.click(await screen.findByRole("button", { name: /Caixa de/ }));
-    const folha = await screen.findByRole("dialog", { name: "Diferença do caixa" });
-    expect(await within(folha).findByText(/Aguardando aprovação/)).toBeVisible();
-    await userEvent.click(within(folha).getByRole("button", { name: "Aprovar" }));
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    await decidir("Aprovar diferença");
     const decisao = await screen.findByRole("dialog", { name: "Aprovar diferença" });
     expect(within(decisao).getByRole("button", { name: "Aprovar" })).toBeDisabled();
 
@@ -479,9 +482,8 @@ describe("pending differences for managers", () => {
         "POST /caixa/turnos/t9/diferenca/recontar": json(pendente({ situacao: "concluida", diferencaCentavos: 0 })),
       }),
     );
-    await renderEm("/salao/caixa");
-    await userEvent.click(await screen.findByRole("button", { name: /Caixa de/ }));
-    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Recontar" }));
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    await decidir("Recontar");
     const folha = await screen.findByRole("dialog", { name: "Recontar caixa" });
 
     await userEvent.type(within(folha).getByLabelText("Dinheiro recontado"), "12000");
@@ -502,9 +504,8 @@ describe("pending differences for managers", () => {
         "POST /caixa/turnos/t9/diferenca/aprovar": json({ codigo: "autoaprovacao-nao-permitida" }, { status: 409 }),
       }),
     );
-    await renderEm("/salao/caixa");
-    await userEvent.click(await screen.findByRole("button", { name: /Caixa de/ }));
-    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Aprovar" }));
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    await decidir("Aprovar diferença");
     const decisao = await screen.findByRole("dialog", { name: "Aprovar diferença" });
     await userEvent.type(within(decisao).getByLabelText("Motivo"), "ok");
 
@@ -518,9 +519,8 @@ describe("pending differences for managers", () => {
 
   it("tells a 403 without a reason", async () => {
     stubRede(gerente({ "POST /caixa/turnos/t9/diferenca/aprovar": new Response(null, { status: 403 }) }));
-    await renderEm("/salao/caixa");
-    await userEvent.click(await screen.findByRole("button", { name: /Caixa de/ }));
-    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Aprovar" }));
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    await decidir("Aprovar diferença");
     const decisao = await screen.findByRole("dialog", { name: "Aprovar diferença" });
     await userEvent.type(within(decisao).getByLabelText("Motivo"), "ok");
 
@@ -540,6 +540,76 @@ describe("pending differences for managers", () => {
     await renderEm("/salao/caixa");
 
     expect(await screen.findByText("Caixa fechado. Abra o caixa para receber.")).toBeVisible();
-    expect(await screen.findByRole("button", { name: /Caixa de/ })).toBeVisible();
+    await userEvent.click(await screen.findByRole("tab", { name: "Aprovações 1" }));
+    expect(await screen.findByRole("button", { name: "Ver turno" })).toBeVisible();
+  });
+});
+
+describe("turnos tab", () => {
+  const fechado = turno({
+    id: "t7",
+    fechadoEm: "2026-11-05T22:00:00Z",
+    contadoCentavos: 9_500,
+    esperadoCentavos: 10_000,
+    diferencaCentavos: -500,
+    diferencaTexto: "Falta R$ 5,00",
+    situacao: "aprovada",
+  });
+  const rede = () => ({
+    ...aberto(),
+    "GET /caixa/turnos": json([turno(), fechado]),
+    "GET /caixa/turnos/t7": json({
+      turno: fechado,
+      contagens: [],
+      movimentos: [movimento({ turnoId: "t7" })],
+      aprovacoes: [
+        {
+          id: "a1",
+          tipo: "aprovacao",
+          aprovadorId: "o2",
+          motivo: "Troco errado",
+          diferencaAntesCentavos: 500,
+          diferencaDepoisCentavos: 500,
+          criadoEm: "2026-11-05T23:00:00Z",
+        },
+      ],
+    }),
+  });
+
+  it("lists the shifts with filters that count, and opens one with its count, movements and decisions", async () => {
+    stubRede(rede());
+    await renderEm("/salao/caixa");
+    await userEvent.click(await screen.findByRole("tab", { name: "Turnos" }));
+
+    const tabela = await screen.findByRole("table", { name: "Turnos" });
+    expect(within(tabela).getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByText("Histórico de turnos", { exact: false })).toHaveTextContent("Você vê só os seus turnos.");
+    expect(screen.queryByRole("button", { name: "Sangria" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Com diferença 1" }));
+    expect(within(tabela).getAllByRole("row")).toHaveLength(2);
+
+    await userEvent.click(within(tabela).getByText("Falta R$ 5,00"));
+    const folha = await screen.findByRole("dialog", { name: /^Turno de/ });
+    expect(await within(folha).findByRole("table", { name: "Conferência por método" })).toBeVisible();
+    expect(texto(folha)).toContain("Mais troco");
+    expect(texto(folha)).toContain("Troco errado");
+    expect(within(folha).queryByRole("button", { name: "Aprovar diferença" })).toBeNull();
+  });
+
+  it("offers a retry when the history fails and says when there is no shift", async () => {
+    stubRede({ ...rede(), "GET /caixa/turnos": new Response(null, { status: 500 }) });
+    await renderEm("/salao/caixa?aba=turnos");
+    expect(await screen.findByText("Não foi possível carregar os turnos.")).toBeVisible();
+
+    stubRede({ ...rede(), "GET /caixa/turnos": json([]) });
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("Nenhum turno ainda")).toBeVisible();
+  });
+
+  it("does not open the approvals tab by address to who may not see everyone's shifts", async () => {
+    stubRede(rede());
+    await renderEm("/salao/caixa?aba=aprovacoes");
+    expect(await screen.findByRole("tab", { name: "Agora", selected: true })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "Resumo do seu turno" })).toBeVisible();
   });
 });

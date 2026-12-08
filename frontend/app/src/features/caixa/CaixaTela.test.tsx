@@ -255,7 +255,8 @@ describe("pending banner", () => {
 
     expect(await screen.findByText(frase)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Ver aprovações" }));
-    expect(document.activeElement).toContainElement(screen.getByRole("heading", { name: "Diferenças para aprovar" }));
+    expect(screen.getByRole("tab", { name: /Aprovações/ })).toHaveAttribute("aria-selected", "true");
+    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Caixa" })).toHaveFocus());
   });
 });
 
