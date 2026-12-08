@@ -233,3 +233,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0211 | Session permissions for reset access and price change, and keep inactive option groups linked | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0211-lacunas-de-permissao-e-grupos.md` | `dev-v2` | - | done |
 | F4-0212 | Raise the bundle budget after the deferred screens and the stock screen: JS total 323 kB, CSS 23 kB (owner approval) | governanca | - | - | `dev-v2` | - | done |
 | F4-0213 | Flaky browser test: offline import matched both the shell banner and the field error | governanca | - | - | `dev-v2` | - | done |
+| F4-0214 | Fixes from the independent review of the deferred screens, stock supplies and permission gaps | governanca | - | `.scratch/governanca/F4-0214-correcoes-da-revisao.md` | `dev-v2` | - | ready-for-agent |
