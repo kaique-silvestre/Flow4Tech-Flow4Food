@@ -404,7 +404,7 @@ test.describe("from 500px: table and product window (F4-0183)", () => {
     await expect(janela).toHaveAccessibleDescription(/Inativo$/);
     await ativo.click();
     await expect(ativo).toHaveAttribute("aria-checked", "true");
-    await janela.getByRole("button", { name: "Salvar preço" }).click();
+    await janela.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // The keyboard opens the same window from the row, Escape closes it and the focus returns to the row.
@@ -447,5 +447,128 @@ test.describe("from 500px: table and product window (F4-0183)", () => {
     await axe(page, "importar-erros");
     await page.getByRole("navigation", { name: "Você está em" }).getByRole("link", { name: "Cardápio" }).click();
     await expect(tabela).toBeVisible();
+  });
+});
+
+test("phone: categories and the product window with its options (F4-0192)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await entrar(page, "dono@bar-a.test");
+  await paraCardapio(page);
+  await page.getByRole("tab", { name: "Categorias" }).click();
+  await expect(page.getByRole("list", { name: "Categorias" })).toBeVisible();
+  await shoot(page, "192-categorias-celular");
+  await semHorizontal(page);
+  expect(await alvosPequenos(page)).toEqual([]);
+  await axe(page, "categorias-celular");
+
+  await page.getByRole("tab", { name: "Produtos" }).click();
+  await page.getByRole("button", { name: "Editar Chopp 300ml" }).click();
+  const janela = page.getByRole("dialog", { name: "Chopp 300ml" });
+  await expect(janela.getByLabel("Nome")).toHaveValue("Chopp 300ml");
+  await shoot(page, "192-produto-celular");
+  await semHorizontal(page);
+  expect(await alvosPequenos(page)).toEqual([]);
+  await axe(page, "produto-celular");
+  await janela.getByRole("tab", { name: "Opções" }).click();
+  await expect(janela.getByRole("button", { name: "Salvar opções do produto" })).toBeVisible();
+  await janela.getByRole("button", { name: "Novo grupo" }).click();
+  const grupo = page.getByRole("dialog", { name: "Novo grupo de opções" });
+  await expect(grupo.getByLabel("Nome do grupo")).toBeVisible();
+  await shoot(page, "192-grupo-celular");
+  await semHorizontal(page);
+  await axe(page, "grupo-celular");
+});
+
+test.describe("menu functions on the computer (F4-0192)", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+  test("category, new product, data, unit price and options against the real API", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone-390x844", "the viewport is set by this test");
+    test.setTimeout(120_000);
+    const n = Date.now() % 100000;
+    await entrar(page, "dono@bar-a.test");
+    await page.getByRole("link", { name: "Cardápio" }).click();
+
+    // A category and a subcategory inside it.
+    await page.getByRole("tab", { name: "Categorias" }).click();
+    await expect(page).toHaveURL(/aba=categorias/);
+    await page.getByRole("button", { name: "Nova categoria" }).click();
+    let folha = page.getByRole("dialog", { name: "Nova categoria" });
+    await folha.getByLabel("Nome").fill(`Teste ${n}`);
+    await folha.getByRole("button", { name: "Criar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: `Nova subcategoria em Teste ${n}` }).click();
+    folha = page.getByRole("dialog", { name: "Nova subcategoria" });
+    await folha.getByLabel("Nome").fill(`Sub ${n}`);
+    await folha.getByRole("button", { name: "Criar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: `Renomear Sub ${n}` }).click();
+    folha = page.getByRole("dialog", { name: "Renomear categoria" });
+    await folha.getByLabel("Nome").fill(`Filha ${n}`);
+    await folha.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("table", { name: "Categorias" })).toContainText(`Filha ${n}`);
+    await shoot(page, "192-categorias");
+    await semHorizontal(page);
+    await axe(page, "categorias");
+
+    // A new product in it.
+    await page.getByRole("tab", { name: "Produtos" }).click();
+    await page.getByRole("button", { name: "Novo produto" }).click();
+    const novo = page.getByRole("dialog", { name: "Novo produto" });
+    await novo.getByLabel("Nome").fill(`Produto ${n}`);
+    await novo.getByLabel("Código curto").fill(`E${n}`);
+    await novo.getByLabel("Categoria").selectOption({ label: `Filha ${n}` });
+    await novo.getByLabel("Preço normal").fill("1000");
+    await shoot(page, "192-produto-novo");
+    await axe(page, "produto-novo");
+    await novo.getByRole("button", { name: "Criar produto" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Data, then the price of this unit.
+    await page.getByRole("searchbox", { name: "Buscar produto" }).fill(`E${n}`);
+    await page.getByRole("button", { name: `Abrir Produto ${n}` }).click();
+    await page.getByRole("dialog").getByLabel("Nome").fill(`Editado ${n}`);
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: `Abrir Editado ${n}` }).click();
+    const janela = page.getByRole("dialog", { name: `Editado ${n}` });
+    await janela.getByLabel("Preço nesta unidade").fill("1100");
+    await janela.getByRole("button", { name: "Definir na unidade" }).click();
+    await expect(janela.getByText(/Esta unidade tem preço próprio de R\$\s11,00/)).toBeVisible();
+    await shoot(page, "192-preco-da-unidade");
+    await axe(page, "preco-da-unidade");
+    await janela.getByRole("button", { name: "Remover da unidade" }).click();
+    await expect(janela.getByText(/Esta unidade tem preço próprio/)).toHaveCount(0);
+
+    // A group of options, created, linked and edited.
+    await janela.getByRole("tab", { name: "Opções" }).click();
+    await janela.getByRole("button", { name: "Novo grupo" }).click();
+    let grupo = page.getByRole("dialog", { name: "Novo grupo de opções" });
+    await grupo.getByLabel("Nome do grupo").fill(`Grupo ${n}`);
+    await grupo.getByLabel("Nome da opção 1").fill("Bacon");
+    await grupo.getByLabel("Preço adicional da opção 1").fill("300");
+    await shoot(page, "192-grupo");
+    await axe(page, "grupo");
+    await grupo.getByRole("button", { name: "Salvar grupo" }).click();
+    await expect(janela.getByRole("checkbox", { name: `Grupo ${n}` })).toBeChecked();
+    await janela.getByRole("button", { name: "Salvar opções do produto" }).click();
+    await expect(janela.getByText("Opções salvas.")).toBeVisible();
+    await shoot(page, "192-opcoes");
+    await axe(page, "opcoes");
+    await janela.getByRole("button", { name: `Editar grupo Grupo ${n}` }).click();
+    grupo = page.getByRole("dialog", { name: "Editar grupo de opções" });
+    await grupo.getByRole("switch", { name: "Grupo ativo" }).click();
+    await grupo.getByRole("button", { name: "Salvar grupo" }).click();
+    await expect(janela.getByText(/grupo inativo/).first()).toBeVisible();
+
+    // Leave the menu as the other specs expect it.
+    await janela.getByRole("tab", { name: "Produto", exact: true }).click();
+    await janela.getByRole("switch", { name: `Ativo: Editado ${n}` }).click();
+    await expect(janela.getByRole("switch", { name: `Ativo: Editado ${n}` })).toHaveAttribute("aria-checked", "false");
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Categorias" }).click();
+    await page.getByRole("button", { name: `Desativar Teste ${n}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Desativar" }).click();
+    await expect(page.getByRole("button", { name: `Ativar Teste ${n}` })).toBeVisible();
   });
 });

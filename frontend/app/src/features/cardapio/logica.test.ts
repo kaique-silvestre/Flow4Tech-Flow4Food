@@ -36,9 +36,9 @@ const produto = (id: string, nome: string, extra: Partial<ProdutoGestao> = {}): 
 });
 
 const categorias = [
-  { id: "comidas", nome: "Comidas", ativa: true, categoriaPaiId: null },
-  { id: "bebidas", nome: "Bebidas", ativa: true, categoriaPaiId: null },
-  { id: "cervejas", nome: "Cervejas", ativa: true, categoriaPaiId: "bebidas" },
+  { id: "comidas", nome: "Comidas", ativa: true, versao: 1, categoriaPaiId: null },
+  { id: "bebidas", nome: "Bebidas", ativa: true, versao: 1, categoriaPaiId: null },
+  { id: "cervejas", nome: "Cervejas", ativa: true, versao: 1, categoriaPaiId: "bebidas" },
 ];
 
 describe("agrupar", () => {

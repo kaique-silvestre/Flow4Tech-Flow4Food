@@ -13,9 +13,16 @@ import {
 } from "@flow4tech/design-system";
 import { useState } from "react";
 import { useAgora } from "../comandas/agora";
-import { ChipsDeSituacao, type PropsDosProdutos, peloFiltro, SEM_FILTRO, SeloDeSituacao, SemResultado } from "./comum";
 import {
-  arvoreDeCategorias,
+  ChipsDeSituacao,
+  OpcoesDeCategoria,
+  type PropsDosProdutos,
+  peloFiltro,
+  SEM_FILTRO,
+  SeloDeSituacao,
+  SemResultado,
+} from "./comum";
+import {
   type CategoriaGestao,
   daCategoria,
   nomesDaCategoria,
@@ -184,22 +191,7 @@ export function ProdutosTabela({
           onChange={(e) => doInicio(() => setCategoria(e.target.value))}
         >
           <option value="">Todas as categorias</option>
-          {arvoreDeCategorias(categorias).map((pai) =>
-            pai.filhas.length === 0 ? (
-              <option key={pai.id} value={pai.id}>
-                {pai.nome}
-              </option>
-            ) : (
-              <optgroup key={pai.id} label={pai.nome}>
-                <option value={pai.id}>Tudo de {pai.nome}</option>
-                {pai.filhas.map((filha) => (
-                  <option key={filha.id} value={filha.id}>
-                    {filha.nome}
-                  </option>
-                ))}
-              </optgroup>
-            ),
-          )}
+          <OpcoesDeCategoria categorias={categorias} tudo />
         </Select>
         <Select
           label="Ordenar"

@@ -134,7 +134,10 @@
   color: var(--f4-ink-muted);
 }
 
-.cdp-linha .f4-btn {
+.cdp-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
   margin-left: auto;
 }
 
@@ -166,4 +169,21 @@
 
 .f4-sheet:has(.cdp-campos) .f4-section h3 {
   line-height: 1.25;
+}
+
+/* Categories and option groups: a subcategory steps in; the fields of one option share a line. */
+.cdp-filha {
+  padding-left: var(--f4-space-4);
+}
+
+.cdp-opcao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--f4-space-2);
+}
+
+.cdp-opcao > .f4-field {
+  flex: 1 1 120px;
+  margin: 0;
 }

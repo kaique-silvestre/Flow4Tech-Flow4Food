@@ -495,7 +495,7 @@ describe("menu management screen from 500px: indicators, table and product windo
     const normal = within(janela).getByLabelText("Preço normal");
     await userEvent.clear(normal);
     await userEvent.type(normal, "1250");
-    await userEvent.click(within(janela).getByRole("button", { name: "Salvar preço" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(chamadas.filter((c) => c.method === "PUT").map((c) => c.body)).toMatchObject([
       { ativo: false, precoCentavos: 1000, versao: 3 },
@@ -533,6 +533,237 @@ describe("menu management screen from 500px: indicators, table and product windo
     expect(await screen.findByRole("heading", { name: "Nenhum produto no cardápio ainda" })).toBeVisible();
     expect(screen.getAllByRole("link", { name: "Importar por planilha" })).toHaveLength(1);
     expect(screen.queryByRole("region", { name: "Resumo" })).toBeNull();
+  });
+});
+
+describe("menu functions (F4-0192)", () => {
+  const novos = (chamadas: Chamada[]) => chamadas.filter((c) => c.method === "POST" && c.path === "/cardapio/produtos");
+
+  it("creates a product, and says on the code field that it is taken", async () => {
+    let tentativa = 0;
+    const chamadas = stubRede(
+      base({
+        "POST /cardapio/produtos": () =>
+          tentativa++ === 0
+            ? json({ codigo: "em-uso" }, { status: 409 })
+            : json(produto("suco", "Suco", "comidas"), { status: 201 }),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    await userEvent.click(await screen.findByRole("button", { name: "Novo produto" }));
+    const janela = await screen.findByRole("dialog", { name: "Novo produto" });
+
+    await userEvent.click(within(janela).getByRole("button", { name: "Criar produto" }));
+    expect(within(janela).getByText("Informe o nome do produto.")).toBeVisible();
+    expect(novos(chamadas)).toHaveLength(0);
+
+    await userEvent.type(within(janela).getByLabelText("Nome"), "Suco");
+    await userEvent.type(within(janela).getByLabelText("Código curto"), "suco");
+    await userEvent.selectOptions(within(janela).getByLabelText("Categoria"), "Comidas");
+    await userEvent.type(within(janela).getByLabelText("Preço normal"), "900");
+    await userEvent.click(within(janela).getByRole("button", { name: "Criar produto" }));
+    expect(await within(janela).findByText("Este código já é de outro produto.")).toBeVisible();
+    await userEvent.click(within(janela).getByRole("button", { name: "Criar produto" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(novos(chamadas).at(-1)?.body).toEqual({
+      nome: "Suco",
+      codigo: "suco",
+      categoriaId: "comidas",
+      precoCentavos: 900,
+      ativo: true,
+      indisponivel: false,
+      promocao: null,
+    });
+    expect(screen.getByRole("button", { name: "Abrir Suco" })).toBeVisible();
+  });
+
+  const abrirAgua = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Água" }));
+    return screen.findByRole("dialog", { name: "Água" });
+  };
+
+  it("changes name and category without touching the price or the promotion", async () => {
+    const promocao = { precoCentavos: 800, inicio: "2020-01-01T00:00:30Z", fim: "2099-01-01T00:00:30Z" };
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/produtos/gestao": json([produto("agua", "Água", "bebidas", { promocao })]),
+        "PUT /cardapio/produtos/:id": json(produto("agua", "Água com gás", "comidas", { promocao, versao: 4 })),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirAgua();
+    const nome = within(janela).getByLabelText("Nome");
+    await userEvent.clear(nome);
+    await userEvent.type(nome, "Água com gás");
+    await userEvent.selectOptions(within(janela).getByLabelText("Categoria"), "Comidas");
+    await userEvent.click(within(janela).getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({
+      nome: "Água com gás",
+      categoriaId: "comidas",
+      precoCentavos: 1000,
+      promocao,
+    });
+  });
+
+  it("sets and removes the price of the active unit", async () => {
+    const chamadas = stubRede(
+      base({
+        "PUT /cardapio/produtos/:id/preco-unidade": json(
+          produto("agua", "Água", "bebidas", { precoDaUnidadeCentavos: 1100, precoEfetivoCentavos: 1100 }),
+        ),
+        "DELETE /cardapio/produtos/:id/preco-unidade": json(produto("agua", "Água", "bebidas")),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirAgua();
+    expect(within(janela).queryByRole("button", { name: "Remover da unidade" })).toBeNull();
+    await userEvent.type(within(janela).getByLabelText("Preço nesta unidade"), "1100");
+    await userEvent.click(within(janela).getByRole("button", { name: "Definir na unidade" }));
+
+    await userEvent.click(await within(janela).findByRole("button", { name: "Remover da unidade" }));
+    await waitFor(() => expect(within(janela).queryByRole("button", { name: "Remover da unidade" })).toBeNull());
+    expect(chamadas.filter((c) => c.path.endsWith("/preco-unidade")).map((c) => [c.method, c.body])).toEqual([
+      ["PUT", { precoCentavos: 1100 }],
+      ["DELETE", undefined],
+    ]);
+    expect(within(janela).getByLabelText("Preço nesta unidade")).toHaveValue("");
+  });
+
+  const grupo = (id: string, nome: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    nome,
+    minimo: 0,
+    maximo: 1,
+    obrigatorio: false,
+    ativo: true,
+    versao: 2,
+    opcoes: [{ id: `${id}-1`, nome: "Limão", precoCentavos: 0, ativa: true }],
+    ...extra,
+  });
+
+  const abrirOpcoes = async () => {
+    const janela = await abrirAgua();
+    await userEvent.click(within(janela).getByRole("tab", { name: "Opções" }));
+    return janela;
+  };
+
+  it("links option groups to the product", async () => {
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/grupos-opcao": json([grupo("gelo", "Gelo"), grupo("fruta", "Fruta")]),
+        "GET /cardapio/produtos/:id/grupos-opcao": json([grupo("gelo", "Gelo")]),
+        "PUT /cardapio/produtos/:id/grupos-opcao": json([grupo("gelo", "Gelo"), grupo("fruta", "Fruta")]),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirOpcoes();
+
+    expect(await within(janela).findByRole("checkbox", { name: "Gelo" })).toBeChecked();
+    expect(within(janela).getByRole("button", { name: "Salvar opções do produto" })).toBeDisabled();
+    await userEvent.click(within(janela).getByRole("checkbox", { name: "Fruta" }));
+    await userEvent.click(within(janela).getByRole("button", { name: "Salvar opções do produto" }));
+
+    expect(await within(janela).findByText("Opções salvas.")).toBeVisible();
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({ grupoIds: ["gelo", "fruta"] });
+  });
+
+  it("edits a group: refuses a minimum above the maximum, then sends every option with the version", async () => {
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/grupos-opcao": json([grupo("gelo", "Gelo")]),
+        "GET /cardapio/produtos/:id/grupos-opcao": json([]),
+        "PUT /cardapio/grupos-opcao/:id": json(grupo("gelo", "Gelo", { versao: 3 })),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+    const janela = await abrirOpcoes();
+    await userEvent.click(await within(janela).findByRole("button", { name: "Editar grupo Gelo" }));
+    const editor = await screen.findByRole("dialog", { name: "Editar grupo de opções" });
+
+    const minimo = within(editor).getByLabelText("Mínimo");
+    await userEvent.clear(minimo);
+    await userEvent.type(minimo, "2");
+    await userEvent.click(within(editor).getByRole("button", { name: "Salvar grupo" }));
+    expect(within(editor).getByRole("alert")).toHaveTextContent("O mínimo não pode passar do máximo.");
+    await userEvent.clear(minimo);
+    await userEvent.type(minimo, "1");
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Adicionar opção" }));
+    await userEvent.type(within(editor).getByLabelText("Nome da opção 2"), "Laranja");
+    await userEvent.type(within(editor).getByLabelText("Preço adicional da opção 2"), "150");
+    await userEvent.click(within(editor).getByRole("checkbox", { name: "Opção 1 ativa" }));
+    await userEvent.click(within(editor).getByRole("button", { name: "Salvar grupo" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Editar grupo de opções" })).toBeNull());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({
+      nome: "Gelo",
+      minimo: 1,
+      maximo: 1,
+      ativo: true,
+      versao: 2,
+      opcoes: [
+        { id: "gelo-1", nome: "Limão", precoCentavos: 0, ativa: false },
+        { id: null, nome: "Laranja", precoCentavos: 150, ativa: true },
+      ],
+    });
+  });
+
+  it("hides the options tab from who cannot read the menu", async () => {
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, "produto:gerenciar"] }) }));
+    await renderEm("/salao/cardapio");
+    const janela = await abrirAgua();
+    expect(within(janela).queryByRole("tab", { name: "Opções" })).toBeNull();
+  });
+
+  it("lists the categories in two levels and creates a subcategory", async () => {
+    const chamadas = stubRede(
+      base({ "POST /cardapio/categorias": json(categoria("sucos", "Sucos", "bebidas"), { status: 201 }) }),
+    );
+    await renderEm("/salao/cardapio");
+    await userEvent.click(await screen.findByRole("tab", { name: "Categorias" }));
+
+    const tabela = await screen.findByRole("table", { name: "Categorias" });
+    const linhas = within(tabela).getAllByRole("row").slice(1);
+    const celulas = linhas.map((l) => within(l).getAllByRole("cell"));
+    expect(celulas.map((c) => c[0]?.textContent)).toEqual(["Bebidas", "Cervejas", "Comidas"]);
+    expect(celulas[0]?.[1]).toHaveTextContent("2");
+
+    await userEvent.click(screen.getByRole("button", { name: "Nova subcategoria em Bebidas" }));
+    const folha = await screen.findByRole("dialog", { name: "Nova subcategoria" });
+    await userEvent.type(within(folha).getByLabelText("Nome"), "Sucos");
+    await userEvent.click(within(folha).getByRole("button", { name: "Criar" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.find((c) => c.method === "POST" && c.path === "/cardapio/categorias")?.body).toEqual({
+      nome: "Sucos",
+      categoriaPaiId: "bebidas",
+    });
+    expect(within(tabela).getByText("Sucos")).toBeVisible();
+  });
+
+  it("deactivates a category after saying what that does, and activates it again", async () => {
+    const chamadas = stubRede(
+      base({
+        "PUT /cardapio/categorias/:id": (c: Chamada) =>
+          json({ ...categoria("comidas", "Comidas"), ...(c.body as object), versao: 2 }),
+      }),
+    );
+    await renderEm("/salao/cardapio?aba=categorias");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Desativar Comidas" }));
+    const folha = await screen.findByRole("dialog", { name: "Desativar Comidas" });
+    expect(folha).toHaveAccessibleDescription(/continuam na busca/);
+    await userEvent.click(within(folha).getByRole("button", { name: "Desativar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ativar Comidas" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Desativar Comidas" })).toBeVisible());
+    expect(chamadas.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([
+      { nome: "Comidas", ativa: false, versao: 1, categoriaPaiId: null },
+      { nome: "Comidas", ativa: true, versao: 2, categoriaPaiId: null },
+    ]);
   });
 });
 

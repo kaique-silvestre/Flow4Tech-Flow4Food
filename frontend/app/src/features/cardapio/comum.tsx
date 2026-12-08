@@ -1,5 +1,13 @@
 import { Button, Chip, EmptyState, ToneBadge } from "@flow4tech/design-system";
-import { filtrar, type Mudanca, type ProdutoGestao, type Situacao, situacaoDe } from "./logica";
+import {
+  arvoreDeCategorias,
+  type CategoriaGestao,
+  filtrar,
+  type Mudanca,
+  type ProdutoGestao,
+  type Situacao,
+  situacaoDe,
+} from "./logica";
 
 export interface Filtro {
   busca: string;
@@ -87,5 +95,31 @@ export function SemResultado({ busca, onLimpar }: { busca: string; onLimpar: () 
     >
       {termo === "" ? "Mude a busca ou os filtros." : `Nada com “${termo}”. Tente o código do produto.`}
     </EmptyState>
+  );
+}
+
+/** The options of a category select: each category, with its subcategories grouped under it. `tudo` names the parent when choosing it means the whole group. */
+export function OpcoesDeCategoria({
+  categorias,
+  tudo = false,
+}: {
+  categorias: readonly CategoriaGestao[];
+  tudo?: boolean;
+}) {
+  return arvoreDeCategorias(categorias).map((pai) =>
+    pai.filhas.length === 0 ? (
+      <option key={pai.id} value={pai.id}>
+        {pai.nome}
+      </option>
+    ) : (
+      <optgroup key={pai.id} label={pai.nome}>
+        <option value={pai.id}>{tudo ? `Tudo de ${pai.nome}` : pai.nome}</option>
+        {pai.filhas.map((filha) => (
+          <option key={filha.id} value={filha.id}>
+            {filha.nome}
+          </option>
+        ))}
+      </optgroup>
+    ),
   );
 }

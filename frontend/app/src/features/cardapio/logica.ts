@@ -31,6 +31,7 @@ export interface CategoriaGestao {
   nome: string;
   ativa: boolean;
   categoriaPaiId: string | null;
+  versao: number;
 }
 
 /** The generated client types int64 as number-or-string; the screen works with numbers (cents stay far below 2^53). */
@@ -53,7 +54,8 @@ export function paraProdutoGestao(dto: ProdutoDto): ProdutoGestao {
 }
 
 export function paraCategoriaGestao(dto: CategoriaDto): CategoriaGestao {
-  return { id: dto.id, nome: dto.nome, ativa: dto.ativa, categoriaPaiId: dto.categoriaPaiId };
+  const { id, nome, ativa, categoriaPaiId } = dto;
+  return { id, nome, ativa, categoriaPaiId, versao: Number(dto.versao) };
 }
 
 export interface Grupo {
@@ -280,6 +282,9 @@ export function paraTextoBR(local: string): string {
 }
 
 export interface Mudanca {
+  nome?: string;
+  codigo?: string;
+  categoriaId?: string;
   ativo?: boolean;
   indisponivel?: boolean;
   precoCentavos?: number;
@@ -290,10 +295,10 @@ export interface Mudanca {
 /** The whole product as the update route wants it (it replaces, it does not patch), with the version the screen saw and only the asked change applied. */
 export function corpoDaAlteracao(produto: ProdutoGestao, mudanca: Mudanca): AlterarProdutoRequest {
   return {
-    codigo: produto.codigo,
-    nome: produto.nome,
+    codigo: mudanca.codigo ?? produto.codigo,
+    nome: mudanca.nome ?? produto.nome,
     precoCentavos: mudanca.precoCentavos ?? produto.precoCentavos,
-    categoriaId: produto.categoriaId,
+    categoriaId: mudanca.categoriaId ?? produto.categoriaId,
     ativo: mudanca.ativo ?? produto.ativo,
     indisponivel: mudanca.indisponivel ?? produto.indisponivel,
     versao: produto.versao,

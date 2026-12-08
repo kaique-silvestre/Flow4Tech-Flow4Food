@@ -2,9 +2,12 @@ import { Button, formatBRL, SearchField, Switch, ToneBadge } from "@flow4tech/de
 import { ChipsDeSituacao, type PropsDosProdutos, peloFiltro, SEM_FILTRO, SeloDeSituacao, SemResultado } from "./comum";
 import { agrupar, type CategoriaGestao, type ProdutoGestao, situacaoDe } from "./logica";
 
-type Linha = Pick<PropsDosProdutos, "emCurso" | "erros" | "onAlterar" | "onAbrir"> & { produto: ProdutoGestao };
+type Linha = Pick<PropsDosProdutos, "emCurso" | "erros" | "onAlterar" | "onAbrir"> & {
+  produto: ProdutoGestao;
+  onEditar: (id: string) => void;
+};
 
-function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir }: Linha) {
+function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar }: Linha) {
   const qual = emCurso?.id === produto.id ? emCurso.qual : null;
   const erro = erros[produto.id];
   const situacao = situacaoDe(produto);
@@ -45,9 +48,14 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir }: Linha) 
           error={erro !== undefined}
           onCheckedChange={(ativo) => onAlterar(produto, { ativo })}
         />
-        <Button variant="secondary" aria-label={`Preço de ${produto.nome}`} onClick={() => onAbrir(produto.id)}>
-          Preço
-        </Button>
+        <span className="cdp-acoes">
+          <Button variant="ghost" aria-label={`Editar ${produto.nome}`} onClick={() => onEditar(produto.id)}>
+            Editar
+          </Button>
+          <Button variant="secondary" aria-label={`Preço de ${produto.nome}`} onClick={() => onAbrir(produto.id)}>
+            Preço
+          </Button>
+        </span>
       </div>
       {erro ? (
         <p role="alert" className="f4-field-error">
@@ -65,7 +73,7 @@ export function ProdutosLista({
   filtro,
   onFiltrar,
   ...linha
-}: PropsDosProdutos & { categorias: readonly CategoriaGestao[] }) {
+}: PropsDosProdutos & { categorias: readonly CategoriaGestao[]; onEditar: (id: string) => void }) {
   const grupos = agrupar(peloFiltro(produtos, filtro), categorias);
   return (
     <>
