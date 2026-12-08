@@ -11,4 +11,4 @@
 - [x] Renomear e desativar categoria usam a versão atual depois de um 409
 - [x] Trocar de aba no produto não perde opções marcadas e não salvas
 - [x] Falha ao carregar o catálogo mostra erro; falha no meio de "deslogar de tudo" atualiza a lista de sessões
-- [ ] `CLAUDE.md` cita o módulo Estoque
+- [x] `CLAUDE.md` cita o módulo Estoque
