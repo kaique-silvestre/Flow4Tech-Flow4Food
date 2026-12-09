@@ -37,6 +37,7 @@ internal sealed class OutboxWorker(IServiceProvider services, Func<IServiceProvi
 {
     private readonly CancellationTokenSource _stopping = new();
     private IScheduler? _scheduler;
+    private volatile bool _disposed;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -58,14 +59,23 @@ internal sealed class OutboxWorker(IServiceProvider services, Func<IServiceProvi
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        await _stopping.CancelAsync();
+        // The host may dispose its services before it stops them (a test factory does); the token source is gone then and nothing is left to cancel.
+        if (!_disposed)
+        {
+            await _stopping.CancelAsync();
+        }
+
         if (_scheduler is not null)
         {
             await _scheduler.Shutdown(waitForJobsToComplete: true, cancellationToken);
         }
     }
 
-    public void Dispose() => _stopping.Dispose();
+    public void Dispose()
+    {
+        _disposed = true;
+        _stopping.Dispose();
+    }
 
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed sweep (database away) is logged and the next one tries again.")]
     private async Task SweepAsync()
