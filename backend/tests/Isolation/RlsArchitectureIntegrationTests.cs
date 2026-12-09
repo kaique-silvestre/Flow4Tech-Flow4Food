@@ -27,6 +27,8 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         // Ticket 07 (spec 5.8): ids of organizations that have pending outbox events and an instant, no event data. Same shape of exception as identidade_emails:
         // no privilege for the application role, written by a trigger and read/closed by SECURITY DEFINER functions (OutboxPendingRegistryIntegrationTests).
         ["outbox_organizacoes_pendentes"] = "registry of organizations with pending outbox events for the dispatcher; no privilege for the application role, reached only through SECURITY DEFINER functions",
+        // F4-0203: ids of organizations that have stock warning rules, for the reconciliation job; same shape of exception.
+        ["estoque_alerta_organizacoes"] = "registry of organizations with stock warning rules; no privilege for the application role, reached only through SECURITY DEFINER functions",
     };
 
     [Fact]

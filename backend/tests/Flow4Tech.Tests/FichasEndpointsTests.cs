@@ -12,6 +12,19 @@ public sealed partial class InsumosEndpointsTests
     private const string Fichas = "/estoque/fichas";
 
     [Fact]
+    public async Task The_screen_learns_the_recipe_permissions_of_the_owner()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+
+        using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", tokens.Dono);
+
+        var corpo = (await response.Content.ReadFromJsonAsync<Permitidas>())!;
+        Assert.Equal(["cardapio:custo-ver", "cardapio:ficha-editar", "cardapio:ficha-ver"], corpo.Permissoes.Where(p => p is "cardapio:custo-ver" or "cardapio:ficha-editar" or "cardapio:ficha-ver"));
+    }
+
+    [Fact]
     public async Task A_recipe_with_a_sub_recipe_shows_cost_margin_and_how_many_can_be_made()
     {
         await using var api = new Api(_appConnection);

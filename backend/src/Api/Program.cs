@@ -74,11 +74,11 @@ builder.Services.AddTenantData(
     provider => provider.GetRequiredService<IConfiguration>()["Flow4Tech:Banco:PoolMaximo"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
-// Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 15; 0 turns it off), with the application credential, one organization context at a time.
+// Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 2, so a stock warning reaches the screen within 5 s; 0 turns it off), with the application credential, one organization context at a time.
 builder.Services.AddOutboxWorker(provider =>
 {
     var configuration = provider.GetRequiredService<IConfiguration>();
-    var seconds = configuration.GetValue("Flow4Tech:Outbox:IntervaloSegundos", 15);
+    var seconds = configuration.GetValue("Flow4Tech:Outbox:IntervaloSegundos", 2);
     return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
 // Layered settings (ticket 10): the catalog is collected from the modules; the SYSTEM layer of an option is its declared default, overridden by configuration (SettingDefinition.SystemConfigPath,
@@ -88,7 +88,13 @@ builder.Services.AddOrganizacao(
     provider => definition => provider.GetRequiredService<IConfiguration>()[definition.SystemConfigPath]);
 builder.Services.AddCardapio();
 builder.Services.AddCaixa();
-builder.Services.AddEstoque();
+// Low stock warnings (F4-0203): the reconciliation runs every Flow4Tech:Estoque:ReconciliacaoSegundos seconds (default 60; 0 turns it off).
+builder.Services.AddEstoque(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Estoque:ReconciliacaoSegundos", 60);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 builder.Services.AddCompras();
 builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDoEstoque, PermissaoDoOperador>();

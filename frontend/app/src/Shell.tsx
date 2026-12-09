@@ -1,6 +1,6 @@
 import { Button, type EscolhaDoMenu, Icon, menuRecolhido, PageHeader, useFaixa } from "@flow4tech/design-system";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { useAgora } from "./features/comandas/agora";
 import { AlternarMenuContext } from "./features/comandas/atalhos";
 import { useComandas } from "./features/comandas/consultas";
@@ -18,6 +18,9 @@ import { Organizacao, Usuario } from "./shell/Identidade";
 import { BarraDeAbas, type Contagem, MenuLateral } from "./shell/Navegacao";
 import { BotaoDeTema, CaixaDoCabecalho, Hoje, Migalhas } from "./shell/Topo";
 import { TrocaDeUnidade, useUnidades } from "./shell/unidade";
+
+// Only who receives the warnings downloads it.
+const AvisosDeEstoque = lazy(() => import("./features/estoque/AvisosDeEstoque"));
 
 const CHAVE_DO_MENU = "f4t-menu";
 
@@ -175,6 +178,11 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             {/* The whole-screen comanda has no header: this is the one `h1` of the page, whatever the screen is showing (the comanda, loading, a failure). */}
             {telaCheia ? <h1 className="f4-visually-hidden">Comanda</h1> : null}
             <BarraDeFila />
+            {permissoes.pode("estoque:alerta-receber") ? (
+              <Suspense fallback={null}>
+                <AvisosDeEstoque key={unidade} />
+              </Suspense>
+            ) : null}
             {/* Keyed by the unit: a screen open when the unit changes starts over, live stream included. */}
             <main key={unidade} className="app-content">
               {children ?? <Outlet />}

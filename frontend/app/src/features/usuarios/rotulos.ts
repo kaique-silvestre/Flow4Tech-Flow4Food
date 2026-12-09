@@ -43,6 +43,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "convite:aceitar": "Aceitar convite",
   "estoque:entrada-manual": "Entrada manual de estoque",
   "estoque:estornar-movimento": "Estornar movimentação de estoque",
+  "estoque:alerta-configurar": "Configurar alertas de estoque",
+  "estoque:alerta-receber": "Receber alertas de estoque",
   "estoque:ver": "Ver estoque",
   "estoque:ver-custo": "Ver custo médio e valor em estoque",
   "cardapio:ficha-ver": "Ver ficha técnica",

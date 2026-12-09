@@ -46,6 +46,8 @@ compra:receber
 compra:ver-precos
 conta:gerir-google
 convite:aceitar
+estoque:alerta-configurar
+estoque:alerta-receber
 estoque:entrada-manual
 estoque:estornar-movimento
 estoque:ver

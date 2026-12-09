@@ -40,7 +40,19 @@ const TUDO = [
   "insumo:desativar",
   "estoque:entrada-manual",
   "estoque:estornar-movimento",
+  "estoque:alerta-configurar",
 ];
+const ALERTA = {
+  tipo: "geral",
+  valor: null,
+  ideal: 10000,
+  limite: 2000,
+  percentualGeral: 20,
+  silenciado: false,
+  versao: 1,
+  historico: [{ versao: 1, tipo: "geral", valor: null, ideal: 10000, quem: "Bruno", quando: "2026-12-08T15:00:00Z" }],
+};
+
 const EXTRATO: components["schemas"]["ExtratoDeEstoqueDto"] = {
   movimentos: [
     {
@@ -100,7 +112,13 @@ for (const tamanho of tamanhos) {
           (url) => url.pathname.startsWith("/estoque/"),
           (route) =>
             route.request().method() === "GET"
-              ? route.fulfill({ json: route.request().url().includes("/movimentos") ? EXTRATO : LISTA })
+              ? route.fulfill({
+                  json: route.request().url().includes("/movimentos")
+                    ? EXTRATO
+                    : route.request().url().endsWith("/alerta")
+                      ? ALERTA
+                      : LISTA,
+                })
               : route.fulfill({ status: 409, json: { codigo: "nome-em-uso" } }),
         );
       });
@@ -139,6 +157,9 @@ for (const tamanho of tamanhos) {
         await ficha.getByRole("tab", { name: "Extrato" }).click();
         await expect(ficha.getByRole("button", { name: /Estornar/ })).toBeVisible();
         await foto(page, "extrato");
+        await ficha.getByRole("tab", { name: "Alerta" }).click();
+        await expect(ficha.getByRole("button", { name: "Salvar alerta" })).toBeVisible();
+        await foto(page, "alerta");
         await ficha.getByRole("button", { name: "Entrada", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Entrada manual" })).toBeVisible();
         await foto(page, "entrada");
