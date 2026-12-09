@@ -277,7 +277,12 @@ public sealed record TaxaServicoRemovida(Guid EventId, Guid ComandaId, Guid Unid
     public string EventType => Type;
 }
 
-public sealed record ComandaFechada(Guid EventId, Guid ComandaId, Guid UnidadeId, int Numero, long TotalCentavos, Guid FechadaPor) : IDomainEvent
+/// <summary>
+/// The comanda closed at balance zero. The bill is in the event so a consumer never reads the comanda: <c>ConsumoCentavos</c> is the launched items (courtesy and gift are zero lines, so they are not in it),
+/// <c>DescontoCentavos</c> what the discounts took off it and <c>TaxaServicoCentavos</c> the fee charged on what was left. <c>GarcomId</c> is the waiter of the comanda. Events written before these fields
+/// existed read them as zero.
+/// </summary>
+public sealed record ComandaFechada(Guid EventId, Guid ComandaId, Guid UnidadeId, int Numero, long TotalCentavos, Guid FechadaPor, Guid GarcomId = default, long ConsumoCentavos = 0, long DescontoCentavos = 0, long TaxaServicoCentavos = 0) : IDomainEvent
 {
     public const string Type = "comanda.fechada";
 

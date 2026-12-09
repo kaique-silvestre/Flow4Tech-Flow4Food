@@ -1348,6 +1348,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/equipe/comissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listComissoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/comissoes/proprias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listComissoesProprias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/comissoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ajustarComissao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/comissoes/{id}/excluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["excluirComissao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/comissoes/pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pagarComissoes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/vendas-do-dia": {
         parameters: {
             query?: never;
@@ -3065,6 +3145,13 @@ export interface components {
         AgendaErro: {
             codigo: string;
         };
+        AjustarComissaoRequest: {
+            /** Format: int64 */
+            valorCentavos: number | string;
+            motivo: string;
+            /** Format: int32 */
+            versao: number | string;
+        };
         AlterarCategoriaRequest: {
             nome: null | string;
             ativa: boolean;
@@ -3517,6 +3604,17 @@ export interface components {
             vigente: components["schemas"]["RegraDeComissaoDto"];
             daOrganizacao: components["schemas"]["RegraDeComissaoDto"];
             excecoes: components["schemas"]["ExcecaoDeComissaoDto"][];
+        };
+        ComissaoPagaDto: {
+            /** Format: uuid */
+            contaPagarId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int32 */
+            lancamentos: number | string;
+        };
+        ComissoesErro: {
+            codigo: string;
         };
         CompraDto: {
             /** Format: uuid */
@@ -4199,6 +4297,11 @@ export interface components {
             dia: string;
             janela: null | components["schemas"]["JanelaDto"];
         };
+        ExcluirComissaoRequest: {
+            motivo: string;
+            /** Format: int32 */
+            versao: number | string;
+        };
         ExtratoDeEstoqueDto: {
             movimentos: components["schemas"]["MovimentoDeEstoqueDto"][];
             /** Format: int64 */
@@ -4593,6 +4696,44 @@ export interface components {
             /** Format: int32 */
             origemVersao: number | string;
         };
+        LancamentoDeComissaoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: int32 */
+            comandaNumero: number | string;
+            /** Format: uuid */
+            garcomId: string;
+            garcomNome: string;
+            tipo: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int64 */
+            baseCentavos: number | string;
+            /** Format: double */
+            percentual: number | string;
+            incluiTaxaDeServico: boolean;
+            abateDescontos: boolean;
+            /** Format: int64 */
+            valorOriginalCentavos: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            revertidoCentavos: number | string;
+            situacao: string;
+            motivo: null | string;
+            /** Format: uuid */
+            contaPagarId: null | string;
+            /** Format: date-time */
+            fechadaEm: string;
+            /** Format: date-time */
+            pagaEm: null | string;
+            /** Format: int32 */
+            versao: number | string;
+        };
         LancamentoDeFiadoDto: {
             /** Format: uuid */
             id: string;
@@ -4678,6 +4819,10 @@ export interface components {
             clienteId?: null | string;
             /** Format: uuid */
             voucherId?: null | string;
+        };
+        ListaDeComissoesDto: {
+            lancamentos: components["schemas"]["LancamentoDeComissaoDto"][];
+            resumo: components["schemas"]["ResumoDoGarcomDto"][];
         };
         ListaDeComprasDto: {
             compras: components["schemas"]["CompraDto"][];
@@ -4962,6 +5107,13 @@ export interface components {
             divisaoId: null | string;
             /** Format: int32 */
             divisaoParte: null | number | string;
+        };
+        PagarComissoesRequest: {
+            /** Format: uuid */
+            garcomId: string;
+            /** Format: date */
+            venceEm: string;
+            lancamentoIds?: null | string[];
         };
         PagarContaRequest: {
             /** Format: int64 */
@@ -5401,6 +5553,21 @@ export interface components {
             opcoesCriadas: number | string;
             /** Format: int32 */
             opcoesAtualizadas: number | string;
+        };
+        ResumoDoGarcomDto: {
+            /** Format: uuid */
+            garcomId: string;
+            nome: string;
+            /** Format: int32 */
+            vendas: number | string;
+            /** Format: int64 */
+            vendidoCentavos: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: number | string;
+            /** Format: int64 */
+            abertaCentavos: number | string;
+            /** Format: int64 */
+            pagaCentavos: number | string;
         };
         ResumoDoTurnoDto: {
             turno: components["schemas"]["TurnoDto"];
@@ -10768,6 +10935,302 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+        };
+    };
+    listComissoes: {
+        parameters: {
+            query?: {
+                garcomId?: string;
+                situacao?: string;
+                de?: string;
+                ate?: string;
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeComissoesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listComissoesProprias: {
+        parameters: {
+            query?: {
+                situacao?: string;
+                de?: string;
+                ate?: string;
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeComissoesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ajustarComissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustarComissaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancamentoDeComissaoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+        };
+    };
+    excluirComissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcluirComissaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancamentoDeComissaoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+        };
+    };
+    pagarComissoes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagarComissoesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissaoPagaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissoesErro"];
                 };
             };
         };

@@ -120,3 +120,195 @@
   border: 0;
   padding: 0;
 }
+
+/* Ledger of commissions (F4-0226). Money never breaks in the middle; a refund line is told by its sign and its word, not by the color alone. */
+.eq-valor {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.eq-valor--menos {
+  color: var(--f4-alert-ink, var(--f4-ink));
+}
+
+.eq-quem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eq-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+}
+
+.eq-acoes--linha {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.eq-lista > li > .eq-quem {
+  flex: 1 1 auto;
+  padding-block: var(--f4-space-2);
+}
+
+.eq-lista > li > .f4-btn,
+.eq-lista > li > .eq-valor {
+  flex: 0 0 auto;
+}
+
+/* A reverted or deleted entry is told by its badge and a dashed frame, not by fading the text (contrast). */
+.eq-cartoes > li[data-parado] {
+  border-style: dashed;
+}
+
+.eq-cartoes .eq-marcas {
+  justify-content: space-between;
+}
+
+.equipe .f4-table td strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.equipe .f4-table td small {
+  display: block;
+}
+
+.equipe .f4-statgrid {
+  margin-bottom: 0;
+}
+
+/* The toolbar's select and search share the line; on a narrow screen each takes its own. */
+.equipe .f4-toolbar {
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+/* Fix 2. Indicators: a row of three from 500px; on the phone the first one takes the whole row, so no card is left alone. */
+.equipe .f4-statgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.equipe .f4-statgrid > :first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 500px) {
+  .equipe .f4-statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .equipe .f4-statgrid > :first-child:nth-last-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* Chips: the same quiet outline at every width (the design system fills them on the phone); the chosen one has an ink frame, so on and off differ without color. */
+.equipe .eq-chips .f4-chip {
+  gap: 6px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-body);
+}
+
+.equipe .eq-chips .f4-chip[aria-pressed="true"] {
+  background: var(--f4-surface);
+  border-color: var(--f4-ink);
+  box-shadow: inset 0 0 0 1px var(--f4-ink);
+  color: var(--f4-ink);
+}
+
+.equipe .f4-toolbar-end {
+  margin-left: 0;
+}
+
+@media (min-width: 1000px) {
+  .equipe .f4-toolbar-end {
+    margin-left: auto;
+  }
+}
+
+.equipe .f4-toolbar > .f4-search {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+
+/* Dialog fields: one message per field, room between the control, its help and the focus ring. */
+.eq-form .f4-field-hint,
+.eq-form .f4-field-error {
+  margin: 6px 0 0;
+}
+
+.eq-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+/* Skeleton of the ledger and of the tab strip, in the size of what loads. */
+.eq-esq,
+.eq-esq-tela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.eq-esq .f4-skeleton,
+.eq-esq-abas .f4-skeleton {
+  margin: 0;
+}
+
+.eq-esq-cartao {
+  height: 92px;
+}
+
+.eq-esq-saldo {
+  height: 148px;
+  width: 100%;
+}
+
+.eq-esq-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.eq-esq-busca {
+  flex: 1 1 200px;
+  height: 44px;
+}
+
+.eq-esq-chips {
+  flex: 1 1 260px;
+  height: 44px;
+}
+
+.eq-esq-tabela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+}
+
+.eq-esq-linha {
+  height: 60px;
+  width: 100%;
+}
+
+.eq-esq-abas {
+  display: flex;
+  gap: var(--f4-space-3);
+  padding-bottom: var(--f4-space-2);
+  box-shadow: inset 0 -1px 0 var(--f4-border);
+}
+
+.eq-esq-abas .f4-skeleton {
+  width: 110px;
+  height: 28px;
+}

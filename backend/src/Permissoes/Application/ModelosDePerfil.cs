@@ -23,6 +23,7 @@ public static class ModelosDePerfil
         "comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "calendario:ver", "calendario:concluir-tarefa",
+        "comissao:ver-proprias",
     ];
 
     private static readonly string[] Caixa =
@@ -53,7 +54,7 @@ public static class ModelosDePerfil
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:custo-ver",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
-        "equipe:ver", "equipe:gerenciar",
+        "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa",
@@ -81,6 +82,7 @@ public static class ModelosDePerfil
         new(RuleEffect.Allow, "caixa:aprovar-diferenca", MaxValueCents: 20_000),
         new(RuleEffect.Allow, "estoque:ajustar", MaxValueCents: 50_000),
         new(RuleEffect.Allow, "conta-pagar:pagar", MaxValueCents: 100_000),
+        new(RuleEffect.Allow, "comissao:ajustar", MaxValueCents: 20_000),
     ];
 
     public static IReadOnlyList<ModeloDePerfil> Todos { get; } =

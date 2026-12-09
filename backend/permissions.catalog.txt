@@ -43,7 +43,11 @@ comanda:trocar-garcom
 comanda:ver
 comanda:ver-comandas-de-outros
 comanda:ver-historico
+comissao:ajustar
 comissao:configurar
+comissao:pagar
+comissao:ver
+comissao:ver-proprias
 compra:cancelar
 compra:criar
 compra:importar-nfe

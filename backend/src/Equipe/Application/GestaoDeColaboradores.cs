@@ -18,6 +18,18 @@ public static class EquipePermissions
 
     /// <summary>Set the commission rule of the organization or the unit and the waiter exceptions.</summary>
     public const string ConfigurarComissao = "comissao:configurar";
+
+    /// <summary>See the commission entries and the statistics of every waiter.</summary>
+    public const string VerComissoes = "comissao:ver";
+
+    /// <summary>See only the own commission entries and figures (the waiter).</summary>
+    public const string VerComissoesProprias = "comissao:ver-proprias";
+
+    /// <summary>Adjust the value of an entry or delete it, with a reason. LIMITED by the amount it moves: asked of the engine in the handler with the cents the server measured.</summary>
+    public const string AjustarComissao = "comissao:ajustar";
+
+    /// <summary>Send the open commissions of a waiter to the bills to pay.</summary>
+    public const string PagarComissao = "comissao:pagar";
 }
 
 [AuditCatalog]
@@ -32,6 +44,18 @@ public static class EquipeAuditActions
     public const string ColaboradorReativar = "colaborador:reativar";
 
     public const string ComissaoExcecao = "comissao:excecao";
+
+    public const string ComissaoAjustar = "comissao:ajustar";
+
+    public const string ComissaoExcluir = "comissao:excluir";
+
+    public const string ComissaoPagar = "comissao:pagar";
+
+    /// <summary>The entry born from a closed comanda (a system action: no user).</summary>
+    public const string ComissaoLancar = "comissao:lancar";
+
+    /// <summary>A refund or a cancellation took money off an entry (a system action: no user).</summary>
+    public const string ComissaoReverter = "comissao:reverter";
 }
 
 /// <summary>

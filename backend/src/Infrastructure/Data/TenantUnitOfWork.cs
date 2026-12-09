@@ -62,6 +62,28 @@ public sealed class TenantUnitOfWork(TenantDatabase tenant) : IUnitOfWork
         }
     }
 
+    /// <summary>
+    /// Publishes a transaction that something else opened (the outbox dispatcher's, for a consumer) as the unit of work in progress for the code that runs until the returned scope is disposed, so
+    /// code that joins the unit (the audit log, the stores) commits or rolls back with it. The caller keeps owning the transaction (commit, dispose).
+    /// </summary>
+    public static IDisposable Adopt(TenantTransaction transaction, Guid organizationId)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        var anterior = Ambient.Value;
+        var scope = new Active(transaction, organizationId);
+        Ambient.Value = scope;
+        return new Adocao(scope, anterior);
+    }
+
+    private sealed class Adocao(Active scope, Active? anterior) : IDisposable
+    {
+        public void Dispose()
+        {
+            scope.Closed = true;
+            Ambient.Value = anterior;
+        }
+    }
+
     /// <summary>True while a unit of work for this organization is open in the current flow (used to refuse work that needs a transaction of its own).</summary>
     public static bool InProgress(Guid organizationId) => Ambient.Value is { Closed: false } open && open.OrganizationId == organizationId;
 

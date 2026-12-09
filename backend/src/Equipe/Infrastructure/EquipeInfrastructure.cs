@@ -45,9 +45,64 @@ internal sealed class ColaboradorUnidadeRow
     public Guid UnidadeId { get; set; }
 }
 
+internal sealed class LancamentoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public Guid ComandaId { get; set; }
+
+    public int ComandaNumero { get; set; }
+
+    public Guid GarcomId { get; set; }
+
+    public Guid? ColaboradorId { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public long TotalCentavos { get; set; }
+
+    public long BaseCentavos { get; set; }
+
+    public decimal Percentual { get; set; }
+
+    public bool InclTaxaServico { get; set; }
+
+    public bool AbateDescontos { get; set; }
+
+    public long ValorOriginalCentavos { get; set; }
+
+    public long ValorCentavos { get; set; }
+
+    public long RevertidoCentavos { get; set; }
+
+    public string Situacao { get; set; } = "";
+
+    public string? Motivo { get; set; }
+
+    public Guid EventoId { get; set; }
+
+    public Guid? ContaPagarId { get; set; }
+
+    public DateTimeOffset FechadaEm { get; set; }
+
+    public DateTimeOffset? PagaEm { get; set; }
+
+    public int Versao { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public DateTimeOffset AtualizadoEm { get; set; }
+}
+
 internal sealed class EquipeDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<ColaboradorRow> Colaboradores => Set<ColaboradorRow>();
+
+    public DbSet<LancamentoRow> Lancamentos => Set<LancamentoRow>();
 
     public DbSet<ColaboradorUnidadeRow> Unidades => Set<ColaboradorUnidadeRow>();
 
@@ -67,6 +122,36 @@ internal sealed class EquipeDbContext(TenantTransaction transaction) : TenantDbC
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
             e.Property(x => x.ComissaoExcecaoPercentual).HasColumnName("comissao_excecao_percentual");
             e.Property(x => x.Ativo).HasColumnName("ativo");
+            e.Property(x => x.Versao).HasColumnName("versao");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+            e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
+        });
+        modelBuilder.Entity<LancamentoRow>(e =>
+        {
+            e.ToTable("comissoes_lancamentos");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.ComandaId).HasColumnName("comanda_id");
+            e.Property(x => x.ComandaNumero).HasColumnName("comanda_numero");
+            e.Property(x => x.GarcomId).HasColumnName("garcom_id");
+            e.Property(x => x.ColaboradorId).HasColumnName("colaborador_id");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.TotalCentavos).HasColumnName("total_centavos");
+            e.Property(x => x.BaseCentavos).HasColumnName("base_centavos");
+            e.Property(x => x.Percentual).HasColumnName("percentual");
+            e.Property(x => x.InclTaxaServico).HasColumnName("inclui_taxa_servico");
+            e.Property(x => x.AbateDescontos).HasColumnName("abate_descontos");
+            e.Property(x => x.ValorOriginalCentavos).HasColumnName("valor_original_centavos");
+            e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.RevertidoCentavos).HasColumnName("revertido_centavos");
+            e.Property(x => x.Situacao).HasColumnName("situacao");
+            e.Property(x => x.Motivo).HasColumnName("motivo");
+            e.Property(x => x.EventoId).HasColumnName("evento_id");
+            e.Property(x => x.ContaPagarId).HasColumnName("conta_pagar_id");
+            e.Property(x => x.FechadaEm).HasColumnName("fechada_em");
+            e.Property(x => x.PagaEm).HasColumnName("paga_em");
             e.Property(x => x.Versao).HasColumnName("versao");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
@@ -217,6 +302,7 @@ public static class EquipeServiceCollectionExtensions
         services.AddSingleton<IColaboradorStore, PostgresColaboradorStore>();
         services.AddSingleton<GestaoDeColaboradores>();
         services.AddSingleton<GestaoDaComissao>();
+        services.AddComissoes();
         return services;
     }
 }

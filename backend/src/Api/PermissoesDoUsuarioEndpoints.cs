@@ -1,5 +1,6 @@
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
+using Flow4Tech.Equipe.Application;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Identidade.Application;
@@ -26,7 +27,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IDecisaoDeAjusteDeComissao ajuste, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -43,6 +44,7 @@ internal static class PermissoesDoUsuarioEndpoints
                 bool? podePreco = null;
                 var podeConsumo = false;
                 var podePagar = false;
+                var podeAjustar = false;
                 try
                 {
                     await unitOfWork.ExecuteAsync<bool>(
@@ -51,6 +53,7 @@ internal static class PermissoesDoUsuarioEndpoints
                         {
                             podeConsumo = await consumo.PodeAsync(request, 0, ct);
                             podePagar = await pagamento.PodeAsync(request, 0, ct);
+                            podeAjustar = await ajuste.PodeAsync(request, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
                             throw new OperationCanceledException("Answered: roll back.");
                         },
@@ -74,6 +77,11 @@ internal static class PermissoesDoUsuarioEndpoints
                 if (podePagar && !permitidas.Contains(FinanceiroPermissions.PagarConta))
                 {
                     permitidas.Add(FinanceiroPermissions.PagarConta);
+                }
+
+                if (podeAjustar && !permitidas.Contains(EquipePermissions.AjustarComissao))
+                {
+                    permitidas.Add(EquipePermissions.AjustarComissao);
                 }
 
                 permitidas.Sort(StringComparer.Ordinal);

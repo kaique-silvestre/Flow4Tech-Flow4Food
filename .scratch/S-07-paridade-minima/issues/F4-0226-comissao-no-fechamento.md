@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Valor da comissão confere em centavos para cortesia, desconto e taxa de serviço
 - [ ] Reentrega do evento não duplica; reversão no estorno

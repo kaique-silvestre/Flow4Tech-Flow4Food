@@ -10,7 +10,7 @@
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": [],
   "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"],
-  "Equipe": ["Organizacao"],
+  "Equipe": ["Organizacao", "Financeiro", "Comandas", "Pagamentos"],
   "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque"],
   "Calendario": ["Organizacao"]
 }

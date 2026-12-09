@@ -46,7 +46,12 @@ comanda:transferir-item
 comanda:transferir-mesa
 comanda:trocar-garcom
 comanda:vincular-cliente
+comissao:ajustar
 comissao:excecao
+comissao:excluir
+comissao:lancar
+comissao:pagar
+comissao:reverter
 compra:cancelar
 compra:estornar
 compra:importar-nfe
