@@ -27,6 +27,7 @@ import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { RegraGeralSheet } from "./Alertas";
+import { BaixaSheet, type TipoDeBaixa } from "./Baixas";
 import { InsumoSheet } from "./InsumoSheet";
 import { emEstoque, filtrar, type Insumo, naSituacao, quantidade, type Situacao } from "./logica";
 
@@ -145,6 +146,7 @@ export function EstoquePage() {
   /** An id, "novo", or nothing open. */
   const [aberto, setAberto] = useState<string | null>(null);
   const [regraGeral, setRegraGeral] = useState(false);
+  const [baixandoProduto, setBaixandoProduto] = useState(false);
 
   if (!permissoes.carregado || (pode && consulta.isPending)) {
     return <Skeleton rows={6} label="Carregando o estoque" />;
@@ -194,6 +196,22 @@ export function EstoquePage() {
       Importar planilha
     </Button>
   ) : null;
+  const baixas: TipoDeBaixa[] = [];
+  if (permissoes.pode("estoque:registrar-perda")) {
+    baixas.push("perda");
+  }
+
+  if (permissoes.pode("estoque:consumo-interno")) {
+    baixas.push("consumo");
+  }
+
+  // Choosing a product needs the menu.
+  const baixarProduto =
+    baixas.length > 0 && permissoes.pode("produto:ver") ? (
+      <Button variant="secondary" onClick={() => setBaixandoProduto(true)}>
+        Baixar produto
+      </Button>
+    ) : null;
   const paginas = (
     <Pagination
       page={atual}
@@ -219,6 +237,7 @@ export function EstoquePage() {
                 Regra geral de alerta
               </Button>
             ) : null}
+            {baixarProduto}
             {inventario}
             {importar}
             {novo}
@@ -351,6 +370,9 @@ export function EstoquePage() {
       )}
 
       {regraGeral ? <RegraGeralSheet onFechar={() => setRegraGeral(false)} /> : null}
+      {baixandoProduto ? (
+        <BaixaSheet tipos={baixas} onFechar={() => setBaixandoProduto(false)} onMudou={() => void consulta.refetch()} />
+      ) : null}
 
       {aberto === "novo" || emEdicao ? (
         <InsumoSheet

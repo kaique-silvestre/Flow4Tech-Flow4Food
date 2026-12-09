@@ -161,6 +161,15 @@ public sealed class GestaoDeFichas(
             cancellationToken);
     }
 
+    public Task<bool> ProdutoExisteAsync(IRequestContext request, Guid produtoId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => await cardapio.AcharProdutoAsync(request.Organization.OrganizationId, request.Organization.UnitId, produtoId, ct) is not null,
+            cancellationToken);
+    }
+
     /// <summary>One answer per item, in the order given, at the session's unit. No permission is checked and nothing is written: that is the caller's (the sale's) job.</summary>
     public Task<IReadOnlyList<ConsumoDaVenda>> ConsumosAsync(IRequestContext request, IReadOnlyList<ItemVendido> itens, CancellationToken cancellationToken = default)
     {

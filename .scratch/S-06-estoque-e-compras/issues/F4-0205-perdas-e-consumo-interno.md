@@ -8,8 +8,8 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Limite diário decidido no handler com valores do servidor, correto sob concorrência
-- [ ] Custo congelado no registro; estorno é novo movimento
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Limite diário decidido no handler com valores do servidor, correto sob concorrência
+- [x] Custo congelado no registro; estorno é novo movimento
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

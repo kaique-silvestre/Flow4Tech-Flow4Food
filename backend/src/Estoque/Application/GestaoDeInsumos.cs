@@ -42,6 +42,14 @@ public static class EstoquePermissions
 
     /// <summary>Import supplies, suppliers and opening balances from a spreadsheet (module Compras). Each kind of row also asks its own permission: create supply, manage suppliers, manual entry.</summary>
     public const string Importar = "estoque:importar";
+
+    /// <summary>Register a loss or breakage.</summary>
+    public const string RegistrarPerda = "estoque:registrar-perda";
+
+    /// <summary>Register internal consumption; limited by cost and daily cap, so the handler asks it with the value.</summary>
+    public const string ConsumoInterno = "estoque:consumo-interno";
+
+    public const string EstornarConsumo = "estoque:consumo-interno-estornar";
 }
 
 [AuditCatalog]
@@ -63,6 +71,14 @@ public static class EstoqueAuditActions
 
     /// <summary>One record per import that changed something, with counts only.</summary>
     public const string Importar = "estoque:importar";
+
+    public const string RegistrarPerda = "estoque:registrar-perda";
+
+    public const string EstornarPerda = "estoque:estornar-perda";
+
+    public const string ConsumoInterno = "estoque:consumo-interno";
+
+    public const string EstornarConsumo = "estoque:consumo-interno-estornar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>

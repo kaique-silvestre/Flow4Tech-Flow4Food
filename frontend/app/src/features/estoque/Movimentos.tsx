@@ -35,6 +35,7 @@ const MENSAGENS: Record<string, string> = {
   "nao-estornavel": "Esta movimentação não pode ser estornada por aqui.",
   "ja-devolvido": "Este item já voltou ao estoque.",
   "saldo-insuficiente": "Saldo insuficiente nesta unidade.",
+  "sem-ficha": "Este produto não tem ficha técnica.",
 };
 
 function mensagemDe(status: number, erro: unknown): string {
@@ -70,10 +71,12 @@ function Lista({
   insumo,
   movimentos,
   onEstornar,
+  pode,
 }: {
   insumo: Insumo;
   movimentos: readonly Movimento[];
   onEstornar?: ((movimento: Movimento) => void) | undefined;
+  pode?: ((permissao: string) => boolean) | undefined;
 }) {
   return (
     <LogList label="Movimentações">
@@ -83,7 +86,11 @@ function Lista({
         const quandoFoi = quando.format(new Date(m.quando));
         // A manual entry is reversed here; a sale is undone by giving its comanda line back.
         const devolve = m.tipo.startsWith("saida-") && m.itemDeComandaId !== null;
-        const estornavel = (m.tipo === "entrada-manual" || devolve) && !m.estornadoPorId;
+        // A loss and a consumption are reversed whole, with every item they took.
+        const permissao =
+          m.tipo === "saida-consumo" ? "estoque:consumo-interno-estornar" : "estoque:estornar-movimento";
+        const estornavel =
+          (m.tipo === "entrada-manual" || devolve || m.baixaId !== null) && !m.estornadoPorId && pode?.(permissao);
         const acao = devolve ? "Devolver" : "Estornar";
         return (
           <LogItem
@@ -154,9 +161,11 @@ export function Resumo({ insumo }: { insumo: Insumo }) {
 export function Extrato({
   insumo,
   onEstornar,
+  pode,
 }: {
   insumo: Insumo;
-  onEstornar?: ((movimento: Movimento) => void) | undefined;
+  onEstornar: (movimento: Movimento) => void;
+  pode: (permissao: string) => boolean;
 }) {
   const extrato = useExtrato(insumo.id);
   if (extrato.isPending) {
@@ -173,7 +182,7 @@ export function Extrato({
   ) : (
     <>
       <p className="f4-field-hint">Nada é apagado: correção é um estorno com motivo.</p>
-      <Lista insumo={insumo} movimentos={movimentos} onEstornar={onEstornar} />
+      <Lista insumo={insumo} movimentos={movimentos} onEstornar={onEstornar} pode={pode} />
       {extrato.hasNextPage ? (
         <Button
           variant="secondary"
@@ -335,8 +344,16 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
       return;
     }
 
-    void envio.enviar((chave) =>
-      item
+    const baixa = movimento.baixaId;
+    void envio.enviar((chave) => {
+      if (baixa) {
+        return api.POST("/estoque/baixas/{id}/estorno", {
+          params: { path: { id: baixa } },
+          body: { motivo: motivo.trim(), chave },
+        });
+      }
+
+      return item
         ? api.POST("/comandas/itens/{itemId}/devolver-estoque", {
             params: { path: { itemId: item } },
             body: { motivo: motivo.trim() },
@@ -344,8 +361,8 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
         : api.POST("/estoque/insumos/{id}/movimentos/{movimentoId}/estorno", {
             params: { path: { id: insumo.id, movimentoId: movimento.id } },
             body: { motivo: motivo.trim(), chave },
-          }),
-    );
+          });
+    });
   }
 
   return (
@@ -370,6 +387,7 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
     >
       <form id={id} onSubmit={estornar} noValidate>
         {item ? <p className="f4-field-hint">Volta tudo o que este item consumiu. A conta não muda.</p> : null}
+        {movimento.baixaId ? <p className="f4-field-hint">Volta tudo o que este registro tirou do estoque.</p> : null}
         <TextField
           label="Motivo"
           value={motivo}

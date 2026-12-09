@@ -31,6 +31,10 @@ public static class TiposDeMovimento
 
     /// <summary>The balance a spreadsheet import gives an item that never moved in the unit.</summary>
     public const string SaldoInicial = "saldo-inicial";
+
+    public const string SaidaPerda = "saida-perda";
+
+    public const string SaidaConsumo = "saida-consumo";
 }
 
 /// <summary>The object that caused a movement (a purchase, a comanda item, a count, a transfer).</summary>

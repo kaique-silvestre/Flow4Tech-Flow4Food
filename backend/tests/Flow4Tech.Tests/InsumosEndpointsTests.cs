@@ -254,7 +254,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
         using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", tokens.Estoquista);
 
         var corpo = (await response.Content.ReadFromJsonAsync<Permitidas>())!;
-        Assert.Equal(["estoque:alerta-configurar", "estoque:alerta-receber", "estoque:entrada-manual", "estoque:inventario-contar", "estoque:transferir", "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:desativar", "insumo:editar"], corpo.Permissoes.Where(p => p.StartsWith("estoque:", StringComparison.Ordinal) || p.StartsWith("insumo:", StringComparison.Ordinal)));
+        Assert.Equal(["estoque:alerta-configurar", "estoque:alerta-receber", "estoque:consumo-interno", "estoque:entrada-manual", "estoque:inventario-contar", "estoque:registrar-perda", "estoque:transferir", "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:desativar", "insumo:editar"], corpo.Permissoes.Where(p => p.StartsWith("estoque:", StringComparison.Ordinal) || p.StartsWith("insumo:", StringComparison.Ordinal)));
     }
 
     [Theory]

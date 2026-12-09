@@ -49,10 +49,13 @@ convite:aceitar
 estoque:ajustar
 estoque:alerta-configurar
 estoque:alerta-receber
+estoque:consumo-interno
+estoque:consumo-interno-estornar
 estoque:entrada-manual
 estoque:estornar-movimento
 estoque:inventario-aprovar
 estoque:inventario-contar
+estoque:registrar-perda
 estoque:transferir
 estoque:ver
 estoque:ver-custo

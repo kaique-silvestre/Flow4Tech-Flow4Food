@@ -25,7 +25,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -38,13 +38,16 @@ internal static class PermissoesDoUsuarioEndpoints
 
                 // The price change is limited, and a limit with nothing measured denies: ask with a zero change, which fits any limit, so the answer is "may change a price at all".
                 // A daily cap reserves that zero, which needs a unit of work; this is a read, so it is always rolled back. The route that changes a price still decides with the real numbers.
+                // Internal consumption is limited the same way.
                 bool? podePreco = null;
+                var podeConsumo = false;
                 try
                 {
                     await unitOfWork.ExecuteAsync<bool>(
                         request.Organization,
                         async ct =>
                         {
+                            podeConsumo = await consumo.PodeAsync(request, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
                             throw new OperationCanceledException("Answered: roll back.");
                         },
@@ -58,8 +61,14 @@ internal static class PermissoesDoUsuarioEndpoints
                 if (podePreco == true)
                 {
                     permitidas.Add(CardapioPermissions.AlterarPreco);
-                    permitidas.Sort(StringComparer.Ordinal);
                 }
+
+                if (podeConsumo && !permitidas.Contains(EstoquePermissions.ConsumoInterno))
+                {
+                    permitidas.Add(EstoquePermissions.ConsumoInterno);
+                }
+
+                permitidas.Sort(StringComparer.Ordinal);
 
                 return Results.Ok(new PermissoesDoUsuarioResponse(permitidas));
             })

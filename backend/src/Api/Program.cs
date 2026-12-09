@@ -100,6 +100,7 @@ builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDoEstoque, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjuste, DecisaoDeAjusteDeEstoque>();
 builder.Services.AddScoped<IUnidadesDeTransferencia, UnidadesDeTransferencia>();
+builder.Services.AddSingleton<IDecisaoDeConsumo, DecisaoDeConsumoInterno>();
 builder.Services.AddPagamentos();
 builder.Services.AddClientes();
 builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();
