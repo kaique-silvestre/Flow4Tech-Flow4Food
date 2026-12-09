@@ -237,3 +237,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0215 | Database connections run out under concurrency: cap the application pool below the role's slots (found in F4-0157) | governanca | - | - | `dev-v2` | - | done |
 | F4-0216 | The host registers no outbox dispatcher or sweeper, so events pile up unconsumed; Fase 3 alerts depend on it (found in F4-0157) | governanca | - | - | `dev-v2` | - | done |
 | F4-0217 | CI dependency audit fails: override cross-spawn and ws to patched versions | governanca | - | - | `dev-v2` | - | done |
+| F4-0219 | Raise the total JS bundle budget to 360 kB (owner approval) | governanca | - | - | `chore/integra-estoque-2` | - | done |
