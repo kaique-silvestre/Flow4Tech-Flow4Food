@@ -35,3 +35,9 @@
   align-items: center;
   gap: var(--f4-space-2);
 }
+
+.est-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}

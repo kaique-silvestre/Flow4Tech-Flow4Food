@@ -18,6 +18,7 @@ O salão vende sem saber o que há na cozinha e no bar nem quanto custa o que ve
 - **Estorno manual** (`estoque:estornar-movimento`, gerente e dono) só desfaz entrada manual; o que nasce de compra ou venda é desfeito pela própria operação.
 - **Custo é dado sensível:** `estoque:ver-custo`; sem ela o servidor não envia o valor.
 - **Reserva e baixa:** o lançamento reserva na mesma unidade de trabalho (saldo travado em ordem estável de insumo) e o fechamento converte em saída. Estoque negativo permitido por padrão; bloqueio é configuração em camadas.
+- **Ficha (F4-0199, `RegrasDeFicha`).** Uma por produto, por adicional ou por sub-receita (nome, medida e rendimento), com perda no preparo por linha; sem linhas, deixa de existir. Ciclo é recusado ao salvar, com os escritores da organização serializados. Custo pelo custo médio da unidade da sessão, arredondado uma vez; insumo sem controle custa zero; insumo controlado sem saldo deixa o custo incompleto e a margem não é mostrada. Margem sobre o preço da unidade (sem promoção por horário), baixa abaixo de `estoque.margem-minima` (30%). Produção possível: o menor entre os insumos controlados, pelo disponível. A venda pede o consumo a `GestaoDeFichas.ConsumosAsync`.
 - **Insumo nunca é apagado:** desativar mantém movimentos e auditoria.
 - **Perfil estoquista** é um modelo de perfil (dado, `ModelosDePerfil`), como garçom, caixa e gerente; os perfis em código (`dono`, `conta`) não mudam.
 

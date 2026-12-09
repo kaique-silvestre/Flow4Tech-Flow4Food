@@ -8,9 +8,11 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Ciclo entre sub-receitas é recusado ao salvar
-- [ ] Produção possível é o mínimo entre os insumos; produto sem ficha mostra 'sem ficha' e vende normalmente
-- [ ] Custo e margem ocultos sem a permissão
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Ciclo entre sub-receitas é recusado ao salvar
+- [x] Produção possível é o mínimo entre os insumos; produto sem ficha mostra 'sem ficha' e vende normalmente
+- [x] Custo e margem ocultos sem a permissão
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+
+Obs.: o teto do JS total (bundle) estoura em 2686 bytes; subir o limite depende do dono.

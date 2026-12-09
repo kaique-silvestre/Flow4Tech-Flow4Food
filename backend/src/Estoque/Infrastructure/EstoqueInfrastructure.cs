@@ -124,6 +124,7 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.DivergenteEm).HasColumnName("divergente_em");
         });
         MovimentoRow.Mapear(modelBuilder);
+        FichaRow.Mapear(modelBuilder);
     }
 }
 
@@ -249,6 +250,8 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<LivroDeEstoque>();
         services.AddSingleton<GestaoDeMovimentos>();
         services.AddSingleton<IOutboxConsumer, ConferenciaDeSaldo>();
+        services.AddSingleton<IFichaStore, PostgresFichaStore>();
+        services.AddSingleton<GestaoDeFichas>();
         return services;
     }
 }

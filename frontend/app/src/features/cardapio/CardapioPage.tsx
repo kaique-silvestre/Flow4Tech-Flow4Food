@@ -231,6 +231,7 @@ export function CardapioPage() {
         emCurso={emCurso && emCurso.id === escolhido?.id ? emCurso.qual : null}
         erro={escolhido ? erros[escolhido.id] : undefined}
         comOpcoes={permissoes.pode("produto:ver")}
+        comFicha={permissoes.pode("cardapio:ficha-ver")}
         podePreco={podePreco}
         onFechar={() => setAberto(null)}
         onAtivo={(ativo) => escolhido && void alternar(escolhido, { ativo })}

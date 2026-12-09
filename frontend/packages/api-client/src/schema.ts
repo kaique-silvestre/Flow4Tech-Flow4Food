@@ -836,6 +836,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/fichas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listFichas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listProducaoPossivel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/fichas/produtos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarFichaDoProduto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/fichas/opcoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarFichaDaOpcao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/fichas/receitas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarReceita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/fichas/receitas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarReceita"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/caixa/turnos/atual": {
         parameters: {
             query?: never;
@@ -2966,6 +3062,49 @@ export interface components {
         FiadoErro: {
             codigo: string;
         };
+        FichaDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            nome: null | string;
+            medida: null | string;
+            /** Format: double */
+            rendimento: number | string;
+            /** Format: int32 */
+            versao: number | string;
+            itens: components["schemas"]["LinhaDaFichaDto"][];
+            /** Format: int32 */
+            producao: null | number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            custoIncompleto: boolean;
+            /** Format: double */
+            margemPercentual: null | number | string;
+            margemBaixa: null | boolean;
+        };
+        FichaRequest: {
+            itens: null | components["schemas"]["LinhaDaFichaRequest"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            versao: number | string;
+            /**
+             * Format: double
+             * @default 1
+             */
+            rendimento: number | string;
+        };
+        FichaSalvaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            versao: number | string;
+        };
+        FichasDto: {
+            fichas: components["schemas"]["FichaDto"][];
+            insumos: components["schemas"]["InsumoDaFichaDto"][];
+        };
         GarcomDto: {
             /** Format: uuid */
             id: string;
@@ -3005,6 +3144,16 @@ export interface components {
         };
         IniciarGoogleResponse: {
             url: string;
+        };
+        InsumoDaFichaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            unidadeBase: string;
+            ativo: boolean;
+            controlaEstoque: boolean;
+            /** Format: double */
+            disponivel: number | string;
         };
         InsumoDto: {
             /** Format: uuid */
@@ -3141,6 +3290,31 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             itens: components["schemas"]["LancarItemRequest"][];
+        };
+        LinhaDaFichaDto: {
+            /** Format: uuid */
+            insumoId: null | string;
+            /** Format: uuid */
+            receitaId: null | string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            perdaPercentual: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+        };
+        LinhaDaFichaRequest: {
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: uuid */
+            insumoId?: null | string;
+            /** Format: uuid */
+            receitaId?: null | string;
+            /**
+             * Format: double
+             * @default 0
+             */
+            perdaPercentual: number | string;
         };
         LinhaDeRecebimentoRequest: {
             /** Format: uuid */
@@ -3429,6 +3603,12 @@ export interface components {
             formato: null | string;
             conteudoBase64: null | string;
         };
+        ProducaoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            /** Format: int32 */
+            quantidade: null | number | string;
+        };
         ProdutoDaPromocaoRequest: {
             /** Format: uuid */
             produtoId: string;
@@ -3534,6 +3714,21 @@ export interface components {
         RecebimentoDto: {
             pagamentos: components["schemas"]["PagamentoDto"][];
             conta: components["schemas"]["ContaDto"];
+        };
+        ReceitaRequest: {
+            itens: null | components["schemas"]["LinhaDaFichaRequest"][];
+            nome?: null | string;
+            medida?: null | string;
+            /**
+             * Format: double
+             * @default 1
+             */
+            rendimento: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            versao: number | string;
         };
         RecontarDiferencaRequest: {
             /** Format: int64 */
@@ -6682,6 +6877,352 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MovimentoDeEstoqueDto"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    listFichas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichasDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listProducaoPossivel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProducaoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    salvarFichaDoProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FichaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaSalvaDto"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    salvarFichaDaOpcao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FichaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaSalvaDto"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    criarReceita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceitaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaSalvaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    salvarReceita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceitaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaSalvaDto"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

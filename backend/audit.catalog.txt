@@ -55,6 +55,8 @@ estoque:entrada-manual
 estoque:estornar-movimento
 fiado:definir-limite
 fiado:receber
+ficha:alterar
+ficha:remover
 grupo-opcao:alterar
 grupo-opcao:criar
 insumo:alterar

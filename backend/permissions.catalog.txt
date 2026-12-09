@@ -6,6 +6,9 @@ caixa:sangria
 caixa:suprimento
 caixa:ver
 caixa:ver-todos
+cardapio:custo-ver
+cardapio:ficha-editar
+cardapio:ficha-ver
 cardapio:importar
 cardapio:preco-alterar
 cliente:anonimizar

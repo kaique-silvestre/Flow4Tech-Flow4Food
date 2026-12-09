@@ -128,6 +128,7 @@ internal static class EstoqueEndpoints
             .Produces<EstoqueErro>(StatusCodes.Status409Conflict);
 
         app.MapMovimentosDeEstoque();
+        app.MapFichas();
     }
 
     private static void MapMovimentosDeEstoque(this IEndpointRouteBuilder app)

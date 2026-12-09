@@ -187,3 +187,8 @@
   flex: 1 1 120px;
   margin: 0;
 }
+
+/* `display` above would otherwise beat the attribute: a tab panel kept mounted must not show. */
+.cdp[hidden] {
+  display: none;
+}

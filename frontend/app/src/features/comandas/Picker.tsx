@@ -10,7 +10,10 @@ import {
   Tabs,
   ToneBadge,
 } from "@flow4tech/design-system";
+import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { textoDaProducao } from "../estoque/fichas";
+import { api } from "../sessao/sessao";
 import { lancamentoRapido } from "./atalhos";
 import { BUSCA_MAXIMA, buscarProdutos, type Categoria, type Produto, useBusca, useGruposDoProduto } from "./cardapio";
 import { exigeEscolha } from "./opcoes";
@@ -49,6 +52,8 @@ const SEM_FAVORITOS: readonly Produto[] = [];
 interface ItemProps {
   produto: Produto;
   quantidade: number;
+  /** How many can still be made, or "Sem ficha"; absent while the house has no recipes. */
+  producao: string | undefined;
   /** The product Enter would add (computer). */
   destaque: boolean;
   computador: boolean;
@@ -58,7 +63,16 @@ interface ItemProps {
 }
 
 /** One product: a card of the grid on the computer, a row with ×N and + on the phone and the tablet. */
-function ItemDoCardapio({ produto, quantidade, destaque, computador, onAdicionar, onOpcoes, onQuantidade }: ItemProps) {
+function ItemDoCardapio({
+  produto,
+  quantidade,
+  producao,
+  destaque,
+  computador,
+  onAdicionar,
+  onOpcoes,
+  onQuantidade,
+}: ItemProps) {
   // The groups are read once per product (cached): they tell the item whether to offer the add-ons button. A failed read just hides the button; the tap decides again.
   const grupos = useGruposDoProduto(produto.id, !produto.indisponivel);
   const temOpcoes = (grupos.data?.length ?? 0) > 0 && !produto.indisponivel;
@@ -74,6 +88,7 @@ function ItemDoCardapio({ produto, quantidade, destaque, computador, onAdicionar
       <span className="f4-num">cód. {produto.codigo}</span>
       <span className="produto-preco f4-num">{formatBRL(produto.precoCentavos)}</span>
       {produto.indisponivel ? <ToneBadge tone="warning">Acabou</ToneBadge> : null}
+      {producao ? <span className="f4-num">{producao}</span> : null}
       {temOpcoes && grupos.data && exigeEscolha(grupos.data) ? (
         <span className="produto-escolha">Escolha opções</span>
       ) : null}
@@ -176,6 +191,15 @@ export function Picker({
     return () => window.clearTimeout(timer);
   }, [consulta]);
   const noServidor = useBusca(termo, buscaNoServidor && termo.trim() !== "" && termo === consulta);
+  // Without signal or permission nothing is shown: the launch never depends on it.
+  const producoes = useQuery({
+    queryKey: ["estoque", "producao"],
+    queryFn: async () => (await api.GET("/estoque/producao")).data ?? [],
+  }).data;
+  const producaoDe = (id: string) => {
+    const achada = producoes?.find((x) => x.produtoId === id);
+    return producoes?.length ? textoDaProducao(achada ? achada.quantidade : undefined) : undefined;
+  };
   // The computer's window opens with the search ready for typing.
   useEffect(() => {
     if (computador && !carregando) {
@@ -262,6 +286,7 @@ export function Picker({
           key={p.id}
           produto={p}
           quantidade={quantidades.get(p.id) ?? 0}
+          producao={producaoDe(p.id)}
           destaque={p.id === destaque?.id}
           computador={computador}
           onAdicionar={() => onAdicionar(p)}

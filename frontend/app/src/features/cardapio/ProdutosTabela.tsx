@@ -9,10 +9,13 @@ import {
   Select,
   StatCard,
   StatGrid,
+  ToneBadge,
   Toolbar,
 } from "@flow4tech/design-system";
 import { useState } from "react";
 import { useAgora } from "../comandas/agora";
+import { textoDaMargem, textoDaProducao, useFichas } from "../estoque/fichas";
+import { usePermissoes } from "../sessao/permissoes";
 import {
   ChipsDeSituacao,
   OpcoesDeCategoria,
@@ -72,6 +75,31 @@ export function ProdutosTabela({
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState<number>(POR_PAGINA[0]);
   const agora = useAgora();
+  const fichas = useFichas().data?.fichas;
+  const comCusto = usePermissoes().pode("cardapio:custo-ver");
+  const fichaDe = (id: string) => fichas?.find((f) => f.id === id);
+  const daFicha: Column<ProdutoGestao>[] = [
+    {
+      key: "producao",
+      header: "Pode produzir",
+      align: "end",
+      cell: (p) => <span className="f4-num">{textoDaProducao(fichaDe(p.id)?.producao)}</span>,
+    },
+  ];
+  if (comCusto) {
+    daFicha.push({
+      key: "margem",
+      header: "Margem",
+      align: "end",
+      cell: (p) => (
+        <>
+          <span className="f4-num">{textoDaMargem(fichaDe(p.id)?.margemPercentual)}</span>
+          {fichaDe(p.id)?.margemBaixa ? <ToneBadge tone="warning">Margem baixa</ToneBadge> : null}
+        </>
+      ),
+    });
+  }
+
   const resumo = resumir(produtos, agora);
   const visiveis = ordenar(daCategoria(peloFiltro(produtos, filtro), categorias, categoria), ordem);
   // A write may take rows out of the filtered list: the page never points past its end.
@@ -137,6 +165,7 @@ export function ProdutosTabela({
         </>
       ),
     },
+    ...(fichas ? daFicha : []),
     {
       key: "acoes",
       header: <span className="f4-visually-hidden">Ações</span>,

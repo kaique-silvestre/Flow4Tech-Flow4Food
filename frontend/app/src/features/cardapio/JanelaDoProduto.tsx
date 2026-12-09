@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useState } from "react";
+import { FichaDoProduto } from "../estoque/FichaDoProduto";
 import { OpcoesDeCategoria } from "./comum";
 import type { Resultado } from "./dados";
 import type { CategoriaGestao, Mudanca, ProdutoGestao } from "./logica";
@@ -33,6 +34,8 @@ interface Props {
   erro: string | undefined;
   /** The caller may read the menu (what the options tab needs). */
   comOpcoes: boolean;
+  /** The caller may see recipe sheets. */
+  comFicha: boolean;
   /** The caller may change the price of an existing product (a new one always takes its price). */
   podePreco: boolean;
   onFechar: () => void;
@@ -70,6 +73,7 @@ function Conteudo({
   emCurso,
   erro,
   comOpcoes,
+  comFicha,
   podePreco,
   onFechar,
   onAtivo,
@@ -167,6 +171,7 @@ function Conteudo({
         <TabList aria-label="Seções do produto">
           <Tab value="dados">Produto</Tab>
           {produto && comOpcoes ? <Tab value="opcoes">Opções</Tab> : null}
+          {produto && comFicha ? <Tab value="ficha">Ficha técnica</Tab> : null}
         </TabList>
         <SheetBody>
           {/* Stays mounted while the other tab is on screen: what was typed is not lost. */}
@@ -221,6 +226,11 @@ function Conteudo({
           {produto && comOpcoes ? (
             <TabPanel value="opcoes" forceMount hidden={aba !== "opcoes"} className="cdp">
               {viuOpcoes ? <OpcoesDoProduto produtoId={produto.id} /> : null}
+            </TabPanel>
+          ) : null}
+          {produto && comFicha ? (
+            <TabPanel value="ficha" className="cdp">
+              <FichaDoProduto produtoId={produto.id} />
             </TabPanel>
           ) : null}
         </SheetBody>
