@@ -189,6 +189,11 @@ export function EstoquePage() {
       Inventário
     </Button>
   ) : null;
+  const importar = permissoes.pode("estoque:importar") ? (
+    <Button variant="secondary" onClick={() => void navegar({ to: "/gestao/estoque/importar" })}>
+      Importar planilha
+    </Button>
+  ) : null;
   const paginas = (
     <Pagination
       page={atual}
@@ -215,6 +220,7 @@ export function EstoquePage() {
               </Button>
             ) : null}
             {inventario}
+            {importar}
             {novo}
           </>
         }

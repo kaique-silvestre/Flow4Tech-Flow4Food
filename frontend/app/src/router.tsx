@@ -164,6 +164,14 @@ const estoqueRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/estoque/EstoquePage"), "EstoquePage"),
 });
 
+/** Import of supplies, suppliers and opening balances from a spreadsheet. */
+const importarEstoqueRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/estoque/importar",
+  staticData: { titulo: "Importar estoque", grupo: "Gestão", pai: { titulo: "Estoque", to: "/gestao/estoque" } },
+  component: lazyRouteComponent(() => import("./features/estoque/ImportarEstoquePage"), "ImportarEstoquePage"),
+});
+
 /** Blind stock counts and the approval of their differences; counted on the phone. */
 const inventarioRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -253,6 +261,7 @@ const routeTree = rootRoute.addChildren([
     agendaRoute,
     clientesRoute,
     estoqueRoute,
+    importarEstoqueRoute,
     inventarioRoute,
     comprasRoute,
     promocoesRoute,

@@ -8,8 +8,8 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reimportar o mesmo arquivo não duplica
-- [ ] Saldo inicial entra como movimento, nunca direto no saldo
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Reimportar o mesmo arquivo não duplica
+- [x] Saldo inicial entra como movimento, nunca direto no saldo
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
