@@ -14,6 +14,7 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { AlertaDoInsumo } from "./Alertas";
 import {
   CATEGORIAS,
   type EmbalagemNoFormulario,
@@ -309,6 +310,7 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
           <TabList aria-label="Seções do insumo">
             <Tab value="resumo">Resumo</Tab>
             <Tab value="extrato">Extrato</Tab>
+            {insumo.controlaEstoque ? <Tab value="alerta">Alerta</Tab> : null}
             <Tab value="cadastro">Cadastro</Tab>
           </TabList>
           <SheetBody>
@@ -320,6 +322,9 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
                 insumo={insumo}
                 onEstornar={permissoes.pode("estoque:estornar-movimento") ? setEstornando : undefined}
               />
+            </TabPanel>
+            <TabPanel value="alerta">
+              <AlertaDoInsumo insumo={insumo} permissoes={permissoes} />
             </TabPanel>
             {/* Stays mounted while another tab is on screen: what was typed is not lost. */}
             <TabPanel value="cadastro" forceMount hidden={aba !== "cadastro"}>

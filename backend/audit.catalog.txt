@@ -55,6 +55,8 @@ conta:vincular-google
 convite:aceitar
 convite:criar
 convite:revogar
+estoque:alerta-regra
+estoque:alerta-silenciar
 estoque:entrada-manual
 estoque:estornar-movimento
 fiado:definir-limite

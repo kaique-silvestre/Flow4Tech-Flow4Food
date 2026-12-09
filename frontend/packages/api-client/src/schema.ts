@@ -932,6 +932,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAlertasDeEstoque"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/alertas/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamAlertasDeEstoque"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/alerta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAlertaDoInsumo"];
+        put: operations["definirAlertaDoInsumo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/alerta/silencio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["silenciarAlertaDoInsumo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/fornecedores": {
         parameters: {
             query?: never;
@@ -2521,6 +2585,18 @@ export interface components {
             nome: null | string;
             ativa: boolean;
         };
+        AvisoDeEstoqueDto: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            limite: number | string;
+            /** Format: date-time */
+            desde: string;
+        };
         CadastrarClienteRequest: {
             nome: null | string;
             telefone: null | string;
@@ -2968,6 +3044,16 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             motivo: string;
+        };
+        DefinirAlertaRequest: {
+            tipo: null | string;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: double */
+            valor?: null | number | string;
+            /** Format: double */
+            ideal?: null | number | string;
+            medida?: null | string;
         };
         DefinirAreaDaMesaRequest: {
             /** Format: uuid */
@@ -3993,6 +4079,21 @@ export interface components {
             /** Format: date */
             venceEm?: null | string;
         };
+        RegraDeAlertaDto: {
+            tipo: string;
+            /** Format: double */
+            valor: null | number | string;
+            /** Format: double */
+            ideal: null | number | string;
+            /** Format: double */
+            limite: null | number | string;
+            /** Format: int32 */
+            percentualGeral: number | string;
+            silenciado: boolean;
+            /** Format: int32 */
+            versao: number | string;
+            historico: components["schemas"]["VersaoDaRegraDeAlertaDto"][];
+        };
         RegraDto: {
             efeito: null | string;
             permissao: null | string;
@@ -4170,6 +4271,9 @@ export interface components {
             /** Format: date-time */
             sessaoExpiraEm: string;
         };
+        SilenciarAlertaRequest: {
+            silenciado: boolean;
+        };
         SolicitarRecuperacaoRequest: {
             email: null | string;
         };
@@ -4289,6 +4393,18 @@ export interface components {
             emVigor: boolean;
             agendada: boolean;
             substituida: boolean;
+        };
+        VersaoDaRegraDeAlertaDto: {
+            /** Format: int32 */
+            versao: number | string;
+            tipo: string;
+            /** Format: double */
+            valor: null | number | string;
+            /** Format: double */
+            ideal: null | number | string;
+            quem: string;
+            /** Format: date-time */
+            quando: string;
         };
         VersaoRequest: {
             /** Format: int32 */
@@ -7526,6 +7642,238 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    listAlertasDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisoDeEstoqueDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    streamAlertasDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAlertaDoInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegraDeAlertaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    definirAlertaDoInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirAlertaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    silenciarAlertaDoInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SilenciarAlertaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,6 +3,7 @@ using Flow4Tech.Estoque.Application;
 using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
+using Flow4Tech.Kernel.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -80,6 +81,10 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
 
     public DbSet<MovimentoRow> Movimentos => Set<MovimentoRow>();
 
+    public DbSet<RegraDeAlertaRow> RegrasDeAlerta => Set<RegraDeAlertaRow>();
+
+    public DbSet<AlertaRow> Alertas => Set<AlertaRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -125,6 +130,7 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
         });
         MovimentoRow.Mapear(modelBuilder);
         FichaRow.Mapear(modelBuilder);
+        AlertaRow.Mapear(modelBuilder);
     }
 }
 
@@ -240,8 +246,19 @@ public sealed class PostgresInsumoStore : IInsumoStore
 
 public static class EstoqueServiceCollectionExtensions
 {
-    public static IServiceCollection AddEstoque(this IServiceCollection services)
+    /// <summary>The stock services. <paramref name="reconciliacao"/> is read when the host starts; null leaves the periodic warning reconciliation off.</summary>
+    public static IServiceCollection AddEstoque(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? reconciliacao = null)
     {
+        services.AddSingleton<AlertOrganizationsDatabase>();
+        services.AddSingleton<AvaliacaoDeAlertas>();
+        services.AddSingleton<IAlertaStore, PostgresAlertaStore>();
+        services.AddSingleton<GestaoDeAlertas>();
+        services.AddSingleton<IOutboxConsumer, AlertaNoMovimento>();
+        services.AddSingleton<ReconciliacaoDeAlertas>();
+        services.AddHostedService(provider => new ReconciliacaoPeriodica(
+            provider.GetRequiredService<ReconciliacaoDeAlertas>,
+            provider.GetRequiredService<ITechnicalLog>(),
+            () => reconciliacao?.Invoke(provider)));
         services.AddSingleton<IInsumoStore, PostgresInsumoStore>();
         services.AddSingleton<GestaoDeInsumos>();
         services.AddSingleton<CatalogoDeInsumos>();

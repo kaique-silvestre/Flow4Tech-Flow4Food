@@ -25,6 +25,7 @@ import "./estoque.css";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { RegraGeralSheet } from "./Alertas";
 import { InsumoSheet } from "./InsumoSheet";
 import { emEstoque, filtrar, type Insumo, naSituacao, quantidade, type Situacao } from "./logica";
 
@@ -128,7 +129,7 @@ function colunas(comCusto: boolean, onAbrir: (id: string) => void): Column<Insum
   ];
 }
 
-/** The stock items of the organization and their balances in the unit at /gestao/estoque (prototype #screen=estoque, tab Insumos). Minimums and alerts arrive with their own ticket: no column without data. */
+/** The stock items of the organization and their balances in the unit at /gestao/estoque (prototype #screen=estoque, tab Insumos). The limits and warnings of each item are in its window. */
 export function EstoquePage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("estoque:ver");
@@ -141,6 +142,7 @@ export function EstoquePage() {
   const [porPagina, setPorPagina] = useState<number>(POR_PAGINA[0]);
   /** An id, "novo", or nothing open. */
   const [aberto, setAberto] = useState<string | null>(null);
+  const [regraGeral, setRegraGeral] = useState(false);
 
   if (!permissoes.carregado || (pode && consulta.isPending)) {
     return <Skeleton rows={6} label="Carregando o estoque" />;
@@ -198,7 +200,18 @@ export function EstoquePage() {
         titleId="estoque-titulo"
         title="Estoque"
         subtitle="Os insumos da casa e o saldo desta unidade."
-        actions={novo}
+        actions={
+          permissoes.pode("organizacao:configurar") ? (
+            <>
+              <Button variant="secondary" onClick={() => setRegraGeral(true)}>
+                Regra geral de alerta
+              </Button>
+              {novo}
+            </>
+          ) : (
+            novo
+          )
+        }
       />
 
       {divergentes.length > 0 ? (
@@ -324,6 +337,8 @@ export function EstoquePage() {
           )}
         </>
       )}
+
+      {regraGeral ? <RegraGeralSheet onFechar={() => setRegraGeral(false)} /> : null}
 
       {aberto === "novo" || emEdicao ? (
         <InsumoSheet
