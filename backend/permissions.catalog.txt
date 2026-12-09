@@ -40,6 +40,10 @@ comanda:trocar-garcom
 comanda:ver
 comanda:ver-comandas-de-outros
 comanda:ver-historico
+compra:cancelar
+compra:criar
+compra:receber
+compra:ver-precos
 conta:gerir-google
 convite:aceitar
 estoque:entrada-manual
@@ -50,6 +54,8 @@ fiado:definir-limite
 fiado:receber
 fiado:vender
 fiado:ver
+fornecedor:gerenciar
+fornecedor:ver
 insumo:criar
 insumo:desativar
 insumo:editar

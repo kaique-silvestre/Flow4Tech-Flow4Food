@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Flow4Tech.Compras.Domain.csproj" />
+    <ProjectReference Include="../../Estoque/Application/Flow4Tech.Estoque.Application.csproj" />
+  </ItemGroup>
+</Project>

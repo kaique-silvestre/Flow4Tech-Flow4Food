@@ -8,9 +8,9 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Recebimento gera movimento e atualiza o custo médio na mesma unidade de trabalho
-- [ ] Evento de compra recebida publicado no outbox
-- [ ] Preço de compra oculto sem a permissão
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Recebimento gera movimento e atualiza o custo médio na mesma unidade de trabalho
+- [x] Evento de compra recebida publicado no outbox
+- [x] Preço de compra oculto sem a permissão
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

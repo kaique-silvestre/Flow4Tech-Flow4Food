@@ -244,6 +244,7 @@ public static class EstoqueServiceCollectionExtensions
     {
         services.AddSingleton<IInsumoStore, PostgresInsumoStore>();
         services.AddSingleton<GestaoDeInsumos>();
+        services.AddSingleton<CatalogoDeInsumos>();
         services.TryAddSingleton<OutboxWriter>();
         services.AddSingleton<IMovimentoStore, PostgresMovimentoStore>();
         services.AddSingleton<IEventosDoEstoque, OutboxEventosDoEstoque>();

@@ -37,6 +37,10 @@ comanda:transferir-item
 comanda:transferir-mesa
 comanda:trocar-garcom
 comanda:vincular-cliente
+compra:cancelar
+compra:estornar
+compra:receber
+compra:registrar
 configuracao:alterar
 configuracao:restaurar
 conta:criar
@@ -57,6 +61,8 @@ fiado:definir-limite
 fiado:receber
 ficha:alterar
 ficha:remover
+fornecedor:alterar
+fornecedor:criar
 grupo-opcao:alterar
 grupo-opcao:criar
 insumo:alterar

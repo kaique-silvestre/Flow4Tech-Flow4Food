@@ -10,6 +10,9 @@ public static class TiposDeMovimento
     public const string EntradaManual = "entrada-manual";
 
     public const string Estorno = "estorno";
+
+    /// <summary>Goods of a purchase received (module Compras).</summary>
+    public const string EntradaCompra = "entrada-compra";
 }
 
 /// <summary>The object that caused a movement (a purchase, a comanda item, a count, a transfer).</summary>

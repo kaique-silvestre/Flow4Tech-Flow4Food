@@ -81,9 +81,7 @@ public sealed class GestaoDeMovimentos(IUnitOfWork unitOfWork, IInsumoStore insu
                     return new RespostaDoLancamento(ResultadoDoLancamento.NaoEncontrado);
                 }
 
-                var fator = Conversoes.Fator(insumo.UnidadeBase, entrada.Medida)
-                    ?? insumo.Embalagens.FirstOrDefault(e => string.Equals(e.Nome, entrada.Medida?.Trim(), StringComparison.OrdinalIgnoreCase))?.Quantidade;
-                if (fator is null || Conversoes.ParaBase(entrada.Quantidade, fator.Value) > LivroDeEstoque.MaximoPorMovimento)
+                if (CatalogoDeInsumos.Mapa(insumo).NaBase(entrada.Quantidade, entrada.Medida) is not { } naBase)
                 {
                     return new RespostaDoLancamento(ResultadoDoLancamento.Invalido);
                 }
@@ -102,7 +100,7 @@ public sealed class GestaoDeMovimentos(IUnitOfWork unitOfWork, IInsumoStore insu
                     }
                 }
 
-                var lancamento = new LancamentoDeEntrada(request.Organization.UnitId, insumoId, chave, motivo, TiposDeMovimento.EntradaManual, Conversoes.ParaBase(entrada.Quantidade, fator.Value), entrada.ValorPagoCentavos);
+                var lancamento = new LancamentoDeEntrada(request.Organization.UnitId, insumoId, chave, motivo, TiposDeMovimento.EntradaManual, naBase, entrada.ValorPagoCentavos);
                 return await LancarAsync(request, lancamento, EstoqueAuditActions.EntradaManual, ct);
             },
             cancellationToken);
