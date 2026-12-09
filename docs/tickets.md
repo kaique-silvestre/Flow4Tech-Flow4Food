@@ -240,3 +240,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0218 | Session permissions never offered the recipe-sheet permissions, so the recipe tab and cost column stayed hidden | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0218-permissoes-da-ficha.md` | `feat/F4-0203-alertas` | - | done |
 | F4-0219 | Raise the total JS bundle budget to 360 kB (owner approval) | governanca | - | - | `chore/integra-estoque-2` | - | done |
 | F4-0220 | CI fixes after the phase 3 push: libc-bin CVE in the image and outbox worker stop after dispose | governanca | - | `.scratch/governanca/issues/F4-0220-correcoes-do-ci-da-fase-3.md` | `dev-v2` | - | done |
+| F4-0221 | E2E simulated API lacked the stock production route; apt retries in the image | governanca | - | `.scratch/governanca/issues/F4-0221-e2e-da-api-simulada-e-apt-do-ci.md` | `dev-v2` | - | done |

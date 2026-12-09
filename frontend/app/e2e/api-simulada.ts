@@ -99,10 +99,12 @@ const respostas: Record<string, unknown> = {
   "GET /cardapio/produtos/p1/grupos-opcao": [],
   "GET /cardapio/produtos/frequentes": [],
   "GET /cardapio/produtos/favoritos": [],
+  // What the kitchen can still make, read by the item picker of every comanda; empty means nothing is held back.
+  "GET /estoque/producao": [],
 };
 // "unidades" is read by the frame of the app: left to the proxy, the fake token would be refused by a real API and end the session.
 const rotasDaApi =
-  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|mesas|configuracoes|pagamentos)(\/|$)/;
+  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos)(\/|$)/;
 
 export async function simularApi(page: Page) {
   await page.route(
