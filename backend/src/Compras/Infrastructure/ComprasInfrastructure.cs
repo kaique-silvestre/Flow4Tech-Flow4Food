@@ -504,6 +504,15 @@ public sealed class PostgresCompraStore : ICompraStore
         return await MapearAsync(context, rows, cancellationToken);
     }
 
+    public async Task<(int Total, IReadOnlyList<CompraRegistrada> Primeiras)> AReceberAsync(Guid organizationId, Guid unitId, int limite, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var pendentes = context.Compras.AsNoTracking().Where(c => c.UnidadeId == unitId && (c.Situacao == Compra.Aguardando || c.Situacao == Compra.Parcial));
+        var total = await pendentes.CountAsync(cancellationToken);
+        var rows = await pendentes.OrderBy(c => c.PrevistoPara == null).ThenBy(c => c.PrevistoPara).ThenBy(c => c.Numero).Take(limite).ToListAsync(cancellationToken);
+        return (total, await MapearAsync(context, rows, cancellationToken));
+    }
+
     private static async Task<List<CompraRegistrada>> MapearAsync(ComprasDbContext context, List<CompraRow> rows, CancellationToken cancellationToken)
     {
         var ids = rows.Select(r => r.Id).ToList();

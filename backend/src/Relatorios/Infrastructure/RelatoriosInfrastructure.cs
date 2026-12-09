@@ -818,6 +818,8 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<ProjetorDeRelatorios>();
         services.AddSingleton<IReconstrutorDeRelatorios, ReconstrutorDeRelatorios>();
         services.AddSingleton<GestaoDeRelatorios>();
+        services.AddSingleton<IDashboardStore, PostgresDashboardStore>();
+        services.AddSingleton<GestaoDoDashboard>();
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));

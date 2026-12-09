@@ -51,6 +51,14 @@ export const salaoTabs: readonly TabItem[] = [comandas, mesas, caixa];
 
 /** Every screen of the app, in the order the menu lists them inside each group. */
 export const abas: readonly TabItem[] = [
+  {
+    to: "/gestao/dashboard",
+    label: "Dashboard",
+    icone: "menu-comandas",
+    grupo: "Operação",
+    permissao: "dashboard:ver",
+    semCelular: true,
+  },
   comandas,
   mesas,
   { ...telasDoMais.cardapio, grupo: "Operação" },

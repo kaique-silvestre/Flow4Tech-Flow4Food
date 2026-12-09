@@ -80,6 +80,8 @@ conta:vincular-google
 convite:aceitar
 convite:criar
 convite:revogar
+dashboard:widgets-definir
+dashboard:widgets-restaurar
 estoque:alerta-regra
 estoque:alerta-silenciar
 estoque:consumo-interno

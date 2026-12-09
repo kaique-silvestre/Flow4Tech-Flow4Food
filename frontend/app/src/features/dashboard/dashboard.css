@@ -1,0 +1,414 @@
+/* Dashboard (/gestao/dashboard). Prototype `screen=dashboard`: the cards, the figures and the tables are the design system's; only the layout is here. */
+.dash {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  min-width: 0;
+}
+
+.dash :is(.f4-notice, .f4-empty, .f4-section, .f4-statgrid),
+.dash p,
+.dash h4,
+.dash ul,
+.dash fieldset {
+  margin: 0;
+}
+
+/* A figure never breaks in the middle of its value. */
+.dash :is(.f4-num, .f4-stat-value, .f4-badge, .dash-valor) {
+  white-space: nowrap;
+}
+
+.dash-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dash-vazio {
+  padding: var(--f4-space-2) 0;
+}
+
+.dash-ir {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The cards: one column of wide ones and one of narrow ones; with only one kind the column takes the whole width. */
+.dash-colunas {
+  display: grid;
+  gap: var(--f4-space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.dash-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  min-width: 0;
+}
+
+@container (min-width: 900px) {
+  .dash-colunas[data-colunas="duas"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* The to-do list: a marker with its word, the count, the words and the way to the screen. */
+.dash-afazer,
+.dash-lista,
+.dash-barras {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-afazer li,
+.dash-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2) var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.dash-qtd {
+  min-width: 2ch;
+  font-size: 1.125rem;
+}
+
+.dash-afazer-texto,
+.dash-lista-texto {
+  display: flex;
+  flex: 1 1 14ch;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-tudo-em-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.dash-lista li {
+  justify-content: space-between;
+}
+
+.dash-barras {
+  gap: var(--f4-space-3);
+}
+
+.dash-barra-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-2);
+}
+
+.dash-barra-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dash-barra {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: var(--f4-border);
+}
+
+.dash-barra > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--f4-accent);
+}
+
+.dash .dash-sub {
+  margin: var(--f4-space-3) 0 var(--f4-space-2);
+  font-size: var(--f4-text-secondary);
+  font-weight: 600;
+}
+
+.dash .dash-sub:first-of-type {
+  margin-top: 0;
+}
+
+.dash-destaque {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* The configuration: one profile, the widgets as checkboxes with their reason, the two actions. */
+.dash-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  max-width: 720px;
+}
+
+.dash-widgets {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dash-widgets legend {
+  padding: 0;
+  margin-bottom: var(--f4-space-3);
+  font-weight: 600;
+}
+
+.dash-widgets ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.dash-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.dash-motivos {
+  margin-top: calc(var(--f4-space-3) * -1);
+  min-height: 1lh;
+}
+
+/* The skeleton has the layout and the height of what replaces it, at the full width. */
+.dash-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.dash-esqueleto .f4-skeleton {
+  display: block;
+  margin: 0;
+  width: 100%;
+}
+
+.dash-esq-grande {
+  height: 300px;
+}
+
+.dash-esq-medio {
+  height: 200px;
+}
+
+/* A card never grows past its column: what is wider than it (the heat map, a table) scrolls inside it. */
+.dash :is(.dash-colunas, .dash-coluna, .f4-section) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dash .f4-section {
+  box-sizing: border-box;
+}
+
+.dash-ir {
+  text-decoration: none;
+}
+
+.dash-ir:hover {
+  text-decoration: none;
+}
+
+/* The faturamento: one lead figure and three quieter ones in a single strip. */
+.dash-placar {
+  display: grid;
+  gap: var(--f4-space-4) var(--f4-space-6);
+  padding: var(--f4-space-4);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.dash-placar-rotulo {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.dash-placar-valor {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.dash-placar-outros {
+  display: grid;
+  gap: var(--f4-space-3) var(--f4-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  margin: 0;
+  padding-top: var(--f4-space-4);
+  border-top: 1px solid var(--f4-border);
+}
+
+.dash-placar-outros dt {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.dash-placar-outros dd {
+  margin: 0;
+}
+
+.dash-placar-outros dd.f4-num {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+@container (min-width: 900px) {
+  .dash-placar {
+    grid-template-columns: minmax(240px, 1fr) 2fr;
+    align-items: center;
+  }
+
+  .dash-placar-outros {
+    padding: 0 0 0 var(--f4-space-6);
+    border-top: 0;
+    border-left: 1px solid var(--f4-border);
+  }
+}
+
+/* Name and amount pairs and two-line rows: the amount is never cut, the name gives way. */
+.dash-pares {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.dash-pares > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-2) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.dash-pares dt {
+  min-width: 0;
+  color: var(--f4-ink-muted);
+}
+
+.dash-pares dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+}
+
+.dash-linhas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-linhas li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  column-gap: var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.dash-linha-nome {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-linha-detalhe {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.dash .dash-sub {
+  margin: 0 0 var(--f4-space-2);
+}
+
+/* The heat map: hours down, days across, the count written in every cell; seven columns fit any width. */
+.dash-calor {
+  width: 100%;
+  margin-bottom: var(--f4-space-3);
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+  font-size: var(--f4-text-secondary);
+}
+
+.dash-calor th {
+  color: var(--f4-ink-muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+.dash-calor tbody th {
+  width: 3.5ch;
+  text-align: start;
+}
+
+.dash-calor td {
+  height: 28px;
+  border: 1px solid var(--f4-border-strong, var(--f4-border));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--f4-accent) calc(var(--i, 0) * 32%), var(--f4-surface));
+  color: var(--f4-ink);
+  text-align: center;
+}
+
+.dash-calor td[data-vazio] {
+  color: var(--f4-ink-muted);
+}
+
+.dash-calor td[data-pico] {
+  outline: 2px solid var(--f4-ink);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.dash-afazer .f4-badge {
+  flex: 0 0 auto;
+  min-width: 7.5em;
+}
+
+.dash-form .f4-field {
+  max-width: 360px;
+}
+
+.dash-esq-afazer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+}
+
+.dash-esq-linha {
+  height: 56px;
+}
+
+.dash-esq-faixa {
+  height: 150px;
+}

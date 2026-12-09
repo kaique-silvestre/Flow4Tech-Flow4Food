@@ -119,6 +119,9 @@ public interface ICompraStore
     /// <summary>The purchases of one unit, newest first, those before <paramref name="antesDoNumero"/> and of <paramref name="fornecedorId"/> when given.</summary>
     Task<IReadOnlyList<CompraRegistrada>> ListarAsync(Guid organizationId, Guid unitId, long? antesDoNumero, Guid? fornecedorId, int limite, CancellationToken cancellationToken);
 
+    /// <summary>The purchases of one unit still waiting for goods (nothing came in, or only part), how many there are and the first <paramref name="limite"/> by expected date; the count is not capped by the list.</summary>
+    Task<(int Total, IReadOnlyList<CompraRegistrada> Primeiras)> AReceberAsync(Guid organizationId, Guid unitId, int limite, CancellationToken cancellationToken);
+
     /// <summary>One purchase, locked until the unit of work ends: receipt, cancel and reversal wait for each other.</summary>
     Task<CompraRegistrada?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 

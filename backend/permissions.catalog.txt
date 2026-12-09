@@ -61,6 +61,8 @@ conta-pagar:pagar
 conta-pagar:ver
 conta:gerir-google
 convite:aceitar
+dashboard:configurar
+dashboard:ver
 equipe:gerenciar
 equipe:ver
 estoque:ajustar

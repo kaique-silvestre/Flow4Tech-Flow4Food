@@ -1588,6 +1588,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/dashboard/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWidgetsDoDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/dashboard/widgets/{perfilId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirWidgetsDoDashboard"];
+        post?: never;
+        delete: operations["restaurarWidgetsDoDashboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeiro/categorias": {
         parameters: {
             query?: never;
@@ -3635,6 +3683,18 @@ export interface components {
             acompanhaModelo: boolean;
             regras: components["schemas"]["RegraDto"][];
         };
+        ComandaAbertaDoDashboard: {
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: uuid */
+            garcomId: null | string;
+            /** Format: date-time */
+            abertaEm: string;
+            /** Format: int32 */
+            minutosAberta: number | string;
+        };
         ComandaCanceladaDto: {
             comanda: components["schemas"]["ComandaDto"];
             /** Format: int32 */
@@ -3706,6 +3766,13 @@ export interface components {
             versaoAtual?: null | number | string;
             semEstoque?: null | string[];
         };
+        ComandasDoDashboard: {
+            /** Format: int32 */
+            abertas: number | string;
+            /** Format: int32 */
+            fechadasHoje: number | string;
+            maisAntigas: components["schemas"]["ComandaAbertaDoDashboard"][];
+        };
         ComissaoDto: {
             vigente: components["schemas"]["RegraDeComissaoDto"];
             daOrganizacao: components["schemas"]["RegraDeComissaoDto"];
@@ -3719,8 +3786,24 @@ export interface components {
             /** Format: int32 */
             lancamentos: number | string;
         };
+        ComissoesDoDashboard: {
+            /** Format: int64 */
+            abertaCentavos: number | string;
+            /** Format: int32 */
+            garcons: number | string;
+        };
         ComissoesErro: {
             codigo: string;
+        };
+        CompraAgendada: {
+            /** Format: uuid */
+            compraId: string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: uuid */
+            fornecedorId: string;
+            /** Format: date-time */
+            previstoPara: null | string;
         };
         CompraDto: {
             /** Format: uuid */
@@ -3754,6 +3837,11 @@ export interface components {
             numero: number | string;
             /** Format: date-time */
             previstoPara: null | string;
+        };
+        ComprasAgendadasDoDashboard: {
+            /** Format: int32 */
+            total: number | string;
+            proximas: components["schemas"]["CompraAgendada"][];
         };
         ComprasErro: {
             codigo: string;
@@ -3852,6 +3940,17 @@ export interface components {
             data?: null | string;
             /** @default true */
             concluida: boolean;
+        };
+        ConfiguracaoDeWidgets: {
+            /** Format: uuid */
+            perfilId: string;
+            widgets: string[];
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        ConfiguracaoDoDashboard: {
+            catalogo: components["schemas"]["WidgetDoCatalogo"][];
+            porPerfil: components["schemas"]["ConfiguracaoDeWidgets"][];
         };
         ConfiguracaoErro: {
             codigo: string;
@@ -4015,6 +4114,16 @@ export interface components {
             /** Format: uuid */
             responsavelId: string;
         };
+        CortesiasEPerdasDoMesDto: {
+            /** Format: int32 */
+            cortesias: number | string;
+            /** Format: int64 */
+            valorDeTabelaDasCortesiasCentavos: number | string;
+            /** Format: int32 */
+            perdas: number | string;
+            /** Format: int64 */
+            valorDasPerdasCentavos: null | number | string;
+        };
         CredencialTemporariaResponse: {
             credencial: string;
             /** Format: date-time */
@@ -4130,6 +4239,28 @@ export interface components {
             versao: number | string;
             motivo: string;
         };
+        DashboardDto: {
+            /** Format: date */
+            hoje: string;
+            /** Format: uuid */
+            unidadeId: string;
+            widgets: string[];
+            placar: null | components["schemas"]["PlacarDoDashboard"];
+            saudeDoDia: null | components["schemas"]["SaudeDoDiaDto"];
+            comandas: null | components["schemas"]["ComandasDoDashboard"];
+            porHora: null | components["schemas"]["PontoPorHora"][];
+            mapaDeCalor: null | components["schemas"]["FechadasPorHora"][];
+            formasDePagamento: null | components["schemas"]["VendasPorMetodo"][];
+            garcons: null | components["schemas"]["GarconsDoDashboard"];
+            topProdutos: null | components["schemas"]["ProdutoDoDashboardDto"][];
+            estoqueEmAtencao: null | components["schemas"]["EstoqueEmAtencao"];
+            comprasAgendadas: null | components["schemas"]["ComprasAgendadasDoDashboard"];
+            cortesiasEPerdas: null | components["schemas"]["CortesiasEPerdasDoMesDto"];
+            comissoes: null | components["schemas"]["ComissoesDoDashboard"];
+            historicoDiario: null | components["schemas"]["LiquidoDoDia"][];
+            resumoAnual: null | components["schemas"]["MesDoResumo"][];
+            pendencias: components["schemas"]["Pendencia"][];
+        };
         DecidirContagemRequest: {
             motivo: null | string;
         };
@@ -4160,6 +4291,9 @@ export interface components {
         DefinirPrecoDaUnidadeRequest: {
             /** Format: int64 */
             precoCentavos: number | string;
+        };
+        DefinirWidgetsRequest: {
+            widgets: string[];
         };
         DescontoAplicadoDto: {
             desconto: components["schemas"]["DescontoDto"];
@@ -4308,6 +4442,11 @@ export interface components {
             fecha: null | string;
             motivo: null | string;
         };
+        EstoqueEmAtencao: {
+            /** Format: int32 */
+            total: number | string;
+            itens: components["schemas"]["ItemEmAtencao"][];
+        };
         EstoqueErro: {
             codigo: string;
         };
@@ -4416,6 +4555,16 @@ export interface components {
             /** Format: int64 */
             proxima: null | number | string;
         };
+        FechadasPorHora: {
+            /** Format: int32 */
+            diaDaSemana: number | string;
+            /** Format: int32 */
+            hora: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+        };
         FechamentoDeCaixaDto: {
             /** Format: date */
             de: string;
@@ -4499,10 +4648,22 @@ export interface components {
             versao: number | string;
             insumoIds: string[];
         };
+        GarcomDoDashboard: {
+            /** Format: uuid */
+            garcomId: string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+        };
         GarcomDto: {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        GarconsDoDashboard: {
+            doDia: components["schemas"]["GarcomDoDashboard"][];
+            topDoMes: components["schemas"]["GarcomDoDashboard"][];
         };
         GrupoDeOpcaoDto: {
             /** Format: uuid */
@@ -4764,6 +4925,16 @@ export interface components {
             /** Format: int64 */
             promocaoCentavos?: null | number | string;
         };
+        ItemEmAtencao: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            limite: number | string;
+        };
         ItemIgnoradoDto: {
             /** Format: uuid */
             produtoId: string;
@@ -4929,6 +5100,12 @@ export interface components {
             /** Format: uuid */
             voucherId?: null | string;
         };
+        LiquidoDoDia: {
+            /** Format: date */
+            dia: string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+        };
         ListaDeComissoesDto: {
             lancamentos: components["schemas"]["LancamentoDeComissaoDto"][];
             resumo: components["schemas"]["ResumoDoGarcomDto"][];
@@ -4989,6 +5166,12 @@ export interface components {
             abertaDesde: null | string;
             /** Format: date-time */
             reservadaPara?: null | string;
+        };
+        MesDoResumo: {
+            /** Format: int32 */
+            mes: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
         };
         MetodoDePagamentoDto: {
             /** Format: uuid */
@@ -5258,6 +5441,16 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: null | number | string;
         };
+        Pendencia: {
+            tipo: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            rota: string;
+            /** Format: date-time */
+            desde: null | string;
+        };
         PerdaDto: {
             /** Format: uuid */
             movimentoId: string;
@@ -5343,6 +5536,24 @@ export interface components {
             /** Format: int64 */
             totalCentavos: number | string;
         };
+        PlacarDoDashboard: {
+            /** Format: int64 */
+            hojeCentavos: number | string;
+            /** Format: int64 */
+            ontemCentavos: number | string;
+            /** Format: int64 */
+            mesCentavos: number | string;
+            /** Format: int64 */
+            mesAnteriorCentavos: number | string;
+        };
+        PontoPorHora: {
+            /** Format: int32 */
+            hora: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+        };
         PrecoPagoDto: {
             /** Format: int64 */
             numero: number | string;
@@ -5407,6 +5618,17 @@ export interface components {
             produtoId: string;
             /** Format: int32 */
             quantidade: number | string;
+        };
+        ProdutoDoDashboardDto: {
+            /** Format: uuid */
+            produtoId: string;
+            nome: string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
         };
         ProdutoDto: {
             /** Format: uuid */
@@ -5800,6 +6022,21 @@ export interface components {
             semana: null | components["schemas"]["JanelaDto"][];
             motivo: null | string;
         };
+        SaudeDoDiaDto: {
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int32 */
+            comandasFechadas: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+            /** Format: int64 */
+            lucroEstimadoCentavos: null | number | string;
+            custoCompleto: null | boolean;
+        };
         SepararItensRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -6067,6 +6304,21 @@ export interface components {
             anterior: components["schemas"]["AnteriorPorGarcomDto"];
             garcons: components["schemas"]["VendaDoGarcomDto"][];
         };
+        VendasPorMetodo: {
+            metodo: string;
+            /** Format: int32 */
+            pagamentos: number | string;
+            /** Format: int32 */
+            estornos: number | string;
+            /** Format: int64 */
+            aplicadoCentavos: number | string;
+            /** Format: int64 */
+            estornadoCentavos: number | string;
+            /** Format: int64 */
+            gorjetaCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos?: number | string;
+        };
         VendasPorMetodoDto: {
             metodo: string;
             /** Format: int32 */
@@ -6183,6 +6435,10 @@ export interface components {
         };
         VoucherErro: {
             codigo: string;
+        };
+        WidgetDoCatalogo: {
+            id: string;
+            permissao: string;
         };
     };
     responses: never;
@@ -11907,6 +12163,175 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWidgetsDoDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoDashboard"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirWidgetsDoDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfilId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirWidgetsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDeWidgets"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    restaurarWidgetsDoDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfilId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
             };
         };
     };

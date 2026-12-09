@@ -6121,6 +6121,167 @@
         "x-permission": "relatorio:reconstruir"
       }
     },
+    "/relatorios/dashboard": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "dashboard:ver"
+      }
+    },
+    "/relatorios/dashboard/widgets": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getWidgetsDoDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDoDashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "dashboard:configurar"
+      }
+    },
+    "/relatorios/dashboard/widgets/{perfilId}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirWidgetsDoDashboard",
+        "parameters": [
+          {
+            "name": "perfilId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirWidgetsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDeWidgets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "dashboard:configurar"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "restaurarWidgetsDoDashboard",
+        "parameters": [
+          {
+            "name": "perfilId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "dashboard:configurar"
+      }
+    },
     "/financeiro/categorias": {
       "get": {
         "tags": [
@@ -15253,6 +15414,49 @@
           }
         }
       },
+      "ComandaAbertaDoDashboard": {
+        "required": [
+          "comandaId",
+          "numero",
+          "garcomId",
+          "abertaEm",
+          "minutosAberta"
+        ],
+        "type": "object",
+        "properties": {
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "garcomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "abertaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutosAberta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ComandaCanceladaDto": {
         "required": [
           "comanda",
@@ -15540,6 +15744,38 @@
           }
         }
       },
+      "ComandasDoDashboard": {
+        "required": [
+          "abertas",
+          "fechadasHoje",
+          "maisAntigas"
+        ],
+        "type": "object",
+        "properties": {
+          "abertas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fechadasHoje": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maisAntigas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComandaAbertaDoDashboard"
+            }
+          }
+        }
+      },
       "ComissaoDto": {
         "required": [
           "vigente",
@@ -15592,6 +15828,31 @@
           }
         }
       },
+      "ComissoesDoDashboard": {
+        "required": [
+          "abertaCentavos",
+          "garcons"
+        ],
+        "type": "object",
+        "properties": {
+          "abertaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "garcons": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ComissoesErro": {
         "required": [
           "codigo"
@@ -15600,6 +15861,40 @@
         "properties": {
           "codigo": {
             "type": "string"
+          }
+        }
+      },
+      "CompraAgendada": {
+        "required": [
+          "compraId",
+          "numero",
+          "fornecedorId",
+          "previstoPara"
+        ],
+        "type": "object",
+        "properties": {
+          "compraId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "fornecedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previstoPara": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -15733,6 +16028,29 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "ComprasAgendadasDoDashboard": {
+        "required": [
+          "total",
+          "proximas"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proximas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompraAgendada"
+            }
           }
         }
       },
@@ -16144,6 +16462,51 @@
           "concluida": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "ConfiguracaoDeWidgets": {
+        "required": [
+          "perfilId",
+          "widgets",
+          "atualizadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "perfilId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConfiguracaoDoDashboard": {
+        "required": [
+          "catalogo",
+          "porPerfil"
+        ],
+        "type": "object",
+        "properties": {
+          "catalogo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WidgetDoCatalogo"
+            }
+          },
+          "porPerfil": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfiguracaoDeWidgets"
+            }
           }
         }
       },
@@ -16809,6 +17172,50 @@
           }
         }
       },
+      "CortesiasEPerdasDoMesDto": {
+        "required": [
+          "cortesias",
+          "valorDeTabelaDasCortesiasCentavos",
+          "perdas",
+          "valorDasPerdasCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "cortesias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDeTabelaDasCortesiasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "perdas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDasPerdasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "CredencialTemporariaResponse": {
         "required": [
           "credencial",
@@ -17335,6 +17742,185 @@
           }
         }
       },
+      "DashboardDto": {
+        "required": [
+          "hoje",
+          "unidadeId",
+          "widgets",
+          "placar",
+          "saudeDoDia",
+          "comandas",
+          "porHora",
+          "mapaDeCalor",
+          "formasDePagamento",
+          "garcons",
+          "topProdutos",
+          "estoqueEmAtencao",
+          "comprasAgendadas",
+          "cortesiasEPerdas",
+          "comissoes",
+          "historicoDiario",
+          "resumoAnual",
+          "pendencias"
+        ],
+        "type": "object",
+        "properties": {
+          "hoje": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "placar": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlacarDoDashboard"
+              }
+            ]
+          },
+          "saudeDoDia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SaudeDoDiaDto"
+              }
+            ]
+          },
+          "comandas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComandasDoDashboard"
+              }
+            ]
+          },
+          "porHora": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PontoPorHora"
+            }
+          },
+          "mapaDeCalor": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FechadasPorHora"
+            }
+          },
+          "formasDePagamento": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VendasPorMetodo"
+            }
+          },
+          "garcons": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GarconsDoDashboard"
+              }
+            ]
+          },
+          "topProdutos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProdutoDoDashboardDto"
+            }
+          },
+          "estoqueEmAtencao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstoqueEmAtencao"
+              }
+            ]
+          },
+          "comprasAgendadas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComprasAgendadasDoDashboard"
+              }
+            ]
+          },
+          "cortesiasEPerdas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CortesiasEPerdasDoMesDto"
+              }
+            ]
+          },
+          "comissoes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComissoesDoDashboard"
+              }
+            ]
+          },
+          "historicoDiario": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LiquidoDoDia"
+            }
+          },
+          "resumoAnual": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MesDoResumo"
+            }
+          },
+          "pendencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pendencia"
+            }
+          }
+        }
+      },
       "DecidirContagemRequest": {
         "required": [
           "motivo"
@@ -17475,6 +18061,20 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "DefinirWidgetsRequest": {
+        "required": [
+          "widgets"
+        ],
+        "type": "object",
+        "properties": {
+          "widgets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -18071,6 +18671,29 @@
           }
         }
       },
+      "EstoqueEmAtencao": {
+        "required": [
+          "total",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemEmAtencao"
+            }
+          }
+        }
+      },
       "EstoqueErro": {
         "required": [
           "codigo"
@@ -18469,6 +19092,49 @@
           }
         }
       },
+      "FechadasPorHora": {
+        "required": [
+          "diaDaSemana",
+          "hora",
+          "comandas",
+          "totalCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "diaDaSemana": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hora": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "FechamentoDeCaixaDto": {
         "required": [
           "de",
@@ -18818,6 +19484,36 @@
           }
         }
       },
+      "GarcomDoDashboard": {
+        "required": [
+          "garcomId",
+          "comandas",
+          "totalCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "garcomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comandas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "GarcomDto": {
         "required": [
           "id",
@@ -18831,6 +19527,27 @@
           },
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "GarconsDoDashboard": {
+        "required": [
+          "doDia",
+          "topDoMes"
+        ],
+        "type": "object",
+        "properties": {
+          "doDia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GarcomDoDashboard"
+            }
+          },
+          "topDoMes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GarcomDoDashboard"
+            }
           }
         }
       },
@@ -19938,6 +20655,44 @@
           }
         }
       },
+      "ItemEmAtencao": {
+        "required": [
+          "insumoId",
+          "nome",
+          "unidadeBase",
+          "disponivel",
+          "limite"
+        ],
+        "type": "object",
+        "properties": {
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": "string"
+          },
+          "disponivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "limite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ItemIgnoradoDto": {
         "required": [
           "produtoId",
@@ -20576,6 +21331,27 @@
           }
         }
       },
+      "LiquidoDoDia": {
+        "required": [
+          "dia",
+          "liquidoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ListaDeComissoesDto": {
         "required": [
           "lancamentos",
@@ -20839,6 +21615,31 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "MesDoResumo": {
+        "required": [
+          "mes",
+          "liquidoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -21971,6 +22772,48 @@
           }
         }
       },
+      "Pendencia": {
+        "required": [
+          "tipo",
+          "quantidade",
+          "valorCentavos",
+          "rota",
+          "desde"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "rota": {
+            "type": "string"
+          },
+          "desde": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "PerdaDto": {
         "required": [
           "movimentoId",
@@ -22325,6 +23168,83 @@
           }
         }
       },
+      "PlacarDoDashboard": {
+        "required": [
+          "hojeCentavos",
+          "ontemCentavos",
+          "mesCentavos",
+          "mesAnteriorCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "hojeCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "ontemCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "mesCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "mesAnteriorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PontoPorHora": {
+        "required": [
+          "hora",
+          "comandas",
+          "totalCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "hora": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "PrecoPagoDto": {
         "required": [
           "numero",
@@ -22590,6 +23510,50 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ProdutoDoDashboardDto": {
+        "required": [
+          "produtoId",
+          "nome",
+          "quantidade",
+          "receitaCentavos",
+          "cmvPontosBase"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -24232,6 +25196,78 @@
           }
         }
       },
+      "SaudeDoDiaDto": {
+        "required": [
+          "liquidoCentavos",
+          "comandasFechadas",
+          "ticketMedioCentavos",
+          "custoCentavos",
+          "cmvPontosBase",
+          "lucroEstimadoCentavos",
+          "custoCompleto"
+        ],
+        "type": "object",
+        "properties": {
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comandasFechadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "lucroEstimadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCompleto": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "SepararItensRequest": {
         "required": [
           "versao",
@@ -25307,6 +26343,70 @@
           }
         }
       },
+      "VendasPorMetodo": {
+        "required": [
+          "metodo",
+          "pagamentos",
+          "estornos",
+          "aplicadoCentavos",
+          "estornadoCentavos",
+          "gorjetaCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "metodo": {
+            "type": "string"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estornos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aplicadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gorjetaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "VendasPorMetodoDto": {
         "required": [
           "metodo",
@@ -25763,6 +26863,21 @@
         "type": "object",
         "properties": {
           "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "WidgetDoCatalogo": {
+        "required": [
+          "id",
+          "permissao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "permissao": {
             "type": "string"
           }
         }

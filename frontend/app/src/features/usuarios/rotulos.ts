@@ -55,6 +55,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "conta-pagar:pagar": "Pagar conta",
   "conta-pagar:ver": "Ver contas a pagar",
   "convite:aceitar": "Aceitar convite",
+  "dashboard:configurar": "Configurar os widgets do dashboard",
+  "dashboard:ver": "Ver o dashboard",
   "equipe:gerenciar": "Criar e editar colaboradores",
   "equipe:ver": "Ver colaboradores",
   "estoque:entrada-manual": "Entrada manual de estoque",

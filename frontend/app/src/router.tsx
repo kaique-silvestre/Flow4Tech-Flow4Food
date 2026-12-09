@@ -251,6 +251,26 @@ const relatoriosRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/relatorios/RelatoriosPage"), "RelatoriosPage"),
 });
 
+/** The health of the day and what to do now, desk work. Not /relatorios: that first segment belongs to the API. */
+const dashboardRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/dashboard",
+  staticData: { titulo: "Dashboard", grupo: "Operação" },
+  component: lazyRouteComponent(() => import("./features/dashboard/DashboardPage"), "DashboardPage"),
+});
+
+/** Which widgets each profile sees. */
+const dashboardConfigurarRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/dashboard/configurar",
+  staticData: {
+    titulo: "Configurar dashboard",
+    grupo: "Operação",
+    pai: { titulo: "Dashboard", to: "/gestao/dashboard" },
+  },
+  component: lazyRouteComponent(() => import("./features/dashboard/ConfigurarPage"), "ConfigurarPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -305,6 +325,8 @@ const routeTree = rootRoute.addChildren([
     reservasRoute,
     perfisRoute,
     relatoriosRoute,
+    dashboardRoute,
+    dashboardConfigurarRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

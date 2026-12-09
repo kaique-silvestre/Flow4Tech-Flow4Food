@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pendência aparece só para quem pode resolvê-la e leva à tela de origem
 - [ ] Faturamento hoje, ontem, mês e mês anterior conferem com os relatórios

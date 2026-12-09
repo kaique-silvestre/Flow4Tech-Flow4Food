@@ -5,5 +5,8 @@
     <ProjectReference Include="../../Pagamentos/Application/Flow4Tech.Pagamentos.Application.csproj" />
     <ProjectReference Include="../../Caixa/Application/Flow4Tech.Caixa.Application.csproj" />
     <ProjectReference Include="../../Estoque/Application/Flow4Tech.Estoque.Application.csproj" />
+    <ProjectReference Include="../../Compras/Application/Flow4Tech.Compras.Application.csproj" />
+    <ProjectReference Include="../../Financeiro/Application/Flow4Tech.Financeiro.Application.csproj" />
+    <ProjectReference Include="../../Equipe/Application/Flow4Tech.Equipe.Application.csproj" />
   </ItemGroup>
 </Project>
