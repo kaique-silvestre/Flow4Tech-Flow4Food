@@ -213,6 +213,14 @@ const equipeRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/equipe/EquipePage"), "EquipePage"),
 });
 
+/** Events and tasks of the unit and the organization, with repetition. The first path segment is the app's own (/gestao). */
+const calendarioRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/calendario",
+  staticData: { titulo: "Calendário", grupo: "Gestão" },
+  component: lazyRouteComponent(() => import("./features/agenda/calendario/CalendarioPage"), "CalendarioPage"),
+});
+
 /** The reservations of the unit by operating day (`?dia=`); the phone reaches it from the table map. */
 const reservasRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -293,6 +301,7 @@ const routeTree = rootRoute.addChildren([
     financeiroRoute,
     promocoesRoute,
     equipeRoute,
+    calendarioRoute,
     reservasRoute,
     perfisRoute,
     relatoriosRoute,

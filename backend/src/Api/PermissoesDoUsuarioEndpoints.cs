@@ -15,7 +15,7 @@ internal sealed record PermissoesDoUsuarioResponse(List<string> Permissoes);
 internal static class PermissoesDoUsuarioEndpoints
 {
     /// <summary>The permissions of the salão and of the management screens. A screen the app gates on a prefix missing here says "sem permissão" to everyone.</summary>
-    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:", "conta-pagar:", "financeiro:"];
+    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:", "conta-pagar:", "financeiro:", "calendario:"];
 
     /// <summary>Offered by exact name: what the users screen, the agenda and the recipe sheet need (the other <c>cardapio:</c>/<c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
     private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso, FichaPermissions.Ver, FichaPermissions.Editar, FichaPermissions.VerCusto];

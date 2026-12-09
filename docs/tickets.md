@@ -253,7 +253,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0230 | DRE gerencial | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0230-dre.md` | - | - | ready-for-agent |
 | F4-0231 | Dashboard e pendências | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0231-dashboard.md` | - | - | ready-for-agent |
 | F4-0232 | Usuários e perfis: lacunas contra o sistema antigo | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0232-usuarios-e-perfis-lacunas.md` | - | - | ready-for-agent |
-| F4-0233 | Calendário: eventos, recorrência e tarefas | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0233-calendario.md` | - | - | ready-for-agent |
+| F4-0233 | Calendário: eventos, recorrência e tarefas | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0233-calendario.md` | `feat/F4-0233-calendario` | - | done |
 | F4-0234 | Camadas do sistema no calendário e lembretes | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0234-camadas-do-calendario.md` | - | - | ready-for-agent |
 | F4-0235 | Importação de clientes, comissões em aberto e saldos pendentes | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0235-importacao.md` | - | - | ready-for-agent |
 | F4-0236 | Resumo do dia | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0236-resumo-do-dia.md` | - | - | ready-for-agent |

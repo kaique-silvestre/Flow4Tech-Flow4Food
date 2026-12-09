@@ -6124,6 +6124,416 @@
         "x-permission": "conta-pagar:ver"
       }
     },
+    "/calendario": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listCalendario",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "soUnidadeAtiva",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "responsavelId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OcorrenciaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:ver"
+      }
+    },
+    "/calendario/itens/{id}": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getItemDoCalendario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:ver"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarItemDoCalendario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarItemDoCalendarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:gerenciar"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "excluirItemDoCalendario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "escopo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataOcorrencia",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "versao",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:gerenciar"
+      }
+    },
+    "/calendario/itens": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "criarItemDoCalendario",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarItemDoCalendarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:gerenciar"
+      }
+    },
+    "/calendario/itens/{id}/concluir": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "concluirTarefaDoCalendario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConcluirTarefaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:concluir-tarefa"
+      }
+    },
     "/estoque/importacao/modelo": {
       "get": {
         "tags": [
@@ -12600,6 +13010,46 @@
           }
         }
       },
+      "AlterarItemDoCalendarioRequest": {
+        "required": [
+          "item"
+        ],
+        "type": "object",
+        "properties": {
+          "item": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SalvarItemDoCalendarioRequest"
+              }
+            ]
+          },
+          "escopo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dataOcorrencia": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
       "AlterarItemRequest": {
         "required": [
           "versao",
@@ -13364,6 +13814,17 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "CalendarioErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
           }
         }
       },
@@ -14702,6 +15163,22 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "ConcluirTarefaRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "concluida": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -18208,6 +18685,107 @@
           }
         }
       },
+      "ItemDoCalendarioDto": {
+        "required": [
+          "id",
+          "tipo",
+          "titulo",
+          "descricao",
+          "data",
+          "diaInteiro",
+          "horaInicio",
+          "horaFim",
+          "cor",
+          "unidadeId",
+          "recorrencia",
+          "concluida",
+          "responsaveis",
+          "versao",
+          "daOrganizacao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "diaInteiro": {
+            "type": "boolean"
+          },
+          "horaInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "horaFim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidadeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "recorrencia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecorrenciaDto"
+              }
+            ]
+          },
+          "concluida": {
+            "type": "boolean"
+          },
+          "responsaveis": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "daOrganizacao": {
+            "type": "boolean"
+          }
+        }
+      },
       "ItemDto": {
         "required": [
           "id",
@@ -19620,6 +20198,100 @@
             "items": {
               "$ref": "#/components/schemas/CompraPendenteDto"
             }
+          }
+        }
+      },
+      "OcorrenciaDto": {
+        "required": [
+          "itemId",
+          "tipo",
+          "titulo",
+          "descricao",
+          "data",
+          "diaInteiro",
+          "horaInicio",
+          "horaFim",
+          "cor",
+          "unidadeId",
+          "responsaveis",
+          "recorrente",
+          "dataOriginal",
+          "editada",
+          "concluida",
+          "atrasada"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "diaInteiro": {
+            "type": "boolean"
+          },
+          "horaInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "horaFim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidadeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "responsaveis": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "recorrente": {
+            "type": "boolean"
+          },
+          "dataOriginal": {
+            "type": "string",
+            "format": "date"
+          },
+          "editada": {
+            "type": "boolean"
+          },
+          "concluida": {
+            "type": "boolean"
+          },
+          "atrasada": {
+            "type": "boolean"
           }
         }
       },
@@ -21140,6 +21812,42 @@
           }
         }
       },
+      "RecorrenciaDto": {
+        "required": [
+          "frequencia"
+        ],
+        "type": "object",
+        "properties": {
+          "frequencia": {
+            "type": "string"
+          },
+          "intervalo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 1
+          },
+          "terminaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "ocorrencias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RedefinirSenhaRequest": {
         "required": [
           "token",
@@ -22021,6 +22729,88 @@
             ],
             "format": "int32",
             "default": 0
+          }
+        }
+      },
+      "SalvarItemDoCalendarioRequest": {
+        "required": [
+          "tipo",
+          "titulo"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "diaInteiro": {
+            "type": "boolean",
+            "default": false
+          },
+          "horaInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "horaFim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "daOrganizacao": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "recorrencia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecorrenciaDto"
+              }
+            ]
+          },
+          "responsaveis": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

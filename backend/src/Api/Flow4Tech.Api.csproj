@@ -60,6 +60,8 @@
     <ProjectReference Include="../Relatorios/Infrastructure/Flow4Tech.Relatorios.Infrastructure.csproj" />
     <ProjectReference Include="../Financeiro/Application/Flow4Tech.Financeiro.Application.csproj" />
     <ProjectReference Include="../Financeiro/Infrastructure/Flow4Tech.Financeiro.Infrastructure.csproj" />
+    <ProjectReference Include="../Calendario/Application/Flow4Tech.Calendario.Application.csproj" />
+    <ProjectReference Include="../Calendario/Infrastructure/Flow4Tech.Calendario.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

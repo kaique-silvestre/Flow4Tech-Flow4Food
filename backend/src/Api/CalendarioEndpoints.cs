@@ -1,0 +1,224 @@
+using System.Globalization;
+using Flow4Tech.Calendario.Application;
+using Flow4Tech.Calendario.Domain;
+
+namespace Flow4Tech.Api;
+
+/// <summary>
+/// One thing on the calendar on one day. <c>Tipo</c> is evento or tarefa; hours are <c>HH:mm</c> of the unit's wall clock (null both = all day). <c>DataOriginal</c> is the date the series produced
+/// (what an edit or a delete of this occurrence must send); <c>Data</c> is where it shows (they differ when it was moved). <c>Atrasada</c>: an open task whose day or end time has passed.
+/// </summary>
+internal sealed record OcorrenciaDto(
+    Guid ItemId,
+    string Tipo,
+    string Titulo,
+    string? Descricao,
+    DateOnly Data,
+    bool DiaInteiro,
+    string? HoraInicio,
+    string? HoraFim,
+    string? Cor,
+    Guid? UnidadeId,
+    List<Guid> Responsaveis,
+    bool Recorrente,
+    DateOnly DataOriginal,
+    bool Editada,
+    bool Concluida,
+    bool Atrasada);
+
+/// <summary><c>Frequencia</c>: diaria, semanal, mensal or anual. The series ends on <c>TerminaEm</c> or after <c>Ocorrencias</c> (never both).</summary>
+internal sealed record RecorrenciaDto(string Frequencia, int Intervalo = 1, DateOnly? TerminaEm = null, int? Ocorrencias = null);
+
+/// <summary>The definition of an event or task (the series, for a repeating one). <c>Versao</c> goes back on every edit.</summary>
+internal sealed record ItemDoCalendarioDto(
+    Guid Id,
+    string Tipo,
+    string Titulo,
+    string? Descricao,
+    DateOnly Data,
+    bool DiaInteiro,
+    string? HoraInicio,
+    string? HoraFim,
+    string? Cor,
+    Guid? UnidadeId,
+    RecorrenciaDto? Recorrencia,
+    bool Concluida,
+    List<Guid> Responsaveis,
+    int Versao,
+    bool DaOrganizacao);
+
+/// <summary>All day: no hours. Otherwise <c>HoraInicio</c> is required and <c>HoraFim</c> comes after it. <c>Cor</c> is <c>#RRGGBB</c>. <c>DaOrganizacao</c> true = the whole organization, false = the session's active unit (the unit never comes from the client), omitted = keep what it had (the active unit on creation).</summary>
+internal sealed record SalvarItemDoCalendarioRequest(
+    string? Tipo,
+    string? Titulo,
+    string? Descricao = null,
+    DateOnly? Data = null,
+    bool DiaInteiro = false,
+    string? HoraInicio = null,
+    string? HoraFim = null,
+    string? Cor = null,
+    bool? DaOrganizacao = null,
+    RecorrenciaDto? Recorrencia = null,
+    List<Guid>? Responsaveis = null);
+
+/// <summary><c>Escopo</c>: todas (default), esta or esta-e-seguintes; the last two need <c>DataOcorrencia</c> (the <c>DataOriginal</c> of the occurrence). <c>Versao</c> is the item's current one.</summary>
+internal sealed record AlterarItemDoCalendarioRequest(SalvarItemDoCalendarioRequest? Item, string? Escopo = null, DateOnly? DataOcorrencia = null, int Versao = 0);
+
+/// <summary><c>Data</c> is the <c>DataOriginal</c> of the occurrence (required for a repeating task). <c>Concluida</c> false unmarks it.</summary>
+internal sealed record ConcluirTarefaRequest(DateOnly? Data = null, bool Concluida = true);
+
+internal sealed record CalendarioErro(string Codigo);
+
+internal static class CalendarioEndpoints
+{
+    private const long Body = 8192;
+
+    public static void MapCalendario(this IEndpointRouteBuilder app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.MapGet("/calendario", async (DateOnly de, DateOnly ate, bool? soUnidadeAtiva, Guid? responsavelId, string? tipo, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                var consulta = await calendario.ConsultarAsync(request, de, ate, soUnidadeAtiva ?? false, responsavelId, tipo, cancellationToken);
+                return consulta is null ? Erro("janela-invalida", StatusCodes.Status400BadRequest) : Results.Ok(consulta.Ocorrencias.Select(Dto).ToList());
+            })
+            .WithName("listCalendario")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Ver)
+            .Produces<List<OcorrenciaDto>>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/calendario/itens/{id:guid}", async (Guid id, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+                await calendario.ObterAsync(request, id, cancellationToken) is { } item ? Results.Ok(Dto(item)) : Erro("nao-encontrado", StatusCodes.Status404NotFound))
+            .WithName("getItemDoCalendario")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Ver)
+            .Produces<ItemDoCalendarioDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound);
+
+        app.MapPost("/calendario/itens", async (SalvarItemDoCalendarioRequest body, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                var r = Dados(body) is { } dados ? await calendario.CriarAsync(request, dados, cancellationToken) : new RespostaDoItem(ResultadoDoCalendario.Invalido);
+                return r.Resultado == ResultadoDoCalendario.Ok ? Results.Json(Dto(r.Item!), statusCode: StatusCodes.Status201Created) : Erro(r.Resultado);
+            })
+            .WithName("criarItemDoCalendario")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CalendarioPermissions.Gerenciar)
+            .Produces<ItemDoCalendarioDto>(StatusCodes.Status201Created)
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapPut("/calendario/itens/{id:guid}", async (Guid id, AlterarItemDoCalendarioRequest body, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                if (Escopo(body.Escopo) is not { } escopo || body.Item is null || Dados(body.Item) is not { } dados)
+                {
+                    return Erro(ResultadoDoCalendario.Invalido);
+                }
+
+                var r = await calendario.AlterarAsync(request, id, dados, escopo, body.DataOcorrencia, body.Versao, cancellationToken);
+                return r.Resultado == ResultadoDoCalendario.Ok ? Results.Ok(Dto(r.Item!)) : Erro(r.Resultado);
+            })
+            .WithName("alterarItemDoCalendario")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CalendarioPermissions.Gerenciar)
+            .Produces<ItemDoCalendarioDto>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
+            .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
+
+        app.MapDelete("/calendario/itens/{id:guid}", async (Guid id, string? escopo, DateOnly? dataOcorrencia, int? versao, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                if (Escopo(escopo) is not { } e)
+                {
+                    return Erro(ResultadoDoCalendario.Invalido);
+                }
+
+                var r = await calendario.ExcluirAsync(request, id, e, dataOcorrencia, versao, cancellationToken);
+                return r == ResultadoDoCalendario.Ok ? Results.NoContent() : Erro(r);
+            })
+            .WithName("excluirItemDoCalendario")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Gerenciar)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
+            .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
+
+        app.MapPost("/calendario/itens/{id:guid}/concluir", async (Guid id, ConcluirTarefaRequest body, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                var r = await calendario.ConcluirAsync(request, id, body.Data, body.Concluida, cancellationToken);
+                return r == ResultadoDoCalendario.Ok ? Results.NoContent() : Erro(r);
+            })
+            .WithName("concluirTarefaDoCalendario")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CalendarioPermissions.ConcluirTarefa)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
+            .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
+    }
+
+    private static EscopoDaSerie? Escopo(string? escopo) => escopo?.Trim() switch
+    {
+        null or "" => EscopoDaSerie.Todas,
+        var e when string.Equals(e, "todas", StringComparison.OrdinalIgnoreCase) => EscopoDaSerie.Todas,
+        var e when string.Equals(e, "esta", StringComparison.OrdinalIgnoreCase) => EscopoDaSerie.Esta,
+        var e when string.Equals(e, "esta-e-seguintes", StringComparison.OrdinalIgnoreCase) => EscopoDaSerie.EstaESeguintes,
+        _ => null,
+    };
+
+    private static bool Hora(string? texto, out TimeOnly? hora)
+    {
+        hora = null;
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return true;
+        }
+
+        if (!TimeOnly.TryParseExact(texto.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return false;
+        }
+
+        hora = parsed;
+        return true;
+    }
+
+    /// <summary>Null when an hour is not <c>HH:mm</c>; the rest of the validation is the domain's.</summary>
+    private static DadosDoItem? Dados(SalvarItemDoCalendarioRequest b) =>
+        Hora(b.HoraInicio, out var inicio) && Hora(b.HoraFim, out var fim)
+            ? new DadosDoItem(b.Tipo, b.Titulo, b.Descricao, b.Data, b.DiaInteiro, inicio, fim, b.Cor, b.DaOrganizacao, b.Recorrencia is { } r ? new Recorrencia(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, b.Responsaveis)
+            : null;
+
+    private static string? Texto(TimeOnly? hora) => hora?.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static OcorrenciaDto Dto(OcorrenciaDoCalendario o) =>
+        new(o.ItemId, o.Tipo, o.Titulo, o.Descricao, o.Data, o.DiaInteiro, Texto(o.HoraInicio), Texto(o.HoraFim), o.Cor, o.UnidadeId, [.. o.Responsaveis], o.Recorrente, o.DataOriginal, o.Editada, o.Concluida, o.Atrasada);
+
+    private static ItemDoCalendarioDto Dto(ItemDoCalendario i) =>
+        new(i.Id, i.Tipo, i.Titulo, i.Descricao, i.Data, i.DiaInteiro, Texto(i.HoraInicio), Texto(i.HoraFim), i.Cor, i.UnidadeId, i.Recorrencia is { } r ? new RecorrenciaDto(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, i.Concluida, [.. i.Responsaveis], i.Versao, i.UnidadeId is null);
+
+    private static IResult Erro(string codigo, int status) => Results.Json(new CalendarioErro(codigo), statusCode: status);
+
+    private static IResult Erro(ResultadoDoCalendario resultado) => resultado switch
+    {
+        ResultadoDoCalendario.NaoEncontrado => Erro("nao-encontrado", StatusCodes.Status404NotFound),
+        ResultadoDoCalendario.VersaoDesatualizada => Erro("versao-desatualizada", StatusCodes.Status409Conflict),
+        ResultadoDoCalendario.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+        _ => Erro("invalido", StatusCodes.Status400BadRequest),
+    };
+}

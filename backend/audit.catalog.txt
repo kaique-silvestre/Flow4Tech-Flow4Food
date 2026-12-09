@@ -9,6 +9,10 @@ caixa:fechar
 caixa:recontar-diferenca
 caixa:sangria
 caixa:suprimento
+calendario:alterar
+calendario:concluir-tarefa
+calendario:criar
+calendario:excluir
 cardapio:importar
 categoria:alterar
 categoria:criar

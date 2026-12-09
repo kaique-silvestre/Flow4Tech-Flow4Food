@@ -98,6 +98,14 @@ export const abas: readonly TabItem[] = [
     permissao: "equipe:ver",
     semCelular: true,
   },
+  {
+    to: "/gestao/calendario",
+    label: "Calendário",
+    icone: "menu-reservas",
+    grupo: "Gestão",
+    permissao: "calendario:ver",
+    semCelular: true,
+  },
   { ...telasDoMais.usuarios, grupo: "Administração" },
   {
     to: "/gestao/perfis",

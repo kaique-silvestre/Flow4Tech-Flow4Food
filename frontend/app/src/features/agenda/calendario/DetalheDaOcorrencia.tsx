@@ -1,0 +1,237 @@
+import { BottomSheet, Button, Notice, Radio, Skeleton } from "@flow4tech/design-system";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { carregarItem, concluirTarefa, excluirItem } from "./dados";
+import {
+  diaPorExtenso,
+  ESCOPOS,
+  type Escopo,
+  ehTarefa,
+  horario,
+  type ItemDoCalendario,
+  NOME_DA_SITUACAO,
+  type Ocorrencia,
+  situacao,
+  textoDaRecorrencia,
+} from "./logica";
+
+interface Props {
+  ocorrencia: Ocorrencia;
+  unidades: ReadonlyMap<string, string>;
+  gerencia: boolean;
+  /** The person may tick this task (manager or responsible). */
+  podeMarcar: boolean;
+  /** A task the person sees but may not tick: the sheet says why instead of hiding the question. */
+  tarefaDeOutro: boolean;
+  onFechar: () => void;
+  onEditar: (item: ItemDoCalendario, ocorrencia: Ocorrencia) => void;
+  /** Something changed on the server (marked, deleted): the page reads the window again and says it. */
+  onMudou: (aviso: string) => void;
+}
+
+/** One occurrence read: when, where, the series, its situation; who manages may edit or delete it (a series asks which part), who may tick a task does it here. */
+export function DetalheDaOcorrencia({
+  ocorrencia: o,
+  unidades,
+  gerencia,
+  podeMarcar,
+  tarefaDeOutro,
+  onFechar,
+  onEditar,
+  onMudou,
+}: Props) {
+  const item = useQuery({ queryKey: ["calendario", "item", o.itemId], queryFn: () => carregarItem(o.itemId) });
+  const [excluindo, setExcluindo] = useState(false);
+  const [escopo, setEscopo] = useState<Escopo>("esta");
+  const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState<string | undefined>();
+  const estado = situacao(o);
+  const tarefa = ehTarefa(o);
+  const onde = o.unidadeId === null ? "Toda a organização" : (unidades.get(o.unidadeId) ?? "Esta unidade");
+
+  async function marcar() {
+    setEnviando(true);
+    setFalha(undefined);
+    const resposta = await concluirTarefa(o.itemId, o.dataOriginal, !o.concluida);
+    setEnviando(false);
+    if (resposta.ok) {
+      onMudou(o.concluida ? `“${o.titulo}” reaberta.` : `“${o.titulo}” concluída.`);
+      return;
+    }
+
+    setFalha(resposta.mensagem);
+  }
+
+  async function excluir() {
+    setEnviando(true);
+    setFalha(undefined);
+    const efetivo: Escopo = o.recorrente ? escopo : "todas";
+    if (!item.data) {
+      setEnviando(false);
+      return;
+    }
+
+    const resposta = await excluirItem(
+      o.itemId,
+      efetivo,
+      o.recorrente ? o.dataOriginal : undefined,
+      Number(item.data.versao),
+    );
+    setEnviando(false);
+    if (resposta.ok) {
+      onMudou(
+        efetivo === "esta"
+          ? `Dia ${o.data.split("-").reverse().join("/")} de “${o.titulo}” removido.`
+          : `“${o.titulo}” excluído.`,
+      );
+      return;
+    }
+
+    if (resposta.codigo === "versao-desatualizada") {
+      void item.refetch();
+    }
+
+    setFalha(resposta.mensagem);
+  }
+
+  const rodape = excluindo ? (
+    <>
+      <Button variant="secondary" onClick={() => setExcluindo(false)} disabled={enviando}>
+        Voltar
+      </Button>
+      <Button variant="danger" onClick={() => void excluir()} loading={enviando}>
+        {o.recorrente && escopo === "esta" ? "Pular esta ocorrência" : "Excluir"}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button variant="secondary" onClick={onFechar} disabled={enviando}>
+        Fechar
+      </Button>
+      {gerencia ? (
+        <Button variant="secondary" onClick={() => setExcluindo(true)} disabled={enviando || !item.data}>
+          Excluir
+        </Button>
+      ) : null}
+      {gerencia ? (
+        <Button
+          variant={podeMarcar ? "secondary" : "primary"}
+          onClick={() => item.data && onEditar(item.data, o)}
+          disabled={enviando || !item.data}
+        >
+          Editar
+        </Button>
+      ) : null}
+      {podeMarcar ? (
+        <Button onClick={() => void marcar()} loading={enviando}>
+          {o.concluida ? "Reabrir tarefa" : "Marcar como concluída"}
+        </Button>
+      ) : null}
+    </>
+  );
+
+  return (
+    <BottomSheet
+      open
+      onOpenChange={(aberta) => {
+        if (!aberta) {
+          onFechar();
+        }
+      }}
+      size="md"
+      title={o.titulo}
+      description={`${tarefa ? "Tarefa" : "Evento"} · ${diaPorExtenso(o.data)}`}
+      trail={["Calendário", o.titulo]}
+      loading={enviando}
+      error={falha}
+      footer={rodape}
+    >
+      {excluindo ? (
+        <div className="cal-exclusao">
+          <p>
+            {o.recorrente
+              ? "Este item se repete. O que você quer excluir?"
+              : `Excluir “${o.titulo}”? Isso não pode ser desfeito.`}
+          </p>
+          {o.recorrente ? (
+            <fieldset className="cal-escopos" disabled={enviando}>
+              <legend className="f4-field-label">O que excluir</legend>
+              {ESCOPOS.map((e) => (
+                <Radio
+                  key={e.value}
+                  name="escopo-exclusao"
+                  label={e.value === "esta" ? "Só esta ocorrência (pular)" : e.label}
+                  description={e.dica}
+                  checked={escopo === e.value}
+                  onChange={() => setEscopo(e.value)}
+                />
+              ))}
+            </fieldset>
+          ) : null}
+        </div>
+      ) : (
+        <dl className="cal-ficha">
+          <div>
+            <dt>Quando</dt>
+            <dd>
+              {horario(o)}
+              {o.horaFim && o.horaFim < (o.horaInicio ?? "") ? " (termina no dia seguinte)" : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>Onde vale</dt>
+            <dd>{onde}</dd>
+          </div>
+          {estado ? (
+            <div>
+              <dt>Situação</dt>
+              <dd data-situacao={estado}>{NOME_DA_SITUACAO[estado]}</dd>
+            </div>
+          ) : null}
+          {o.descricao ? (
+            <div>
+              <dt>Descrição</dt>
+              <dd className="cal-descricao">{o.descricao}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Repetição</dt>
+            <dd>
+              {!o.recorrente
+                ? "Não se repete"
+                : item.data?.recorrencia
+                  ? textoDaRecorrencia(item.data.recorrencia)
+                  : item.isError
+                    ? "Se repete (não foi possível ler a regra)"
+                    : "Se repete"}
+            </dd>
+          </div>
+          {o.editada ? (
+            <div>
+              <dt>Esta ocorrência</dt>
+              <dd>Foi alterada só nesta data.</dd>
+            </div>
+          ) : null}
+        </dl>
+      )}
+      {!excluindo && item.isPending && gerencia ? <Skeleton rows={1} label="Carregando o item" /> : null}
+      {!excluindo && item.isError ? (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void item.refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível ler o item inteiro.
+        </Notice>
+      ) : null}
+      {!excluindo && tarefaDeOutro ? (
+        <Notice tone="info">
+          Só quem é responsável pela tarefa, ou quem gerencia o calendário, marca como concluída.
+        </Notice>
+      ) : null}
+    </BottomSheet>
+  );
+}

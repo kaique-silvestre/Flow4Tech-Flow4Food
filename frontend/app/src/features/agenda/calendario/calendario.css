@@ -1,0 +1,660 @@
+/* Calendário (/gestao/calendario, prototype `screen=calendario`): the month grid, the days as rows and the form. Buttons, chips, fields, switches, notices and windows are the design system's. */
+.cal,
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.cal :is(.f4-notice, .f4-empty, h2, h3, p),
+.cal-form p {
+  margin: 0;
+}
+
+.cal-barra,
+.cal-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3) var(--f4-space-4);
+}
+
+.cal-nav,
+.cal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.cal .cal-periodo {
+  margin-inline-start: var(--f4-space-2);
+  font-size: var(--f4-text-record-title);
+  font-weight: 600;
+  letter-spacing: var(--f4-track-heading);
+}
+
+/* The width the views react to is the screen's own (the rail may be open), not the window's. */
+.cal-vista {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.cal-vista[aria-busy="true"] {
+  opacity: 0.85;
+}
+
+/* ---- month ---- */
+.cal-mes {
+  overflow: clip;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.cal-mes-nomes,
+.cal-mes-grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-mes-nomes {
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.cal-mes-nomes span {
+  padding: var(--f4-space-2);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 500;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.cal-mes-grade {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-celula {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  min-height: 7.25rem;
+  padding: 6px;
+  border-right: 1px solid var(--f4-border);
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.cal-celula:nth-child(7n) {
+  border-right: 0;
+}
+
+.cal-celula[data-fora] {
+  background: color-mix(in srgb, var(--f4-border) 35%, transparent);
+}
+
+.cal-celula-n {
+  align-self: flex-start;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--f4-radius-pill);
+  background: transparent;
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cal-celula[data-fora] .cal-celula-n {
+  color: var(--f4-ink-muted);
+}
+
+.cal-celula-n[aria-current="date"] {
+  background: var(--f4-accent);
+  color: var(--f4-accent-ink);
+  font-weight: 600;
+}
+
+.cal-celula-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-pontos {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.cal-pontos i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor);
+}
+
+.cal-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 6px 2px 5px;
+  border: 0;
+  border-left: 3px solid var(--cor);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cor) 14%, var(--f4-surface));
+  color: var(--f4-ink);
+  font: inherit;
+  font-size: var(--f4-text-label);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-chip[data-concluida] .cal-chip-titulo {
+  text-decoration: line-through;
+}
+
+.cal-chip-hora {
+  flex: none;
+  color: var(--f4-ink-muted);
+}
+
+.cal-chip-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The marker is the sign (its word is read aloud); the title keeps the room. */
+.cal-chip-atraso {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--f4-ink);
+  color: var(--f4-surface);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cal-mais {
+  align-self: flex-start;
+  min-height: 24px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--f4-ink-muted);
+  font: inherit;
+  font-size: var(--f4-text-label);
+  cursor: pointer;
+}
+
+.cal-vazio-mes {
+  padding: 0 var(--f4-space-1) var(--f4-space-2);
+  color: var(--f4-ink-muted);
+}
+
+:is(.cal-celula-n, .cal-chip, .cal-mais, .cal-linha-abrir):focus-visible,
+.cal-cor:has(input:focus-visible) {
+  outline: 2px solid var(--f4-accent);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--f4-surface);
+}
+
+/* The row and the day number sit in clipped boxes: the ring is drawn inside them. */
+.cal-linha-abrir:focus-visible {
+  background: var(--f4-highlight);
+}
+
+@media (hover: hover) {
+  :is(.cal-celula-n, .cal-mais, .cal-linha-abrir):hover {
+    background: var(--f4-hover);
+  }
+
+  .cal-celula-n[aria-current="date"]:hover {
+    background: var(--f4-accent);
+  }
+}
+
+/* A narrow screen: no room for titles, a day is its number and dots; the number opens the day, which lists everything. */
+@container (max-width: 40rem) {
+  .cal-celula {
+    align-items: stretch;
+    min-height: 4.5rem;
+    padding: 2px;
+  }
+
+  .cal-celula-n {
+    align-self: stretch;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .cal-celula-itens {
+    display: none;
+  }
+
+  .cal-pontos {
+    display: flex;
+  }
+}
+
+.cal-esqueleto-mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--f4-space-2);
+}
+
+.cal-esqueleto-mes .f4-skeleton {
+  height: 5.5rem;
+  margin: 0;
+}
+
+/* ---- week, day and list ---- */
+.cal-dias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.cal-dia-bloco {
+  min-width: 0;
+}
+
+.cal-dia-bloco h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+  padding: var(--f4-space-2) var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.cal-dia-bloco[data-hoje] h3 {
+  color: var(--f4-ink);
+}
+
+.cal .cal-nada {
+  padding: var(--f4-space-2) var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.cal-linhas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  overflow: clip;
+}
+
+.cal-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--f4-space-2);
+  padding-inline-end: var(--f4-space-2);
+  border-top: 1px solid var(--f4-border);
+}
+
+.cal-linha:first-child {
+  border-top: 0;
+}
+
+.cal-linha-abrir {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--f4-space-3);
+  min-height: var(--f4-row-h);
+  padding: var(--f4-space-2) var(--f4-space-3);
+  border: 0;
+  border-left: 4px solid var(--cor);
+  background: transparent;
+  color: var(--f4-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-hora {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.cal-corpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-corpo strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.cal .cal-corpo small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.cal-situacao {
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cal-situacao[data-situacao="atrasada"],
+.cal-ficha dd[data-situacao="atrasada"] {
+  color: var(--f4-error);
+}
+
+.cal-situacao[data-situacao="concluida"],
+.cal-ficha dd[data-situacao="concluida"] {
+  color: var(--f4-success);
+}
+
+.cal-situacao[data-situacao="pendente"],
+.cal-ficha dd[data-situacao="pendente"] {
+  color: var(--f4-ink-muted);
+}
+
+.cal-linha[data-situacao="concluida"] strong {
+  text-decoration: line-through;
+}
+
+/* Little room (a phone, or the tablet with the rail open): the hour goes above the title. */
+@container (max-width: 34rem) {
+  .cal-linha-abrir {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--f4-space-3);
+  }
+
+  .cal-hora {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The week with room for seven columns (140px each at least): the days side by side, rows stacked inside each. */
+@container (min-width: 56rem) {
+  .cal-dias[data-semana] {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--f4-space-2);
+  }
+
+  .cal-dias[data-semana] .cal-linha {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 var(--f4-space-2);
+  }
+
+  .cal-dias[data-semana] .cal-linha > :nth-child(2) {
+    margin-inline: var(--f4-space-2);
+  }
+
+  .cal-dias[data-semana] .cal-linha-abrir {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: var(--f4-space-2);
+  }
+
+  .cal-dias[data-semana] .cal-hora {
+    grid-column: auto;
+  }
+}
+
+/* ---- sheets ---- */
+.cal-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  margin: 0;
+}
+
+.cal-ficha > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cal-ficha dt {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.cal-ficha dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.cal-descricao {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cal-exclusao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.cal-exclusao p {
+  margin: 0;
+}
+
+/* A fieldset is only a group here: no browser frame, no min-content width. */
+.cal-form fieldset,
+.cal-escopos,
+.cal-cores {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cal-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+/* A locked group looks switched off as a whole: labels and hints too, not only the inputs. */
+.cal-form fieldset:disabled .f4-field,
+.cal-form fieldset:disabled .f4-switch,
+.cal-form fieldset:disabled .f4-choice,
+.cal-form fieldset:disabled .cal-cor {
+  opacity: 0.45;
+}
+
+.cal-form fieldset:disabled .f4-input {
+  opacity: 1;
+}
+
+.cal-escopos,
+.cal-exclusao .cal-escopos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+}
+
+.cal-horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--f4-space-3);
+}
+
+.cal-cores-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+  margin-top: var(--f4-space-2);
+}
+
+.cal-cor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  min-height: var(--f4-hit-h);
+  padding: 0 var(--f4-space-3);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-surface);
+  color: var(--f4-ink);
+  cursor: pointer;
+}
+
+.cal-cor::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cor);
+}
+
+.cal-cor input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cal-cor:has(input:checked) {
+  border-color: var(--f4-accent);
+  background: var(--f4-highlight);
+  font-weight: 600;
+}
+
+.cal-cor:has(input:checked)::after {
+  content: "✓";
+}
+
+.cal .f4-notice,
+.cal-nota {
+  color: inherit;
+}
+
+.cal-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+/* The design system's chevron points back; "next" turns it around. */
+.cal-seta-adiante {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+/* ---- view tabs, filters ---- */
+.cal-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+/* Pressed against off must read at any width, and not by color alone: the pressed filter wears a check. */
+.cal-chips .f4-chip[aria-pressed="true"] {
+  border-color: var(--f4-accent);
+  background: var(--f4-highlight);
+  color: var(--f4-ink);
+  font-weight: 600;
+}
+
+.cal-chips .f4-chip[aria-pressed="true"]::before {
+  content: "✓";
+}
+
+.cal-chips .f4-chip[aria-pressed="false"] {
+  border-style: dashed;
+}
+
+/* One rhythm in the form: 8 inside a group, 16 between fields, 24 before the repetition block. */
+.cal-form,
+.cal-form fieldset {
+  gap: var(--f4-space-4);
+}
+
+.cal-escopos,
+.cal-cores-lista {
+  gap: var(--f4-space-2);
+}
+
+.cal-horas {
+  gap: var(--f4-space-4);
+}
+
+.cal-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  margin-top: var(--f4-space-2);
+}
+
+@media (max-width: 499px) {
+  .cal {
+    gap: var(--f4-space-2);
+  }
+
+  .cal-barra,
+  .cal-filtros {
+    gap: var(--f4-space-2) var(--f4-space-3);
+  }
+
+  .cal .cal-periodo {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--f4-text-sheet-title);
+  }
+}
+
+@container (max-width: 34rem) {
+  .cal-linha {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 var(--f4-space-2);
+  }
+
+  .cal-linha > :nth-child(2) {
+    justify-self: start;
+    margin-inline: var(--f4-space-3);
+  }
+
+  .cal-situacao {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Focus scrolls an invalid field into view with room around it, not flush under the sheet's header or footer. */
+.cal-form [aria-invalid="true"] {
+  scroll-margin-block: var(--f4-space-6);
+}

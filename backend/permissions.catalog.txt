@@ -6,6 +6,9 @@ caixa:sangria
 caixa:suprimento
 caixa:ver
 caixa:ver-todos
+calendario:concluir-tarefa
+calendario:gerenciar
+calendario:ver
 cardapio:custo-ver
 cardapio:ficha-editar
 cardapio:ficha-ver

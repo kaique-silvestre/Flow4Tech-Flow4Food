@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Flow4Tech.Calendario.Domain.csproj" />
+    <ProjectReference Include="../../Organizacao/Application/Flow4Tech.Organizacao.Application.csproj" />
+  </ItemGroup>
+</Project>

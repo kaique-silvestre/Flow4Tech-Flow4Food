@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Recorrência determinística (teste de propriedade) e exceções materializadas só quando editadas
 - [ ] Quem não edita marca só as próprias tarefas

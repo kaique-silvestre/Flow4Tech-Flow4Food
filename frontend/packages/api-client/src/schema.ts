@@ -1572,6 +1572,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCalendario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/itens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemDoCalendario"];
+        put: operations["alterarItemDoCalendario"];
+        post?: never;
+        delete: operations["excluirItemDoCalendario"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarItemDoCalendario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/itens/{id}/concluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["concluirTarefaDoCalendario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -3064,6 +3128,17 @@ export interface components {
             controlaEstoque: boolean;
             embalagens?: null | components["schemas"]["EmbalagemRequest"][];
         };
+        AlterarItemDoCalendarioRequest: {
+            item: null | components["schemas"]["SalvarItemDoCalendarioRequest"];
+            escopo?: null | string;
+            /** Format: date */
+            dataOcorrencia?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            versao: number | string;
+        };
         AlterarItemRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -3244,6 +3319,9 @@ export interface components {
             contadoCentavos: number | string;
             /** Format: int64 */
             diferencaCentavos: number | string;
+        };
+        CalendarioErro: {
+            codigo: string;
         };
         CancelarComandaRequest: {
             /** Format: int32 */
@@ -3564,6 +3642,12 @@ export interface components {
             gorjetaCentavos: number | string;
             /** Format: int64 */
             pagoCentavos: number | string;
+        };
+        ConcluirTarefaRequest: {
+            /** Format: date */
+            data?: null | string;
+            /** @default true */
+            concluida: boolean;
         };
         ConfiguracaoErro: {
             codigo: string;
@@ -4411,6 +4495,27 @@ export interface components {
             /** Format: int32 */
             linha: number | string;
         };
+        ItemDoCalendarioDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            titulo: string;
+            descricao: null | string;
+            /** Format: date */
+            data: string;
+            diaInteiro: boolean;
+            horaInicio: null | string;
+            horaFim: null | string;
+            cor: null | string;
+            /** Format: uuid */
+            unidadeId: null | string;
+            recorrencia: null | components["schemas"]["RecorrenciaDto"];
+            concluida: boolean;
+            responsaveis: string[];
+            /** Format: int32 */
+            versao: number | string;
+            daOrganizacao: boolean;
+        };
         ItemDto: {
             /** Format: uuid */
             id: string;
@@ -4755,6 +4860,28 @@ export interface components {
             jaImportadaNaCompra: null | number | string;
             itens: components["schemas"]["ItemDaNotaDto"][];
             pendentes: components["schemas"]["CompraPendenteDto"][];
+        };
+        OcorrenciaDto: {
+            /** Format: uuid */
+            itemId: string;
+            tipo: string;
+            titulo: string;
+            descricao: null | string;
+            /** Format: date */
+            data: string;
+            diaInteiro: boolean;
+            horaInicio: null | string;
+            horaFim: null | string;
+            cor: null | string;
+            /** Format: uuid */
+            unidadeId: null | string;
+            responsaveis: string[];
+            recorrente: boolean;
+            /** Format: date */
+            dataOriginal: string;
+            editada: boolean;
+            concluida: boolean;
+            atrasada: boolean;
         };
         OpcaoDoItemDto: {
             /** Format: uuid */
@@ -5126,6 +5253,18 @@ export interface components {
             motivo: null | string;
             contagens: null | components["schemas"]["ContagemRequest"][];
         };
+        RecorrenciaDto: {
+            frequencia: string;
+            /**
+             * Format: int32
+             * @default 1
+             */
+            intervalo: number | string;
+            /** Format: date */
+            terminaEm?: null | string;
+            /** Format: int32 */
+            ocorrencias?: null | number | string;
+        };
         RedefinirSenhaRequest: {
             token: null | string;
             novaSenha: null | string;
@@ -5333,6 +5472,21 @@ export interface components {
              * @default 0
              */
             versao: number | string;
+        };
+        SalvarItemDoCalendarioRequest: {
+            tipo: null | string;
+            titulo: null | string;
+            descricao?: null | string;
+            /** Format: date */
+            data?: null | string;
+            /** @default false */
+            diaInteiro: boolean;
+            horaInicio?: null | string;
+            horaFim?: null | string;
+            cor?: null | string;
+            daOrganizacao?: null | boolean;
+            recorrencia?: null | components["schemas"]["RecorrenciaDto"];
+            responsaveis?: null | string[];
         };
         SalvarSemanaRequest: {
             semana: null | components["schemas"]["JanelaDto"][];
@@ -11501,6 +11655,344 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    listCalendario: {
+        parameters: {
+            query: {
+                de: string;
+                ate: string;
+                soUnidadeAtiva?: boolean;
+                responsavelId?: string;
+                tipo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OcorrenciaDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getItemDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemDoCalendarioDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    alterarItemDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarItemDoCalendarioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemDoCalendarioDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    excluirItemDoCalendario: {
+        parameters: {
+            query?: {
+                escopo?: string;
+                dataOcorrencia?: string;
+                versao?: number | string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    criarItemDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarItemDoCalendarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemDoCalendarioDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    concluirTarefaDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcluirTarefaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
                 };
             };
         };

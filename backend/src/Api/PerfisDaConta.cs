@@ -1,3 +1,4 @@
+using Flow4Tech.Calendario.Application;
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Compras.Application;
@@ -57,7 +58,7 @@ internal sealed class PermissaoDoChamador(IAuthorizationEngine engine, IPerfisDo
 }
 
 /// <summary>Adapts the one authorization engine to the questions the Caixa and Comandas modules ask (<c>caixa:ver-todos</c>, <c>comanda:ver-comandas-de-outros</c>), so those modules read no profile and reference no other module.</summary>
-internal sealed class PermissaoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IPermissaoDoOperador, IPermissaoDaComanda, IPermissaoDeCliente, IPermissaoDoEstoque, IPermissaoDeCompras, IPermissaoDeRelatorios
+internal sealed class PermissaoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IPermissaoDoOperador, IPermissaoDaComanda, IPermissaoDeCliente, IPermissaoDoEstoque, IPermissaoDeCompras, IPermissaoDeRelatorios, IPermissaoDoCalendario
 {
     public async Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken)
     {

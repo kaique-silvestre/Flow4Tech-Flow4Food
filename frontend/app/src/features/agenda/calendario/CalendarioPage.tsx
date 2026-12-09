@@ -1,0 +1,321 @@
+import {
+  Button,
+  Chip,
+  EmptyState,
+  Icon,
+  Notice,
+  Skeleton,
+  Switch,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  useFaixa,
+} from "@flow4tech/design-system";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useOnline, useTelaQuePodeDesatualizar } from "../../fila/conexao";
+import { TituloDaTela } from "../../pagina/titulo";
+import { usePermissoes } from "../../sessao/permissoes";
+import { contaDaSessao } from "../../sessao/sessao";
+import "./calendario.css";
+import { DetalheDaOcorrencia } from "./DetalheDaOcorrencia";
+import { CHAVE_DO_CALENDARIO, carregarOcorrencias, carregarUnidades, concluirTarefa } from "./dados";
+import { EditorDeItem } from "./EditorDeItem";
+import {
+  hojeIso,
+  type ItemDoCalendario,
+  janelaDaVisao,
+  mover,
+  type Ocorrencia,
+  podeMarcar,
+  tituloDoPeriodo,
+  VISOES,
+  type Visao,
+} from "./logica";
+import { VisaoDeDias } from "./VisaoDeDias";
+import { VisaoDoMes } from "./VisaoDoMes";
+
+const SEM_PERMISSAO = "Você não tem permissão para isso.";
+
+type Painel =
+  | { tipo: "detalhe"; ocorrencia: Ocorrencia }
+  | {
+      tipo: "editor";
+      vez: number;
+      novo: "evento" | "tarefa";
+      existente: { item: ItemDoCalendario; ocorrencia: Ocorrencia } | null;
+    };
+
+/**
+ * Calendário at /gestao/calendario (prototype `screen=calendario`): events and tasks of the unit and of the organization, in month, week, day and list; a repeating one with its exceptions.
+ * Who may see (`calendario:ver`) reads; who manages (`calendario:gerenciar`) creates, edits and deletes; who may tick tasks (`calendario:concluir-tarefa`) does it on their own (a manager on any).
+ * Not in this ticket: the layers of the system (payments, deliveries, promotions), dragging to reschedule and the hour grid of week and day.
+ */
+export function CalendarioPage() {
+  const queryClient = useQueryClient();
+  const permissoes = usePermissoes();
+  const online = useOnline();
+  const celular = useFaixa() === "celular";
+  const conta = contaDaSessao();
+  const ver = permissoes.carregado && permissoes.pode("calendario:ver");
+  const gerencia = permissoes.pode("calendario:gerenciar");
+  const concluir = permissoes.pode("calendario:concluir-tarefa");
+  const [escolhida, setEscolhida] = useState<Visao | null>(null);
+  const visao: Visao = escolhida ?? (celular ? "lista" : "mes");
+  const [ancora, setAncora] = useState(hojeIso);
+  const [mostraEventos, setMostraEventos] = useState(true);
+  const [mostraTarefas, setMostraTarefas] = useState(true);
+  const [soUnidade, setSoUnidade] = useState(false);
+  const [painel, setPainel] = useState<Painel | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [marcando, setMarcando] = useState<string | null>(null);
+  const [falhaAoMarcar, setFalhaAoMarcar] = useState<string | null>(null);
+  const hoje = hojeIso();
+  const janela = janelaDaVisao(visao, ancora);
+
+  const consulta = useQuery({
+    queryKey: [...CHAVE_DO_CALENDARIO, janela.de, janela.ate, soUnidade],
+    queryFn: () => carregarOcorrencias(janela.de, janela.ate, soUnidade),
+    enabled: ver,
+    placeholderData: keepPreviousData,
+  });
+  const unidades = useQuery({ queryKey: ["calendario", "unidades"], queryFn: carregarUnidades, enabled: ver });
+  useTelaQuePodeDesatualizar(consulta.data === undefined ? null : "O calendário pode estar desatualizado.");
+
+  if (!online && consulta.data === undefined) {
+    return <p>O calendário aparece quando a conexão voltar.</p>;
+  }
+
+  if (!permissoes.carregado) {
+    return <Skeleton rows={4} label="Carregando o calendário" />;
+  }
+
+  if (!ver) {
+    return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
+  }
+
+  const nomesDasUnidades = new Map((unidades.data ?? []).map((u) => [u.id, u.nome]));
+  const recarregar = () => void queryClient.invalidateQueries({ queryKey: CHAVE_DO_CALENDARIO });
+  const ocorrencias = (consulta.data ?? []).filter((o) => (o.tipo === "tarefa" ? mostraTarefas : mostraEventos));
+  const marcavel = (o: Ocorrencia) => podeMarcar(o, gerencia, concluir, conta);
+  const abrirEditor = (
+    novo: "evento" | "tarefa",
+    existente: { item: ItemDoCalendario; ocorrencia: Ocorrencia } | null,
+  ) => {
+    setAviso(null);
+    setPainel((antes) => ({ tipo: "editor", vez: (antes?.tipo === "editor" ? antes.vez : 0) + 1, novo, existente }));
+  };
+
+  async function marcar(o: Ocorrencia) {
+    const chave = `${o.itemId}-${o.dataOriginal}`;
+    setMarcando(chave);
+    setFalhaAoMarcar(null);
+    setAviso(null);
+    const resposta = await concluirTarefa(o.itemId, o.dataOriginal, !o.concluida);
+    setMarcando(null);
+    if (resposta.ok) {
+      setAviso(o.concluida ? `“${o.titulo}” reaberta.` : `“${o.titulo}” concluída.`);
+      recarregar();
+      return;
+    }
+
+    setFalhaAoMarcar(resposta.mensagem);
+  }
+
+  const irPara = (dia: string, nova: Visao) => {
+    setAncora(dia);
+    setEscolhida(nova);
+  };
+
+  function conteudo() {
+    if (consulta.isPending) {
+      return visao === "mes" ? (
+        <div className="cal-esqueleto-mes" role="status" aria-label="Carregando o calendário" aria-busy="true">
+          {Array.from({ length: 35 }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed-length list of identical placeholders, it never reorders.
+            <span key={i} className="f4-skeleton" aria-hidden="true" />
+          ))}
+        </div>
+      ) : (
+        <Skeleton rows={6} label="Carregando o calendário" />
+      );
+    }
+
+    if (!consulta.data) {
+      return (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" onClick={() => void consulta.refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível carregar o calendário.
+        </Notice>
+      );
+    }
+
+    const vazio = ocorrencias.length === 0;
+    if (visao === "mes") {
+      return (
+        <>
+          {vazio ? <p className="cal-vazio-mes">Nada marcado neste período.</p> : null}
+          <VisaoDoMes
+            janela={janela}
+            ancora={ancora}
+            hoje={hoje}
+            ocorrencias={ocorrencias}
+            onAbrir={(ocorrencia) => setPainel({ tipo: "detalhe", ocorrencia })}
+            onDia={(dia) => irPara(dia, "dia")}
+          />
+        </>
+      );
+    }
+
+    if (vazio && visao === "lista") {
+      return (
+        <EmptyState title="Nada marcado neste período.">
+          {gerencia
+            ? "Crie um evento ou uma tarefa para ele aparecer aqui."
+            : "Quando alguém marcar algo, aparece aqui."}
+        </EmptyState>
+      );
+    }
+
+    return (
+      <VisaoDeDias
+        janela={janela}
+        hoje={hoje}
+        ocorrencias={ocorrencias}
+        todosOsDias={visao !== "lista"}
+        semana={visao === "semana"}
+        unidades={nomesDasUnidades}
+        podeMarcar={marcavel}
+        marcando={marcando}
+        onAbrir={(ocorrencia) => setPainel({ tipo: "detalhe", ocorrencia })}
+        onMarcar={(o) => void marcar(o)}
+      />
+    );
+  }
+
+  return (
+    <section className="cal" aria-labelledby="cal-titulo">
+      <TituloDaTela
+        titleId="cal-titulo"
+        title="Calendário"
+        {...(celular ? {} : { subtitle: "Eventos e tarefas da unidade e da organização, com repetição." })}
+        actions={
+          gerencia ? (
+            <>
+              <Button variant="secondary" onClick={() => abrirEditor("tarefa", null)}>
+                Nova tarefa
+              </Button>
+              <Button onClick={() => abrirEditor("evento", null)}>Novo evento</Button>
+            </>
+          ) : undefined
+        }
+      />
+      {aviso ? <Notice tone="info">{aviso}</Notice> : null}
+      {falhaAoMarcar ? <Notice tone="error">{falhaAoMarcar}</Notice> : null}
+      {gerencia ? null : <Notice tone="info">Você só consulta o calendário.</Notice>}
+      <Tabs value={visao} onValueChange={(v) => setEscolhida(v as Visao)} className="cal-tabs">
+        <div className="cal-barra">
+          <div className="cal-nav">
+            <Button
+              variant="secondary"
+              iconOnly
+              aria-label="Período anterior"
+              onClick={() => setAncora(mover(visao, ancora, -1))}
+            >
+              <Icon name="back" />
+            </Button>
+            <Button variant="secondary" onClick={() => setAncora(hojeIso())}>
+              Hoje
+            </Button>
+            <Button
+              variant="secondary"
+              iconOnly
+              aria-label="Próximo período"
+              onClick={() => setAncora(mover(visao, ancora, 1))}
+            >
+              <span className="cal-seta-adiante" aria-hidden="true">
+                <Icon name="chevron" />
+              </span>
+            </Button>
+            <h2 className="cal-periodo" aria-live="polite">
+              {tituloDoPeriodo(visao, ancora)}
+            </h2>
+          </div>
+        </div>
+        <TabList aria-label="Visualização">
+          {VISOES.map((v) => (
+            <Tab key={v.value} value={v.value}>
+              {v.label}
+            </Tab>
+          ))}
+        </TabList>
+        <div className="cal-filtros">
+          <div className="cal-chips" role="group" aria-label="Mostrar">
+            <Chip
+              selected={mostraEventos}
+              onClick={() => (mostraTarefas ? setMostraEventos(!mostraEventos) : setMostraEventos(true))}
+            >
+              Eventos
+            </Chip>
+            <Chip
+              selected={mostraTarefas}
+              onClick={() => (mostraEventos ? setMostraTarefas(!mostraTarefas) : setMostraTarefas(true))}
+            >
+              Tarefas
+            </Chip>
+          </div>
+          <Switch
+            label={soUnidade ? "Só desta unidade" : "Unidade e organização"}
+            checked={soUnidade}
+            onCheckedChange={setSoUnidade}
+          />
+        </div>
+        <TabPanel value={visao} className="cal-vista" aria-busy={consulta.isFetching || undefined}>
+          {conteudo()}
+        </TabPanel>
+      </Tabs>
+      {painel?.tipo === "detalhe" ? (
+        <DetalheDaOcorrencia
+          key={`${painel.ocorrencia.itemId}-${painel.ocorrencia.dataOriginal}`}
+          ocorrencia={painel.ocorrencia}
+          unidades={nomesDasUnidades}
+          gerencia={gerencia}
+          podeMarcar={marcavel(painel.ocorrencia)}
+          tarefaDeOutro={painel.ocorrencia.tipo === "tarefa" && !marcavel(painel.ocorrencia)}
+          onFechar={() => setPainel(null)}
+          onEditar={(item, ocorrencia) =>
+            abrirEditor(item.tipo === "tarefa" ? "tarefa" : "evento", { item, ocorrencia })
+          }
+          onMudou={(texto) => {
+            setPainel(null);
+            setAviso(texto);
+            recarregar();
+          }}
+        />
+      ) : null}
+      {painel?.tipo === "editor" && gerencia ? (
+        <EditorDeItem
+          key={painel.vez}
+          existente={painel.existente}
+          tipoNovo={painel.novo}
+          diaInicial={visao === "dia" ? ancora : hoje}
+          conta={conta}
+          onFechar={() => setPainel(null)}
+          onSalvo={(texto) => {
+            setPainel(null);
+            setAviso(texto);
+            recarregar();
+          }}
+          onDesatualizado={recarregar}
+        />
+      ) : null}
+    </section>
+  );
+}

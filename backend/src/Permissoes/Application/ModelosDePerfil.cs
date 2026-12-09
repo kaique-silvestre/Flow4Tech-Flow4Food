@@ -22,6 +22,7 @@ public static class ModelosDePerfil
     [
         "comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
+        "calendario:ver", "calendario:concluir-tarefa",
     ];
 
     private static readonly string[] Caixa =
@@ -29,6 +30,7 @@ public static class ModelosDePerfil
         "comanda:ver", "comanda:ver-comandas-de-outros", "comanda:receber-pagamento", "comanda:fechar", "comanda:remover-taxa-servico", "comanda:dividir", "comanda:reimprimir",
         "pagamento:registrar", "pagamento:ver", "pagamento:dividir", "pagamento:registrar-gorjeta", "caixa:ver", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria", "caixa:fechar-cego", "produto:ver", "mesa:ver", "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:vincular", "reserva:ver",
         "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver",
+        "calendario:ver", "calendario:concluir-tarefa",
     ];
 
     // Store credit and vouchers (F4-0149, assumption to be confirmed by the owner): the cashier and the manager sell on credit, settle debts and see both; only the manager sets a customer's limit and issues
@@ -54,6 +56,7 @@ public static class ModelosDePerfil
         "equipe:ver", "equipe:gerenciar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
+        "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

@@ -11,5 +11,6 @@
   "Clientes": [],
   "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"],
   "Equipe": ["Organizacao"],
-  "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque"]
+  "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque"],
+  "Calendario": ["Organizacao"]
 }
