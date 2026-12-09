@@ -71,7 +71,13 @@ export function filtrar(insumos: readonly Insumo[], busca: string, situacao: Sit
 
 export type Movimento = components["schemas"]["MovimentoDeEstoqueDto"];
 
-export const TIPOS: Record<string, string> = { "entrada-manual": "Entrada manual", estorno: "Estorno" };
+export const TIPOS: Record<string, string> = {
+  "entrada-manual": "Entrada manual",
+  estorno: "Estorno",
+  "saida-venda": "Venda",
+  "saida-cortesia": "Cortesia",
+  "saida-brinde": "Brinde",
+};
 
 export const MOTIVOS_DE_ENTRADA = ["Compra sem nota", "Doação", "Devolução ao estoque", "Outro"];
 

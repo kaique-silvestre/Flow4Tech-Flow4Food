@@ -49,12 +49,15 @@ public enum ResultadoDaEdicao
     /// <summary>The customer is anonymized or revoked the consent: it is not linked to anything new.</summary>
     ClienteIndisponivel,
 
+    /// <summary>Blocking is on and the stock does not cover the larger quantity.</summary>
+    SemEstoque,
+
     /// <summary>The engine refused the refund (not held, or beyond the limit). Answered as 403 with a typed body.</summary>
     Negado,
 }
 
 /// <summary><c>Comanda</c> is the comanda after the write (with its new version); <c>Item</c> is set by an item edit; <c>VersaoAtual</c> is set on a stale version.</summary>
-public sealed record ResultadoDaEdicaoDaComanda(ResultadoDaEdicao Resultado, Comanda? Comanda = null, ItemDaComanda? Item = null, int? VersaoAtual = null, int ItensCancelados = 0);
+public sealed record ResultadoDaEdicaoDaComanda(ResultadoDaEdicao Resultado, Comanda? Comanda = null, ItemDaComanda? Item = null, int? VersaoAtual = null, int ItensCancelados = 0, IReadOnlyList<string>? SemEstoque = null);
 
 /// <summary>
 /// Everything a waiter or manager changes on an open comanda without receiving money: an item's quantity or note, the name, the responsible waiter, the head count and the general note, and cancelling
@@ -73,12 +76,27 @@ public sealed class GestaoDaEdicaoDaComanda(
     IPermissaoDaComanda permissoes,
     GestaoDePagamentos pagamentos,
     IConsultaDeVinculo vinculo,
+    EstoqueDaComanda estoque,
     IClock clock)
 {
     /// <summary>Changes the quantity (1 or more; to remove an item cancel it) and the note of a launched item. The frozen price and options never change.</summary>
-    public Task<ResultadoDaEdicaoDaComanda> AlterarItemAsync(IRequestContext request, Guid comandaId, Guid itemId, int versao, int quantidade, string? observacao, CancellationToken cancellationToken = default)
+    public async Task<ResultadoDaEdicaoDaComanda> AlterarItemAsync(IRequestContext request, Guid comandaId, Guid itemId, int versao, int quantidade, string? observacao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            return await AlterarItemNaUnidadeAsync(request, comandaId, itemId, versao, quantidade, observacao, cancellationToken);
+        }
+        catch (SemEstoqueException recusa)
+        {
+            return recusa.Itens.Count == 0
+                ? new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.Invalido)
+                : new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.SemEstoque, SemEstoque: recusa.Itens);
+        }
+    }
+
+    private Task<ResultadoDaEdicaoDaComanda> AlterarItemNaUnidadeAsync(IRequestContext request, Guid comandaId, Guid itemId, int versao, int quantidade, string? observacao, CancellationToken cancellationToken)
+    {
         return unitOfWork.ExecuteAsync(
             request,
             async ct =>
@@ -126,6 +144,8 @@ public sealed class GestaoDaEdicaoDaComanda(
                 {
                     throw new InvalidOperationException("O item mudou durante a alteracao.");
                 }
+
+                await estoque.AjustarAsync(request, item, quantidade, ct);
 
                 var antes = new JsonObject { ["produto"] = item.ProdutoNome, ["quantidade"] = item.Quantidade, ["observacao"] = item.Observacao };
                 var depois = new JsonObject { ["comandaNumero"] = comanda.Numero, ["produto"] = item.ProdutoNome, ["quantidade"] = quantidade, ["observacao"] = nota, ["versao"] = versao + 1 };
@@ -277,6 +297,10 @@ public sealed class GestaoDaEdicaoDaComanda(
                     {
                         return await FalhaDeVersaoAsync(org, comandaId, ct);
                     }
+
+                    // Before the refund: the stock balances are locked ahead of its audit records.
+                    var vivos = (await rodadas.ListarItensAsync(org.OrganizationId, comandaId, ct)).Where(i => i.Estado == EstadoDoItem.Lancado).ToList();
+                    await estoque.LiberarAsync(request, vivos, ct);
 
                     var estornado = 0L;
                     if (comPagamento)

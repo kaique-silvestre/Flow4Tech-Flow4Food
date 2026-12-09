@@ -33,6 +33,7 @@ const MENSAGENS: Record<string, string> = {
   "sem-controle": "Este insumo não controla estoque.",
   "ja-estornado": "Esta movimentação já foi estornada.",
   "nao-estornavel": "Esta movimentação não pode ser estornada por aqui.",
+  "ja-devolvido": "Este item já voltou ao estoque.",
 };
 
 function mensagemDe(status: number, erro: unknown): string {
@@ -79,7 +80,10 @@ function Lista({
         const nome = TIPOS[m.tipo] ?? m.tipo;
         const variacao = comSinal(Number(m.quantidade), insumo.unidadeBase, true);
         const quandoFoi = quando.format(new Date(m.quando));
-        const estornavel = m.tipo === "entrada-manual" && !m.estornadoPorId;
+        // A manual entry is reversed here; a sale is undone by giving its comanda line back.
+        const devolve = m.tipo.startsWith("saida-") && m.itemDeComandaId !== null;
+        const estornavel = (m.tipo === "entrada-manual" || devolve) && !m.estornadoPorId;
+        const acao = devolve ? "Devolver" : "Estornar";
         return (
           <LogItem
             key={m.id}
@@ -99,10 +103,10 @@ function Lista({
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label={`Estornar ${nome} de ${quandoFoi}`}
+                    aria-label={`${acao} ${nome} de ${quandoFoi}`}
                     onClick={() => onEstornar(m)}
                   >
-                    Estornar
+                    {acao}
                   </Button>
                 ) : null}
               </span>
@@ -196,12 +200,12 @@ function useEnvio(onMudou: () => void, onFechar: () => void) {
     mudou: () => {
       chave.current = uuidv7();
     },
-    enviar: async (fazer: (chave: string) => Promise<{ data?: unknown; error?: unknown; response: Response }>) => {
+    enviar: async (fazer: (chave: string) => Promise<{ error?: unknown; response: Response }>) => {
       setFalha(undefined);
       setEnviando(true);
       try {
-        const { data, error, response } = await fazer(chave.current);
-        if (data) {
+        const { error, response } = await fazer(chave.current);
+        if (response.ok) {
           await cache.invalidateQueries({ queryKey: ["estoque", "movimentos"] });
           onMudou();
           onFechar();
@@ -320,19 +324,26 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
   const id = useId();
   const [motivo, setMotivo] = useState("");
   const envio = useEnvio(onMudou, onFechar);
+  const item = movimento.tipo.startsWith("saida-") ? movimento.itemDeComandaId : null;
+  const acao = item ? "Devolver" : "Estornar";
 
   function estornar(evento: FormEvent) {
     evento.preventDefault();
     if (motivo.trim().length < 3) {
-      envio.recusar("Informe o motivo do estorno.");
+      envio.recusar(item ? "Informe o motivo da devolução." : "Informe o motivo do estorno.");
       return;
     }
 
     void envio.enviar((chave) =>
-      api.POST("/estoque/insumos/{id}/movimentos/{movimentoId}/estorno", {
-        params: { path: { id: insumo.id, movimentoId: movimento.id } },
-        body: { motivo: motivo.trim(), chave },
-      }),
+      item
+        ? api.POST("/comandas/itens/{itemId}/devolver-estoque", {
+            params: { path: { itemId: item } },
+            body: { motivo: motivo.trim() },
+          })
+        : api.POST("/estoque/insumos/{id}/movimentos/{movimentoId}/estorno", {
+            params: { path: { id: insumo.id, movimentoId: movimento.id } },
+            body: { motivo: motivo.trim(), chave },
+          }),
     );
   }
 
@@ -341,7 +352,7 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
       open
       onOpenChange={(aberta) => !aberta && onFechar()}
       dialogo
-      title="Estornar movimentação"
+      title={item ? "Devolver ao estoque" : "Estornar movimentação"}
       description={`${insumo.nome}, ${comSinal(Number(movimento.quantidade), insumo.unidadeBase, true)}`}
       error={envio.falha}
       loading={envio.enviando}
@@ -351,12 +362,13 @@ export function EstornoSheet({ insumo, movimento, onFechar, onMudou }: Props & {
             Cancelar
           </Button>
           <Button type="submit" form={id} loading={envio.enviando}>
-            Estornar
+            {acao}
           </Button>
         </>
       }
     >
       <form id={id} onSubmit={estornar} noValidate>
+        {item ? <p className="f4-field-hint">Volta tudo o que este item consumiu. A conta não muda.</p> : null}
         <TextField
           label="Motivo"
           value={motivo}

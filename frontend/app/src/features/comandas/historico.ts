@@ -90,6 +90,8 @@ export function linhaDoHistorico(e: Pick<EventoDoHistorico, "acao" | "antes" | "
         detalhe: juntar(depois["produto"], quantidade === null ? null : `${quantidade} un.`, depois["observacao"]),
       };
     }
+    case "comanda:devolver-estoque":
+      return { titulo: "Item devolvido ao estoque", detalhe: juntar(depois["produto"], depois["motivo"]) };
     case "comanda:renomear":
       return { titulo: "Comanda renomeada", detalhe: deAte(antes["identificacao"], depois["identificacao"]) };
     case "comanda:transferir-mesa":

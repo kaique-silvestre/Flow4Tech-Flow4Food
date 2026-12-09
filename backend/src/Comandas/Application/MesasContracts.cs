@@ -18,6 +18,9 @@ public static class MesaPermissions
 [AuditCatalog]
 public static class ComandasAuditActions
 {
+    /// <summary>A sold line returned to stock.</summary>
+    public const string DevolverAoEstoque = "comanda:devolver-estoque";
+
     public const string CriarMesa = "mesa:criar";
 
     public const string CriarArea = "area:criar";

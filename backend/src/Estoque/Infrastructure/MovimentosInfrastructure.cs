@@ -96,6 +96,15 @@ public sealed class PostgresMovimentoStore : IMovimentoStore
         return (await MapearAsync(context, rows, cancellationToken)).SingleOrDefault();
     }
 
+    public async Task ReservarAsync(Guid organizationId, ChaveDoSaldo saldo, decimal quantidade, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(saldo);
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync(
+            $"UPDATE estoque_saldos SET reservado = reservado + {quantidade} WHERE unidade_id = {saldo.UnidadeId} AND insumo_id = {saldo.InsumoId}",
+            cancellationToken);
+    }
+
     public async Task<Movimento?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));

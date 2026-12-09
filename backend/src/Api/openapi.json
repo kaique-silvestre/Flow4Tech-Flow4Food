@@ -5297,6 +5297,77 @@
         "x-permission": "comanda:cancelar"
       }
     },
+    "/comandas/itens/{itemId}/devolver-estoque": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "devolverItemAoEstoque",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolverAoEstoqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComandaErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComandaErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComandaErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "estoque:estornar-movimento"
+      }
+    },
     "/comandas/garcons": {
       "get": {
         "tags": [
@@ -10187,6 +10258,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "semEstoque": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11720,6 +11800,20 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "DevolverAoEstoqueRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13842,7 +13936,8 @@
           "estornaId",
           "estornadoPorId",
           "valorCentavos",
-          "saldoValorCentavos"
+          "saldoValorCentavos",
+          "itemDeComandaId"
         ],
         "type": "object",
         "properties": {
@@ -13918,6 +14013,13 @@
               "string"
             ],
             "format": "int64"
+          },
+          "itemDeComandaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -15308,6 +15410,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemIgnoradoDto"
+            }
+          },
+          "semEstoque": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
             }
           }
         }

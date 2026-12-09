@@ -57,6 +57,9 @@ public enum ResultadoDeRodada
 
     /// <summary>Every item of the previous round is now unavailable: nothing is written, the reasons are reported.</summary>
     NadaParaRepetir,
+
+    /// <summary>Blocking is on and the stock does not cover the recipes: the whole round is refused.</summary>
+    SemEstoque,
 }
 
 /// <summary>Why an item of the previous round was not repeated.</summary>
@@ -76,7 +79,7 @@ public static class MotivoDeItemIgnorado
 public sealed record ItemIgnorado(Guid ProdutoId, string ProdutoNome, int Quantidade, string Motivo);
 
 /// <summary><c>Versao</c> is the comanda version after the write (or the one the round produced, on a repeat); <c>VersaoAtual</c> is set on a stale version.</summary>
-public sealed record ResultadoDeEscrita(ResultadoDeRodada Resultado, RodadaComItens? Rodada = null, ItemDaComanda? Item = null, int? Versao = null, int? VersaoAtual = null, IReadOnlyList<ItemIgnorado>? Ignorados = null);
+public sealed record ResultadoDeEscrita(ResultadoDeRodada Resultado, RodadaComItens? Rodada = null, ItemDaComanda? Item = null, int? Versao = null, int? VersaoAtual = null, IReadOnlyList<ItemIgnorado>? Ignorados = null, IReadOnlyList<string>? SemEstoque = null);
 
 /// <summary><c>OpcaoIds</c> are ids only: name and price come from the menu on the server, never from the client. <c>Assento</c> is the optional seat (1 to 99) the item belongs to, used by the split of the bill.</summary>
 public sealed record ItemParaLancar(Guid ProdutoId, int Quantidade, string? Observacao, IReadOnlyList<Guid>? OpcaoIds = null, int? Assento = null);
@@ -126,13 +129,14 @@ public sealed class GestaoDeRodadas(
     GestaoDePagamentos pagamentos,
     IHorarioDeFuncionamento horario,
     ISettings settings,
+    EstoqueDaComanda estoque,
     IClock clock)
 {
     public Task<ResultadoDeEscrita> LancarAsync(IRequestContext request, Guid comandaId, Guid rodadaId, int versao, IReadOnlyList<ItemParaLancar> itens, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(itens);
-        return unitOfWork.ExecuteAsync(request, ct => LancarNaUnidadeAsync(request, comandaId, rodadaId, versao, itens, null, ct), cancellationToken);
+        return ComEstoqueAsync(() => unitOfWork.ExecuteAsync(request, ct => LancarNaUnidadeAsync(request, comandaId, rodadaId, versao, itens, null, ct), cancellationToken));
     }
 
     /// <summary>
@@ -143,7 +147,7 @@ public sealed class GestaoDeRodadas(
     public Task<ResultadoDeEscrita> RepetirUltimaAsync(IRequestContext request, Guid comandaId, Guid rodadaId, int versao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return unitOfWork.ExecuteAsync(
+        return ComEstoqueAsync(() => unitOfWork.ExecuteAsync(
             request,
             async ct =>
             {
@@ -213,7 +217,21 @@ public sealed class GestaoDeRodadas(
                 var resultado = await LancarNaUnidadeAsync(request, comandaId, rodadaId, versao, lancaveis, anterior, ct);
                 return resultado.Resultado == ResultadoDeRodada.Ok ? resultado with { Ignorados = ignorados } : resultado;
             },
-            cancellationToken);
+            cancellationToken));
+    }
+
+    private static async Task<ResultadoDeEscrita> ComEstoqueAsync(Func<Task<ResultadoDeEscrita>> escrever)
+    {
+        try
+        {
+            return await escrever();
+        }
+        catch (SemEstoqueException recusa)
+        {
+            return recusa.Itens.Count == 0
+                ? new ResultadoDeEscrita(ResultadoDeRodada.Invalido)
+                : new ResultadoDeEscrita(ResultadoDeRodada.SemEstoque, SemEstoque: recusa.Itens);
+        }
     }
 
     private async Task<ResultadoDeEscrita> LancarNaUnidadeAsync(IRequestContext request, Guid comandaId, Guid rodadaId, int versao, IReadOnlyList<ItemParaLancar> itens, Guid? repeticaoDe, CancellationToken ct)
@@ -313,7 +331,9 @@ public sealed class GestaoDeRodadas(
         }
 
         var resultado = new RodadaComItens(rodada, lista);
+        var congeladas = await estoque.ReservarAsync(request, lista, ct);
         await rodadas.InserirRodadaAsync(org.OrganizationId, resultado, ct);
+        await estoque.CongelarAsync(request, congeladas, ct);
         foreach (var p in aplicadas)
         {
             await descontos.InserirAsync(org.OrganizationId, comanda.UnidadeId, new Desconto(EntityId.New().Value, comandaId, lista[p.Indice].Id, FormaDoDesconto.Valor, null, p.DescontoCentavos, p.DescontoCentavos, "Promoção: " + p.Nome, request.UserId, enviadaEm, p.PromocaoId), ct);
@@ -435,6 +455,7 @@ public sealed class GestaoDeRodadas(
                     throw new RecusaDoDesfazer(ResultadoDeRodada.RodadaJaDesfeita);
                 }
 
+                await estoque.LiberarAsync(request, atual.Itens, ct);
                 var novaVersao = (await comandas.AcharAsync(org.OrganizationId, org.UnitId, comandaId, ct))!.Versao;
                 var depois = await rodadas.AcharRodadaAsync(org.OrganizationId, rodadaId, ct);
                 var audit_ = new JsonObject { ["itens"] = rodada.Itens.Count, ["motivo"] = RegrasDeRodada.MotivoDesfeito, ["versao"] = novaVersao };
@@ -496,6 +517,8 @@ public sealed class GestaoDeRodadas(
                 {
                     throw new InvalidOperationException("O item mudou durante o cancelamento.");
                 }
+
+                await estoque.LiberarAsync(request, [item], ct);
 
                 var depois = new JsonObject { ["produto"] = item.ProdutoNome, ["quantidade"] = item.Quantidade, ["motivo"] = palavra, ["versao"] = versao + 1 };
                 await audit.RecordAsync(request, new AuditEntry { Action = ComandasAuditActions.CancelarItem, ObjectType = "item-comanda", ObjectId = itemId.ToString("D"), After = depois }, ct);

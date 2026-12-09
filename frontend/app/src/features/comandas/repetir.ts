@@ -45,6 +45,11 @@ export interface ItemIgnorado {
   motivo: string;
 }
 
+/** The refusal of a write that the stock does not cover (blocking on), naming the products. */
+export function textoSemEstoque(produtos: readonly string[] | null | undefined): string {
+  return `Sem estoque para: ${produtos?.join(", ") || "um dos itens"}. Não foi enviado.`;
+}
+
 /** Why the server left an item out, in the words the floor uses. */
 export function motivoDoIgnorado(motivo: string): string {
   switch (motivo) {

@@ -1412,6 +1412,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/comandas/itens/{itemId}/devolver-estoque": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["devolverItemAoEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/comandas/garcons": {
         parameters: {
             query?: never;
@@ -2533,6 +2549,7 @@ export interface components {
             codigo: string;
             /** Format: int32 */
             versaoAtual?: null | number | string;
+            semEstoque?: null | string[];
         };
         ComprovanteContaDto: {
             /** Format: int64 */
@@ -2887,6 +2904,9 @@ export interface components {
             dividaCentavos: number | string;
             /** Format: int64 */
             disponivelCentavos: number | string;
+        };
+        DevolverAoEstoqueRequest: {
+            motivo: null | string;
         };
         DividirContaRequest: {
             /** Format: uuid */
@@ -3434,6 +3454,8 @@ export interface components {
             valorCentavos: null | number | string;
             /** Format: int64 */
             saldoValorCentavos: null | number | string;
+            /** Format: uuid */
+            itemDeComandaId: null | string;
         };
         MovimentoDeItensDto: {
             origem: components["schemas"]["ComandaDto"];
@@ -3767,6 +3789,7 @@ export interface components {
             /** Format: int32 */
             versaoAtual: null | number | string;
             ignorados: components["schemas"]["ItemIgnoradoDto"][];
+            semEstoque?: null | string[];
         };
         RepetirRodadaRequest: {
             /** Format: uuid */
@@ -9136,6 +9159,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ComandaErro"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+        };
+    };
+    devolverItemAoEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevolverAoEstoqueRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComandaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

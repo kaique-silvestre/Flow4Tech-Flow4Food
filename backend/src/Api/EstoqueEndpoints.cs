@@ -58,7 +58,8 @@ internal sealed record MovimentoDeEstoqueDto(
     Guid? EstornaId,
     Guid? EstornadoPorId,
     long? ValorCentavos,
-    long? SaldoValorCentavos);
+    long? SaldoValorCentavos,
+    Guid? ItemDeComandaId);
 
 /// <summary>Newest first. <c>Proxima</c> goes in <c>antes</c> to read the older ones.</summary>
 internal sealed record ExtratoDeEstoqueDto(List<MovimentoDeEstoqueDto> Movimentos, long? Proxima);
@@ -213,7 +214,8 @@ internal static class EstoqueEndpoints
         m.EstornaId,
         m.EstornadoPorId,
         veCusto ? m.ValorCentavos : null,
-        veCusto ? m.SaldoValorCentavos : null);
+        veCusto ? m.SaldoValorCentavos : null,
+        m.Origem is { Tipo: "item-comanda" } origem ? origem.Id : null);
 
     private static IResult Erro(ResultadoDoLancamento resultado)
     {

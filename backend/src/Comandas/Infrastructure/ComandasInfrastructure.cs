@@ -1625,6 +1625,8 @@ public static class ComandasServices
         services.AddSingleton<IEventosDeComandas, OutboxEventosDeComandas>();
         services.AddSingleton<GestaoDeComandas>();
         services.AddSingleton<IRodadasStore, PostgresRodadasStore>();
+        services.AddSingleton<IConsumosStore, PostgresConsumosStore>();
+        services.AddSingleton<EstoqueDaComanda>();
         services.AddSingleton<GestaoDeRodadas>();
         services.AddSingleton<GestaoDoRecebimento>();
         services.AddSingleton<GestaoDaTrocaDeMesa>();
@@ -1649,4 +1651,51 @@ public static class ComandasServices
         services.AddSingleton<FluxoDeComandas>();
         return services;
     }
+}
+
+/// <summary>The frozen recipe of each line (F4-0200). Raw SQL on the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>
+public sealed class PostgresConsumosStore : IConsumosStore
+{
+    public async Task GravarAsync(Guid organizationId, IReadOnlyList<FichaCongelada> fichas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fichas);
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        foreach (var f in fichas)
+        {
+            _ = await context.Database.ExecuteSqlAsync(
+                $"UPDATE itens_comanda SET ficha_quantidade = {f.Quantidade}, custo_centavos = {f.CustoCentavos}, custo_completo = {f.CustoCompleto} WHERE id = {f.ItemId}",
+                cancellationToken);
+            foreach (var c in f.Consumos)
+            {
+                _ = await context.Database.ExecuteSqlAsync(
+                    $"INSERT INTO item_consumos (organizacao_id, item_id, insumo_id, quantidade, controla_estoque) VALUES ({organizationId}, {f.ItemId}, {c.InsumoId}, {c.Quantidade}, {c.ControlaEstoque})",
+                    cancellationToken);
+            }
+        }
+    }
+
+    public async Task<IReadOnlyList<FichaCongelada>> ListarAsync(Guid organizationId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = itemIds.ToArray();
+        var linhas = await context.Database.SqlQuery<LinhaDeConsumo>(
+            $"""
+            SELECT i.id AS "ItemId", i.ficha_quantidade AS "FichaQuantidade", i.custo_centavos AS "CustoCentavos", i.custo_completo AS "CustoCompleto",
+                   c.insumo_id AS "InsumoId", c.quantidade AS "Quantidade", c.controla_estoque AS "ControlaEstoque"
+            FROM itens_comanda i
+            LEFT JOIN item_consumos c ON c.item_id = i.id
+            WHERE i.id = ANY({ids}) AND i.ficha_quantidade IS NOT NULL
+            """).ToListAsync(cancellationToken);
+        return [.. linhas
+            .GroupBy(l => l.ItemId)
+            .Select(g => new FichaCongelada(
+                g.Key,
+                g.First().FichaQuantidade,
+                g.First().CustoCentavos,
+                g.First().CustoCompleto,
+                [.. g.Where(l => l.InsumoId is not null).Select(l => new ConsumoCongelado(l.InsumoId!.Value, l.Quantidade!.Value, l.ControlaEstoque!.Value))]))];
+    }
+
+    private sealed record LinhaDeConsumo(Guid ItemId, int FichaQuantidade, long CustoCentavos, bool CustoCompleto, Guid? InsumoId, decimal? Quantidade, bool? ControlaEstoque);
 }

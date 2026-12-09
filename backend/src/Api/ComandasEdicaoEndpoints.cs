@@ -1,6 +1,7 @@
 using Flow4Tech.Clientes.Application;
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Comandas.Domain;
+using Flow4Tech.Estoque.Application;
 
 namespace Flow4Tech.Api;
 
@@ -33,6 +34,8 @@ internal sealed record EventoDoHistoricoDto(Guid Id, string Acao, DateTimeOffset
 internal sealed record GarcomDto(Guid Id, string Nome);
 
 internal sealed record HistoricoDaComandaDto(List<EventoDoHistoricoDto> Eventos);
+
+internal sealed record DevolverAoEstoqueRequest(string? Motivo);
 
 internal static class ComandasEdicaoEndpoints
 {
@@ -138,6 +141,32 @@ internal static class ComandasEdicaoEndpoints
             .Produces<ComandaErro>(StatusCodes.Status404NotFound)
             .Produces<ComandaErro>(StatusCodes.Status409Conflict);
 
+        // A sold line (closed comanda) returns to stock: every exit it caused is reversed. The bill does not change.
+        app.MapPost("/comandas/itens/{itemId:guid}/devolver-estoque", async (Guid itemId, DevolverAoEstoqueRequest body, RequestContextAccessor request, EstoqueDaComanda estoque, CancellationToken cancellationToken) =>
+            {
+                var r = await estoque.DevolverAsync(request, itemId, body.Motivo, cancellationToken);
+                var (status, codigo) = r switch
+                {
+                    ResultadoDaDevolucao.Ok => (StatusCodes.Status204NoContent, ""),
+                    ResultadoDaDevolucao.NaoEncontrado => (StatusCodes.Status404NotFound, "nao-encontrada"),
+                    ResultadoDaDevolucao.NaoBaixado => (StatusCodes.Status409Conflict, "nao-baixado"),
+                    ResultadoDaDevolucao.NadaADevolver => (StatusCodes.Status409Conflict, "nada-a-devolver"),
+                    ResultadoDaDevolucao.JaDevolvido => (StatusCodes.Status409Conflict, "ja-devolvido"),
+                    _ => (StatusCodes.Status400BadRequest, "invalido"),
+                };
+                return r == ResultadoDaDevolucao.Ok ? Results.NoContent() : Results.Json(new ComandaErro(codigo), statusCode: status);
+            })
+            .WithName("devolverItemAoEstoque")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(EstoquePermissions.EstornarMovimento)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ComandaErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<ComandaErro>(StatusCodes.Status404NotFound)
+            .Produces<ComandaErro>(StatusCodes.Status409Conflict);
+
         app.MapGet("/comandas/garcons", async (RequestContextAccessor request, ConsultaDeGarcons garcons, CancellationToken cancellationToken) =>
                 Results.Ok((await garcons.ListarAsync(request, cancellationToken)).Select(g => new GarcomDto(g.Id, g.Nome)).ToList()))
             .WithName("listGarconsDaUnidade")
@@ -177,11 +206,12 @@ internal static class ComandasEdicaoEndpoints
             ResultadoDaEdicao.CaixaSemDinheiro => (StatusCodes.Status409Conflict, "caixa-sem-dinheiro"),
             ResultadoDaEdicao.DividaMenorQueEstorno => (StatusCodes.Status409Conflict, "divida-menor-que-estorno"),
             ResultadoDaEdicao.Negado => (StatusCodes.Status403Forbidden, "negado"),
+            ResultadoDaEdicao.SemEstoque => (StatusCodes.Status409Conflict, "sem-estoque"),
             ResultadoDaEdicao.GarcomInvalido => (StatusCodes.Status400BadRequest, "garcom-invalido"),
             ResultadoDaEdicao.ClienteNaoEncontrado => (StatusCodes.Status404NotFound, "cliente-nao-encontrado"),
             ResultadoDaEdicao.ClienteIndisponivel => (StatusCodes.Status409Conflict, "cliente-indisponivel"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
-        return Results.Json(new ComandaErro(codigo, r.VersaoAtual), statusCode: status);
+        return Results.Json(new ComandaErro(codigo, r.VersaoAtual, r.SemEstoque is null ? null : [.. r.SemEstoque]), statusCode: status);
     }
 }

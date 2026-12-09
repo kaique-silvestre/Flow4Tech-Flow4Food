@@ -8,10 +8,10 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Duas comandas disputando a última unidade: com bloqueio ligado, só uma consegue (PostgreSQL real), sem deadlock
-- [ ] O item guarda consumos e custo do momento do lançamento
-- [ ] Recusa vinda da fila offline aparece como não enviada, com o motivo
-- [ ] Cortesia e brinde consomem estoque e ficam separados no extrato
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Duas comandas disputando a última unidade: com bloqueio ligado, só uma consegue (PostgreSQL real), sem deadlock
+- [x] O item guarda consumos e custo do momento do lançamento
+- [x] Recusa vinda da fila offline aparece como não enviada, com o motivo
+- [x] Cortesia e brinde consomem estoque e ficam separados no extrato
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

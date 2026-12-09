@@ -8,6 +8,14 @@ public sealed class RodadaRulesTests
     private static readonly DateTimeOffset Sent = new(2026, 11, 5, 20, 0, 0, TimeSpan.Zero);
 
     [Theory]
+    [InlineData(600, 2, 2, "600")]
+    [InlineData(600, 2, 3, "900")]
+    [InlineData(1, 3, 1, "0.333333")]
+    [InlineData(1, 3, 2, "0.666667")]
+    public void What_a_quantity_takes_comes_from_the_frozen_figure(int total, int frozen, int quantity, string expected) =>
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), RegrasDeRodada.ConsumoPara(total, frozen, quantity));
+
+    [Theory]
     [InlineData(0, true)]
     [InlineData(7, true)]
     [InlineData(8, true)]
