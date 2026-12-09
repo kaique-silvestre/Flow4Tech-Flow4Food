@@ -15,6 +15,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-04 | `.scratch/S-04-salao-rapido/` | 2026-11-06 | em andamento | F4-0044..F4-0072 |
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
+| S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
 
 ## Tickets
 
@@ -241,3 +242,20 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0219 | Raise the total JS bundle budget to 360 kB (owner approval) | governanca | - | - | `chore/integra-estoque-2` | - | done |
 | F4-0220 | CI fixes after the phase 3 push: libc-bin CVE in the image and outbox worker stop after dispose | governanca | - | `.scratch/governanca/issues/F4-0220-correcoes-do-ci-da-fase-3.md` | `dev-v2` | - | done |
 | F4-0221 | E2E simulated API lacked the stock production route; apt retries in the image | governanca | - | `.scratch/governanca/issues/F4-0221-e2e-da-api-simulada-e-apt-do-ci.md` | `dev-v2` | - | done |
+| F4-0222 | Spec of Fase 4: minimum parity (reports, dashboard, payables, team and commissions, calendar, users, import, daily summary) | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | - | `dev-v2` | - | done |
+| F4-0223 | Contas a pagar | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0223-contas-a-pagar.md` | - | - | ready-for-agent |
+| F4-0224 | Compra recebida gera conta a pagar | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0224-compra-gera-conta.md` | - | - | ready-for-agent |
+| F4-0225 | Colaboradores e regra de comissão | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0225-colaboradores-e-regra.md` | - | - | ready-for-agent |
+| F4-0226 | Comissão no fechamento da comanda | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0226-comissao-no-fechamento.md` | - | - | ready-for-agent |
+| F4-0227 | Base de leitura e vendas do dia | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0227-base-de-leitura-e-vendas-do-dia.md` | - | - | ready-for-agent |
+| F4-0228 | Relatórios de vendas | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0228-relatorios-de-vendas.md` | - | - | ready-for-agent |
+| F4-0229 | Caixa, perdas, cortesias e CMV por produto | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0229-caixa-perdas-cmv.md` | - | - | ready-for-agent |
+| F4-0230 | DRE gerencial | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0230-dre.md` | - | - | ready-for-agent |
+| F4-0231 | Dashboard e pendências | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0231-dashboard.md` | - | - | ready-for-agent |
+| F4-0232 | Usuários e perfis: lacunas contra o sistema antigo | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0232-usuarios-e-perfis-lacunas.md` | - | - | ready-for-agent |
+| F4-0233 | Calendário: eventos, recorrência e tarefas | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0233-calendario.md` | - | - | ready-for-agent |
+| F4-0234 | Camadas do sistema no calendário e lembretes | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0234-camadas-do-calendario.md` | - | - | ready-for-agent |
+| F4-0235 | Importação de clientes, comissões em aberto e saldos pendentes | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0235-importacao.md` | - | - | ready-for-agent |
+| F4-0236 | Resumo do dia | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0236-resumo-do-dia.md` | - | - | ready-for-agent |
+| F4-0237 | Painel ao vivo | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0237-painel-ao-vivo.md` | - | - | ready-for-agent |
+| F4-0238 | Conferência com o legado e fechamento da fase | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0238-conferencia-e-fechamento.md` | - | - | ready-for-agent |
