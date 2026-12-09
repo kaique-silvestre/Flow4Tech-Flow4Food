@@ -22,6 +22,8 @@ export interface ProdutoGestao {
   precoDaUnidadeCentavos: number | null;
   ativo: boolean;
   indisponivel: boolean;
+  /** Set by the stock, not by a person; the "acabou" switch never touches it. */
+  semEstoque: boolean;
   versao: number;
   promocao: Promocao | null;
 }
@@ -46,6 +48,7 @@ export function paraProdutoGestao(dto: ProdutoDto): ProdutoGestao {
     precoDaUnidadeCentavos: dto.precoDaUnidadeCentavos === null ? null : Number(dto.precoDaUnidadeCentavos),
     ativo: dto.ativo,
     indisponivel: dto.indisponivel,
+    semEstoque: dto.semEstoque,
     versao: Number(dto.versao),
     promocao: dto.promocao
       ? { precoCentavos: Number(dto.promocao.precoCentavos), inicio: dto.promocao.inicio, fim: dto.promocao.fim }
@@ -112,7 +115,7 @@ export function filtrar(produtos: readonly ProdutoGestao[], busca: string): Prod
   return produtos.filter((p) => normalizar(p.nome).includes(termo) || normalizar(p.codigo).includes(termo));
 }
 
-export type Situacao = "disponivel" | "acabou" | "inativo";
+export type Situacao = "disponivel" | "acabou" | "sem-estoque" | "inativo";
 export type Ordem = "nome" | "codigo" | "preco";
 
 /** Inactive wins over "acabou": a product off the menu is not "out of stock" on it. */
@@ -121,7 +124,11 @@ export function situacaoDe(p: ProdutoGestao): Situacao {
     return "inativo";
   }
 
-  return p.indisponivel ? "acabou" : "disponivel";
+  if (p.indisponivel) {
+    return "acabou";
+  }
+
+  return p.semEstoque ? "sem-estoque" : "disponivel";
 }
 
 /** The promotional price is what is charged right now: inside [inicio, fim) and not overridden by the unit's own price. */
@@ -140,7 +147,7 @@ export function resumir(produtos: readonly ProdutoGestao[], agora: number) {
   return {
     ativos: ativos.length,
     inativos: produtos.length - ativos.length,
-    acabou: ativos.filter((p) => p.indisponivel).length,
+    acabou: ativos.filter((p) => p.indisponivel || p.semEstoque).length,
     emPromocao: ativos.filter((p) => promocaoEmVigor(p, agora)).length,
   };
 }

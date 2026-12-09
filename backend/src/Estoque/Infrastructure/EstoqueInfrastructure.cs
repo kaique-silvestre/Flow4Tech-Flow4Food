@@ -255,6 +255,9 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<GestaoDeAlertas>();
         services.AddSingleton<IOutboxConsumer, AlertaNoMovimento>();
         services.AddSingleton<IOutboxConsumer, AlertaNaReserva>();
+        services.AddSingleton<DisponibilidadeDosProdutos>();
+        services.AddSingleton<IOutboxConsumer, DisponibilidadeNoMovimento>();
+        services.AddSingleton<IOutboxConsumer, DisponibilidadeNaReserva>();
         services.AddSingleton<ReconciliacaoDeAlertas>();
         services.AddHostedService(provider => new ReconciliacaoPeriodica(
             provider.GetRequiredService<ReconciliacaoDeAlertas>,

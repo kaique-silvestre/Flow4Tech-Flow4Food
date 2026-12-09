@@ -37,6 +37,7 @@ const produto = (id: string, nome: string, categoriaId: string, extra: Record<st
   ativo: true,
   versao: 3,
   indisponivel: false,
+  semEstoque: false,
   promocao: null,
   precoDaUnidadeCentavos: null,
   precoEfetivoCentavos: 1000,
@@ -399,6 +400,18 @@ describe("menu management screen from 500px: indicators, table and product windo
     expect(suco.querySelector("s")).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("link", { name: "Importar por planilha" })).toBeNull();
+  });
+
+  it("shows 'Sem estoque' apart from the manual 'acabou', which stays the person's to mark", async () => {
+    stubRede(
+      base({ "GET /cardapio/produtos/gestao": json([produto("agua", "Água", "bebidas", { semEstoque: true })]) }),
+    );
+    await renderEm("/salao/cardapio");
+
+    await screen.findByRole("table", { name: "Produtos" });
+    const [agua] = linhas() as [HTMLElement];
+    expect(agua).toHaveTextContent("Sem estoque");
+    expect(within(agua).getByRole("button", { name: "Acabou: Água" })).toBeVisible();
   });
 
   it("filters by search, status and category, orders, and clears the filters when nothing is left", async () => {
@@ -863,6 +876,10 @@ describe("menu functions (F4-0192)", () => {
 });
 
 describe("waiter's product grid", () => {
+  it("does not offer what the stock cannot make", () => {
+    expect(paraProduto({ id: "a", semEstoque: true, indisponivel: false }).indisponivel).toBe(true);
+  });
+
   it("reads the effective price, not the base one, and the 'acabou' flag", () => {
     const p = paraProduto({
       id: "a",

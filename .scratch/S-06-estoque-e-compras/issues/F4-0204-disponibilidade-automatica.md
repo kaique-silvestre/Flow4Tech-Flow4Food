@@ -8,8 +8,8 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Um 'acabou' marcado na mão não é desfeito pela reposição
-- [ ] Sem dependência do Cardapio para o Estoque (teste de arquitetura)
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Um 'acabou' marcado na mão não é desfeito pela reposição
+- [x] Sem dependência do Cardapio para o Estoque (teste de arquitetura)
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

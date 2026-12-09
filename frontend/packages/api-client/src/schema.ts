@@ -3973,6 +3973,7 @@ export interface components {
             precoDaUnidadeCentavos: null | number | string;
             /** Format: int64 */
             precoEfetivoCentavos: number | string;
+            semEstoque: boolean;
         };
         PromocaoDto: {
             /** Format: int64 */

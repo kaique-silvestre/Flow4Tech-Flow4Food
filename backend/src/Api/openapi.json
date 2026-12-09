@@ -16196,7 +16196,8 @@
           "indisponivel",
           "promocao",
           "precoDaUnidadeCentavos",
-          "precoEfetivoCentavos"
+          "precoEfetivoCentavos",
+          "semEstoque"
         ],
         "type": "object",
         "properties": {
@@ -16265,6 +16266,9 @@
               "string"
             ],
             "format": "int64"
+          },
+          "semEstoque": {
+            "type": "boolean"
           }
         }
       },

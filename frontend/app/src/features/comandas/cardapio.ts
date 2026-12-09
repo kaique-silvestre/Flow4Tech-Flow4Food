@@ -8,7 +8,7 @@ export interface Produto {
   nome: string;
   /** The price a waiter charges here and now (unit override > promotion in force > base). */
   precoCentavos: number;
-  /** "Acabou": the server refuses to launch it, so the grid marks it and offers no add. */
+  /** "Acabou" (marked by hand or out of stock): the server refuses to launch it, so the grid marks it and offers no add. */
   indisponivel?: boolean;
 }
 
@@ -25,7 +25,7 @@ export function paraProduto(p: Record<string, unknown>): Produto {
     codigo: String(p["codigo"]),
     nome: String(p["nome"]),
     precoCentavos: Number(p["precoEfetivoCentavos"] ?? p["precoCentavos"]),
-    indisponivel: p["indisponivel"] === true,
+    indisponivel: p["indisponivel"] === true || p["semEstoque"] === true,
   };
 }
 

@@ -120,6 +120,7 @@ public sealed class GestaoDeFichas(
     IAuditLog audit,
     IPermissaoDoEstoque permissoes,
     ISettings settings,
+    DisponibilidadeDosProdutos disponibilidade,
     IClock clock)
 {
     public Task<PainelDeFichas> PainelAsync(IRequestContext request, CancellationToken cancellationToken = default)
@@ -245,6 +246,7 @@ public sealed class GestaoDeFichas(
                 }
 
                 await store.GravarAsync(org, nova, clock.UtcNow, ct);
+                await RevisarCardapioAsync(org, nova, ct);
                 await RegistrarAsync(request, FichaAuditActions.Alterar, nova.Id, atual, nova, ct);
                 return new RespostaDaFicha(ResultadoDaFicha.Ok, nova.Id, nova.Versao);
             },
@@ -347,9 +349,15 @@ public sealed class GestaoDeFichas(
         }
 
         await store.RemoverAsync(request.Organization.OrganizationId, atual.Id, ct);
+        await RevisarCardapioAsync(request.Organization.OrganizationId, atual, ct);
         await RegistrarAsync(request, FichaAuditActions.Remover, atual.Id, atual, null, ct);
         return new RespostaDaFicha(ResultadoDaFicha.Removida, atual.Id);
     }
+
+    /// <summary>An add-on's recipe takes no product off; a sub-recipe may be inside any.</summary>
+    private Task RevisarCardapioAsync(Guid org, Ficha ficha, CancellationToken ct) => ficha.Tipo == TiposDeFicha.Opcao
+        ? Task.CompletedTask
+        : disponibilidade.AposMudancaNaFichaAsync(org, ficha.Tipo == TiposDeFicha.Produto ? ficha.Id : null, ct);
 
     private Task RegistrarAsync(IRequestContext request, string acao, Guid id, Ficha? antes, Ficha? depois, CancellationToken ct) =>
         audit.RecordAsync(request, new AuditEntry { Action = acao, ObjectType = "ficha", ObjectId = id.ToString("D"), Before = Retrato(antes), After = Retrato(depois) }, ct);

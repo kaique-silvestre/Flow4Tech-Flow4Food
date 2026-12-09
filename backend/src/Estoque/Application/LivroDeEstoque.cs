@@ -136,6 +136,11 @@ public interface IMovimentoStore
 
     /// <summary>Newest first, those before <paramref name="antesDaSequencia"/> when given.</summary>
     Task<IReadOnlyList<Movimento>> ExtratoAsync(Guid organizationId, ChaveDoSaldo saldo, long? antesDaSequencia, int limite, CancellationToken cancellationToken);
+
+    /// <summary>The items that ever moved in the unit.</summary>
+    Task<IReadOnlySet<Guid>> InsumosMovidosAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> UnidadesComMovimentoAsync(Guid organizationId, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: stock events through the outbox, on the unit of work in progress.</summary>

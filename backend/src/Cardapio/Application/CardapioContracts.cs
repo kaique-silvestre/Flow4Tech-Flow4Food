@@ -86,6 +86,18 @@ public interface IDecisaoDePreco
     Task<bool> PodeAlterarAsync(IRequestContext request, decimal percentual, long deltaCentavos, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// The automatic "out of stock" mark, per unit. Whoever knows the stock writes it (the menu does not); it never touches the manual "acabou". Runs inside a unit of work (RLS filters).
+/// </summary>
+public interface IDisponibilidadeDoCardapio
+{
+    /// <summary>Makes the writers of one unit wait for each other until the unit of work ends, so an older reading of the stock never lands over a newer one. Call it before reading.</summary>
+    Task TravarAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    /// <summary>Repeating it changes nothing.</summary>
+    Task MarcarSemEstoqueAsync(Guid organizationId, Guid unitId, Guid produtoId, bool semEstoque, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
 /// <summary>Port: the menu rows of the current organization. Runs inside a unit of work (RLS filters; nothing here names the organization in a filter).</summary>
 public interface ICardapioStore
 {

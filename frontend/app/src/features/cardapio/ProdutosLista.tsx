@@ -14,7 +14,7 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar,
   const situacao = situacaoDe(produto);
   const temSelo = situacao !== "disponivel" || produto.promocao !== null || produto.precoDaUnidadeCentavos !== null;
   return (
-    <li className="cdp-linha" data-parado={produto.indisponivel || !produto.ativo ? "true" : undefined}>
+    <li className="cdp-linha" data-parado={situacao !== "disponivel" ? "true" : undefined}>
       <div className="cdp-topo">
         <span>
           {produto.nome}
@@ -25,6 +25,7 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar,
       {temSelo ? (
         <div>
           {produto.indisponivel ? <SeloDeSituacao situacao="acabou" /> : null}
+          {produto.semEstoque ? <SeloDeSituacao situacao="sem-estoque" /> : null}
           {!produto.ativo ? <SeloDeSituacao situacao="inativo" /> : null}
           {produto.promocao ? <ToneBadge tone="success">Promoção</ToneBadge> : null}
           {produto.precoDaUnidadeCentavos !== null ? <ToneBadge tone="neutral">Preço da unidade</ToneBadge> : null}
