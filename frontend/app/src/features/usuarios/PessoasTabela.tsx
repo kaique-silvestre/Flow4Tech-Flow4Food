@@ -14,7 +14,15 @@ import {
   Toolbar,
 } from "@flow4tech/design-system";
 import { useState } from "react";
-import { type Filtro, filtrar, nomesDasUnidades, nomesDosPerfis, type Pessoa, SEM_FILTRO } from "./logica";
+import {
+  type Filtro,
+  filtrar,
+  nomesDasUnidades,
+  nomesDosPerfis,
+  type Pessoa,
+  SEM_FILTRO,
+  ultimoAcesso,
+} from "./logica";
 import { Marcas, type PropsDasPessoas } from "./PessoasLista";
 
 const POR_PAGINA = [10, 25, 50] as const;
@@ -93,6 +101,19 @@ export function PessoasTabela({ pessoas, perfis, unidades, eu, onAbrir }: PropsD
               <ToneBadge tone="warning">Sem perfil</ToneBadge>
             )}
             <small className="pessoa-meta">{lugares.length > 0 ? lugares.join(", ") : "Sem unidade"}</small>
+          </>
+        );
+      },
+    },
+    {
+      key: "acesso",
+      header: "Último acesso",
+      cell: (p) => {
+        const a = ultimoAcesso(p);
+        return (
+          <>
+            <span className="pessoa-acesso">{a.quando}</span>
+            {a.aparelho ? <small className="pessoa-meta">{a.aparelho}</small> : null}
           </>
         );
       },

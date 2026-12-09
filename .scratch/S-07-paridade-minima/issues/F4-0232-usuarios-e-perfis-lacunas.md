@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Perfil com usuários recusa exclusão e desativação
 - [ ] Usuário não altera as próprias permissões (HTTP)

@@ -8,6 +8,8 @@ namespace Flow4Tech.Identidade.Infrastructure;
 
 internal sealed record UnidadeDaConta(Guid ContaId, Guid UnidadeId);
 
+internal sealed record UltimoAcessoDaConta(Guid ContaId, DateTimeOffset Em, string? Agente, string? Ip);
+
 internal static class TipoContaText
 {
     public static string Text(TipoConta tipo) => tipo == TipoConta.Email ? "email" : "operacional";
@@ -62,7 +64,14 @@ public sealed class PostgresContaStore(IClock clock) : IContaStore
         var rows = await context.Contas.AsNoTracking().OrderBy(c => c.Nome).ThenBy(c => c.Id).Select(c => new { c.Id, c.Nome, c.Usuario, c.Dono, c.Ativa }).ToListAsync(cancellationToken);
         var links = await context.Database.SqlQuery<UnidadeDaConta>($"SELECT usuario_id AS \"ContaId\", unidade_id AS \"UnidadeId\" FROM usuario_unidades").ToListAsync(cancellationToken);
         var byAccount = links.ToLookup(l => l.ContaId, l => l.UnidadeId);
-        return [.. rows.Select(r => new ContaListada(r.Id, r.Nome, r.Usuario, r.Dono, r.Ativa, [.. byAccount[r.Id].Order()]))];
+        var last = (await context.Database
+            .SqlQuery<UltimoAcessoDaConta>($"SELECT DISTINCT ON (conta_id) conta_id AS \"ContaId\", ultima_atividade_em AS \"Em\", agente AS \"Agente\", ip AS \"Ip\" FROM sessoes ORDER BY conta_id, ultima_atividade_em DESC")
+            .ToListAsync(cancellationToken)).ToDictionary(a => a.ContaId);
+        return [.. rows.Select(r =>
+        {
+            last.TryGetValue(r.Id, out var access);
+            return new ContaListada(r.Id, r.Nome, r.Usuario, r.Dono, r.Ativa, [.. byAccount[r.Id].Order()], access?.Em, access?.Agente, access?.Ip);
+        })];
     }
 
     public async Task<Conta?> ObterAsync(Guid organizacaoId, Guid contaId, CancellationToken cancellationToken)

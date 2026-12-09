@@ -254,7 +254,7 @@ describe("pessoas screen", () => {
     expect(chamadas.some((c) => c.method === "PUT")).toBe(false);
   });
 
-  it("shows a 403 on assign as no permission and keeps the record open", async () => {
+  it("says a 403 on assign is a refusal about what the caller holds, and keeps the record open", async () => {
     stubRede(base({ "PUT /contas/:id/perfis/:pid": new Response(null, { status: 403 }) }));
     await renderEm("/salao/pessoas");
 
@@ -262,7 +262,9 @@ describe("pessoas screen", () => {
     const folha = await screen.findByRole("dialog", { name: "Bia" });
     await userEvent.click(within(folha).getByRole("checkbox", { name: "Caixa" }));
 
-    expect(await within(folha).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
+    expect(await within(folha).findByRole("alert")).toHaveTextContent(
+      "O servidor recusou. Você só dá perfis com permissões que você mesmo tem.",
+    );
   });
 
   it("says in the record where the person works, read only, also to the person themselves", async () => {
@@ -311,5 +313,57 @@ describe("pessoas screen", () => {
     expect(screen.queryByRole("button", { name: "Abrir Ana" })).toBeNull();
     await userEvent.click(within(linhas).getByText("Ana"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("pessoas screen: last access and inactive profiles", () => {
+  const CHROME = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36";
+
+  it("shows when and from what device the person last signed in, and says so when never", async () => {
+    stubRede(
+      base({
+        "GET /contas": json([
+          pessoa("p1", "Ana", {
+            ultimoAcessoEm: "2026-11-27T21:30:00Z",
+            ultimoDispositivo: CHROME,
+            ultimoIp: "203.0.113.7",
+          }),
+          pessoa("p2", "Bia"),
+        ]),
+      }),
+    );
+    await renderEm("/salao/pessoas");
+
+    const linhas = within(await tabela());
+    expect(linhas.getByRole("row", { name: /Ana/ })).toHaveTextContent("Chrome no Android");
+    expect(linhas.getByRole("row", { name: /Bia/ })).toHaveTextContent("Nunca entrou");
+
+    await abrir("Ana");
+    const folha = await screen.findByRole("dialog", { name: "Ana" });
+    expect(within(folha).getByRole("list", { name: "Último acesso" })).toHaveTextContent("203.0.113.7");
+  });
+
+  it("does not let an inactive profile be given, saying why, but lets a held one be taken away", async () => {
+    const chamadas = stubRede(
+      base({
+        "GET /perfis": json([
+          { ...perfil("g", "Garçom", 3), ativo: false },
+          { ...perfil("c", "Caixa"), ativo: false },
+        ]),
+        "GET /contas": json([pessoa("p1", "Ana", { perfilIds: ["g"] })]),
+        "DELETE /contas/:id/perfis/:pid": new Response(null, { status: 204 }),
+      }),
+    );
+    await renderEm("/salao/pessoas");
+
+    await abrir("Ana");
+    const folha = await screen.findByRole("dialog", { name: "Ana" });
+    const dado = within(folha).getByRole("checkbox", { name: "Caixa (inativo)" });
+    expect(dado).toHaveAttribute("aria-disabled", "true");
+    expect(within(folha).getByText(/Perfil inativo: ative em Perfis e permissões/)).toBeVisible();
+    await userEvent.click(dado);
+    expect(chamadas.some((c) => c.method === "PUT")).toBe(false);
+    await userEvent.click(within(folha).getByRole("checkbox", { name: "Garçom (inativo)" }));
+    await vi.waitFor(() => expect(chamadas.some((c) => c.method === "DELETE")).toBe(true));
   });
 });

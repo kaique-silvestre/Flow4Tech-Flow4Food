@@ -71,8 +71,11 @@ public interface IPreAuthLookup
 
 public sealed record NovaConta(Guid Id, TipoConta Tipo, string Nome, string? Email, string? Usuario, bool Dono, DateTimeOffset CriadaEm);
 
-/// <summary>An account as the people list shows it: no credential, no e-mail. <see cref="Usuario"/> is null for an account with e-mail; <see cref="Unidades"/> are the units the person may work in.</summary>
-public sealed record ContaListada(Guid Id, string Nome, string? Usuario, bool Dono, bool Ativa, IReadOnlyList<Guid> Unidades);
+/// <summary>
+/// An account as the people list shows it: no credential, no e-mail. <see cref="Usuario"/> is null for an account with e-mail; <see cref="Unidades"/> are the units the person may work in.
+/// <see cref="UltimoAcessoEm"/>, <see cref="UltimoDispositivo"/> and <see cref="UltimoIp"/> come from the most recently active session (null when the person never signed in; F4-0232).
+/// </summary>
+public sealed record ContaListada(Guid Id, string Nome, string? Usuario, bool Dono, bool Ativa, IReadOnlyList<Guid> Unidades, DateTimeOffset? UltimoAcessoEm = null, string? UltimoDispositivo = null, string? UltimoIp = null);
 
 /// <summary>Account storage of the current organization. Every member runs INSIDE a unit of work (RLS does the filtering).</summary>
 public interface IContaStore

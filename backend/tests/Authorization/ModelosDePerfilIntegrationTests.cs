@@ -57,8 +57,8 @@ public sealed class ModelosDePerfilIntegrationTests(PostgresFixture postgres)
     [Fact]
     public void The_models_are_plain_data_with_unique_names_and_no_profile_management()
     {
-        Assert.Equal(["garcom", "caixa", "gerente", "estoquista"], ModelosDePerfil.Todos.Select(m => m.Chave));
-        Assert.Equal(4, ModelosDePerfil.Todos.Select(m => m.Nome).Distinct().Count());
+        Assert.Equal(["garcom", "caixa", "gerente", "estoquista", "financeiro"], ModelosDePerfil.Todos.Select(m => m.Chave));
+        Assert.Equal(5, ModelosDePerfil.Todos.Select(m => m.Nome).Distinct().Count());
         Assert.All(ModelosDePerfil.Todos, m => Assert.Equal(m.Permissoes.Count, m.Permissoes.Distinct().Count()));
         Assert.All(ModelosDePerfil.Todos, m => Assert.DoesNotContain(m.Permissoes, p => p.StartsWith("perfil:", StringComparison.Ordinal) || p == PerfisPermissions.Atribuir));
     }
@@ -76,7 +76,7 @@ public sealed class ModelosDePerfilIntegrationTests(PostgresFixture postgres)
         Assert.All(first.Modelos, m => Assert.True(m.Criado));
         Assert.All(second.Modelos, m => Assert.False(m.Criado));
         var listed = await env.Gestao.ListarAsync(PerfisTestEnv.As(owner));
-        Assert.Equal(4, listed.Perfis.Count);
+        Assert.Equal(5, listed.Perfis.Count);
         // The test catalog lacks most salão permissions: each model keeps only the ones it knows instead of failing as invalid.
         Assert.All(listed.Perfis, p => Assert.All(p.Regras, r => Assert.Contains(r.Permission, PerfisTestEnv.FullCatalog)));
         Assert.All(listed.Perfis, p => Assert.True(p.Regras.Count < ModelosDePerfil.Todos.Single(m => m.Nome == p.Nome).Permissoes.Count));

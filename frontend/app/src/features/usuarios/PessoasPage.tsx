@@ -86,7 +86,10 @@ export function PessoasPage() {
       if (response.ok) {
         await queryClient.invalidateQueries({ queryKey: ["pessoas"] });
       } else if (response.status === 403) {
-        setErro(SEM_PERMISSAO);
+        // The server gives no reason: it is either no right, or a profile above the caller's own.
+        setErro("O servidor recusou. Você só dá perfis com permissões que você mesmo tem.");
+      } else if (response.status === 400) {
+        setErro("Este perfil está inativo e não pode ser dado a ninguém. Atualize a tela.");
       } else if (response.status === 404) {
         setErro("Esta pessoa ou este perfil não existe mais. Atualize a tela.");
       } else {
@@ -156,7 +159,7 @@ export function PessoasPage() {
       {podeCriarModelos ? (
         <SectionCard
           title="Ainda não há perfis"
-          description="Crie os modelos Garçom, Caixa, Gerente e Estoquista com um toque."
+          description="Crie os modelos Garçom, Caixa, Gerente, Estoquista e Financeiro com um toque."
         >
           <Button loading={criando} error={erroModelos ?? undefined} onClick={() => void criarModelos()}>
             Criar perfis modelo

@@ -113,3 +113,8 @@ button.pessoa-linha,
     padding: 0 24px 12px;
   }
 }
+
+/* The date of the last access stays in one piece; the table scrolls inside its card before it breaks the value. */
+.pessoa-acesso {
+  white-space: nowrap;
+}

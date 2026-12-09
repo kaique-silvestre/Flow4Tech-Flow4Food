@@ -2,8 +2,11 @@ using Flow4Tech.Permissoes.Domain;
 
 namespace Flow4Tech.Permissoes.Application;
 
-/// <summary>A custom profile of an organization with the rules it owns (not the ones it inherits from its template).</summary>
-public sealed record PerfilPersonalizado(Guid Id, string Nome, string? Modelo, bool AcompanhaModelo, IReadOnlyList<RegraDeAcesso> Regras);
+/// <summary>
+/// A custom profile of an organization with the rules it owns (not the ones it inherits from its template). <paramref name="Ativo"/> false: cannot be assigned; <paramref name="Bloqueado"/>:
+/// the owner locked its rules against manual edits; <paramref name="ModeloChave"/>: the ready-made model (<see cref="ModelosDePerfil"/>) it was created from, if any.
+/// </summary>
+public sealed record PerfilPersonalizado(Guid Id, string Nome, string? Modelo, bool AcompanhaModelo, IReadOnlyList<RegraDeAcesso> Regras, bool Ativo = true, bool Bloqueado = false, string? ModeloChave = null);
 
 /// <summary>One assignment of a custom profile to a person.</summary>
 public sealed record AtribuicaoDePerfil(Guid UsuarioId, Guid PerfilId);
@@ -24,6 +27,12 @@ public interface IPerfilStore
     Task<IReadOnlyList<PerfilPersonalizado>> ListarAsync(Guid organizationId, CancellationToken cancellationToken);
 
     Task<PerfilPersonalizado?> ObterAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Sets the active flag and/or the lock of a profile (null leaves it as it is). Does not touch rules, so no session ends.</summary>
+    Task DefinirEstadoAsync(Guid organizationId, Guid id, bool? ativo, bool? bloqueado, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the profile and its rules. The caller already checked it has no holder (the database refuses it too: RESTRICT).</summary>
+    Task ExcluirAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     Task SubstituirRegrasAsync(Guid organizationId, Guid id, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken);
 

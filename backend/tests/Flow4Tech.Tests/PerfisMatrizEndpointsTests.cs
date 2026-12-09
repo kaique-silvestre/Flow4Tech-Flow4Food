@@ -48,7 +48,7 @@ public sealed partial class PerfisEndpointsTests
         Assert.Equal(2, factory.Count);
         Assert.All(factory, c => Assert.Null(c.Id));
         Assert.Equal(catalog.Order(StringComparer.Ordinal), factory.Single(c => c.Chave == "dono").Regras.Select(r => r.Permissao).Order(StringComparer.Ordinal));
-        Assert.Equal(["Caixa", "Estoquista", "Garçom", "Gerente"], matrix.Perfis.Where(c => c.Editavel).Select(c => c.Nome).Order(StringComparer.Ordinal));
+        Assert.Equal(["Caixa", "Estoquista", "Financeiro", "Garçom", "Gerente"], matrix.Perfis.Where(c => c.Editavel).Select(c => c.Nome).Order(StringComparer.Ordinal));
         Assert.All(matrix.Perfis.Where(c => c.Editavel), c => Assert.NotNull(c.Id));
 
         var other = await MatrizAsync(client, donoB);

@@ -13134,6 +13134,290 @@
         "x-permission": "perfil:gerir"
       }
     },
+    "/perfis/permissoes-pendentes": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listPermissoesPendentesDosPerfis",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendenciaDePerfilDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "perfil:ver"
+      }
+    },
+    "/perfis/{id}/distribuir-permissoes": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "distribuirPermissoesAoPerfil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistribuirPermissoesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "perfil:gerir"
+      }
+    },
+    "/perfis/{id}": {
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "excluirPerfil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "perfil:gerir"
+      }
+    },
+    "/perfis/{id}/ativo": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirAtivoDoPerfil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirAtivoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "perfil:gerir"
+      }
+    },
+    "/perfis/{id}/bloqueio": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirBloqueioDoPerfil",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirBloqueioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "perfil:gerir"
+      }
+    },
     "/contas": {
       "get": {
         "tags": [
@@ -15529,7 +15813,9 @@
           "editavel",
           "modelo",
           "acompanhaModelo",
-          "regras"
+          "regras",
+          "ativo",
+          "bloqueado"
         ],
         "type": "object",
         "properties": {
@@ -15563,6 +15849,12 @@
             "items": {
               "$ref": "#/components/schemas/RegraDto"
             }
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "bloqueado": {
+            "type": "boolean"
           }
         }
       },
@@ -16932,7 +17224,10 @@
           "dono",
           "ativa",
           "unidadeIds",
-          "perfilIds"
+          "perfilIds",
+          "ultimoAcessoEm",
+          "ultimoDispositivo",
+          "ultimoIp"
         ],
         "type": "object",
         "properties": {
@@ -16968,6 +17263,25 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "ultimoAcessoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "ultimoDispositivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ultimoIp": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18149,6 +18463,34 @@
           }
         }
       },
+      "DefinirAtivoRequest": {
+        "required": [
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "ativo": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "DefinirBloqueioRequest": {
+        "required": [
+          "bloqueado"
+        ],
+        "type": "object",
+        "properties": {
+          "bloqueado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "DefinirGruposDoProdutoRequest": {
         "required": [
           "grupoIds"
@@ -18453,6 +18795,23 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DistribuirPermissoesRequest": {
+        "required": [
+          "permissoes"
+        ],
+        "type": "object",
+        "properties": {
+          "permissoes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -23162,6 +23521,33 @@
           }
         }
       },
+      "PendenciaDePerfilDto": {
+        "required": [
+          "perfilId",
+          "nome",
+          "modeloChave",
+          "permissoes"
+        ],
+        "type": "object",
+        "properties": {
+          "perfilId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "modeloChave": {
+            "type": "string"
+          },
+          "permissoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "PerdaDto": {
         "required": [
           "movimentoId",
@@ -23302,7 +23688,10 @@
           "nome",
           "modelo",
           "acompanhaModelo",
-          "regras"
+          "regras",
+          "ativo",
+          "bloqueado",
+          "modeloChave"
         ],
         "type": "object",
         "properties": {
@@ -23327,6 +23716,18 @@
             "items": {
               "$ref": "#/components/schemas/RegraDto"
             }
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "bloqueado": {
+            "type": "boolean"
+          },
+          "modeloChave": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

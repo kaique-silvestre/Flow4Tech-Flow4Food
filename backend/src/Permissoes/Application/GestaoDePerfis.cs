@@ -28,6 +28,12 @@ public enum ResultadoGestao
     Invalido,
 
     NomeEmUso,
+
+    /// <summary>The profile still has holders (or profiles that follow it): it cannot be deleted or deactivated (F4-0232, story 65).</summary>
+    PerfilEmUso,
+
+    /// <summary>The owner locked the profile against manual rule edits (F4-0232, story 69).</summary>
+    PerfilBloqueado,
 }
 
 public sealed record ResultadoCriacao(ResultadoGestao Resultado, Guid? Id = null);
@@ -38,10 +44,15 @@ public sealed record ModeloCriado(string Chave, string Nome, bool Criado, Guid? 
 public sealed record ResultadoModelos(ResultadoGestao Resultado, IReadOnlyList<ModeloCriado> Modelos);
 
 /// <summary>A profile as a column of the profile x permission matrix. A factory profile (<c>Id</c> null) is shown but never editable; a custom one carries only the rules it owns.</summary>
-public sealed record PerfilDaMatriz(string Chave, string Nome, Guid? Id, bool Editavel, string? Modelo, bool AcompanhaModelo, IReadOnlyList<RegraDeAcesso> Regras);
+public sealed record PerfilDaMatriz(string Chave, string Nome, Guid? Id, bool Editavel, string? Modelo, bool AcompanhaModelo, IReadOnlyList<RegraDeAcesso> Regras, bool Ativo = true, bool Bloqueado = false);
 
 /// <summary>The matrix: every catalog permission (the rows, sorted) and every profile of the organization (the columns).</summary>
 public sealed record ResultadoMatriz(ResultadoGestao Resultado, IReadOnlyList<string> Permissoes, IReadOnlyList<PerfilDaMatriz> Perfis);
+
+/// <summary>Permissions of the ready-made model of a profile that the profile does not carry (neither allowed nor denied). Only the owner's explicit choice hands them over.</summary>
+public sealed record PendenciaDePerfil(Guid PerfilId, string Nome, string ModeloChave, IReadOnlyList<string> Permissoes);
+
+public sealed record ResultadoPendencias(ResultadoGestao Resultado, IReadOnlyList<PendenciaDePerfil> Pendencias);
 
 public sealed record ResultadoListaDePerfis(ResultadoGestao Resultado, IReadOnlyList<PerfilPersonalizado> Perfis);
 
@@ -77,7 +88,7 @@ public sealed class GestaoDePerfis(
         foreach (var modelo in ModelosDePerfil.Todos)
         {
             var regras = ModelosDePerfil.Regras(modelo).Where(r => set.KnownPermissions.Contains(r.Permission)).ToList();
-            var created = await CriarAsync(request, modelo.Nome, regras, cancellationToken);
+            var created = await CriarInternoAsync(request, modelo.Nome, modelo: null, acompanha: false, regras, cancellationToken, modelo.Chave);
             switch (created.Resultado)
             {
                 case ResultadoGestao.Ok:
@@ -131,7 +142,7 @@ public sealed class GestaoDePerfis(
                     .Order(StringComparer.Ordinal)
                     .Select(key => new PerfilDaMatriz(key, key, null, false, null, false, RulesToProposals(PolicyEvaluator.RulesOfProfile(set, key))))
                     .ToList();
-                columns.AddRange((await store.ListarAsync(organizationId, ct)).Select(p => new PerfilDaMatriz(ChavesDePerfil.Personalizado(p.Id), p.Nome, p.Id, true, p.Modelo, p.AcompanhaModelo, p.Regras)));
+                columns.AddRange((await store.ListarAsync(organizationId, ct)).Select(p => new PerfilDaMatriz(ChavesDePerfil.Personalizado(p.Id), p.Nome, p.Id, !p.Bloqueado, p.Modelo, p.AcompanhaModelo, p.Regras, p.Ativo, p.Bloqueado)));
                 return new ResultadoMatriz(ResultadoGestao.Ok, [.. set.KnownPermissions.Order(StringComparer.Ordinal)], columns);
             },
             cancellationToken);
@@ -193,12 +204,177 @@ public sealed class GestaoDePerfis(
         return await CriarInternoAsync(request, nome, origem, acompanhar, acompanhar ? [] : rules, cancellationToken);
     }
 
-    /// <summary>Replaces the OWN rules of a custom profile. A factory profile is refused; so is a profile the caller holds (own rights).</summary>
-    public async Task<ResultadoGestao> SubstituirRegrasAsync(IRequestContext request, string perfil, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken = default)
+    /// <summary>Replaces the OWN rules of a custom profile. A factory profile is refused; so is a profile the caller holds (own rights) and a locked one.</summary>
+    public Task<ResultadoGestao> SubstituirRegrasAsync(IRequestContext request, string perfil, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(regras);
+        return EditarRegrasAsync(request, perfil, (_, _) => regras, PerfisAuditActions.PerfilEditarRegras, cancellationToken);
+    }
+
+    /// <summary>
+    /// The owner's explicit choice (F4-0232, story 68): hands the chosen permissions of the profile's ready-made model that the profile lacks. Nothing is ever handed over by itself; the
+    /// same guards as a rule edit apply (own rights, never above what the caller holds, locked profile) and the change is audited as <c>perfil:distribuir-permissoes</c>.
+    /// </summary>
+    public Task<ResultadoGestao> DistribuirPermissoesAsync(IRequestContext request, Guid perfil, IReadOnlyCollection<string> permissoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(permissoes);
+        return EditarRegrasAsync(
+            request,
+            perfil.ToString("D"),
+            (current, set) =>
+            {
+                var modelo = ModelosDePerfil.Todos.FirstOrDefault(m => m.Chave == current.ModeloChave);
+                var pending = modelo is null ? [] : Pendentes(set, current, modelo);
+                var chosen = permissoes.Distinct(StringComparer.Ordinal).ToList();
+                return chosen.Count == 0 || modelo is null || !chosen.All(pending.Contains)
+                    ? null
+                    : [.. current.Regras, .. ModelosDePerfil.Regras(modelo).Where(r => chosen.Contains(r.Permission))];
+            },
+            PerfisAuditActions.PerfilDistribuirPermissoes,
+            cancellationToken);
+    }
+
+    /// <summary>Per active profile created from a ready-made model, the model permissions it lacks. Needs <c>perfil:ver</c>; a read is not audited.</summary>
+    public async Task<ResultadoPendencias> PendenciasAsync(IRequestContext request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (!await MayAsync(request, PerfisPermissions.Ver, ct))
+                {
+                    return new ResultadoPendencias(ResultadoGestao.Negado, []);
+                }
+
+                var organizationId = request.Organization.OrganizationId;
+                var set = await policies.ObterAsync(organizationId, ct);
+                var result = new List<PendenciaDePerfil>();
+                foreach (var p in await store.ListarAsync(organizationId, ct))
+                {
+                    var modelo = p.Ativo ? ModelosDePerfil.Todos.FirstOrDefault(m => m.Chave == p.ModeloChave) : null;
+                    var pending = modelo is null ? [] : Pendentes(set, p, modelo);
+                    if (pending.Count > 0)
+                    {
+                        result.Add(new PendenciaDePerfil(p.Id, p.Nome, modelo!.Chave, pending));
+                    }
+                }
+
+                return new ResultadoPendencias(ResultadoGestao.Ok, result);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Deletes a custom profile nobody holds and no profile follows (story 65). Audited as <c>perfil:excluir</c>.</summary>
+    public Task<ResultadoGestao> ExcluirAsync(IRequestContext request, Guid perfil, CancellationToken cancellationToken = default) =>
+        MudarEstadoAsync(request, perfil, PerfisAuditActions.PerfilExcluir, async (organizationId, current, ct) =>
+        {
+            if (await EmUsoAsync(organizationId, current.Id, ct))
+            {
+                return ResultadoGestao.PerfilEmUso;
+            }
+
+            await store.ExcluirAsync(organizationId, current.Id, ct);
+            return ResultadoGestao.Ok;
+        }, cancellationToken);
+
+    /// <summary>Activates or deactivates a custom profile; deactivating one that still has holders or followers is refused (story 65).</summary>
+    public Task<ResultadoGestao> DefinirAtivoAsync(IRequestContext request, Guid perfil, bool ativo, CancellationToken cancellationToken = default) =>
+        MudarEstadoAsync(request, perfil, ativo ? PerfisAuditActions.PerfilAtivar : PerfisAuditActions.PerfilDesativar, async (organizationId, current, ct) =>
+        {
+            if (current.Ativo == ativo)
+            {
+                return ResultadoGestao.Ok;
+            }
+
+            if (!ativo && await EmUsoAsync(organizationId, current.Id, ct))
+            {
+                return ResultadoGestao.PerfilEmUso;
+            }
+
+            await store.DefinirEstadoAsync(organizationId, current.Id, ativo, null, ct);
+            return ResultadoGestao.Ok;
+        }, cancellationToken);
+
+    /// <summary>Locks or unlocks the manual editing of a profile's rules (story 69). Audited as <c>perfil:bloquear</c> / <c>perfil:desbloquear</c>.</summary>
+    public Task<ResultadoGestao> DefinirBloqueioAsync(IRequestContext request, Guid perfil, bool bloqueado, CancellationToken cancellationToken = default) =>
+        MudarEstadoAsync(request, perfil, bloqueado ? PerfisAuditActions.PerfilBloquear : PerfisAuditActions.PerfilDesbloquear, async (organizationId, current, ct) =>
+        {
+            if (current.Bloqueado != bloqueado)
+            {
+                await store.DefinirEstadoAsync(organizationId, current.Id, null, bloqueado, ct);
+            }
+
+            return ResultadoGestao.Ok;
+        }, cancellationToken);
+
+    private async Task<ResultadoGestao> MudarEstadoAsync(
+        IRequestContext request,
+        Guid perfil,
+        string action,
+        Func<Guid, PerfilPersonalizado, CancellationToken, Task<ResultadoGestao>> apply,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (!await MayAsync(request, PerfisPermissions.Gerir, ct))
+                {
+                    return ResultadoGestao.Negado;
+                }
+
+                var organizationId = request.Organization.OrganizationId;
+                var current = await store.ObterAsync(organizationId, perfil, ct);
+                if (current is null)
+                {
+                    return ResultadoGestao.NaoEncontrado;
+                }
+
+                var result = await apply(organizationId, current, ct);
+                if (result == ResultadoGestao.Ok)
+                {
+                    await audit.RecordAsync(
+                        request,
+                        new AuditEntry
+                        {
+                            Action = action,
+                            ObjectType = "perfil",
+                            ObjectId = ChavesDePerfil.Personalizado(perfil),
+                            Before = new JsonObject { ["nome"] = current.Nome, ["ativo"] = current.Ativo, ["bloqueado"] = current.Bloqueado },
+                        },
+                        ct);
+                }
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    // Holders, or profiles that follow it as their template: either way somebody would lose access.
+    private async Task<bool> EmUsoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        if ((await store.AtribuicoesAsync(organizationId, cancellationToken)).Any(a => id == a.PerfilId))
+        {
+            return true;
+        }
+
+        return (await store.ListarAsync(organizationId, cancellationToken)).Any(p => p.AcompanhaModelo && Guid.TryParse(p.Modelo, out var template) && template == id);
+    }
+
+    private static List<string> Pendentes(PolicySet set, PerfilPersonalizado perfil, ModeloDePerfil modelo) =>
+        [.. modelo.Permissoes.Where(p => set.KnownPermissions.Contains(p) && perfil.Regras.All(r => r.Permission != p))];
+
+    private async Task<ResultadoGestao> EditarRegrasAsync(
+        IRequestContext request,
+        string perfil,
+        Func<PerfilPersonalizado, PolicySet, IReadOnlyList<RegraDeAcesso>?> proposta,
+        string action,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(perfil);
-        ArgumentNullException.ThrowIfNull(regras);
         var outcome = await unitOfWork.ExecuteAsync(
             request,
             async ct =>
@@ -220,7 +396,13 @@ public sealed class GestaoDePerfis(
                     return new Saida(ResultadoGestao.NaoEncontrado);
                 }
 
-                if (!Valid(set, regras) || !await UnitsExistAsync(request.Organization.OrganizationId, regras, ct))
+                if (current.Bloqueado)
+                {
+                    return new Saida(ResultadoGestao.PerfilBloqueado);
+                }
+
+                var regras = proposta(current, set);
+                if (regras is null || !Valid(set, regras) || !await UnitsExistAsync(request.Organization.OrganizationId, regras, ct))
                 {
                     return new Saida(ResultadoGestao.Invalido);
                 }
@@ -259,7 +441,7 @@ public sealed class GestaoDePerfis(
                     request,
                     new AuditEntry
                     {
-                        Action = PerfisAuditActions.PerfilEditarRegras,
+                        Action = action,
                         ObjectType = "perfil",
                         ObjectId = ChavesDePerfil.Personalizado(id),
                         Before = Wrap(current.Regras),
@@ -343,7 +525,7 @@ public sealed class GestaoDePerfis(
         return outcome.Resultado;
     }
 
-    private async Task<ResultadoCriacao> CriarInternoAsync(IRequestContext request, string nome, string? modelo, bool acompanha, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken)
+    private async Task<ResultadoCriacao> CriarInternoAsync(IRequestContext request, string nome, string? modelo, bool acompanha, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken, string? modeloChave = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(regras);
@@ -377,7 +559,7 @@ public sealed class GestaoDePerfis(
                 }
 
                 var id = EntityId.New().Value;
-                var created = await store.CriarAsync(request.Organization.OrganizationId, new PerfilPersonalizado(id, name, modelo, acompanha, regras), clock.UtcNow, ct);
+                var created = await store.CriarAsync(request.Organization.OrganizationId, new PerfilPersonalizado(id, name, modelo, acompanha, regras, ModeloChave: modeloChave), clock.UtcNow, ct);
                 if (!created)
                 {
                     return new Saida(ResultadoGestao.NomeEmUso);
@@ -390,7 +572,7 @@ public sealed class GestaoDePerfis(
                         Action = PerfisAuditActions.PerfilCriar,
                         ObjectType = "perfil",
                         ObjectId = ChavesDePerfil.Personalizado(id),
-                        After = new JsonObject { ["nome"] = name, ["modelo"] = modelo, ["acompanhaModelo"] = acompanha, ["regras"] = Describe(regras) },
+                        After = new JsonObject { ["nome"] = name, ["modelo"] = modelo, ["acompanhaModelo"] = acompanha, ["modeloChave"] = modeloChave, ["regras"] = Describe(regras) },
                     },
                     ct);
                 return new Saida(ResultadoGestao.Ok, Id: id);
@@ -428,6 +610,11 @@ public sealed class GestaoDePerfis(
                 var mine = await perfisDoUsuario.ListarAsync(request.Organization, request.UserId, ct);
                 if (give)
                 {
+                    if (!profile.Ativo)
+                    {
+                        return new Saida(ResultadoGestao.Invalido);
+                    }
+
                     var effective = new List<RegraDeAcesso>(profile.Regras);
                     if (profile.AcompanhaModelo && profile.Modelo is not null)
                     {

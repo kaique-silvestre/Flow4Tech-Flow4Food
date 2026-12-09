@@ -46,6 +46,8 @@ const padrao = (chave: string, permissoes: readonly string[]): Coluna => ({
   editavel: false,
   modelo: null,
   acompanhaModelo: false,
+  ativo: true,
+  bloqueado: false,
   regras: permissoes.map((p) => regra(p)),
 });
 const personalizado = (id: string, nome: string, regras: Regra[], modelo: string | null = null): Coluna => ({
@@ -55,6 +57,8 @@ const personalizado = (id: string, nome: string, regras: Regra[], modelo: string
   editavel: true,
   modelo,
   acompanhaModelo: false,
+  ativo: true,
+  bloqueado: false,
   regras,
 });
 
@@ -105,6 +109,9 @@ const CONTAS: components["schemas"]["ContaDaListaDto"][] = [
     ativa: true,
     unidadeIds: ["u1"],
     perfilIds: [],
+    ultimoAcessoEm: null,
+    ultimoDispositivo: null,
+    ultimoIp: null,
   },
   {
     id: "conta-2",
@@ -114,6 +121,9 @@ const CONTAS: components["schemas"]["ContaDaListaDto"][] = [
     ativa: true,
     unidadeIds: ["u1"],
     perfilIds: ["p1"],
+    ultimoAcessoEm: null,
+    ultimoDispositivo: null,
+    ultimoIp: null,
   },
 ];
 
@@ -423,7 +433,16 @@ emCadaTela("perfis", "F4-0156", ({ largura, fotografar }) => {
 
   test("reaches the screen from Pessoas", async ({ page }) => {
     const perfis: components["schemas"]["PerfilDto"][] = [
-      { id: "p1", nome: "Gerente de turno", modelo: null, acompanhaModelo: false, regras: turno.regras },
+      {
+        id: "p1",
+        nome: "Gerente de turno",
+        modelo: null,
+        acompanhaModelo: false,
+        regras: turno.regras,
+        ativo: true,
+        bloqueado: false,
+        modeloChave: null,
+      },
     ];
     await permitir(page, GERE);
     for (const [caminho, json] of [

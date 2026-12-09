@@ -117,9 +117,15 @@ metodo-pagamento:alterar
 metodo-pagamento:criar
 pagamento:estornar
 pagamento:registrar
+perfil:ativar
 perfil:atribuir
+perfil:bloquear
 perfil:criar
+perfil:desativar
+perfil:desbloquear
+perfil:distribuir-permissoes
 perfil:editar-regras
+perfil:excluir
 perfil:remover-atribuicao
 permissao:definir-overrides
 permissao:negar-escalada

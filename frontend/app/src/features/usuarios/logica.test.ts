@@ -19,11 +19,17 @@ const pessoa = (extra: Partial<Pessoa> = {}): Pessoa => ({
   ativa: true,
   unidadeIds: ["u1", "u9"],
   perfilIds: ["g"],
+  ultimoAcessoEm: null,
+  ultimoDispositivo: null,
+  ultimoIp: null,
   ...extra,
 });
 const perfil = (id: string, nome: string, efeitos: string[] = []): Perfil => ({
   id,
   nome,
+  ativo: true,
+  bloqueado: false,
+  modeloChave: null,
   modelo: null,
   acompanhaModelo: false,
   regras: efeitos.map((efeito) => ({ efeito, permissao: "x:y" }) as Perfil["regras"][number]),

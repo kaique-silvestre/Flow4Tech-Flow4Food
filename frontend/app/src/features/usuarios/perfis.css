@@ -29,6 +29,16 @@
   }
 }
 
+.perfis-estados {
+  margin-top: 4px;
+}
+
+/* A name breaks between words, never inside one. */
+.perfis-cartao .pessoa-corpo {
+  min-width: 8rem;
+  overflow-wrap: break-word;
+}
+
 .perfis .f4-notice {
   margin: 0;
 }
@@ -180,4 +190,42 @@
   align-items: center;
   min-height: var(--f4-hit-h);
   color: inherit;
+}
+
+/* The state of the profile and the permissions the model gained (F4-0232). */
+.perfis-detalhe .f4-section {
+  margin: 0;
+}
+
+.perfis-detalhe .f4-log li {
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-3);
+}
+
+.perfis-detalhe .f4-log-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.perfis-novas-acoes {
+  margin-top: var(--f4-space-3);
+}
+
+.perfis-em-uso {
+  margin-top: var(--f4-space-3);
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  color: var(--f4-ink);
+}
+
+/* An amount of time or a number is never broken in the middle. */
+.perfis-lista small {
+  overflow-wrap: anywhere;
+}
+
+/* A row reached by the keyboard or scrolled to stays clear of the save bar pinned at the foot. */
+.perfis-item,
+.perfis-grupo {
+  scroll-margin-bottom: 12rem;
 }

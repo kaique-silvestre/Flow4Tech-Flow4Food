@@ -31,6 +31,8 @@ const coluna = (regras: Regra[], extra: Partial<Coluna> = {}): Coluna => ({
   editavel: true,
   modelo: null,
   acompanhaModelo: false,
+  ativo: true,
+  bloqueado: false,
   regras,
   ...extra,
 });

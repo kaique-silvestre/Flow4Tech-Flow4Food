@@ -1,5 +1,5 @@
 import { Avatar, Tag, ToneBadge } from "@flow4tech/design-system";
-import { nomesDasUnidades, nomesDosPerfis, type Perfil, type Pessoa } from "./logica";
+import { nomesDasUnidades, nomesDosPerfis, type Perfil, type Pessoa, textoDoAcesso } from "./logica";
 
 export interface PropsDasPessoas {
   pessoas: readonly Pessoa[];
@@ -37,6 +37,7 @@ export function PessoasLista({ pessoas, perfis, unidades, eu, onAbrir }: PropsDa
               <span className="pessoa-meta">
                 {[p.usuario, lugares.length > 0 ? lugares.join(", ") : "Sem unidade"].filter(Boolean).join(" · ")}
               </span>
+              <span className="pessoa-meta">{textoDoAcesso(p)}</span>
               <span className="pessoa-marcas">
                 {dela.length > 0 ? <span className="pessoa-meta">{dela.join(", ")}</span> : null}
                 {dela.length === 0 && !p.dono ? <ToneBadge tone="warning">Sem perfil</ToneBadge> : null}

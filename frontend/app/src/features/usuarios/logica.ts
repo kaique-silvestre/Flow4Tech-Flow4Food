@@ -1,4 +1,5 @@
 import type { components } from "@flow4tech/api-client";
+import { aparelho } from "./acesso";
 
 export type Pessoa = components["schemas"]["ContaDaListaDto"];
 export type Perfil = components["schemas"]["PerfilDto"];
@@ -57,4 +58,31 @@ export function filtrar(pessoas: readonly Pessoa[], { busca, situacao, perfilId,
       (conta === "" || (p.usuario === null) === (conta === "email")) &&
       semAcento(`${p.nome} ${p.usuario ?? ""}`).includes(procurado),
   );
+}
+
+const quandoFoi = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+/** The last time the person signed in and from what device, in words. `null` access is "never signed in", said as such, never an empty cell. */
+export function ultimoAcesso(pessoa: Pessoa): { quando: string; aparelho: string | null; ip: string | null } {
+  if (!pessoa.ultimoAcessoEm) {
+    return { quando: "Nunca entrou", aparelho: null, ip: null };
+  }
+
+  return {
+    quando: quandoFoi(pessoa.ultimoAcessoEm),
+    aparelho: pessoa.ultimoDispositivo ? aparelho(pessoa.ultimoDispositivo) : null,
+    ip: pessoa.ultimoIp ?? null,
+  };
+}
+
+/** A profile deactivated by the owner: it cannot be handed to anybody. A response without the field is an active one. */
+export const perfilInativo = (perfil: { ativo?: boolean | undefined }) => perfil.ativo === false;
+
+/** A profile whose rules the owner locked against manual edits. */
+export const perfilBloqueado = (perfil: { bloqueado?: boolean | undefined }) => perfil.bloqueado === true;
+
+/** One line for the phone: "Último acesso 27/11/2026 18:30 · Chrome no Android", or "Nunca entrou". */
+export function textoDoAcesso(pessoa: Pessoa): string {
+  const a = ultimoAcesso(pessoa);
+  return pessoa.ultimoAcessoEm ? `Último acesso ${[a.quando, a.aparelho].filter(Boolean).join(" · ")}` : a.quando;
 }

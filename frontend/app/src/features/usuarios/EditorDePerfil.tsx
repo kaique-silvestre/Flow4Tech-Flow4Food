@@ -12,7 +12,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../sessao/sessao";
+import { EstadoDoPerfil } from "./EstadoDoPerfil";
 import { textoDePessoas } from "./ListaDePerfis";
+import { perfilBloqueado, perfilInativo } from "./logica";
 import {
   agruparPermissoes,
   alterar,
@@ -31,14 +33,16 @@ import {
   situacaoNoPerfil,
   textoDosLimites,
 } from "./matriz";
+import { PermissoesNovas } from "./PermissoesNovas";
+import type { Uso } from "./uso";
 
 export const CHAVE_DA_MATRIZ = ["perfis-matriz"];
 
 const RECUSAS: Readonly<Record<number, string>> = {
   400: "O servidor recusou estas regras. Confira os limites.",
-  403: "Você não tem permissão para isso.",
+  403: "O servidor recusou. Você não muda as permissões do perfil que usa nem dá mais do que tem.",
   404: "Este perfil não existe mais. Atualize a tela.",
-  409: "Perfil padrão: não é editável. Atualize a tela.",
+  409: "Perfil padrão ou bloqueado: as regras não se editam. Atualize a tela.",
 };
 
 interface LinhaProps {
@@ -133,6 +137,13 @@ export interface EditorProps {
   rascunho: Rascunho;
   onRascunho: (rascunho: Rascunho) => void;
   podeGerir: boolean;
+  /** The signed-in person holds this profile: the server refuses a change of one's own rights (403, no reason), so the screen says it first. */
+  ehMeu: boolean;
+  uso: Uso;
+  /** The permissions the model of this profile gained and the profile lacks. */
+  pendentes: readonly string[];
+  /** Something changed on the server (state, distribution): read the profiles, the people and the pending permissions again. */
+  onMudou: () => void;
   /** A save of this profile is in flight. Held by the screen: it outlives the editor when the person looks elsewhere. */
   salvando: boolean;
   onSalvando: (salvando: boolean) => void;
@@ -140,13 +151,31 @@ export interface EditorProps {
 
 /** The permissions of one profile (prototype "Por perfil"): areas that open, a box per permission, and a bar that saves the changes together. The server decides every save. */
 export function EditorDePerfil(props: EditorProps) {
-  const { matriz, coluna, pessoas, campoDeBusca, busca, rascunho, onRascunho, podeGerir, salvando, onSalvando } = props;
+  const {
+    matriz,
+    coluna,
+    pessoas,
+    campoDeBusca,
+    busca,
+    rascunho,
+    onRascunho,
+    podeGerir,
+    ehMeu,
+    uso,
+    pendentes,
+    onMudou,
+    salvando,
+    onSalvando,
+  } = props;
   const queryClient = useQueryClient();
   const [soConcedidas, setSoConcedidas] = useState(false);
   const [erro, setErro] = useState<string | undefined>();
-  const [salvo, setSalvo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  const editavel = coluna.editavel && podeGerir;
+  const bloqueado = perfilBloqueado(coluna);
+  const inativo = perfilInativo(coluna);
+  const personalizado = coluna.id !== null;
+  const editavel = coluna.editavel && podeGerir && !ehMeu && !bloqueado;
   const modelo = modeloSeguido(coluna, matriz.perfis);
   const concede = (chave: string) => permitida(situacaoNoPerfil(coluna, matriz.perfis, chave).estado);
   const marcada = (chave: string) =>
@@ -179,7 +208,7 @@ export function EditorDePerfil(props: EditorProps) {
           (m) => m && { ...m, perfis: m.perfis.map((p) => (p.id === id ? { ...p, regras } : p)) },
         );
         onRascunho({});
-        setSalvo(true);
+        setAviso("Perfil salvo. Quem usa este perfil precisa entrar de novo.");
         void queryClient.invalidateQueries({ queryKey: CHAVE_DA_MATRIZ });
       } else {
         setErro(RECUSAS[response.status] ?? "Não foi possível salvar. Tente de novo.");
@@ -198,7 +227,9 @@ export function EditorDePerfil(props: EditorProps) {
           <h2 id="perfis-nome" className="f4-sheet-title">
             {nomeDoPerfil(coluna)}
           </h2>
-          <Tag>{coluna.editavel ? "Personalizado" : "Padrão"}</Tag>
+          <Tag>{personalizado ? "Personalizado" : "Padrão"}</Tag>
+          {bloqueado ? <ToneBadge tone="warning">Bloqueado</ToneBadge> : null}
+          {inativo ? <ToneBadge tone="neutral">Inativo</ToneBadge> : null}
         </div>
         <p className="pessoa-meta">
           <b>{matriz.permissoes.filter(marcada).length}</b>
@@ -206,7 +237,7 @@ export function EditorDePerfil(props: EditorProps) {
           {pessoas === undefined ? "" : ` · ${textoDePessoas(pessoas)} ${pessoas === 1 ? "usa" : "usam"} este perfil`}
         </p>
       </div>
-      {!coluna.editavel ? (
+      {!personalizado ? (
         <Notice tone="info" icon="menu-perfis">
           Perfil padrão: não é editável.
         </Notice>
@@ -214,11 +245,47 @@ export function EditorDePerfil(props: EditorProps) {
         <Notice tone="info" icon="menu-perfis">
           Você só consulta os perfis.
         </Notice>
+      ) : ehMeu ? (
+        <Notice tone="info" icon="menu-perfis">
+          Você usa este perfil: não pode mudar as próprias permissões. Peça a outra pessoa com acesso.
+        </Notice>
+      ) : bloqueado ? (
+        <Notice tone="warning" icon="menu-perfis">
+          Perfil bloqueado: as regras não se editam. Para mudar, desbloqueie em “Situação do perfil”, no fim da tela.
+        </Notice>
       ) : modelo ? (
         <Notice
           tone="info"
           icon="menu-perfis"
         >{`Acompanha o perfil ${nomeDoPerfil(modelo)}: o que vem dele muda junto e não se edita aqui.`}</Notice>
+      ) : null}
+      {inativo ? (
+        <Notice tone="warning" icon="menu-perfis">
+          Perfil inativo: não pode ser dado a ninguém. Ative em “Situação do perfil” para voltar a usar.
+        </Notice>
+      ) : null}
+      {coluna.id !== null && pendentes.length > 0 && !inativo ? (
+        <PermissoesNovas
+          perfilId={coluna.id}
+          nomeDoPerfil={nomeDoPerfil(coluna)}
+          pendentes={pendentes}
+          podeGerir={podeGerir}
+          motivo={
+            ehMeu
+              ? "Você usa este perfil: não pode dar permissões a ele."
+              : bloqueado
+                ? "Perfil bloqueado: desbloqueie as regras para dar permissões."
+                : alteracoes > 0
+                  ? "Salve ou descarte as alterações pendentes antes de dar permissões."
+                  : undefined
+          }
+          onEntregue={(quantas) => {
+            setAviso(
+              `${quantas === 1 ? "1 permissão dada" : `${quantas} permissões dadas`} ao perfil. Quem usa este perfil precisa entrar de novo.`,
+            );
+            onMudou();
+          }}
+        />
       ) : null}
       <Toolbar>
         {campoDeBusca}
@@ -258,7 +325,7 @@ export function EditorDePerfil(props: EditorProps) {
                       ocupada={salvando}
                       onMudar={(mudanca) => {
                         setErro(undefined);
-                        setSalvo(false);
+                        setAviso(null);
                         onRascunho(alterar(rascunho, coluna.regras, linha.chave, mudanca));
                       }}
                     />
@@ -270,10 +337,14 @@ export function EditorDePerfil(props: EditorProps) {
         </div>
       )}
 
+      {podeGerir && coluna.id !== null ? (
+        <EstadoDoPerfil coluna={{ ...coluna, id: coluna.id }} uso={uso} onMudou={onMudou} />
+      ) : null}
+
       {/* The confirmation takes the place of the save bar: pinned to the bottom, where the person pressed Salvar. */}
-      {salvo ? (
+      {aviso ? (
         <div className="perfis-pe">
-          <Notice tone="info">Perfil salvo. Quem usa este perfil precisa entrar de novo.</Notice>
+          <Notice tone="info">{aviso}</Notice>
         </div>
       ) : null}
       {editavel && coluna.id !== null && alteracoes > 0 ? (

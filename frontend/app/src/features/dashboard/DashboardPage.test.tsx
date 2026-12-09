@@ -241,8 +241,26 @@ const config = (porPerfil: components["schemas"]["ConfiguracaoDeWidgets"][] = []
   porPerfil,
 });
 const perfis = jsonDoContrato("get", "/perfis", 200, [
-  { id: PERFIL, nome: "Gerente", modelo: null, acompanhaModelo: false, regras: [] },
-  { id: OUTRO_PERFIL, nome: "Caixa", modelo: null, acompanhaModelo: false, regras: [] },
+  {
+    id: PERFIL,
+    nome: "Gerente",
+    modelo: null,
+    acompanhaModelo: false,
+    regras: [],
+    ativo: true,
+    bloqueado: false,
+    modeloChave: null,
+  },
+  {
+    id: OUTRO_PERFIL,
+    nome: "Caixa",
+    modelo: null,
+    acompanhaModelo: false,
+    regras: [],
+    ativo: true,
+    bloqueado: false,
+    modeloChave: null,
+  },
 ]);
 
 describe("configurar o dashboard", () => {

@@ -23,6 +23,14 @@ public static class PerfisAuditActions
 {
     public const string PerfilCriar = "perfil:criar";
     public const string PerfilEditarRegras = "perfil:editar-regras";
+    public const string PerfilExcluir = "perfil:excluir";
+    public const string PerfilAtivar = "perfil:ativar";
+    public const string PerfilDesativar = "perfil:desativar";
+    public const string PerfilBloquear = "perfil:bloquear";
+    public const string PerfilDesbloquear = "perfil:desbloquear";
+
+    /// <summary>The owner handed permissions of the ready-made model that the profile lacked, by explicit choice (never automatic).</summary>
+    public const string PerfilDistribuirPermissoes = "perfil:distribuir-permissoes";
     public const string PerfilAtribuir = "perfil:atribuir";
     public const string PerfilRemoverAtribuicao = "perfil:remover-atribuicao";
     public const string PermissaoDefinirOverrides = "permissao:definir-overrides";

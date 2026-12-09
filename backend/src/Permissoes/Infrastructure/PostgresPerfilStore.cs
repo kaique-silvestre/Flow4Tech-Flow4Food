@@ -22,7 +22,7 @@ public sealed class PostgresPerfilStore : IPerfilStore
             return false;
         }
 
-        context.Perfis.Add(new PerfilRow { Id = novo.Id, OrganizacaoId = organizationId, Nome = novo.Nome, Modelo = novo.Modelo, AcompanhaModelo = novo.AcompanhaModelo, CriadoEm = em });
+        context.Perfis.Add(new PerfilRow { Id = novo.Id, OrganizacaoId = organizationId, Nome = novo.Nome, Modelo = novo.Modelo, AcompanhaModelo = novo.AcompanhaModelo, Ativo = novo.Ativo, Bloqueado = novo.Bloqueado, ModeloChave = novo.ModeloChave, CriadoEm = em });
         try
         {
             // The model declares no relationship (the schema owns the foreign keys), so EF does not order the inserts: the profile goes first, its rules after.
@@ -43,7 +43,7 @@ public sealed class PostgresPerfilStore : IPerfilStore
         await using var context = new PermissoesDbContext(TenantUnitOfWork.Require(organizationId));
         var profiles = await context.Perfis.AsNoTracking().OrderBy(p => p.Nome).ToListAsync(cancellationToken);
         var rules = (await context.RegrasDosPerfis.AsNoTracking().ToListAsync(cancellationToken)).ToLookup(r => r.IdDoPerfil);
-        return [.. profiles.Select(p => new PerfilPersonalizado(p.Id, p.Nome, p.Modelo, p.AcompanhaModelo, [.. rules[p.Id].Select(ToRule)]))];
+        return [.. profiles.Select(p => new PerfilPersonalizado(p.Id, p.Nome, p.Modelo, p.AcompanhaModelo, [.. rules[p.Id].Select(ToRule)], p.Ativo, p.Bloqueado, p.ModeloChave))];
     }
 
     public async Task<PerfilPersonalizado?> ObterAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
@@ -56,7 +56,21 @@ public sealed class PostgresPerfilStore : IPerfilStore
         }
 
         var rules = await context.RegrasDosPerfis.AsNoTracking().Where(r => r.IdDoPerfil == id).ToListAsync(cancellationToken);
-        return new PerfilPersonalizado(profile.Id, profile.Nome, profile.Modelo, profile.AcompanhaModelo, [.. rules.Select(ToRule)]);
+        return new PerfilPersonalizado(profile.Id, profile.Nome, profile.Modelo, profile.AcompanhaModelo, [.. rules.Select(ToRule)], profile.Ativo, profile.Bloqueado, profile.ModeloChave);
+    }
+
+    public async Task DefinirEstadoAsync(Guid organizationId, Guid id, bool? ativo, bool? bloqueado, CancellationToken cancellationToken)
+    {
+        await using var context = new PermissoesDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync(
+            $"UPDATE perfis SET ativo = COALESCE({ativo}, ativo), bloqueado = COALESCE({bloqueado}, bloqueado) WHERE id = {id}",
+            cancellationToken);
+    }
+
+    public async Task ExcluirAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new PermissoesDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"DELETE FROM perfis WHERE id = {id}", cancellationToken);
     }
 
     public async Task SubstituirRegrasAsync(Guid organizationId, Guid id, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken)

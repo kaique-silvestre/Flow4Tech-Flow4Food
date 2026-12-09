@@ -194,6 +194,9 @@ export function agruparPermissoes(permissoes: readonly string[], busca: string):
 }
 
 /** A read-only column comes named by its key; it is only capitalized, never compared. */
-export function nomeDoPerfil(coluna: { nome: string; editavel: boolean }): string {
-  return coluna.editavel ? coluna.nome : coluna.nome.charAt(0).toUpperCase() + coluna.nome.slice(1);
+export function nomeDoPerfil(coluna: { nome: string; editavel: boolean; id?: string | null }): string {
+  // A locked custom profile is not editable either, but its name is the owner's: only factory profiles (no id) are capitalised.
+  return coluna.editavel || (coluna.id ?? null) !== null
+    ? coluna.nome
+    : coluna.nome.charAt(0).toUpperCase() + coluna.nome.slice(1);
 }

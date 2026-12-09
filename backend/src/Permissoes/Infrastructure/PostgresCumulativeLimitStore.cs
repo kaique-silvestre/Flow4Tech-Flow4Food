@@ -29,6 +29,12 @@ internal sealed class PerfilRow
 
     public bool AcompanhaModelo { get; set; }
 
+    public bool Ativo { get; set; } = true;
+
+    public bool Bloqueado { get; set; }
+
+    public string? ModeloChave { get; set; }
+
     public DateTimeOffset CriadoEm { get; set; }
 }
 
@@ -128,6 +134,9 @@ internal sealed class PermissoesDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Nome).HasColumnName("nome");
             e.Property(x => x.Modelo).HasColumnName("modelo");
             e.Property(x => x.AcompanhaModelo).HasColumnName("acompanha_modelo");
+            e.Property(x => x.Ativo).HasColumnName("ativo");
+            e.Property(x => x.Bloqueado).HasColumnName("bloqueado");
+            e.Property(x => x.ModeloChave).HasColumnName("modelo_chave");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
         });
         modelBuilder.Entity<RegraDoPerfilRow>(e =>

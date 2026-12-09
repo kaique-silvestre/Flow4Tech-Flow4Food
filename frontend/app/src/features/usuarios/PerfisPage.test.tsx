@@ -34,6 +34,8 @@ const padrao: Coluna = {
   editavel: false,
   modelo: null,
   acompanhaModelo: false,
+  ativo: true,
+  bloqueado: false,
   regras: [regra("caixa:sangria"), regra("comanda:desconto"), regra("comanda:ver")],
 };
 const turno: Coluna = {
@@ -43,6 +45,8 @@ const turno: Coluna = {
   editavel: true,
   modelo: null,
   acompanhaModelo: false,
+  ativo: true,
+  bloqueado: false,
   regras: [
     regra("comanda:ver", { unidadeDaRegraId: "u1" }),
     regra("comanda:desconto", { maxPercentual: 10, maxValorCentavos: 15000 }),
@@ -331,9 +335,9 @@ describe("profile matrix: editing a profile", () => {
   });
 
   it.each([
-    [403, SEM_PERMISSAO],
+    [403, "O servidor recusou. Você não muda as permissões do perfil que usa nem dá mais do que tem."],
     [404, "Este perfil não existe mais. Atualize a tela."],
-    [409, "Perfil padrão: não é editável. Atualize a tela."],
+    [409, "Perfil padrão ou bloqueado: as regras não se editam. Atualize a tela."],
     [400, "O servidor recusou estas regras. Confira os limites."],
     [500, "Não foi possível salvar. Tente de novo."],
   ])("words a refusal %i and keeps the change to try again", async (status, texto) => {

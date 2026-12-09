@@ -23,7 +23,16 @@ import {
   RedefinirAcesso,
   useSessoes,
 } from "./AcessoDaPessoa";
-import { acoesPermitidas, nomesDasUnidades, nomesDosPerfis, type Perfil, type Pessoa, textoDeAcoes } from "./logica";
+import {
+  acoesPermitidas,
+  nomesDasUnidades,
+  nomesDosPerfis,
+  type Perfil,
+  type Pessoa,
+  perfilInativo,
+  textoDeAcoes,
+  ultimoAcesso,
+} from "./logica";
 
 export interface PropsDaFicha {
   /** `null` is closed. */
@@ -78,6 +87,23 @@ function OndeAtua({ pessoa, unidades }: { pessoa: Pessoa; unidades: ReadonlyMap<
   );
 }
 
+/** When and from what device the person last signed in. Said in words even when there is nothing to show. */
+function UltimoAcesso({ pessoa }: { pessoa: Pessoa }) {
+  const a = ultimoAcesso(pessoa);
+  return (
+    <SectionCard title="Último acesso">
+      <LogList label="Último acesso">
+        <LogItem
+          title={a.quando}
+          detail={pessoa.ultimoAcessoEm ? "Quando entrou pela última vez" : "Ainda não houve entrada"}
+        />
+        {a.aparelho ? <LogItem title={a.aparelho} detail="Aparelho" /> : null}
+        {a.ip ? <LogItem title={a.ip} detail="Endereço de rede" /> : null}
+      </LogList>
+    </SectionCard>
+  );
+}
+
 /** The record of one person (prototype "ficha do usuario"): reset and sign out on top, then access and sessions. */
 export function FichaDaPessoa(props: PropsDaFicha) {
   const { pessoa, perfis, celular, emCurso, erro, onFechar } = props;
@@ -94,7 +120,6 @@ export function FichaDaPessoa(props: PropsDaFicha) {
       description={pessoa ? identificacao(pessoa, perfis) : undefined}
       headerStart={pessoa ? <Avatar name={pessoa.nome} size="lg" /> : undefined}
       closeButton={!celular}
-      error={erro ?? undefined}
       loading={emCurso !== null}
       footer={celular ? <Button onClick={onFechar}>Pronto</Button> : undefined}
     >
@@ -143,7 +168,7 @@ function Conteudo(props: PropsDoConteudo) {
 
 /** The profiles, each saved as it is ticked, the units and the extra permissions. */
 function Acesso(props: PropsDoConteudo & { perguntar: (p: Pedido) => void }) {
-  const { pessoa, perfis, unidades, propria, podeAtribuir, emCurso, onAlternar, perguntar } = props;
+  const { pessoa, perfis, unidades, propria, podeAtribuir, emCurso, erro, onAlternar, perguntar } = props;
   return (
     <div className="pessoa-ficha">
       {!podeAtribuir ? null : propria ? (
@@ -153,25 +178,42 @@ function Acesso(props: PropsDoConteudo & { perguntar: (p: Pedido) => void }) {
       ) : (
         <SectionCard title="Perfil" description="Escolha os perfis desta pessoa. Ela entra de novo para valer.">
           <div className="f4-options" role="group" aria-label="Perfis">
-            {perfis.map((perfil) => (
-              <Checkbox
-                key={perfil.id}
-                label={perfil.nome}
-                description={emCurso === perfil.id ? "Salvando…" : textoDeAcoes(acoesPermitidas(perfil))}
-                checked={pessoa.perfilIds.includes(perfil.id)}
-                // Held while a change is in flight, without `disabled`: a disabled box would drop the keyboard focus.
-                aria-disabled={emCurso !== null || undefined}
-                aria-busy={emCurso === perfil.id || undefined}
-                onChange={() => {
-                  if (emCurso === null) {
-                    onAlternar(pessoa, perfil);
+            {perfis.map((perfil) => {
+              const tem = pessoa.perfilIds.includes(perfil.id);
+              // An inactive profile cannot be handed out (the server refuses it); one the person already holds can still be taken away.
+              const fechado = perfilInativo(perfil) && !tem;
+              return (
+                <Checkbox
+                  key={perfil.id}
+                  label={perfilInativo(perfil) ? `${perfil.nome} (inativo)` : perfil.nome}
+                  description={
+                    emCurso === perfil.id
+                      ? "Salvando…"
+                      : fechado
+                        ? "Perfil inativo: ative em Perfis e permissões para dar a alguém."
+                        : textoDeAcoes(acoesPermitidas(perfil))
                   }
-                }}
-              />
-            ))}
+                  checked={tem}
+                  // Held while a change is in flight, without `disabled`: a disabled box would drop the keyboard focus.
+                  aria-disabled={emCurso !== null || fechado || undefined}
+                  aria-busy={emCurso === perfil.id || undefined}
+                  onChange={() => {
+                    if (emCurso === null && !fechado) {
+                      onAlternar(pessoa, perfil);
+                    }
+                  }}
+                />
+              );
+            })}
           </div>
+          {erro ? (
+            <p role="alert" className="f4-field-error">
+              {erro}
+            </p>
+          ) : null}
         </SectionCard>
       )}
+      <UltimoAcesso pessoa={pessoa} />
       <OndeAtua pessoa={pessoa} unidades={unidades} />
       {podeAtribuir && !propria ? <PermissoesExtras pessoa={pessoa} unidades={unidades} perguntar={perguntar} /> : null}
     </div>

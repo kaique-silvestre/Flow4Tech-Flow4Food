@@ -1,6 +1,7 @@
 import { Toolbar } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { perfilBloqueado, perfilInativo } from "./logica";
 import { agruparPermissoes, type Estado, type Matriz, nomeDoPerfil, situacaoNoPerfil } from "./matriz";
 
 /** Symbol and word: the state never depends on color alone. */
@@ -47,6 +48,13 @@ export function MatrizComparativa({
                       <Link to="/gestao/perfis" search={{ perfil: c.chave }}>
                         {nomeDoPerfil(c)}
                       </Link>
+                      {perfilBloqueado(c) || perfilInativo(c) ? (
+                        <small className="pessoa-meta">
+                          {[perfilBloqueado(c) ? "Bloqueado" : "", perfilInativo(c) ? "Inativo" : ""]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      ) : null}
                     </th>
                   ))}
                 </tr>
