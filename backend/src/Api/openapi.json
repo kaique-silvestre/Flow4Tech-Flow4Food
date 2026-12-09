@@ -4478,6 +4478,147 @@
         "x-permission": "compra:ver-precos"
       }
     },
+    "/estoque/importacao/modelo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "modeloDaImportacaoDeEstoque",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloDaImportacaoDeEstoqueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "estoque:importar"
+      }
+    },
+    "/estoque/importacao/previa": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "previaDaImportacaoDeEstoque",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoDeEstoqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaDaImportacaoDeEstoqueDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "estoque:importar"
+      }
+    },
+    "/estoque/importacao": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "importarEstoque",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArquivoDeEstoqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoDeEstoqueAplicadaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaDaImportacaoDeEstoqueDto"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "estoque:importar"
+      }
+    },
     "/caixa/turnos/atual": {
       "get": {
         "tags": [
@@ -10996,6 +11137,27 @@
           }
         }
       },
+      "ArquivoDeEstoqueRequest": {
+        "required": [
+          "formato",
+          "conteudoBase64"
+        ],
+        "type": "object",
+        "properties": {
+          "formato": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conteudoBase64": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AtivarInsumoRequest": {
         "required": [
           "ativo",
@@ -14410,6 +14572,17 @@
           }
         }
       },
+      "ImportacaoDeEstoqueAplicadaDto": {
+        "required": [
+          "resumo"
+        ],
+        "type": "object",
+        "properties": {
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoDaImportacaoDeEstoqueDto"
+          }
+        }
+      },
       "ImportacaoErro": {
         "required": [
           "codigo"
@@ -14923,6 +15096,34 @@
           },
           "conta": {
             "$ref": "#/components/schemas/ContaDto"
+          }
+        }
+      },
+      "ItemDaPreviaDeEstoqueDto": {
+        "required": [
+          "tipo",
+          "chave",
+          "acao",
+          "linha"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "chave": {
+            "type": "string"
+          },
+          "acao": {
+            "type": "string"
+          },
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15892,6 +16093,56 @@
           }
         }
       },
+      "ModeloDaImportacaoDeEstoqueDto": {
+        "required": [
+          "colunas",
+          "tipos",
+          "formatos",
+          "exemploCsv",
+          "linhasMaximas",
+          "bytesMaximos"
+        ],
+        "type": "object",
+        "properties": {
+          "colunas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tipos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "formatos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exemploCsv": {
+            "type": "string"
+          },
+          "linhasMaximas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bytesMaximos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ModeloDaImportacaoDto": {
         "required": [
           "colunas",
@@ -16791,6 +17042,35 @@
             "items": {
               "$ref": "#/components/schemas/ParteDaDivisaoDto"
             }
+          }
+        }
+      },
+      "PreviaDaImportacaoDeEstoqueDto": {
+        "required": [
+          "valida",
+          "erros",
+          "itens",
+          "resumo"
+        ],
+        "type": "object",
+        "properties": {
+          "valida": {
+            "type": "boolean"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroDeLinhaDto"
+            }
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaPreviaDeEstoqueDto"
+            }
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoDaImportacaoDeEstoqueDto"
           }
         }
       },
@@ -17844,6 +18124,67 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ResumoDaImportacaoDeEstoqueDto": {
+        "required": [
+          "insumosCriados",
+          "insumosExistentes",
+          "fornecedoresCriados",
+          "fornecedoresExistentes",
+          "saldosLancados",
+          "saldosJaLancados"
+        ],
+        "type": "object",
+        "properties": {
+          "insumosCriados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "insumosExistentes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fornecedoresCriados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fornecedoresExistentes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "saldosLancados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "saldosJaLancados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

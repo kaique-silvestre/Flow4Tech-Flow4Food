@@ -243,6 +243,7 @@ app.MapAgenda();
 app.MapCardapio();
 app.MapEstoque();
 app.MapCompras();
+app.MapImportacaoDeEstoque();
 app.MapCaixa();
 app.MapComandas();
 app.MapComandasFluxo();

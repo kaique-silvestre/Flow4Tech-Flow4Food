@@ -28,6 +28,9 @@ public static class TiposDeMovimento
     public const string TransferenciaSaida = "transferencia-saida";
 
     public const string TransferenciaEntrada = "transferencia-entrada";
+
+    /// <summary>The balance a spreadsheet import gives an item that never moved in the unit.</summary>
+    public const string SaldoInicial = "saldo-inicial";
 }
 
 /// <summary>The object that caused a movement (a purchase, a comanda item, a count, a transfer).</summary>
@@ -243,6 +246,13 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
                 return true;
             },
             cancellationToken);
+    }
+
+    /// <summary>The items that ever moved in the session's unit.</summary>
+    public Task<IReadOnlySet<Guid>> InsumosMovidosAsync(IRequestContext request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, ct => store.InsumosMovidosAsync(request.Organization.OrganizationId, request.Organization.UnitId, ct), cancellationToken);
     }
 
     /// <summary>The movement written under an idempotency key, if any.</summary>

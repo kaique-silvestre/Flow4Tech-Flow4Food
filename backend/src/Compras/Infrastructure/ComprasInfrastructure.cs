@@ -548,6 +548,7 @@ public static class ComprasServiceCollectionExtensions
         services.AddSingleton<IEventosDeCompras, OutboxEventosDeCompras>();
         services.AddSingleton<GestaoDeFornecedores>();
         services.AddSingleton<GestaoDeCompras>();
+        services.AddSingleton<GestaoDaImportacaoDeEstoque>();
         return services;
     }
 }

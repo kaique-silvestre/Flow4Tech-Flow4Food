@@ -39,6 +39,9 @@ public static class EstoquePermissions
 
     /// <summary>Move stock to another unit of the organization. Asked in the unit that sends and in the one that receives.</summary>
     public const string Transferir = "estoque:transferir";
+
+    /// <summary>Import supplies, suppliers and opening balances from a spreadsheet (module Compras). Each kind of row also asks its own permission: create supply, manage suppliers, manual entry.</summary>
+    public const string Importar = "estoque:importar";
 }
 
 [AuditCatalog]
@@ -57,6 +60,9 @@ public static class EstoqueAuditActions
     public const string EstornarMovimento = "estoque:estornar-movimento";
 
     public const string Transferir = "estoque:transferir";
+
+    /// <summary>One record per import that changed something, with counts only.</summary>
+    public const string Importar = "estoque:importar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>
