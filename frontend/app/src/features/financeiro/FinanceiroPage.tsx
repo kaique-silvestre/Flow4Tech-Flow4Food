@@ -1,0 +1,318 @@
+import {
+  Button,
+  Chip,
+  EmptyState,
+  formatBRL,
+  Notice,
+  Select,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  TextField,
+  Toolbar,
+  useFaixa,
+} from "@flow4tech/design-system";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+// The management look is the one of the menu and stock screens.
+import "../cardapio/cardapio.css";
+import "../estoque/estoque.css";
+import "./financeiro.css";
+import { TituloDaTela } from "../pagina/titulo";
+import { usePermissoes } from "../sessao/permissoes";
+import { api } from "../sessao/sessao";
+import { Categorias, NovaCategoria } from "./Categorias";
+import { DetalheDaConta } from "./Detalhe";
+import { ListaDeContas } from "./ListaDeContas";
+import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
+import { type Categoria, NovaConta } from "./NovaConta";
+
+const SEM_FILTRO = { situacao: "todas" as FiltroDeSituacao, categoriaId: "", de: "", ate: "" };
+
+function Falha({ onTentar }: { onTentar: () => void }) {
+  return (
+    <Notice
+      tone="error"
+      action={
+        <Button variant="secondary" onClick={onTentar}>
+          Tentar novamente
+        </Button>
+      }
+    >
+      Não foi possível carregar as contas a pagar.
+    </Notice>
+  );
+}
+
+/** The skeleton has the shape of the screen: three indicators, the filters and rows of the table. */
+function Esqueleto() {
+  return (
+    <div className="fin-esqueleto">
+      <Skeleton variant="card" rows={3} label="Carregando as contas a pagar" />
+      <Skeleton rows={6} label="Carregando a lista de contas" />
+    </div>
+  );
+}
+
+function Contas({
+  categorias,
+  celular,
+  podeCriar,
+  onNova,
+  onVazio,
+}: {
+  categorias: readonly Categoria[];
+  celular: boolean;
+  podeCriar: boolean;
+  onNova: () => void;
+  onVazio: (vazio: boolean) => void;
+}) {
+  const permissoes = usePermissoes();
+  const [filtro, setFiltro] = useState(SEM_FILTRO);
+  const [aberta, setAberta] = useState<string>();
+  const [paraPagar, setParaPagar] = useState<Conta>();
+  const hoje = hojeIso();
+  const consulta = useQuery({
+    queryKey: ["financeiro", "contas", filtro],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data } = await api.GET("/financeiro/contas-a-pagar", {
+        params: {
+          query: {
+            ...(filtro.situacao === "todas" ? {} : { situacao: filtro.situacao }),
+            ...(filtro.categoriaId ? { categoriaId: filtro.categoriaId } : {}),
+            ...(filtro.de ? { de: filtro.de } : {}),
+            ...(filtro.ate ? { ate: filtro.ate } : {}),
+          },
+        },
+      });
+      if (!data) {
+        throw new Error("contas");
+      }
+
+      return data;
+    },
+  });
+
+  const semFiltro = JSON.stringify(filtro) === JSON.stringify(SEM_FILTRO);
+  const vazio = consulta.data?.contas.length === 0 && semFiltro;
+  useEffect(() => onVazio(vazio), [vazio, onVazio]);
+
+  if (consulta.isPending) {
+    return <Esqueleto />;
+  }
+
+  if (!consulta.data) {
+    return <Falha onTentar={() => void consulta.refetch()} />;
+  }
+
+  const { contas, totais } = consulta.data;
+  // The list says nothing at all: no indicators or filters that would contradict it.
+  if (contas.length === 0 && semFiltro) {
+    return (
+      <EmptyState
+        title="Nenhuma conta a pagar"
+        action={podeCriar ? <Button onClick={onNova}>Nova conta a pagar</Button> : undefined}
+      >
+        {podeCriar
+          ? "Lance o aluguel, a luz ou um imposto. As compras a prazo aparecerão aqui."
+          : "Quando houver contas, elas aparecem aqui."}
+      </EmptyState>
+    );
+  }
+
+  const quantas = totais.quantidade === 1 ? "1 conta" : `${totais.quantidade} contas`;
+  const atrasado = Number(totais.atrasadoCentavos);
+  return (
+    <>
+      <StatGrid label="Resumo">
+        <StatCard label="A pagar" value={formatBRL(Number(totais.saldoCentavos))} note={`${quantas} no filtro`} />
+        <StatCard
+          label="Atrasado"
+          value={formatBRL(atrasado)}
+          tone={atrasado > 0 ? "alert" : undefined}
+          note={atrasado > 0 ? "Venceu e ainda não foi paga" : "Nada vencido"}
+        />
+        <StatCard label="Já pago" value={formatBRL(Number(totais.pagoCentavos))} note="Pagamentos não estornados" />
+      </StatGrid>
+
+      <Toolbar>
+        <fieldset className="cdp-chips" aria-label="Situação">
+          {SITUACOES.map(([chave, rotulo]) => (
+            <Chip
+              key={chave}
+              selected={filtro.situacao === chave}
+              onClick={() => setFiltro({ ...filtro, situacao: chave })}
+            >
+              {rotulo}
+            </Chip>
+          ))}
+        </fieldset>
+        <Select
+          label="Categoria"
+          hideLabel
+          value={filtro.categoriaId}
+          onChange={(e) => setFiltro({ ...filtro, categoriaId: e.target.value })}
+        >
+          <option value="">Todas as categorias</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Select>
+        <TextField
+          label="Vence de"
+          type="date"
+          lang="pt-BR"
+          value={filtro.de}
+          max={filtro.ate || undefined}
+          onChange={(e) => setFiltro({ ...filtro, de: e.target.value })}
+        />
+        <TextField
+          label="Vence até"
+          type="date"
+          lang="pt-BR"
+          value={filtro.ate}
+          min={filtro.de || undefined}
+          onChange={(e) => setFiltro({ ...filtro, ate: e.target.value })}
+        />
+      </Toolbar>
+
+      {contas.length === 0 ? (
+        <EmptyState
+          title="Nenhuma conta encontrada"
+          action={
+            <Button variant="secondary" onClick={() => setFiltro(SEM_FILTRO)}>
+              Limpar filtros
+            </Button>
+          }
+        >
+          Mude a situação, a categoria ou o período.
+        </EmptyState>
+      ) : (
+        <ListaDeContas
+          key={JSON.stringify(filtro)}
+          contas={contas}
+          celular={celular}
+          hoje={hoje}
+          podePagar={permissoes.pode("conta-pagar:pagar")}
+          onAbrir={(c) => setAberta(c.id)}
+          onPagar={(c) => setParaPagar(c)}
+        />
+      )}
+      {contas.length >= 200 ? (
+        <p className="cdp-nota">Mostrando as 200 primeiras contas. Refine o período para ver as outras.</p>
+      ) : null}
+
+      {aberta ? <DetalheDaConta id={aberta} categorias={categorias} onFechar={() => setAberta(undefined)} /> : null}
+      {paraPagar ? (
+        <DetalheDaConta
+          id={paraPagar.id}
+          categorias={categorias}
+          abrirEm="pagar"
+          onFechar={() => setParaPagar(undefined)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Bills to pay of the unit at /gestao/financeiro (prototype #m=web&screen=financeiro&ntab=pagar). */
+export function FinanceiroPage() {
+  const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
+  const pode = permissoes.carregado && permissoes.pode("conta-pagar:ver");
+  const gerenciaCategorias = permissoes.pode("financeiro:categoria-gerenciar");
+  const podeCriar = permissoes.pode("conta-pagar:criar");
+  const [aba, setAba] = useState("contas");
+  const [janela, setJanela] = useState<"conta" | "categoria">();
+  const [aviso, setAviso] = useState<string>();
+  const [listaVazia, setListaVazia] = useState(false);
+  const semConta = useCallback((vazio: boolean) => setListaVazia(vazio), []);
+  const categorias = useQuery({
+    queryKey: ["financeiro", "categorias"],
+    enabled: pode,
+    queryFn: async () => {
+      const { data } = await api.GET("/financeiro/categorias");
+      if (!data) {
+        throw new Error("categorias");
+      }
+
+      return data;
+    },
+  });
+
+  if (!permissoes.carregado || (pode && categorias.isPending)) {
+    return <Esqueleto />;
+  }
+
+  if (!pode) {
+    return <Notice tone="info">Você não tem permissão para isso.</Notice>;
+  }
+
+  if (!categorias.data) {
+    return <Falha onTentar={() => void categorias.refetch()} />;
+  }
+
+  const lista = categorias.data;
+  const nova = () => {
+    setAviso(undefined);
+    setJanela("conta");
+  };
+  const conteudo = (
+    <Contas categorias={lista} celular={celular} podeCriar={podeCriar} onNova={nova} onVazio={semConta} />
+  );
+  return (
+    <section className="cdp fin" aria-labelledby="financeiro-titulo">
+      <TituloDaTela
+        reservaDeFoco
+        titleId="financeiro-titulo"
+        title="Financeiro"
+        subtitle="Obrigações de fornecedores, aluguel, impostos e despesas. Pagar é total ou parcial e fica no histórico."
+        actions={
+          aba === "contas" && podeCriar && !(celular && listaVazia) ? (
+            <Button onClick={nova}>Nova conta a pagar</Button>
+          ) : aba === "categorias" && gerenciaCategorias ? (
+            <Button onClick={() => setJanela("categoria")}>Nova categoria</Button>
+          ) : null
+        }
+      />
+      {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
+      {gerenciaCategorias ? (
+        <Tabs value={aba} onValueChange={setAba}>
+          <TabList aria-label="Seções do financeiro">
+            <Tab value="contas">Contas a pagar</Tab>
+            <Tab value="categorias">Categorias</Tab>
+          </TabList>
+          <TabPanel value="contas" className="cdp">
+            {conteudo}
+          </TabPanel>
+          <TabPanel value="categorias" className="cdp">
+            <Categorias categorias={lista} />
+          </TabPanel>
+        </Tabs>
+      ) : (
+        conteudo
+      )}
+      {janela === "conta" ? (
+        <NovaConta
+          categorias={lista}
+          onFechar={() => setJanela(undefined)}
+          onCriada={(_, semAnexo) =>
+            setAviso(
+              semAnexo
+                ? "A conta foi criada, mas o anexo não foi enviado. Abra a conta para anexar de novo."
+                : undefined,
+            )
+          }
+        />
+      ) : null}
+      {janela === "categoria" ? <NovaCategoria onFechar={() => setJanela(undefined)} /> : null}
+    </section>
+  );
+}

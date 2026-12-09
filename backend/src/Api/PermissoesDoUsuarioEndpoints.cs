@@ -1,6 +1,7 @@
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Estoque.Application;
+using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
@@ -14,7 +15,7 @@ internal sealed record PermissoesDoUsuarioResponse(List<string> Permissoes);
 internal static class PermissoesDoUsuarioEndpoints
 {
     /// <summary>The permissions of the salão and of the management screens. A screen the app gates on a prefix missing here says "sem permissão" to everyone.</summary>
-    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:"];
+    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:", "conta-pagar:", "financeiro:"];
 
     /// <summary>Offered by exact name: what the users screen, the agenda and the recipe sheet need (the other <c>cardapio:</c>/<c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
     private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso, FichaPermissions.Ver, FichaPermissions.Editar, FichaPermissions.VerCusto];
@@ -25,7 +26,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -38,9 +39,10 @@ internal static class PermissoesDoUsuarioEndpoints
 
                 // The price change is limited, and a limit with nothing measured denies: ask with a zero change, which fits any limit, so the answer is "may change a price at all".
                 // A daily cap reserves that zero, which needs a unit of work; this is a read, so it is always rolled back. The route that changes a price still decides with the real numbers.
-                // Internal consumption is limited the same way.
+                // Internal consumption and paying a bill are limited the same way.
                 bool? podePreco = null;
                 var podeConsumo = false;
+                var podePagar = false;
                 try
                 {
                     await unitOfWork.ExecuteAsync<bool>(
@@ -48,6 +50,7 @@ internal static class PermissoesDoUsuarioEndpoints
                         async ct =>
                         {
                             podeConsumo = await consumo.PodeAsync(request, 0, ct);
+                            podePagar = await pagamento.PodeAsync(request, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
                             throw new OperationCanceledException("Answered: roll back.");
                         },
@@ -66,6 +69,11 @@ internal static class PermissoesDoUsuarioEndpoints
                 if (podeConsumo && !permitidas.Contains(EstoquePermissions.ConsumoInterno))
                 {
                     permitidas.Add(EstoquePermissions.ConsumoInterno);
+                }
+
+                if (podePagar && !permitidas.Contains(FinanceiroPermissions.PagarConta))
+                {
+                    permitidas.Add(FinanceiroPermissions.PagarConta);
                 }
 
                 permitidas.Sort(StringComparer.Ordinal);

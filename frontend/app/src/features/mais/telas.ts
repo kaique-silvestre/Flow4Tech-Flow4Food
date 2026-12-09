@@ -24,6 +24,14 @@ export const telasDoMais = {
     permissao: "fornecedor:ver",
     semCelular: true,
   },
+  financeiro: {
+    to: "/gestao/financeiro",
+    label: "Financeiro",
+    icone: "menu-caixa",
+    iconeNoCelular: "wallet",
+    permissao: "conta-pagar:ver",
+    semCelular: true,
+  },
   usuarios: {
     to: "/salao/pessoas",
     label: "Usuários",

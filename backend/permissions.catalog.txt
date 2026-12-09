@@ -46,6 +46,12 @@ compra:criar
 compra:importar-nfe
 compra:receber
 compra:ver-precos
+conta-pagar:cancelar
+conta-pagar:criar
+conta-pagar:editar
+conta-pagar:estornar
+conta-pagar:pagar
+conta-pagar:ver
 conta:gerir-google
 convite:aceitar
 equipe:gerenciar
@@ -68,6 +74,7 @@ fiado:definir-limite
 fiado:receber
 fiado:vender
 fiado:ver
+financeiro:categoria-gerenciar
 fornecedor:gerenciar
 fornecedor:ver
 insumo:criar

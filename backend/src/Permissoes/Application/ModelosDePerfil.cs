@@ -53,6 +53,7 @@ public static class ModelosDePerfil
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar",
         "relatorio:ver-vendas",
+        "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).
@@ -76,6 +77,7 @@ public static class ModelosDePerfil
         new(RuleEffect.Allow, "caixa:sangria", MaxValueCents: 500_000),
         new(RuleEffect.Allow, "caixa:aprovar-diferenca", MaxValueCents: 20_000),
         new(RuleEffect.Allow, "estoque:ajustar", MaxValueCents: 50_000),
+        new(RuleEffect.Allow, "conta-pagar:pagar", MaxValueCents: 100_000),
     ];
 
     public static IReadOnlyList<ModeloDePerfil> Todos { get; } =

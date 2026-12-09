@@ -1,0 +1,147 @@
+/* Bills to pay (prototype #m=web&screen=financeiro&ntab=pagar): only what the menu and stock screens' styles do not give. */
+
+/* The loading state has the shape of the loaded one: indicators above, rows below. */
+.fin-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+/* The buttons of a row stay on one line and keep their own targets. */
+.fin-acoes {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  margin-left: 0;
+}
+
+/* The two date filters of the toolbar are as wide as a date, not as a search. */
+.fin .f4-toolbar .f4-field:has(input[type="date"]) {
+  flex: 0 0 auto;
+  width: 11.5rem;
+}
+
+.fin .f4-toolbar fieldset.cdp-chips {
+  flex: 1 1 auto;
+}
+
+/* An amount never breaks in the middle: it shrinks with its card instead. The first card takes the whole row on the phone, so three cards leave no orphan. */
+.fin .f4-stat .f4-stat-value,
+.fin-esqueleto .f4-stat-value {
+  font-size: clamp(1.125rem, 12cqi, var(--f4-text-indicator));
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+@container cdp (max-width: 479px) {
+  .fin .f4-statgrid > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The skeleton draws the same grid as the loaded screen. */
+.fin-esqueleto .f4-skeleton-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fin-esqueleto .f4-skeleton-grid > :first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 500px) {
+  .fin-esqueleto .f4-skeleton-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fin-esqueleto .f4-skeleton-grid > :first-child {
+    grid-column: auto;
+  }
+}
+
+/* The table never squeezes the name of the bill. */
+.fin .f4-table td:first-child {
+  min-width: 9rem;
+}
+
+/* The actions column takes what its buttons need and never scrolls out of sight. */
+.fin .f4-table td:last-child,
+.fin .f4-table th:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Narrow card (the tablet with the rail open): the date and the status badge give room. */
+@container cdp (max-width: 719px) {
+  .fin .f4-table :is(th, td):nth-child(2) {
+    display: none;
+  }
+}
+
+/* The bill window: 24 between groups, so a card never sits on the line above it. */
+.fin-conta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.fin-conta > p,
+.fin-conta .f4-kv {
+  margin: 0;
+}
+
+.fin-conta .f4-section + .f4-section {
+  margin-top: 0;
+}
+
+/* The forms in a window: every field as wide as the window. */
+.fin-form > .f4-field,
+.fin-form > .fin-arquivo {
+  justify-self: stretch;
+}
+
+.f4-sheet:has(.fin-form) .f4-sheet-desc {
+  margin-bottom: var(--f4-space-3);
+}
+
+.fin-form .cdp-campos {
+  row-gap: var(--f4-space-2);
+}
+
+.fin-form {
+  padding-bottom: var(--f4-space-4);
+}
+
+/* The file choice: a button, then the name. */
+.fin-arquivo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.fin-arquivo-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+/* A reversed payment is history: muted and struck, the word beside it. */
+.fin-pagamento {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.fin-pagamento[data-estornado] {
+  color: var(--f4-ink-muted);
+}
+
+.fin-pagamento[data-estornado] .fin-valor {
+  text-decoration: line-through;
+}
+
+/* The phone row: badge, date and the two buttons on one line when they fit. */
+.fin .cdp-linha > div:last-of-type .cdp-acoes {
+  margin-left: auto;
+}

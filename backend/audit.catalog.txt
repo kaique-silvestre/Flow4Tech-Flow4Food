@@ -50,6 +50,12 @@ compra:receber
 compra:registrar
 configuracao:alterar
 configuracao:restaurar
+conta-pagar:alterar
+conta-pagar:anexar
+conta-pagar:cancelar
+conta-pagar:criar
+conta-pagar:estornar
+conta-pagar:pagar
 conta:criar
 conta:definir-dono
 conta:desativar
@@ -81,6 +87,7 @@ fiado:definir-limite
 fiado:receber
 ficha:alterar
 ficha:remover
+financeiro:categoria-criar
 fornecedor:alterar
 fornecedor:criar
 grupo-opcao:alterar

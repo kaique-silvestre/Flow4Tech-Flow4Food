@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Soma das parcelas é igual ao total (teste de propriedade); pagamento duplo simultâneo grava um só; limite cumulativo respeitado
 - [ ] Pagamento nunca apagado, só estornado; cancelar exige motivo

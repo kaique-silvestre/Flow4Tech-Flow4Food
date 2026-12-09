@@ -1396,6 +1396,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeiro/categorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCategoriasDeDespesa"];
+        put?: never;
+        post: operations["criarCategoriaDeDespesa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listContasAPagar"];
+        put?: never;
+        post: operations["criarContaAPagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContaAPagar"];
+        put: operations["alterarContaAPagar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/pagamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pagarContaAPagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/pagamentos/{pagamentoId}/estorno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estornarPagamentoDeConta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/cancelamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelarContaAPagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/anexos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anexarArquivoNaConta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/anexos/{anexoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baixarAnexoDaConta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -2849,6 +2977,17 @@ export interface components {
             vigenteAPartirDe: null | string;
             motivo: null | string;
         };
+        AlterarContaAPagarRequest: {
+            /** Format: uuid */
+            categoriaId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            /** Format: int32 */
+            versao: number | string;
+            descricao?: null | string;
+        };
         AlterarDadosRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -2919,6 +3058,20 @@ export interface components {
             diasDaSemana: null | (number | string)[];
             horaInicio: null | string;
             horaFim: null | string;
+        };
+        AnexarArquivoRequest: {
+            nome: null | string;
+            conteudoBase64: null | string;
+        };
+        AnexoDaContaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            tipo: string;
+            /** Format: int32 */
+            tamanho: number | string;
+            /** Format: date-time */
+            quando: string;
         };
         AplicarDescontoRequest: {
             /** Format: int32 */
@@ -3047,6 +3200,12 @@ export interface components {
         };
         CardapioErro: {
             codigo: string;
+        };
+        CategoriaDeDespesaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
         };
         CategoriaDto: {
             /** Format: uuid */
@@ -3345,6 +3504,33 @@ export interface components {
             finalidade: null | string;
             versaoDoTexto: null | string;
         };
+        ContaAPagarDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            grupoId: string;
+            /** Format: int32 */
+            parcela: number | string;
+            /** Format: int32 */
+            parcelas: number | string;
+            tipo: string;
+            descricao: string;
+            /** Format: uuid */
+            categoriaId: string;
+            categoria: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            pagoCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            situacao: string;
+            /** Format: int32 */
+            versao: number | string;
+            motivoDoCancelamento: null | string;
+        };
         ContaDaListaDto: {
             /** Format: uuid */
             id: string;
@@ -3433,13 +3619,32 @@ export interface components {
             /** Format: date-time */
             expiraEm: string;
         };
+        CriadasContasAPagarDto: {
+            contas: components["schemas"]["ContaAPagarDto"][];
+        };
         CriarAreaRequest: {
+            nome: null | string;
+        };
+        CriarCategoriaDeDespesaRequest: {
             nome: null | string;
         };
         CriarCategoriaRequest: {
             nome: null | string;
             /** Format: uuid */
             categoriaPaiId?: null | string;
+        };
+        CriarContaAPagarRequest: {
+            /** Format: uuid */
+            categoriaId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            descricao?: null | string;
+            /** Format: int32 */
+            parcelas?: null | number | string;
+            /** Format: int32 */
+            repetirMensalmente?: null | number | string;
         };
         CriarGrupoDeOpcaoRequest: {
             nome: null | string;
@@ -3585,6 +3790,11 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        DetalheDaContaAPagarDto: {
+            conta: components["schemas"]["ContaAPagarDto"];
+            pagamentos: components["schemas"]["PagamentoDaContaDto"][];
+            anexos: components["schemas"]["AnexoDaContaDto"][];
+        };
         DevedorDeFiadoDto: {
             /** Format: uuid */
             clienteId: string;
@@ -3715,6 +3925,12 @@ export interface components {
             /** Format: uuid */
             chave: string;
         };
+        EstornoDoPagamentoDto: {
+            quem: string;
+            /** Format: date-time */
+            quando: string;
+            motivo: string;
+        };
         EstornoDto: {
             /** Format: uuid */
             id: string;
@@ -3844,6 +4060,9 @@ export interface components {
         FichasDto: {
             fichas: components["schemas"]["FichaDto"][];
             insumos: components["schemas"]["InsumoDaFichaDto"][];
+        };
+        FinanceiroErro: {
+            codigo: string;
         };
         FornecedorDto: {
             /** Format: uuid */
@@ -4234,6 +4453,10 @@ export interface components {
             /** Format: int64 */
             proxima: null | number | string;
         };
+        ListaDeContasAPagarDto: {
+            contas: components["schemas"]["ContaAPagarDto"][];
+            totais: components["schemas"]["TotaisDeContasDto"];
+        };
         LoginRequest: {
             /** Format: uuid */
             organizacaoDoLogin: null | string;
@@ -4323,6 +4546,9 @@ export interface components {
             bytesMaximos: number | string;
         };
         MotivoDaCompraRequest: {
+            motivo: string;
+        };
+        MotivoDaContaRequest: {
             motivo: string;
         };
         MovimentoDeEstoqueDto: {
@@ -4438,6 +4664,19 @@ export interface components {
             /** @default true */
             ativa: boolean;
         };
+        PagamentoDaContaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            metodo: string;
+            /** Format: date */
+            pagoEm: string;
+            quem: string;
+            /** Format: date-time */
+            quando: string;
+            estorno: null | components["schemas"]["EstornoDoPagamentoDto"];
+        };
         PagamentoDto: {
             /** Format: uuid */
             id: string;
@@ -4470,6 +4709,13 @@ export interface components {
             divisaoId: null | string;
             /** Format: int32 */
             divisaoParte: null | number | string;
+        };
+        PagarContaRequest: {
+            /** Format: int64 */
+            valorCentavos: number | string;
+            metodo?: null | string;
+            /** Format: date */
+            pagoEm?: null | string;
         };
         ParteDaDivisaoDto: {
             /** Format: int32 */
@@ -4975,6 +5221,18 @@ export interface components {
         };
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
+        };
+        TotaisDeContasDto: {
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            pagoCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+            /** Format: int64 */
+            atrasadoCentavos: number | string;
         };
         TotaisDeVendasDto: {
             /** Format: int64 */
@@ -10304,6 +10562,621 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listCategoriasDeDespesa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaDeDespesaDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarCategoriaDeDespesa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarCategoriaDeDespesaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaDeDespesaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    listContasAPagar: {
+        parameters: {
+            query?: {
+                situacao?: string;
+                de?: string;
+                ate?: string;
+                categoriaId?: string;
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeContasAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarContaAPagarRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriadasContasAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDaContaAPagarDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    alterarContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarContaAPagarRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDaContaAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    pagarContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagarContaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDaContaAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    estornarPagamentoDeConta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pagamentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoDaContaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDaContaAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    cancelarContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoDaContaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDaContaAPagarDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    anexarArquivoNaConta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnexarArquivoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnexoDaContaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    baixarAnexoDaConta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                anexoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
             };
         };
     };

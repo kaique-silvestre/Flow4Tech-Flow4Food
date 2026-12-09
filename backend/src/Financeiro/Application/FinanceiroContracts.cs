@@ -1,0 +1,207 @@
+using Flow4Tech.Financeiro.Domain;
+using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Kernel.Authorization;
+
+namespace Flow4Tech.Financeiro.Application;
+
+[PermissionCatalog]
+public static class FinanceiroPermissions
+{
+    /// <summary>See the bills, their payments and files.</summary>
+    public const string VerContas = "conta-pagar:ver";
+
+    public const string CriarConta = "conta-pagar:criar";
+
+    /// <summary>Change a bill and attach files. It never pays: paying is its own permission.</summary>
+    public const string EditarConta = "conta-pagar:editar";
+
+    /// <summary>Pay a bill (LIMITED by amount and daily cap: asked of the engine in the handler with the amount of the server).</summary>
+    public const string PagarConta = "conta-pagar:pagar";
+
+    public const string EstornarPagamento = "conta-pagar:estornar";
+
+    public const string CancelarConta = "conta-pagar:cancelar";
+
+    public const string GerenciarCategorias = "financeiro:categoria-gerenciar";
+}
+
+[AuditCatalog]
+public static class FinanceiroAuditActions
+{
+    public const string CriarConta = "conta-pagar:criar";
+
+    public const string AlterarConta = "conta-pagar:alterar";
+
+    public const string PagarConta = "conta-pagar:pagar";
+
+    public const string EstornarPagamento = "conta-pagar:estornar";
+
+    public const string CancelarConta = "conta-pagar:cancelar";
+
+    public const string AnexarArquivo = "conta-pagar:anexar";
+
+    public const string CriarCategoria = "financeiro:categoria-criar";
+}
+
+/// <summary>Port: asks the one authorization engine whether the caller may pay this amount (limit per payment and cumulative daily cap). Runs inside the unit of work in progress, where the cap is reserved.</summary>
+public interface IDecisaoDePagamento
+{
+    Task<bool> PodeAsync(IRequestContext request, long valorCentavos, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: the bills of the current organization. Every method runs inside a unit of work; RLS scopes the organization.</summary>
+public interface IContaPagarStore
+{
+    Task<IReadOnlyList<ContaAPagar>> ListarAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
+
+    Task<TotaisDeContas> TotaisAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
+
+    Task<ContaAPagar?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Takes the row lock (SELECT ... FOR UPDATE) held to the end of the unit of work; false when there is no such bill. Read it AFTER this, in a second statement.</summary>
+    Task<bool> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    Task InserirAsync(Guid organizationId, IReadOnlyList<ContaAPagar> contas, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Description, category, due date and amount of an open bill, conditional on the stored version. False when it moved.</summary>
+    Task<bool> AlterarAsync(Guid organizationId, ContaAPagar nova, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<PagamentoDaConta>> PagamentosAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken);
+
+    Task InserirPagamentoAsync(Guid organizationId, PagamentoDaConta pagamento, CancellationToken cancellationToken);
+
+    Task InserirEstornoAsync(Guid organizationId, Guid pagamentoId, EstornoDoPagamento estorno, CancellationToken cancellationToken);
+
+    /// <summary>The paid amount and the status after a payment or a reversal; bumps the version.</summary>
+    Task AtualizarSaldoAsync(Guid organizationId, Guid contaId, long pagoCentavos, string situacao, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task CancelarAsync(Guid organizationId, Guid contaId, CancelamentoDaConta cancelamento, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AnexoDaConta>> AnexosAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken);
+
+    Task InserirAnexoAsync(Guid organizationId, AnexoDaConta anexo, byte[] conteudo, Guid usuarioId, CancellationToken cancellationToken);
+
+    Task<byte[]?> LerAnexoAsync(Guid organizationId, Guid contaId, Guid anexoId, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: the expense categories of the organization.</summary>
+public interface ICategoriaDeDespesaStore
+{
+    Task<IReadOnlyList<CategoriaDeDespesa>> ListarAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    Task<CategoriaDeDespesa?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Creates the initial set when the organization has no category yet; harmless to repeat.</summary>
+    Task GarantirPadroesAsync(Guid organizationId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Ignores case and accents.</summary>
+    Task<bool> NomeEmUsoAsync(Guid organizationId, string nome, CancellationToken cancellationToken);
+
+    Task InserirAsync(Guid organizationId, CategoriaDeDespesa categoria, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+/// <summary>The store's refusal of a name another write took after the lookup. It aborts the unit of work.</summary>
+public sealed class NomeRepetidoException : Exception
+{
+    public NomeRepetidoException()
+    {
+    }
+
+    public NomeRepetidoException(string message)
+        : base(message)
+    {
+    }
+
+    public NomeRepetidoException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>Signal that aborts the unit of work (and so the reservation of the daily cap) when the engine refuses a payment.</summary>
+public sealed class PagamentoNegadoException : Exception
+{
+    public PagamentoNegadoException()
+    {
+    }
+
+    public PagamentoNegadoException(string message)
+        : base(message)
+    {
+    }
+
+    public PagamentoNegadoException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary><c>Situacao</c>: aberta, atrasada (open and past due), paga, cancelada or null for all. <c>De</c> and <c>Ate</c> bound the due date, both inclusive.</summary>
+public sealed record FiltroDeContas(string? Situacao = null, DateOnly? De = null, DateOnly? Ate = null, Guid? CategoriaId = null, int Limite = FiltroDeContas.LimitePadrao)
+{
+    public const int LimitePadrao = 200;
+
+    public const int LimiteMaximo = 500;
+
+    public static readonly IReadOnlyList<string> Situacoes = ["aberta", "atrasada", "paga", "cancelada"];
+}
+
+/// <summary>Over every bill the filter matches (not only the page). Cancelled bills count in <c>Quantidade</c> only.</summary>
+public sealed record TotaisDeContas(int Quantidade, long ValorCentavos, long PagoCentavos, long SaldoCentavos, long AtrasadoCentavos);
+
+public sealed record ContaDaLista(ContaAPagar Conta, string Situacao);
+
+public sealed record ListaDeContas(IReadOnlyList<ContaDaLista> Contas, TotaisDeContas Totais);
+
+public sealed record DetalheDaConta(ContaDaLista Conta, IReadOnlyList<PagamentoDaConta> Pagamentos, IReadOnlyList<AnexoDaConta> Anexos);
+
+/// <summary><c>Parcelas</c> splits the total (2 to 60); <c>RepetirMensalmente</c> repeats the SAME amount monthly (2 to 24); at most one of them.</summary>
+public sealed record NovaContaAPagar(string? Descricao, Guid CategoriaId, long ValorCentavos, DateOnly VenceEm, int? Parcelas = null, int? RepetirMensalmente = null);
+
+public sealed record DadosDaConta(string? Descricao, Guid CategoriaId, long ValorCentavos, DateOnly VenceEm);
+
+public enum ResultadoDaConta
+{
+    Ok,
+
+    /// <summary>Unknown id, or one of another organization or unit (RLS and the unit make both the same).</summary>
+    NaoEncontrado,
+
+    Invalido,
+
+    VersaoDesatualizada,
+
+    /// <summary>The engine refused (no permission, above the limit or the daily cap).</summary>
+    Negado,
+
+    /// <summary>The payment is more than what is still owed (also: already paid).</summary>
+    AcimaDoSaldo,
+
+    /// <summary>Paid or cancelled: it can no longer be changed.</summary>
+    Encerrada,
+
+    /// <summary>The bill has a payment that was not reversed.</summary>
+    TemPagamento,
+
+    JaEstornado,
+
+    AnexosDemais,
+}
+
+public sealed record RespostaDaConta(ResultadoDaConta Resultado, DetalheDaConta? Detalhe = null);
+
+public sealed record RespostaDasContas(ResultadoDaConta Resultado, IReadOnlyList<ContaDaLista>? Contas = null);
+
+public sealed record RespostaDoAnexo(ResultadoDaConta Resultado, AnexoDaConta? Anexo = null);
+
+public enum ResultadoDaCategoria
+{
+    Ok,
+
+    Invalido,
+
+    NomeEmUso,
+}
+
+public sealed record RespostaDaCategoria(ResultadoDaCategoria Resultado, CategoriaDeDespesa? Categoria = null);

@@ -72,6 +72,7 @@ export const abas: readonly TabItem[] = [
   },
   { ...telasDoMais.estoque, grupo: "Gestão" },
   { ...telasDoMais.compras, grupo: "Gestão" },
+  { ...telasDoMais.financeiro, grupo: "Gestão" },
   caixa,
   {
     to: "/gestao/relatorios",
