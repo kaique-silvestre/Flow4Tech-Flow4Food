@@ -7,6 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="../Application/Flow4Tech.Financeiro.Application.csproj" />
     <ProjectReference Include="../../Infrastructure/Data/Flow4Tech.Infrastructure.Data.csproj" />
+    <ProjectReference Include="../../Infrastructure/Outbox/Flow4Tech.Infrastructure.Outbox.csproj" />
+    <ProjectReference Include="../../Compras/Application/Flow4Tech.Compras.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

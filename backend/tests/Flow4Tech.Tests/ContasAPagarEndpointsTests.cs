@@ -24,7 +24,7 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record CpCategoria(Guid Id, string Nome, bool Ativo);
 
-    private sealed record CpConta(Guid Id, Guid GrupoId, int Parcela, int Parcelas, string Tipo, string Descricao, Guid CategoriaId, string Categoria, long ValorCentavos, long PagoCentavos, long SaldoCentavos, DateOnly VenceEm, string Situacao, int Versao, string? MotivoDoCancelamento);
+    private sealed record CpConta(Guid Id, Guid GrupoId, int Parcela, int Parcelas, string Tipo, string Descricao, Guid CategoriaId, string Categoria, long ValorCentavos, long PagoCentavos, long SaldoCentavos, DateOnly VenceEm, string Situacao, int Versao, string? MotivoDoCancelamento, Guid? CompraId = null, string? Pendencia = null);
 
     private sealed record CpTotais(int Quantidade, long ValorCentavos, long PagoCentavos, long SaldoCentavos, long AtrasadoCentavos);
 

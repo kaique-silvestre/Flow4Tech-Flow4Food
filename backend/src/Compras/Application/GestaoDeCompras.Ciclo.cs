@@ -164,7 +164,7 @@ public sealed partial class GestaoDeCompras
             ct);
         if (recebidos.Count > 0)
         {
-            await eventos.PublicarAsync(request.Organization, new CompraRecebida(EntityId.New().Value, compra.Id, compra.UnidadeId, compra.FornecedorId, compra.Tipo, recebidos.Sum(r => r.ValorCentavos), compra.VenceEm), ct);
+            await eventos.PublicarAsync(request.Organization, new CompraRecebida(EntityId.New().Value, compra.Id, compra.UnidadeId, compra.FornecedorId, compra.Tipo, recebidos.Sum(r => r.ValorCentavos), compra.VenceEm, compra.Numero), ct);
         }
 
         return await RespostaAsync(request, ResultadoDaCompra.Ok, depois, ct);

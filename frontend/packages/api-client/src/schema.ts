@@ -3805,6 +3805,9 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             motivoDoCancelamento: null | string;
+            /** Format: uuid */
+            compraId?: null | string;
+            pendencia?: null | string;
         };
         ContaDaListaDto: {
             /** Format: uuid */

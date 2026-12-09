@@ -15877,6 +15877,19 @@
               "null",
               "string"
             ]
+          },
+          "compraId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "pendencia": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

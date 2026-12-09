@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Reentrega duplicada do evento não duplica a conta
 - [ ] Estorno da compra reflete na conta

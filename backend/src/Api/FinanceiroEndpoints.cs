@@ -12,7 +12,7 @@ internal sealed record CategoriaDeDespesaDto(Guid Id, string Nome, bool Ativo);
 
 internal sealed record CriarCategoriaDeDespesaRequest(string? Nome);
 
-/// <summary><c>Situacao</c>: aberta, atrasada (open and past due), paga or cancelada. <c>PagoCentavos</c> is what was paid and not reversed.</summary>
+/// <summary><c>Situacao</c>: aberta, atrasada (open and past due), paga or cancelada. <c>PagoCentavos</c> is what was paid and not reversed. <c>CompraId</c> is the purchase that generated it; <c>Pendencia</c> says the purchase was reversed after a payment and a person must settle the bill.</summary>
 internal sealed record ContaAPagarDto(
     Guid Id,
     Guid GrupoId,
@@ -28,7 +28,9 @@ internal sealed record ContaAPagarDto(
     DateOnly VenceEm,
     string Situacao,
     int Versao,
-    string? MotivoDoCancelamento);
+    string? MotivoDoCancelamento,
+    Guid? CompraId = null,
+    string? Pendencia = null);
 
 /// <summary>Over every bill the filter matches, not only the page. Cancelled bills count only in <c>Quantidade</c>.</summary>
 internal sealed record TotaisDeContasDto(int Quantidade, long ValorCentavos, long PagoCentavos, long SaldoCentavos, long AtrasadoCentavos);
@@ -287,7 +289,7 @@ internal static class FinanceiroEndpoints
     private static ContaAPagarDto Dto(ContaDaLista item, Dictionary<Guid, string> categorias)
     {
         var c = item.Conta;
-        return new ContaAPagarDto(c.Id, c.GrupoId, c.Parcela, c.Parcelas, c.Tipo, c.Descricao, c.CategoriaId, categorias.GetValueOrDefault(c.CategoriaId, ""), c.ValorCentavos, c.PagoCentavos, c.SaldoCentavos, c.VenceEm, item.Situacao, c.Versao, c.Cancelamento?.Motivo);
+        return new ContaAPagarDto(c.Id, c.GrupoId, c.Parcela, c.Parcelas, c.Tipo, c.Descricao, c.CategoriaId, categorias.GetValueOrDefault(c.CategoriaId, ""), c.ValorCentavos, c.PagoCentavos, c.SaldoCentavos, c.VenceEm, item.Situacao, c.Versao, c.Cancelamento?.Motivo, c.CompraId, c.PendenciaMotivo);
     }
 
     private static IResult Erro(ResultadoDaConta resultado)

@@ -1,7 +1,11 @@
 using System.Data.Common;
+using System.Text.Json;
+using Flow4Tech.Compras.Application;
 using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Infrastructure.Outbox;
+using Flow4Tech.Kernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -60,6 +64,12 @@ internal sealed class ContaRow
     public int Versao { get; set; }
 
     public Guid CriadaPor { get; set; }
+
+    public Guid? CompraId { get; set; }
+
+    public Guid? EventoId { get; set; }
+
+    public string? PendenciaMotivo { get; set; }
 
     public DateTimeOffset CriadaEm { get; set; }
 
@@ -166,6 +176,9 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.CanceladaEm).HasColumnName("cancelada_em");
             e.Property(x => x.Versao).HasColumnName("versao");
             e.Property(x => x.CriadaPor).HasColumnName("criada_por");
+            e.Property(x => x.CompraId).HasColumnName("compra_id");
+            e.Property(x => x.EventoId).HasColumnName("evento_id");
+            e.Property(x => x.PendenciaMotivo).HasColumnName("pendencia_motivo");
             e.Property(x => x.CriadaEm).HasColumnName("criada_em");
             e.Property(x => x.AtualizadaEm).HasColumnName("atualizada_em");
         });
@@ -241,6 +254,45 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
         return await context.Contas.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } row ? Mapa(row) : null;
     }
 
+    public async Task TravarCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var chave = $"conta-da-compra:{compraId:N}";
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))", cancellationToken);
+    }
+
+    public async Task<bool> CompraEstornadaAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM compras_estornadas WHERE compra_id = {compraId}) AS \"Value\"").SingleAsync(cancellationToken);
+    }
+
+    public async Task MarcarCompraEstornadaAsync(Guid organizationId, Guid compraId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"INSERT INTO compras_estornadas (organizacao_id, compra_id, estornada_em) VALUES ({organizationId}, {compraId}, {now}) ON CONFLICT DO NOTHING", cancellationToken);
+    }
+
+    public async Task<bool> ExisteDoEventoAsync(Guid organizationId, Guid eventoId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Contas.AsNoTracking().AnyAsync(c => c.EventoId == eventoId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> IdsDaCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Contas.AsNoTracking().Where(c => c.CompraId == compraId).OrderBy(c => c.CriadaEm).ThenBy(c => c.Id).Select(c => c.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task PendenciarAsync(Guid organizationId, Guid contaId, string motivo, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Contas.Where(c => c.Id == contaId).ExecuteUpdateAsync(
+            s => s.SetProperty(c => c.PendenciaMotivo, motivo).SetProperty(c => c.Versao, c => c.Versao + 1).SetProperty(c => c.AtualizadaEm, now),
+            cancellationToken);
+    }
+
     public async Task<bool> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
@@ -268,6 +320,8 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
             Situacao = ContaAPagar.Aberta,
             Versao = 1,
             CriadaPor = c.CriadaPor,
+            CompraId = c.CompraId,
+            EventoId = c.EventoId,
             CriadaEm = now,
             AtualizadaEm = now,
         }));
@@ -345,6 +399,7 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
                 .SetProperty(c => c.CanceladaMotivo, cancelamento.Motivo)
                 .SetProperty(c => c.CanceladaUsuarioId, cancelamento.UsuarioId)
                 .SetProperty(c => c.CanceladaEm, cancelamento.Em)
+                .SetProperty(c => c.PendenciaMotivo, (string?)null)
                 .SetProperty(c => c.Versao, c => c.Versao + 1)
                 .SetProperty(c => c.AtualizadaEm, cancelamento.Em),
             cancellationToken);
@@ -401,6 +456,9 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
         new(r.Id, r.UnidadeId, r.GrupoId, r.Parcela, r.Parcelas, r.Tipo, r.Descricao, r.CategoriaId, r.ValorCentavos, r.VenceEm, r.PagoCentavos, r.Situacao, r.Versao, r.CriadaPor, r.CriadaEm)
         {
             Cancelamento = r.CanceladaEm is { } em ? new CancelamentoDaConta(r.CanceladaMotivo!, r.CanceladaUsuarioId!.Value, em) : null,
+            CompraId = r.CompraId,
+            EventoId = r.EventoId,
+            PendenciaMotivo = r.PendenciaMotivo,
         };
 }
 
@@ -459,6 +517,36 @@ public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
     }
 }
 
+/// <summary>Turns <c>compra.recebida</c> into a bill. Redelivery is harmless (the event id is unique on the bills).</summary>
+internal sealed class ContaDaCompraRecebida(ContasDeCompras contas) : IOutboxConsumer
+{
+    public string Name => "financeiro.conta-da-compra";
+
+    public string EventType => CompraRecebida.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<CompraRecebida>(message.Payload)!;
+        return contas.GerarAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento);
+    }
+}
+
+/// <summary>Turns <c>compra.estornada</c> into the cancellation (or the flag) of its bills.</summary>
+internal sealed class ContaDaCompraEstornada(ContasDeCompras contas) : IOutboxConsumer
+{
+    public string Name => "financeiro.conta-da-compra-estornada";
+
+    public string EventType => CompraEstornada.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<CompraEstornada>(message.Payload)!;
+        return contas.EstornarAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento);
+    }
+}
+
 public static class FinanceiroServiceCollectionExtensions
 {
     /// <summary>The module's stores and services. The host registers <see cref="IDecisaoDePagamento"/> (it needs the engine).</summary>
@@ -468,6 +556,9 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<ICategoriaDeDespesaStore, PostgresCategoriaDeDespesaStore>();
         services.AddSingleton<GestaoDeContasAPagar>();
         services.AddSingleton<GestaoDeCategoriasDeDespesa>();
+        services.AddSingleton<ContasDeCompras>();
+        services.AddSingleton<IOutboxConsumer, ContaDaCompraRecebida>();
+        services.AddSingleton<IOutboxConsumer, ContaDaCompraEstornada>();
         return services;
     }
 }

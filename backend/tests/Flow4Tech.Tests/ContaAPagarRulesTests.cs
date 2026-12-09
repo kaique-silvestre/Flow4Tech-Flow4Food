@@ -84,4 +84,23 @@ public sealed class ContaAPagarPropertyTests
 
         return partes.Count == d.Parcelas && partes.Sum() == d.Total && partes.All(p => p >= 1) && partes.Max() - partes.Min() <= 1;
     }
+
+    [Fact]
+    public void A_credit_purchase_is_due_on_its_date_and_any_other_the_day_it_came_in()
+    {
+        var hoje = new DateOnly(2026, 12, 9);
+        var data = new DateOnly(2027, 1, 5);
+        Assert.Equal(data, RegrasDeContaAPagar.VencimentoDaCompra(true, data, hoje));
+        Assert.Equal(hoje, RegrasDeContaAPagar.VencimentoDaCompra(true, null, hoje));
+        Assert.Equal(hoje, RegrasDeContaAPagar.VencimentoDaCompra(false, data, hoje));
+    }
+
+    [Theory]
+    [InlineData("aberta", 0L, false, DestinoDaContaNoEstorno.Cancelar)]
+    [InlineData("aberta", 1L, false, DestinoDaContaNoEstorno.Pendenciar)]
+    [InlineData("paga", 500L, false, DestinoDaContaNoEstorno.Pendenciar)]
+    [InlineData("aberta", 1L, true, DestinoDaContaNoEstorno.Nada)]
+    [InlineData("cancelada", 0L, false, DestinoDaContaNoEstorno.Nada)]
+    public void A_reversed_purchase_cancels_what_is_unpaid_and_flags_what_has_a_payment(string situacao, long pago, bool jaPendente, DestinoDaContaNoEstorno esperado) =>
+        Assert.Equal(esperado, RegrasDeContaAPagar.DestinoNoEstorno(situacao, pago, jaPendente));
 }

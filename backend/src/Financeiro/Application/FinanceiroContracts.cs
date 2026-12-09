@@ -41,6 +41,15 @@ public static class FinanceiroAuditActions
 
     public const string AnexarArquivo = "conta-pagar:anexar";
 
+    /// <summary>A received purchase became a bill (by the outbox, no person involved).</summary>
+    public const string GerarContaDeCompra = "conta-pagar:gerar-de-compra";
+
+    /// <summary>The purchase was reversed and the bill, with nothing paid, was cancelled.</summary>
+    public const string CancelarContaDeCompra = "conta-pagar:cancelar-de-compra";
+
+    /// <summary>The purchase was reversed but the bill already has a payment: it stays, flagged for a person to settle.</summary>
+    public const string PendenciarContaDeCompra = "conta-pagar:pendenciar-de-compra";
+
     public const string CriarCategoria = "financeiro:categoria-criar";
 }
 
@@ -58,6 +67,24 @@ public interface IContaPagarStore
     Task<TotaisDeContas> TotaisAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
 
     Task<ContaAPagar?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Takes a transaction-scoped lock on the purchase: the receipt and the reversal of one purchase take turns, and a repeated receipt waits for the first.</summary>
+    Task TravarCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken);
+
+    /// <summary>True when the reversal of the purchase was already seen (the receipt, if it comes later, generates nothing).</summary>
+    Task<bool> CompraEstornadaAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken);
+
+    /// <summary>Remembers the reversal; harmless to repeat.</summary>
+    Task MarcarCompraEstornadaAsync(Guid organizationId, Guid compraId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>True when the event already generated its bills (the idempotency key of a purchase event).</summary>
+    Task<bool> ExisteDoEventoAsync(Guid organizationId, Guid eventoId, CancellationToken cancellationToken);
+
+    /// <summary>The ids of the bills a purchase generated, in a stable order.</summary>
+    Task<IReadOnlyList<Guid>> IdsDaCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken);
+
+    /// <summary>Flags a bill whose purchase was reversed after a payment; bumps the version.</summary>
+    Task PendenciarAsync(Guid organizationId, Guid contaId, string motivo, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Takes the row lock (SELECT ... FOR UPDATE) held to the end of the unit of work; false when there is no such bill. Read it AFTER this, in a second statement.</summary>
     Task<bool> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);

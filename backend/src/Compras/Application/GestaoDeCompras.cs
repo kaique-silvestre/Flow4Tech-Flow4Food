@@ -141,8 +141,8 @@ public interface IEventosDeCompras
 /// <summary>One line of one purchase as it came in.</summary>
 public sealed record PrecoPago(long Numero, Guid FornecedorId, Guid InsumoId, DateTimeOffset Quando, decimal QuantidadeNaBase, long ValorCentavos);
 
-/// <summary>Goods of a purchase came in: one per receipt, with the value of that receipt. The finance module will consume it.</summary>
-public sealed record CompraRecebida(Guid EventId, Guid CompraId, Guid UnidadeId, Guid FornecedorId, string Tipo, long TotalCentavos, DateOnly? VenceEm = null) : IDomainEvent
+/// <summary>Goods of a purchase came in: one per receipt, with the value of that receipt. Finance turns it into a bill to pay (<paramref name="Numero"/> is the number the person sees).</summary>
+public sealed record CompraRecebida(Guid EventId, Guid CompraId, Guid UnidadeId, Guid FornecedorId, string Tipo, long TotalCentavos, DateOnly? VenceEm = null, long Numero = 0) : IDomainEvent
 {
     public const string Type = "compra.recebida";
 
@@ -347,7 +347,7 @@ public sealed partial class GestaoDeCompras(
         await audit.RecordAsync(request, new AuditEntry { Action = ComprasAuditActions.Registrar, ObjectType = "compra", ObjectId = id.ToString("D"), After = Retrato(compra) }, ct);
         if (recebe)
         {
-            await eventos.PublicarAsync(request.Organization, new CompraRecebida(EntityId.New().Value, id, compra.UnidadeId, fornecedor.Id, compra.Tipo, compra.TotalCentavos, compra.VenceEm), ct);
+            await eventos.PublicarAsync(request.Organization, new CompraRecebida(EntityId.New().Value, id, compra.UnidadeId, fornecedor.Id, compra.Tipo, compra.TotalCentavos, compra.VenceEm, numero), ct);
         }
 
         return new RespostaDaCompra(ResultadoDaCompra.Ok, await ComNomesAsync(request, [compra], null, ct));

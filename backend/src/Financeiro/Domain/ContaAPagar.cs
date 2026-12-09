@@ -35,6 +35,15 @@ public sealed record ContaAPagar(
 
     public CancelamentoDaConta? Cancelamento { get; init; }
 
+    /// <summary>The purchase that generated this bill; null for a bill typed by a person.</summary>
+    public Guid? CompraId { get; init; }
+
+    /// <summary>The purchase event that generated it (the idempotency key).</summary>
+    public Guid? EventoId { get; init; }
+
+    /// <summary>Set when the purchase was reversed while the bill had a payment: a person must settle it. Cleared when the bill is cancelled.</summary>
+    public string? PendenciaMotivo { get; init; }
+
     public long SaldoCentavos => ValorCentavos - PagoCentavos;
 }
 
@@ -51,6 +60,13 @@ public sealed record EstornoDoPagamento(string Motivo, Guid UsuarioId, DateTimeO
 public sealed record CategoriaDeDespesa(Guid Id, string Nome, bool Ativo);
 
 public sealed record AnexoDaConta(Guid Id, Guid ContaId, string Nome, string Tipo, int Tamanho, DateTimeOffset CriadoEm);
+
+public enum DestinoDaContaNoEstorno
+{
+    Nada,
+    Cancelar,
+    Pendenciar,
+}
 
 public static class RegrasDeContaAPagar
 {
@@ -94,6 +110,13 @@ public static class RegrasDeContaAPagar
     /// <summary>Monthly due dates counted from the first one (31 Jan, 28 Feb, 31 Mar): the day is never dragged down by a short month.</summary>
     public static IReadOnlyList<DateOnly> Vencimentos(DateOnly primeiro, int quantidade) =>
         [.. Enumerable.Range(0, quantidade).Select(primeiro.AddMonths)];
+
+    /// <summary>The due date of the bill of a received purchase: the agreed date on credit, the day of the receipt otherwise.</summary>
+    public static DateOnly VencimentoDaCompra(bool aPrazo, DateOnly? venceEm, DateOnly hoje) => aPrazo && venceEm is { } data ? data : hoje;
+
+    /// <summary>What a reversed purchase does to its bill: nothing when already settled, a cancellation when nothing was paid, a flag otherwise (a payment is never erased).</summary>
+    public static DestinoDaContaNoEstorno DestinoNoEstorno(string situacao, long pagoCentavos, bool jaPendente) =>
+        situacao == ContaAPagar.Cancelada || jaPendente ? DestinoDaContaNoEstorno.Nada : pagoCentavos > 0 ? DestinoDaContaNoEstorno.Pendenciar : DestinoDaContaNoEstorno.Cancelar;
 
     public static string SituacaoExibida(string situacao, DateOnly venceEm, DateOnly hoje) =>
         situacao == ContaAPagar.Aberta && venceEm < hoje ? "atrasada" : situacao;

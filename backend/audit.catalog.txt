@@ -62,9 +62,12 @@ configuracao:restaurar
 conta-pagar:alterar
 conta-pagar:anexar
 conta-pagar:cancelar
+conta-pagar:cancelar-de-compra
 conta-pagar:criar
 conta-pagar:estornar
+conta-pagar:gerar-de-compra
 conta-pagar:pagar
+conta-pagar:pendenciar-de-compra
 conta:criar
 conta:definir-dono
 conta:desativar
