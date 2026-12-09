@@ -40,6 +40,7 @@ const oc = (extra: Partial<Ocorrencia> = {}): Ocorrencia => ({
   editada: false,
   concluida: false,
   atrasada: false,
+  lembreteMinutos: null,
   ...extra,
 });
 
@@ -88,7 +89,34 @@ const itemDaSerie: Item = {
   concluida: false,
   responsaveis: [],
   versao: 4,
+  lembreteMinutos: null,
 };
+
+const conta: components["schemas"]["ItemDoSistemaDto"] = {
+  camada: "pagamentos",
+  origem: "conta-pagar",
+  origemId: "cp1",
+  titulo: "Aluguel (2/12)",
+  data: "2026-11-27",
+  horaInicio: null,
+  situacao: "atrasada",
+  valorCentavos: 450000,
+  pagoCentavos: 0,
+  reagendavel: false,
+};
+const entrega: components["schemas"]["ItemDoSistemaDto"] = {
+  camada: "entregas",
+  origem: "compra",
+  origemId: "cm1",
+  titulo: "Entrega: Distribuidora Sul (compra 12)",
+  data: "2026-11-27",
+  horaInicio: "10:00",
+  situacao: "aguardando",
+  valorCentavos: null,
+  pagoCentavos: null,
+  reagendavel: false,
+};
+const COM_CAMADAS = [...GERENCIAR, "conta-pagar:ver", "fornecedor:ver"];
 
 type Stubs = Parameters<typeof stubRede>[0];
 const base = (
@@ -101,6 +129,8 @@ const base = (
   "GET /sessao/permissoes": json({ permissoes }),
   "GET /unidades": jsonDoContrato("get", "/unidades", 200, [{ id: CENTRO, nome: "Unidade Centro" }]),
   "GET /calendario": jsonDoContrato("get", "/calendario", 200, lista),
+  "GET /calendario/sistema": jsonDoContrato("get", "/calendario/sistema", 200, []),
+  "POST /calendario/lembretes/receber": jsonDoContrato("post", "/calendario/lembretes/receber", 200, []),
   "GET /calendario/itens/:id": jsonDoContrato("get", "/calendario/itens/{id}", 200, itemDaSerie),
   ...extra,
 });
@@ -334,5 +364,117 @@ describe("calendário", () => {
     stubRede(base({}, TODAS_AS_PERMISSOES));
     await renderEm("/gestao/calendario");
     expect(await screen.findByText("Você não tem permissão para isso.")).toBeVisible();
+  });
+
+  it("draws the layers of the system read only, each with its switch, and asks only for the ones on", async () => {
+    const chamadas = stubRede(
+      base(
+        { "GET /calendario/sistema": jsonDoContrato("get", "/calendario/sistema", 200, [conta, entrega]) },
+        COM_CAMADAS,
+      ),
+    );
+    await renderEm("/gestao/calendario");
+    const grade = await screen.findByRole("list", { name: "Dias do mês" });
+    expect(await within(grade).findByRole("button", { name: /Pagamento: Aluguel \(2\/12\)/ })).toBeVisible();
+    expect(within(grade).getByRole("button", { name: /Entrega: Distribuidora Sul/ })).toBeVisible();
+    const camadas = screen.getByRole("group", { name: "Camadas do sistema" });
+    expect(within(camadas).getByRole("button", { name: "Pagamentos", pressed: true })).toBeVisible();
+
+    await userEvent.click(within(camadas).getByRole("button", { name: "Pagamentos" }));
+    expect(within(camadas).getByRole("button", { name: "Pagamentos", pressed: false })).toBeVisible();
+    await waitFor(() => {
+      const ultima = chamadas.filter((c) => c.path === "/calendario/sistema").at(-1);
+      expect(ultima).toBeDefined();
+    });
+  });
+
+  it("shows no switch for a layer the person may not see", async () => {
+    stubRede(base({}, [...GERENCIAR, "fornecedor:ver"]));
+    await renderEm("/gestao/calendario");
+    const camadas = await screen.findByRole("group", { name: "Camadas do sistema" });
+    expect(within(camadas).getByRole("button", { name: "Entregas" })).toBeVisible();
+    expect(within(camadas).queryByRole("button", { name: "Pagamentos" })).toBeNull();
+  });
+
+  it("shows no layers at all without the rights of their origins", async () => {
+    const chamadas = stubRede(base());
+    await renderEm("/gestao/calendario");
+    await abrir("Reunião de equipe");
+    expect(screen.queryByRole("group", { name: "Camadas do sistema" })).toBeNull();
+    expect(chamadas.some((c) => c.path === "/calendario/sistema")).toBe(false);
+  });
+
+  it("opens a system item read only, with the way to its origin and nothing to change", async () => {
+    stubRede(
+      base({ "GET /calendario/sistema": jsonDoContrato("get", "/calendario/sistema", 200, [conta]) }, COM_CAMADAS),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await screen.findByRole("tab", { name: "Lista" }));
+    await userEvent.click(await abrir("Aluguel"));
+    const detalhe = await screen.findByRole("dialog", { name: "Aluguel (2/12)" });
+    expect(within(detalhe).getByText("Atrasada")).toBeVisible();
+    expect(within(detalhe).getByText(/4\.500,00/)).toBeVisible();
+    expect(within(detalhe).getByRole("link", { name: "Abrir contas a pagar" })).toHaveAttribute(
+      "href",
+      "/gestao/financeiro",
+    );
+    expect(within(detalhe).queryByRole("button", { name: /Editar|Excluir|Concluir/ })).toBeNull();
+  });
+
+  it("says the layers failed to load without hiding the calendar", async () => {
+    stubRede(base({ "GET /calendario/sistema": json({}, { status: 500 }) }, COM_CAMADAS));
+    await renderEm("/gestao/calendario");
+    expect(await screen.findByText("Não foi possível carregar pagamentos e entregas.")).toBeVisible();
+    expect(await abrir("Reunião de equipe")).toBeVisible();
+  });
+
+  it("surfaces a due reminder once, and dismisses it", async () => {
+    const lembrete = {
+      itemId: "e1",
+      tipo: "evento",
+      titulo: "Reunião de equipe",
+      data: "2026-11-27",
+      dataOriginal: "2026-11-27",
+      diaInteiro: false,
+      horaInicio: "09:00",
+      minutos: 15,
+    };
+    let chamadas = 0;
+    stubRede(
+      base({
+        "POST /calendario/lembretes/receber": () => {
+          chamadas += 1;
+          return jsonDoContrato("post", "/calendario/lembretes/receber", 200, chamadas === 1 ? [lembrete] : []);
+        },
+      }),
+    );
+    await renderEm("/gestao/calendario");
+    const aviso = await screen.findByRole("region", { name: "Lembretes" });
+    expect(within(aviso).getByText("Lembrete: Reunião de equipe")).toBeVisible();
+    expect(within(aviso).getByText(/15 minutos antes/)).toBeVisible();
+    await userEvent.click(within(aviso).getByRole("button", { name: "Dispensar o lembrete de Reunião de equipe" }));
+    expect(screen.queryByRole("region", { name: "Lembretes" })).toBeNull();
+  });
+
+  it("sends the reminder lead chosen in the form", async () => {
+    const chamadas = stubRede(
+      base({
+        "POST /calendario/itens": jsonDoContrato("post", "/calendario/itens", 201, {
+          ...itemDaSerie,
+          recorrencia: null,
+        }),
+      }),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await screen.findByRole("button", { name: "Novo evento" }));
+    const janela = await screen.findByRole("dialog", { name: "Novo evento" });
+    await userEvent.type(within(janela).getByRole("textbox", { name: "Título" }), "Jantar");
+    await userEvent.selectOptions(within(janela).getByRole("combobox", { name: "Lembrete" }), "60");
+    await userEvent.click(within(janela).getByRole("button", { name: "Criar evento" }));
+    await waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/calendario/itens" && c.method === "POST")?.body).toMatchObject({
+        lembreteMinutos: 60,
+      }),
+    );
   });
 });

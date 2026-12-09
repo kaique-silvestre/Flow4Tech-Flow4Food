@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Flow4Tech.Calendario.Domain;
+using Flow4Tech.Compras.Application;
+using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
@@ -30,6 +33,9 @@ public static class CalendarioAuditActions
     public const string Excluir = "calendario:excluir";
 
     public const string ConcluirTarefa = "calendario:concluir-tarefa";
+
+    /// <summary>A reminder was handed to a person (once per occurrence and person).</summary>
+    public const string ReceberLembrete = "calendario:receber-lembrete";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api). Decides WHAT the handler may do, not whether the route runs.</summary>
@@ -62,6 +68,9 @@ public interface ICalendarioStore
 
     /// <summary>Drops the exceptions the given original dates left behind.</summary>
     Task RemoverExcecoesAsync(Guid organizationId, Guid itemId, IReadOnlyCollection<DateOnly> datas, CancellationToken cancellationToken);
+
+    /// <summary>Records that the reminder of one occurrence was handed to a person. True only for the call that recorded it: the same occurrence is never handed twice, even by two devices at once.</summary>
+    Task<bool> EntregarLembreteAsync(Guid organizationId, Guid itemId, DateOnly dataOriginal, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>How many of the accounts exist in the organization.</summary>
     Task<int> ContasExistentesAsync(Guid organizationId, IReadOnlyCollection<Guid> contaIds, CancellationToken cancellationToken);
@@ -107,7 +116,31 @@ public sealed record DadosDoItem(
     string? Cor,
     bool? DaOrganizacao,
     Recorrencia? Recorrencia,
-    IReadOnlyList<Guid>? Responsaveis);
+    IReadOnlyList<Guid>? Responsaveis,
+    int? LembreteMinutos = null);
+
+/// <summary>The layers of the system the calendar shows next to the house's own events (read only).</summary>
+public static class CamadasDoCalendario
+{
+    /// <summary>Due dates of the bills payable (needs <c>conta-pagar:ver</c>).</summary>
+    public const string Pagamentos = "pagamentos";
+
+    /// <summary>Scheduled purchase deliveries (needs <c>fornecedor:ver</c>).</summary>
+    public const string Entregas = "entregas";
+
+    public static readonly IReadOnlyList<string> Todas = [Pagamentos, Entregas];
+}
+
+/// <summary>
+/// One thing the system puts on the calendar. It is never an item of the calendar: it cannot be edited, moved or deleted here, only at its origin (<paramref name="Origem"/> + <paramref name="OrigemId"/>).
+/// Money only on the payments layer. <paramref name="Situacao"/> is the origin's own word (aberta, atrasada, paga; aguardando, parcial).
+/// </summary>
+public sealed record ItemDoSistema(string Camada, string Origem, Guid OrigemId, string Titulo, DateOnly Data, TimeOnly? HoraInicio, string Situacao, long? ValorCentavos, long? PagoCentavos);
+
+public sealed record ConsultaDoSistema(IReadOnlyList<ItemDoSistema> Itens);
+
+/// <summary>A reminder handed to the caller, once.</summary>
+public sealed record LembreteDoCalendario(Guid ItemId, string Tipo, string Titulo, DateOnly Data, DateOnly DataOriginal, bool DiaInteiro, TimeOnly? HoraInicio, int Minutos);
 
 public sealed record RespostaDoItem(ResultadoDoCalendario Resultado, ItemDoCalendario? Item = null);
 
@@ -117,7 +150,7 @@ public sealed record ConsultaDoCalendario(IReadOnlyList<OcorrenciaDoCalendario> 
 /// Events and tasks with recurrence. Occurrences are computed on read inside the requested window; an exception row exists only for an occurrence that was skipped, edited or completed. Who may
 /// call is the route's job (and, for marking a task, the handler's); each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda)
+public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda, GestaoDeContasAPagar contas, GestaoDeCompras compras)
 {
     /// <summary>The occurrences in [<paramref name="de"/>, <paramref name="ate"/>] (at most <see cref="RegrasDoCalendario.JanelaMaximaEmDias"/> days); null when the window is not valid.</summary>
     public async Task<ConsultaDoCalendario?> ConsultarAsync(IRequestContext request, DateOnly de, DateOnly ate, bool soUnidadeAtiva, Guid? responsavelId, string? tipo, CancellationToken cancellationToken = default)
@@ -145,6 +178,109 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         ]);
     }
 
+    /// <summary>
+    /// The system layers inside the window, each only when the caller holds the permission of ITS origin (a layer without it is simply absent). <paramref name="camadas"/>: null = all, or a list of
+    /// <see cref="CamadasDoCalendario.Todas"/>; null result when the window or a layer name is not valid. Follows the active unit.
+    /// </summary>
+    public async Task<ConsultaDoSistema?> ConsultarSistemaAsync(IRequestContext request, DateOnly de, DateOnly ate, IReadOnlyCollection<string>? camadas, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (ate < de || ate.DayNumber - de.DayNumber >= RegrasDoCalendario.JanelaMaximaEmDias || (camadas is not null && camadas.Any(c => !CamadasDoCalendario.Todas.Contains(c))))
+        {
+            return null;
+        }
+
+        var org = request.Organization.OrganizationId;
+        var unidade = request.Organization.UnitId == Guid.Empty ? (Guid?)null : request.Organization.UnitId;
+        var pedidas = camadas is { Count: > 0 } ? camadas : CamadasDoCalendario.Todas;
+        var itens = new List<ItemDoSistema>();
+        if (pedidas.Contains(CamadasDoCalendario.Pagamentos) && await PodeAsync(request, FinanceiroPermissions.VerContas, cancellationToken))
+        {
+            var lista = await contas.ListarAsync(request, new FiltroDeContas(De: de, Ate: ate, Limite: FiltroDeContas.LimiteMaximo, SemCanceladas: true), cancellationToken);
+            itens.AddRange(lista.Contas
+                .Select(c => new ItemDoSistema(
+                    CamadasDoCalendario.Pagamentos,
+                    "conta-pagar",
+                    c.Conta.Id,
+                    c.Conta.Parcelas > 1 ? $"{c.Conta.Descricao} ({c.Conta.Parcela}/{c.Conta.Parcelas})" : c.Conta.Descricao,
+                    c.Conta.VenceEm,
+                    null,
+                    c.Situacao,
+                    c.Conta.ValorCentavos,
+                    c.Conta.PagoCentavos)));
+        }
+
+        if (pedidas.Contains(CamadasDoCalendario.Entregas) && await PodeAsync(request, ComprasPermissions.VerFornecedores, cancellationToken))
+        {
+            // The window is in the unit's wall clock; the expected instant is absolute, so ask a day wider on each side and cut by the local date.
+            var inicio = new DateTimeOffset(de.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
+            var fim = new DateTimeOffset(ate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(2);
+            var fuso = await agenda.FusoAsync(org, unidade, clock.UtcNow, cancellationToken);
+            foreach (var entrega in await compras.EntregasAgendadasAsync(request, inicio, fim, cancellationToken))
+            {
+                var local = TimeZoneInfo.ConvertTime(entrega.PrevistoPara, fuso).DateTime;
+                var dia = DateOnly.FromDateTime(local);
+                if (dia >= de && dia <= ate)
+                {
+                    itens.Add(new ItemDoSistema(CamadasDoCalendario.Entregas, "compra", entrega.CompraId, $"Entrega: {entrega.Fornecedor} (compra {entrega.Numero})", dia, TimeOnly.FromDateTime(local), entrega.Situacao, null, null));
+                }
+            }
+        }
+
+        return new ConsultaDoSistema([.. itens.OrderBy(i => i.Data).ThenBy(i => i.HoraInicio ?? TimeOnly.MinValue).ThenBy(i => i.Titulo, StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// Hands the caller the reminders that are due now (an item they are responsible for, in the active unit or the whole organization) and records each one in the same unit of work as its audit
+    /// record, so a reminder arrives once per occurrence and person, however many devices ask.
+    /// </summary>
+    public async Task<IReadOnlyList<LembreteDoCalendario>> ReceberLembretesAsync(IRequestContext request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization.OrganizationId;
+        var unidade = request.Organization.UnitId == Guid.Empty ? (Guid?)null : request.Organization.UnitId;
+        var agora = clock.UtcNow;
+        var local = await agenda.HoraLocalAsync(org, unidade, agora, cancellationToken);
+        var hoje = DateOnly.FromDateTime(local);
+        var hora = TimeOnly.FromDateTime(local);
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var candidatos = (await store.ListarAsync(org, hoje, hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), unidade, request.UserId, ct))
+                    .Where(i => i.Item.LembreteMinutos is not null)
+                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, hoje, hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), hoje, hora))
+                    .Where(o => RegrasDoCalendario.LembreteDevido(o, local))
+                    .OrderBy(o => o.Data)
+                    .ThenBy(o => o.HoraInicio ?? TimeOnly.MinValue)
+                    .ToList();
+                var entregues = new List<LembreteDoCalendario>();
+                foreach (var o in candidatos)
+                {
+                    if (await store.EntregarLembreteAsync(org, o.ItemId, o.DataOriginal, request.UserId, agora, ct))
+                    {
+                        entregues.Add(new LembreteDoCalendario(o.ItemId, o.Tipo, o.Titulo, o.Data, o.DataOriginal, o.DiaInteiro, o.HoraInicio, o.LembreteMinutos!.Value));
+                    }
+                }
+
+                if (entregues.Count > 0)
+                {
+                    var depois = new JsonObject { ["itens"] = new JsonArray([.. entregues.Select(e => (JsonNode)new JsonObject { ["itemId"] = e.ItemId.ToString("D"), ["dataOriginal"] = e.DataOriginal.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) })]) };
+                    await audit.RecordAsync(request, new AuditEntry { Action = CalendarioAuditActions.ReceberLembrete, ObjectType = "calendario_lembrete", ObjectId = request.UserId.ToString("D"), After = depois }, ct);
+                }
+
+                return (IReadOnlyList<LembreteDoCalendario>)entregues;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>A reminder needs someone to receive it: with no responsible person named, the one who saves the item is it.</summary>
+    private static DadosDoItem ComDestinatario(IRequestContext request, DadosDoItem dados) =>
+        dados.LembreteMinutos is not null && (dados.Responsaveis is null || dados.Responsaveis.Count == 0) ? dados with { Responsaveis = [request.UserId] } : dados;
+
+    private Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(request, ct => permissoes.PodeAsync(request, permission, ct), cancellationToken);
+
     public async Task<ItemDoCalendario?> ObterAsync(IRequestContext request, Guid id, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -155,6 +291,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
+        dados = ComDestinatario(request, dados);
         if (Montar(EntityId.New().Value, 1, dados, dados.Data, Unidade(request, dados, UnidadeAtiva(request))) is not { } novo)
         {
             return Task.FromResult(new RespostaDoItem(ResultadoDoCalendario.Invalido));
@@ -184,6 +321,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
+        dados = ComDestinatario(request, dados);
         var org = request.Organization.OrganizationId;
         return unitOfWork.ExecuteAsync(
             request,
@@ -442,12 +580,13 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             || !RegrasDoCalendario.Cor(dados.Cor, out var cor)
             || !RegrasDoCalendario.Horas(dados.DiaInteiro, dados.HoraInicio, dados.HoraFim)
             || !RegrasDoCalendario.Recorrencia(dados.Recorrencia, dia)
+            || !RegrasDoCalendario.Lembrete(dados.LembreteMinutos)
             || responsaveis.Count > RegrasDoCalendario.ResponsaveisMaximo)
         {
             return null;
         }
 
-        return new ItemDoCalendario(id, tipo, titulo, descricao, dia, dados.DiaInteiro, dados.HoraInicio, dados.HoraFim, cor, unidade, dados.Recorrencia, false, responsaveis, versao);
+        return new ItemDoCalendario(id, tipo, titulo, descricao, dia, dados.DiaInteiro, dados.HoraInicio, dados.HoraFim, cor, unidade, dados.Recorrencia, false, responsaveis, versao, dados.LembreteMinutos);
     }
 
     private Task RegistrarAsync(IRequestContext request, string action, Guid id, JsonObject? antes, JsonObject? depois, CancellationToken ct) =>
@@ -476,5 +615,6 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         ["concluida"] = i.Concluida,
         ["responsaveis"] = new JsonArray([.. i.Responsaveis.Order().Select(r => (JsonNode)r.ToString("D"))]),
         ["versao"] = i.Versao,
+        ["lembreteMinutos"] = i.LembreteMinutos,
     };
 }

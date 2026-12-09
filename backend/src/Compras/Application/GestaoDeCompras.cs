@@ -122,6 +122,9 @@ public interface ICompraStore
     /// <summary>The purchases of one unit still waiting for goods (nothing came in, or only part), how many there are and the first <paramref name="limite"/> by expected date; the count is not capped by the list.</summary>
     Task<(int Total, IReadOnlyList<CompraRegistrada> Primeiras)> AReceberAsync(Guid organizationId, Guid unitId, int limite, CancellationToken cancellationToken);
 
+    /// <summary>The scheduled purchases of one unit still waiting (aguardando or parcial) whose expected instant falls in [<paramref name="de"/>, <paramref name="ate"/>), oldest first.</summary>
+    Task<IReadOnlyList<CompraRegistrada>> AgendadasAsync(Guid organizationId, Guid unitId, DateTimeOffset de, DateTimeOffset ate, CancellationToken cancellationToken);
+
     /// <summary>One purchase, locked until the unit of work ends: receipt, cancel and reversal wait for each other.</summary>
     Task<CompraRegistrada?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
@@ -134,6 +137,9 @@ public interface ICompraStore
     /// <summary>The lines that came in (reversed purchases left out) of one unit, newest first, by item and/or supplier.</summary>
     Task<IReadOnlyList<PrecoPago>> PrecosAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, int limite, CancellationToken cancellationToken);
 }
+
+/// <summary>A scheduled delivery as other modules read it (no prices): the purchase, who delivers and when it is expected.</summary>
+public sealed record EntregaAgendada(Guid CompraId, long Numero, string Fornecedor, DateTimeOffset PrevistoPara, string Situacao);
 
 /// <summary>Port: purchase events through the outbox, on the unit of work in progress.</summary>
 public interface IEventosDeCompras
@@ -224,6 +230,22 @@ public sealed partial class GestaoDeCompras(
                 var linhas = await store.ListarAsync(request.Organization.OrganizationId, request.Organization.UnitId, antes, fornecedorId, PorPagina + 1, ct);
                 var pagina = linhas.Take(PorPagina).ToList();
                 return await ComNomesAsync(request, pagina, linhas.Count > PorPagina ? pagina[^1].Numero : null, ct);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Public read contract (the calendar layer): the session unit's scheduled purchases still waiting, expected in [<paramref name="de"/>, <paramref name="ate"/>). The caller decides who may see it.</summary>
+    public Task<IReadOnlyList<EntregaAgendada>> EntregasAgendadasAsync(IRequestContext request, DateTimeOffset de, DateTimeOffset ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync<IReadOnlyList<EntregaAgendada>>(
+            request,
+            async ct =>
+            {
+                var org = request.Organization;
+                var compras = await store.AgendadasAsync(org.OrganizationId, org.UnitId, de, ate, ct);
+                var nomes = (await fornecedores.ListarAsync(org.OrganizationId, ct)).ToDictionary(f => f.Id, f => f.Nome);
+                return [.. compras.Select(c => new EntregaAgendada(c.Id, c.Numero, nomes.GetValueOrDefault(c.FornecedorId, string.Empty), c.PrevistoPara!.Value, c.Situacao))];
             },
             cancellationToken);
     }

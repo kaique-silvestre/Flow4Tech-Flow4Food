@@ -7146,6 +7146,103 @@
         "x-permission": "calendario:ver"
       }
     },
+    "/calendario/sistema": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listCalendarioDoSistema",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "camadas",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemDoSistemaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:ver"
+      }
+    },
+    "/calendario/lembretes/receber": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "receberLembretesDoCalendario",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LembreteDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:ver"
+      }
+    },
     "/calendario/itens/{id}": {
       "get": {
         "tags": [
@@ -20533,7 +20630,8 @@
           "concluida",
           "responsaveis",
           "versao",
-          "daOrganizacao"
+          "daOrganizacao",
+          "lembreteMinutos"
         ],
         "type": "object",
         "properties": {
@@ -20614,6 +20712,79 @@
             "format": "int32"
           },
           "daOrganizacao": {
+            "type": "boolean"
+          },
+          "lembreteMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ItemDoSistemaDto": {
+        "required": [
+          "camada",
+          "origem",
+          "origemId",
+          "titulo",
+          "data",
+          "horaInicio",
+          "situacao",
+          "valorCentavos",
+          "pagoCentavos",
+          "reagendavel"
+        ],
+        "type": "object",
+        "properties": {
+          "camada": {
+            "type": "string"
+          },
+          "origem": {
+            "type": "string"
+          },
+          "origemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "horaInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reagendavel": {
             "type": "boolean"
           }
         }
@@ -21275,6 +21446,56 @@
             "items": {
               "$ref": "#/components/schemas/LancarItemRequest"
             }
+          }
+        }
+      },
+      "LembreteDto": {
+        "required": [
+          "itemId",
+          "tipo",
+          "titulo",
+          "data",
+          "dataOriginal",
+          "diaInteiro",
+          "horaInicio",
+          "minutos"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "dataOriginal": {
+            "type": "string",
+            "format": "date"
+          },
+          "diaInteiro": {
+            "type": "boolean"
+          },
+          "horaInicio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -22302,7 +22523,8 @@
           "dataOriginal",
           "editada",
           "concluida",
-          "atrasada"
+          "atrasada",
+          "lembreteMinutos"
         ],
         "type": "object",
         "properties": {
@@ -22376,6 +22598,15 @@
           },
           "atrasada": {
             "type": "boolean"
+          },
+          "lembreteMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -25392,6 +25623,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "lembreteMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

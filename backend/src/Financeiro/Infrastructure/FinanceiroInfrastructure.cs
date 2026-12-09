@@ -439,6 +439,11 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
             ContaAPagar.Cancelada => contas.Where(c => c.Situacao == ContaAPagar.Cancelada),
             _ => contas,
         };
+        if (filtro.SemCanceladas)
+        {
+            contas = contas.Where(c => c.Situacao != ContaAPagar.Cancelada);
+        }
+
         if (filtro.De is { } de)
         {
             contas = contas.Where(c => c.VenceEm >= de);

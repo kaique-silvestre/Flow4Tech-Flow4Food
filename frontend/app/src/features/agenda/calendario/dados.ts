@@ -1,5 +1,15 @@
 import { api } from "../../sessao/sessao";
-import { type CorpoDoItem, type Escopo, type ItemDoCalendario, mensagemDeErro, type Ocorrencia } from "./logica";
+import {
+  type Camada,
+  type CorpoDoItem,
+  type Entrada,
+  type Escopo,
+  entradaDoSistema,
+  type ItemDoCalendario,
+  type Lembrete,
+  mensagemDeErro,
+  type Ocorrencia,
+} from "./logica";
 
 /** A refusal by right is a bare 403: the screen says "sem permissão" and never why. */
 class Recusado extends Error {}
@@ -17,6 +27,26 @@ export async function carregarOcorrencias(de: string, ate: string, soUnidadeAtiv
   }
 
   return data;
+}
+
+/** The layers of the system for the window; a layer the person may not see simply does not come, nothing to handle. */
+export async function carregarSistema(de: string, ate: string, camadas: readonly Camada[]): Promise<Entrada[]> {
+  const { data } = await api.GET("/calendario/sistema", { params: { query: { de, ate, camadas: camadas.join(",") } } });
+  if (!data) {
+    throw new Error("sistema");
+  }
+
+  return data.map(entradaDoSistema);
+}
+
+/** Hands over the reminders due now, each once; a failed poll is just tried again at the next beat. */
+export async function receberLembretes(): Promise<Lembrete[]> {
+  try {
+    const { data } = await api.POST("/calendario/lembretes/receber");
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function carregarItem(id: string): Promise<ItemDoCalendario> {

@@ -26,7 +26,8 @@ public sealed record ItemDoCalendario(
     Recorrencia? Recorrencia,
     bool Concluida,
     IReadOnlyList<Guid> Responsaveis,
-    int Versao);
+    int Versao,
+    int? LembreteMinutos = null);
 
 /// <summary>
 /// What was materialized for ONE occurrence of a series, only when someone edited, skipped or completed it. <paramref name="Editada"/> says the snapshot fields (title to hours) replace the
@@ -61,7 +62,8 @@ public sealed record OcorrenciaDoCalendario(
     DateOnly DataOriginal,
     bool Editada,
     bool Concluida,
-    bool Atrasada);
+    bool Atrasada,
+    int? LembreteMinutos = null);
 
 public static partial class RegrasDoCalendario
 {
@@ -84,6 +86,9 @@ public static partial class RegrasDoCalendario
     public const int ResponsaveisMaximo = 20;
 
     public const int IntervaloMaximo = 30;
+
+    /// <summary>The longest lead of a reminder, in minutes (a week).</summary>
+    public const int LembreteMaximoEmMinutos = 10_080;
 
     public const int OcorrenciasMaximo = 1000;
 
@@ -235,10 +240,31 @@ public static partial class RegrasDoCalendario
                 original,
                 editada,
                 concluida,
-                Atrasada(item.Tipo, concluida, data, diaInteiro, fim ?? inicio, hoje, agora)));
+                Atrasada(item.Tipo, concluida, data, diaInteiro, fim ?? inicio, hoje, agora),
+                item.LembreteMinutos));
         }
 
         return [.. resultado.OrderBy(o => o.Data).ThenBy(o => o.HoraInicio ?? TimeOnly.MinValue).ThenBy(o => o.Titulo, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Null = no reminder; otherwise 0 to a week of lead.</summary>
+    public static bool Lembrete(int? minutos) => minutos is null or >= 0 and <= LembreteMaximoEmMinutos;
+
+    /// <summary>
+    /// A reminder is due from <c>start - lead</c> until the occurrence ends (its end time, else its start; an all-day one starts at 00:00 and ends at the end of the day). A finished task never reminds.
+    /// <paramref name="agora"/> is the unit's wall clock.
+    /// </summary>
+    public static bool LembreteDevido(OcorrenciaDoCalendario o, DateTime agora)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        if (o.LembreteMinutos is not { } minutos || o.Concluida)
+        {
+            return false;
+        }
+
+        var inicio = o.Data.ToDateTime(o.DiaInteiro ? TimeOnly.MinValue : o.HoraInicio ?? TimeOnly.MinValue);
+        var fim = o.DiaInteiro ? o.Data.ToDateTime(TimeOnly.MaxValue) : o.Data.ToDateTime(o.HoraFim ?? o.HoraInicio ?? TimeOnly.MaxValue);
+        return agora >= inicio.AddMinutes(-minutos) && agora <= fim;
     }
 
     /// <summary>An open task is late once its day has passed, or once its end (or start) time has passed today. Events are never late.</summary>

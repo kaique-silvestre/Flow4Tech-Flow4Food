@@ -1,34 +1,35 @@
-import { Button, Tag } from "@flow4tech/design-system";
+import { Button, Icon, Tag } from "@flow4tech/design-system";
 import {
   diaPorExtenso,
   diasDaJanela,
-  ehTarefa,
+  type Entrada,
   horario,
   type Janela,
   NOME_DA_SITUACAO,
-  type Ocorrencia,
   porDia,
+  rotuloDoTipo,
   situacao,
+  situacaoDoSistema,
 } from "./logica";
 
 interface Props {
   janela: Janela;
   hoje: string;
-  ocorrencias: readonly Ocorrencia[];
+  ocorrencias: readonly Entrada[];
   /** Week and day draw every day of the window; the list only the days that have something. */
   todosOsDias: boolean;
   /** The week: seven columns when the container has room (it decides in CSS), else the days stacked like the day and the list. */
   semana: boolean;
   unidades: ReadonlyMap<string, string>;
-  podeMarcar: (o: Ocorrencia) => boolean;
+  podeMarcar: (o: Entrada) => boolean;
   marcando: string | null;
-  onAbrir: (o: Ocorrencia) => void;
-  onMarcar: (o: Ocorrencia) => void;
+  onAbrir: (o: Entrada) => void;
+  onMarcar: (o: Entrada) => void;
 }
 
-const chaveDaOcorrencia = (o: Ocorrencia) => `${o.itemId}-${o.dataOriginal}`;
+const chaveDaOcorrencia = (o: Entrada) => `${o.itemId}-${o.dataOriginal}`;
 
-function onde(o: Ocorrencia, unidades: ReadonlyMap<string, string>): string {
+function onde(o: Entrada, unidades: ReadonlyMap<string, string>): string {
   return o.unidadeId === null ? "Toda a organização" : (unidades.get(o.unidadeId) ?? "Esta unidade");
 }
 
@@ -65,7 +66,12 @@ export function VisaoDeDias({
                 {itens.map((o) => {
                   const estado = situacao(o);
                   return (
-                    <li key={chaveDaOcorrencia(o)} className="cal-linha" data-situacao={estado ?? undefined}>
+                    <li
+                      key={chaveDaOcorrencia(o)}
+                      className="cal-linha"
+                      data-situacao={estado ?? undefined}
+                      data-sistema={o.sistema ? "" : undefined}
+                    >
                       <button
                         type="button"
                         className="cal-linha-abrir"
@@ -74,12 +80,25 @@ export function VisaoDeDias({
                       >
                         <span className="cal-hora f4-num">{horario(o)}</span>
                         <span className="cal-corpo">
-                          <strong>{o.titulo}</strong>
+                          <strong>
+                            {o.sistema ? (
+                              <span className="cal-chip-icone" aria-hidden="true">
+                                <Icon name={o.tipo === "pagamento" ? "wallet" : "menu-compras"} />
+                              </span>
+                            ) : null}
+                            {o.titulo}
+                          </strong>
                           <small>
-                            {`${ehTarefa(o) ? "Tarefa" : "Evento"}${o.recorrente ? " · Repete" : ""} · ${onde(o, unidades)}`}
+                            {o.sistema
+                              ? `${rotuloDoTipo(o)} · Do sistema`
+                              : `${rotuloDoTipo(o)}${o.recorrente ? " · Repete" : ""} · ${onde(o, unidades)}`}
                           </small>
                         </span>
-                        {estado ? (
+                        {o.sistema ? (
+                          <span className="cal-situacao" data-situacao={o.sistema.situacao}>
+                            {situacaoDoSistema(o.sistema)}
+                          </span>
+                        ) : estado ? (
                           <span className="cal-situacao" data-situacao={estado}>
                             {NOME_DA_SITUACAO[estado]}
                           </span>

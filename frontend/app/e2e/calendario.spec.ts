@@ -34,6 +34,7 @@ const oc = (id: string, titulo: string, data: string, extra: Partial<Ocorrencia>
   editada: false,
   concluida: false,
   atrasada: false,
+  lembreteMinutos: null,
   ...extra,
 });
 
@@ -93,6 +94,7 @@ const SERIE: Item = {
   concluida: false,
   responsaveis: [],
   versao: 4,
+  lembreteMinutos: null,
 };
 const simples = (o: Ocorrencia): Item => ({
   ...SERIE,

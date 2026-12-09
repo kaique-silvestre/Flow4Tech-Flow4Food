@@ -4,6 +4,81 @@ export type Ocorrencia = components["schemas"]["OcorrenciaDto"];
 export type ItemDoCalendario = components["schemas"]["ItemDoCalendarioDto"];
 export type Recorrencia = components["schemas"]["RecorrenciaDto"];
 export type CorpoDoItem = components["schemas"]["SalvarItemDoCalendarioRequest"];
+export type ItemDoSistema = components["schemas"]["ItemDoSistemaDto"];
+export type Lembrete = components["schemas"]["LembreteDto"];
+
+/** What the views draw: an occurrence of the calendar, or a thing of the system (`sistema`), read only, carried in the same shape. */
+export type Entrada = Ocorrencia & { sistema?: ItemDoSistema };
+
+export type Camada = "pagamentos" | "entregas";
+
+/** The layers of the system by the right that opens them (the server hides a layer the person may not see; this only decides whether its switch is drawn). */
+export const CAMADAS: readonly { value: Camada; label: string; permissao: string; cor: string }[] = [
+  { value: "pagamentos", label: "Pagamentos", permissao: "conta-pagar:ver", cor: "var(--f4-warning)" },
+  { value: "entregas", label: "Entregas", permissao: "fornecedor:ver", cor: "var(--f4-info)" },
+];
+
+/** Where each origin is changed: the system items are never edited in the calendar. */
+export const ORIGENS = {
+  "conta-pagar": { rota: "/gestao/financeiro", acao: "Abrir contas a pagar" },
+  compra: { rota: "/gestao/compras", acao: "Abrir compras" },
+} as const;
+
+export function entradaDoSistema(i: ItemDoSistema): Entrada {
+  const camada = CAMADAS.find((c) => c.value === i.camada);
+  return {
+    itemId: i.origemId,
+    tipo: i.camada === "pagamentos" ? "pagamento" : "entrega",
+    titulo: i.titulo,
+    descricao: null,
+    data: i.data,
+    diaInteiro: i.horaInicio === null,
+    horaInicio: i.horaInicio,
+    horaFim: null,
+    cor: camada?.cor ?? null,
+    unidadeId: null,
+    responsaveis: [],
+    recorrente: false,
+    dataOriginal: i.data,
+    editada: false,
+    concluida: false,
+    atrasada: false,
+    lembreteMinutos: null,
+    sistema: i,
+  };
+}
+
+/** The origin's own word, in Portuguese: "aberta" is read "Em aberto". */
+export function situacaoDoSistema(i: Pick<ItemDoSistema, "situacao">): string {
+  return i.situacao === "aberta" ? "Em aberto" : maiuscula(i.situacao);
+}
+
+/** "Tarefa", "Evento", "Pagamento" or "Entrega". */
+export function rotuloDoTipo(o: Pick<Entrada, "tipo">): string {
+  return o.tipo === "tarefa"
+    ? "Tarefa"
+    : o.tipo === "pagamento"
+      ? "Pagamento"
+      : o.tipo === "entrega"
+        ? "Entrega"
+        : "Evento";
+}
+
+/** How long before the item the reminder comes (minutes); null = none. */
+export const LEMBRETES: readonly { value: string; label: string }[] = [
+  { value: "", label: "Sem lembrete" },
+  { value: "0", label: "Na hora" },
+  { value: "15", label: "15 minutos antes" },
+  { value: "30", label: "30 minutos antes" },
+  { value: "60", label: "1 hora antes" },
+  { value: "1440", label: "1 dia antes" },
+];
+
+export function textoDoLembrete(minutos: number): string {
+  return minutos === 0
+    ? "na hora"
+    : (LEMBRETES.find((l) => l.value === String(minutos))?.label.toLowerCase() ?? `${minutos} minutos antes`);
+}
 
 export type Visao = "mes" | "semana" | "dia" | "lista";
 export const VISOES: readonly { value: Visao; label: string }[] = [
@@ -116,7 +191,7 @@ const dataBr = (iso: string): string => formato(iso, { day: "2-digit", month: "2
 export const DIAS_DA_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
 
 /** All day first, then by start hour, then by title. */
-function ordenar(a: Ocorrencia, b: Ocorrencia): number {
+function ordenar(a: Entrada, b: Entrada): number {
   return (
     Number(b.diaInteiro) - Number(a.diaInteiro) ||
     (a.horaInicio ?? "").localeCompare(b.horaInicio ?? "") ||
@@ -124,8 +199,8 @@ function ordenar(a: Ocorrencia, b: Ocorrencia): number {
   );
 }
 
-export function porDia(ocorrencias: readonly Ocorrencia[]): Map<string, Ocorrencia[]> {
-  const dias = new Map<string, Ocorrencia[]>();
+export function porDia(ocorrencias: readonly Entrada[]): Map<string, Entrada[]> {
+  const dias = new Map<string, Entrada[]>();
   for (const o of [...ocorrencias].sort(ordenar)) {
     dias.set(o.data, [...(dias.get(o.data) ?? []), o]);
   }
@@ -146,7 +221,7 @@ export function horario(o: Pick<Ocorrencia, "diaInteiro" | "horaInicio" | "horaF
 export type Situacao = "concluida" | "atrasada" | "pendente";
 
 /** Only a task has a situation: an open one whose day has passed is late (the server decides, this words it). */
-export function situacao(o: Ocorrencia): Situacao | null {
+export function situacao(o: Entrada): Situacao | null {
   if (!ehTarefa(o)) {
     return null;
   }
@@ -216,6 +291,7 @@ export interface Formulario {
   terminaEm: string;
   vezes: string;
   responsaveis: readonly string[];
+  lembrete: string;
 }
 
 export function formularioNovo(tipo: Formulario["tipo"], data: string, conta: string | null): Formulario {
@@ -235,6 +311,7 @@ export function formularioNovo(tipo: Formulario["tipo"], data: string, conta: st
     terminaEm: "",
     vezes: "",
     responsaveis: tipo === "tarefa" && conta ? [conta] : [],
+    lembrete: "",
   };
 }
 
@@ -260,6 +337,8 @@ export function formularioDo(item: ItemDoCalendario, data: string = item.data): 
     terminaEm: r?.terminaEm ?? "",
     vezes: r?.ocorrencias ? String(Number(r.ocorrencias)) : "",
     responsaveis: item.responsaveis,
+    lembrete:
+      item.lembreteMinutos === null || item.lembreteMinutos === undefined ? "" : String(Number(item.lembreteMinutos)),
   };
 }
 
@@ -337,6 +416,7 @@ export function paraCorpo(f: Formulario, serie = true, enviarOnde = true): Corpo
     ...(enviarOnde ? { daOrganizacao: f.daOrganizacao } : {}),
     recorrencia,
     responsaveis: [...f.responsaveis],
+    lembreteMinutos: f.lembrete === "" ? null : Number(f.lembrete),
   };
 }
 

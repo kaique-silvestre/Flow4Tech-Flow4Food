@@ -13,6 +13,7 @@ calendario:alterar
 calendario:concluir-tarefa
 calendario:criar
 calendario:excluir
+calendario:receber-lembrete
 cardapio:importar
 categoria:alterar
 categoria:criar

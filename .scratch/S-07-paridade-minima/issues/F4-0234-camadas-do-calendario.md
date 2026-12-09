@@ -10,9 +10,9 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Camada financeira some sem `financeiro:ver`
+- [ ] Camada de vencimentos some sem `conta-pagar:ver` e a de entregas some sem `fornecedor:ver` (não existe `financeiro:ver` nem permissão de leitura `compra:*`; `fornecedor:ver` cobre fornecedores e compras)
 - [ ] Item do sistema não é reagendável no calendário
 - [ ] Lembrete chega uma vez
 - [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela conforme o protótipo, com axe

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  entradaDoSistema,
   formularioDo,
   formularioNovo,
   horario,
@@ -11,9 +12,12 @@ import {
   paraCorpo,
   podeMarcar,
   porDia,
+  rotuloDoTipo,
   situacao,
+  situacaoDoSistema,
   somarDias,
   textoDaRecorrencia,
+  textoDoLembrete,
   tituloDoPeriodo,
   validar,
 } from "./logica";
@@ -35,6 +39,7 @@ const oc = (extra: Partial<Ocorrencia> = {}): Ocorrencia => ({
   editada: false,
   concluida: false,
   atrasada: false,
+  lembreteMinutos: null,
   ...extra,
 });
 
@@ -185,6 +190,7 @@ describe("paraCorpo", () => {
       concluida: false,
       responsaveis: ["conta-2"],
       versao: 3,
+      lembreteMinutos: 30,
     };
     expect(formularioDo(item)).toMatchObject({
       tipo: "tarefa",
@@ -205,5 +211,32 @@ describe("mensagemDeErro", () => {
     expect(mensagemDeErro(409, "versao-desatualizada")).toMatch(/alterado por outra pessoa/);
     expect(mensagemDeErro(400, "invalido")).toMatch(/Confira os campos/);
     expect(mensagemDeErro(500, undefined)).toMatch(/Tente de novo/);
+  });
+});
+
+describe("camadas do sistema", () => {
+  it("carries a system item in the shape the views draw, never rescheduleable or recurring", () => {
+    const e = entradaDoSistema({
+      camada: "pagamentos",
+      origem: "conta-pagar",
+      origemId: "cp1",
+      titulo: "Aluguel",
+      data: "2026-11-27",
+      horaInicio: null,
+      situacao: "aberta",
+      valorCentavos: 1000,
+      pagoCentavos: 0,
+      reagendavel: false,
+    });
+    expect(e).toMatchObject({ tipo: "pagamento", diaInteiro: true, recorrente: false, concluida: false });
+    expect(rotuloDoTipo(e)).toBe("Pagamento");
+    expect(e.sistema && situacaoDoSistema(e.sistema)).toBe("Em aberto");
+  });
+
+  it("sends no reminder unless one is chosen, and reads it back", () => {
+    expect(paraCorpo(formularioNovo("evento", "2026-11-27", null)).lembreteMinutos).toBeNull();
+    expect(paraCorpo({ ...formularioNovo("evento", "2026-11-27", null), lembrete: "15" }).lembreteMinutos).toBe(15);
+    expect(textoDoLembrete(0)).toBe("na hora");
+    expect(textoDoLembrete(60)).toBe("1 hora antes");
   });
 });

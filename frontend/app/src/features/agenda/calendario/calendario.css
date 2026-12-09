@@ -658,3 +658,129 @@
 .cal-form [aria-invalid="true"] {
   scroll-margin-block: var(--f4-space-6);
 }
+
+/* The focused row sits on the highlight: the situation word keeps the ink there (its own color is not AA on that ground, the word says it anyway). */
+.cal-linha-abrir:focus-visible .cal-situacao {
+  color: var(--f4-ink);
+}
+
+/* ---- fix 2: system items told apart without color ---- */
+/* Outlined, square-cornered chip with an icon: an event is a filled soft chip with a round dot, a thing of the system is an outlined one with its icon and shape. */
+.cal-chip[data-sistema] {
+  border: 1px solid var(--cor);
+  border-left: 3px solid var(--cor);
+  border-radius: 2px;
+  background: var(--f4-surface);
+}
+
+.cal-chip-icone {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.cal-chip-icone svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cal-corpo strong .cal-chip-icone {
+  margin-inline-end: var(--f4-space-2);
+  vertical-align: -2px;
+}
+
+.cal-forma {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--f4-ink);
+}
+
+.cal-forma[data-forma="circulo"] {
+  border-radius: 50%;
+}
+
+.cal-forma[data-forma="losango"] {
+  transform: rotate(45deg) scale(0.85);
+}
+
+.cal-pontos i[data-forma="quadrado"] {
+  border-radius: 1px;
+}
+
+.cal-pontos i[data-forma="losango"] {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85);
+}
+
+.cal-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.cal-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.cal-chips .f4-chip[aria-pressed="true"] .cal-forma {
+  margin-inline-end: var(--f4-space-1);
+}
+
+.cal-chips .f4-chip[aria-pressed="false"] {
+  border-color: var(--f4-border-strong);
+  color: var(--f4-ink);
+}
+
+.cal-sistema {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.cal-sistema .cal-ficha {
+  gap: var(--f4-space-6);
+}
+
+/* A link dressed as the design system's button: no underline. */
+a.f4-btn {
+  text-decoration: none;
+}
+
+/* Reminders float over the screen (bottom, above the phone's bar): nothing under them moves. */
+.cal-lembretes {
+  position: fixed;
+  z-index: 30;
+  inset-inline: var(--f4-space-3);
+  bottom: 5.5rem;
+  max-width: 26rem;
+  margin-inline-start: auto;
+}
+
+@media (min-width: 1000px) {
+  .cal-lembretes {
+    /* Below the top bar, right of the title: the month's own area stays free. */
+    top: 8rem;
+    bottom: auto;
+    inset-inline-end: var(--f4-space-6);
+    inset-inline-start: auto;
+    width: 26rem;
+  }
+}
+
+.cal-lembretes .f4-notice {
+  background: var(--f4-surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--f4-ink) 18%, transparent);
+}
+
+/* On a phone the chips already carry the shapes: the legend would only push the grid down. */
+@media (max-width: 999px) {
+  .cal-legenda {
+    display: none;
+  }
+}

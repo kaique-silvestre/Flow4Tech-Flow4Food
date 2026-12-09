@@ -1,18 +1,19 @@
-import { DIAS_DA_SEMANA, diaPorExtenso, diasDaJanela, ehTarefa, type Janela, type Ocorrencia, porDia } from "./logica";
+import { Icon } from "@flow4tech/design-system";
+import { DIAS_DA_SEMANA, diaPorExtenso, diasDaJanela, type Entrada, type Janela, porDia, rotuloDoTipo } from "./logica";
 
 interface Props {
   janela: Janela;
   /** The day the month is about (the days outside it are drawn dimmed). */
   ancora: string;
   hoje: string;
-  ocorrencias: readonly Ocorrencia[];
-  onAbrir: (o: Ocorrencia) => void;
+  ocorrencias: readonly Entrada[];
+  onAbrir: (o: Entrada) => void;
   onDia: (dia: string) => void;
 }
 
 const POR_DIA = 3;
 
-const chave = (o: Ocorrencia) => `${o.itemId}-${o.dataOriginal}`;
+const chave = (o: Entrada) => `${o.itemId}-${o.dataOriginal}`;
 
 /** The month grid (prototype `.cal-m`): up to three items a day as chips, "+N mais" opens the day. Narrow: only dots, the day button carries the count and opens the day. */
 export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }: Props) {
@@ -43,7 +44,11 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }
               {quantos > 0 ? (
                 <span className="cal-pontos" aria-hidden="true">
                   {itens.slice(0, 4).map((o) => (
-                    <i key={chave(o)} style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties} />
+                    <i
+                      key={chave(o)}
+                      data-forma={o.tipo === "pagamento" ? "quadrado" : o.tipo === "entrega" ? "losango" : "circulo"}
+                      style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties}
+                    />
                   ))}
                 </span>
               ) : null}
@@ -55,12 +60,19 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }
                       className="cal-chip"
                       data-concluida={o.concluida || undefined}
                       data-atrasada={o.atrasada || undefined}
+                      data-sistema={o.sistema ? "" : undefined}
+                      title={o.titulo}
                       style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties}
                       onClick={() => onAbrir(o)}
                     >
+                      {o.sistema ? (
+                        <span className="cal-chip-icone" aria-hidden="true">
+                          <Icon name={o.tipo === "pagamento" ? "wallet" : "menu-compras"} />
+                        </span>
+                      ) : null}
                       {o.horaInicio ? <span className="cal-chip-hora f4-num">{o.horaInicio}</span> : null}
                       <span className="cal-chip-titulo">
-                        {ehTarefa(o) ? <span className="f4-visually-hidden">Tarefa: </span> : null}
+                        {o.tipo === "evento" ? null : <span className="f4-visually-hidden">{rotuloDoTipo(o)}: </span>}
                         {o.titulo}
                       </span>
                       {o.atrasada ? (

@@ -42,6 +42,8 @@ internal sealed class ItemRow
 
     public int Versao { get; set; }
 
+    public int? LembreteMinutos { get; set; }
+
     public Guid CriadoPor { get; set; }
 
     public DateTimeOffset CriadoEm { get; set; }
@@ -119,6 +121,7 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Ocorrencias).HasColumnName("ocorrencias");
             e.Property(x => x.Concluida).HasColumnName("concluida");
             e.Property(x => x.Versao).HasColumnName("versao");
+            e.Property(x => x.LembreteMinutos).HasColumnName("lembrete_minutos");
             e.Property(x => x.CriadoPor).HasColumnName("criado_por");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
@@ -218,6 +221,7 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
                     .SetProperty(i => i.Ocorrencias, item.Recorrencia == null ? null : item.Recorrencia.Ocorrencias)
                     .SetProperty(i => i.Concluida, item.Concluida)
                     .SetProperty(i => i.Versao, item.Versao)
+                    .SetProperty(i => i.LembreteMinutos, item.LembreteMinutos)
                     .SetProperty(i => i.AtualizadoEm, now),
                 cancellationToken);
         if (rows != 1)
@@ -272,6 +276,14 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
         await context.Excecoes.Where(x => x.ItemId == itemId && lista.Contains(x.DataOriginal)).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public async Task<bool> EntregarLembreteAsync(Guid organizationId, Guid itemId, DateOnly dataOriginal, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO calendario_lembretes (organizacao_id, item_id, data_original, usuario_id, entregue_em) VALUES ({organizationId}, {itemId}, {dataOriginal}, {usuarioId}, {now}) ON CONFLICT DO NOTHING",
+            cancellationToken) == 1;
+    }
+
     public async Task<int> ContasExistentesAsync(Guid organizationId, IReadOnlyCollection<Guid> contaIds, CancellationToken cancellationToken)
     {
         await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
@@ -304,6 +316,7 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
         row.Ocorrencias = item.Recorrencia?.Ocorrencias;
         row.Concluida = item.Concluida;
         row.Versao = item.Versao;
+        row.LembreteMinutos = item.LembreteMinutos;
         row.AtualizadoEm = now;
     }
 
@@ -322,7 +335,8 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
             r.Frequencia is null ? null : new Recorrencia(r.Frequencia, r.Intervalo ?? 1, r.TerminaEm, r.Ocorrencias),
             r.Concluida,
             responsaveis,
-            r.Versao);
+            r.Versao,
+            r.LembreteMinutos);
 
     private static ExcecaoDoCalendario Mapa(ExcecaoRow x) =>
         new(x.DataOriginal, x.Pulada, x.Editada, x.Titulo, x.Descricao, x.Data, x.DiaInteiro, x.HoraInicio, x.HoraFim, x.Concluida);

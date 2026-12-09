@@ -13,6 +13,7 @@ import {
   type Ocorrencia,
   situacao,
   textoDaRecorrencia,
+  textoDoLembrete,
 } from "./logica";
 
 interface Props {
@@ -206,6 +207,12 @@ export function DetalheDaOcorrencia({
                     : "Se repete"}
             </dd>
           </div>
+          {o.lembreteMinutos === null || o.lembreteMinutos === undefined ? null : (
+            <div>
+              <dt>Lembrete</dt>
+              <dd>{textoDoLembrete(Number(o.lembreteMinutos))}</dd>
+            </div>
+          )}
           {o.editada ? (
             <div>
               <dt>Esta ocorrência</dt>

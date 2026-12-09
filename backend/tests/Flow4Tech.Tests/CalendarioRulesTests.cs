@@ -121,6 +121,28 @@ public sealed class CalendarioRulesTests
 
     private static readonly string[] Frequencias = [.. RegrasDoCalendario.Frequencias];
 
+    private static OcorrenciaDoCalendario Ocorrencia(DateOnly data, TimeOnly? inicio, TimeOnly? fim, int? lembrete, bool concluida = false) =>
+        new(Guid.NewGuid(), RegrasDoCalendario.Evento, "X", null, data, inicio is null, inicio, fim, null, null, [], false, data, false, concluida, false, lembrete);
+
+    [Fact]
+    public void A_reminder_is_due_from_its_lead_until_the_occurrence_ends_and_never_for_a_finished_or_unrequested_one()
+    {
+        var dia = new DateOnly(2030, 1, 7);
+        var noite = Ocorrencia(dia, new TimeOnly(20, 0), new TimeOnly(22, 0), 120);
+        Assert.False(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(17, 59))));
+        Assert.True(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(18, 0))));
+        Assert.True(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(22, 0))));
+        Assert.False(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(22, 1))));
+        var diaTodo = Ocorrencia(dia, null, null, 1440);
+        Assert.False(RegrasDoCalendario.LembreteDevido(diaTodo, dia.AddDays(-2).ToDateTime(new TimeOnly(23, 59))));
+        Assert.True(RegrasDoCalendario.LembreteDevido(diaTodo, dia.AddDays(-1).ToDateTime(TimeOnly.MinValue)));
+        Assert.True(RegrasDoCalendario.LembreteDevido(diaTodo, dia.ToDateTime(new TimeOnly(23, 30))));
+        Assert.False(RegrasDoCalendario.LembreteDevido(Ocorrencia(dia, null, null, null), dia.ToDateTime(TimeOnly.MinValue)));
+        Assert.False(RegrasDoCalendario.LembreteDevido(Ocorrencia(dia, null, null, 0, concluida: true), dia.ToDateTime(TimeOnly.MinValue)));
+        Assert.True(RegrasDoCalendario.Lembrete(null) && RegrasDoCalendario.Lembrete(0) && RegrasDoCalendario.Lembrete(10_080));
+        Assert.False(RegrasDoCalendario.Lembrete(-1) || RegrasDoCalendario.Lembrete(10_081));
+    }
+
     [Property]
     public Property Expanding_is_deterministic_ordered_inside_the_window_and_splits_without_loss(byte freq, byte intervalo, ushort inicioDias, ushort tamanho, ushort corte, byte total)
     {

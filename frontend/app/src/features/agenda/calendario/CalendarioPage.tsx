@@ -13,22 +13,35 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useOnline, useTelaQuePodeDesatualizar } from "../../fila/conexao";
 import { TituloDaTela } from "../../pagina/titulo";
 import { usePermissoes } from "../../sessao/permissoes";
 import { contaDaSessao } from "../../sessao/sessao";
 import "./calendario.css";
 import { DetalheDaOcorrencia } from "./DetalheDaOcorrencia";
-import { CHAVE_DO_CALENDARIO, carregarOcorrencias, carregarUnidades, concluirTarefa } from "./dados";
+import { DetalheDoSistema } from "./DetalheDoSistema";
+import {
+  CHAVE_DO_CALENDARIO,
+  carregarOcorrencias,
+  carregarSistema,
+  carregarUnidades,
+  concluirTarefa,
+  receberLembretes,
+} from "./dados";
 import { EditorDeItem } from "./EditorDeItem";
 import {
+  CAMADAS,
+  type Camada,
+  type Entrada,
   hojeIso,
   type ItemDoCalendario,
   janelaDaVisao,
+  type Lembrete,
   mover,
   type Ocorrencia,
   podeMarcar,
+  textoDoLembrete,
   tituloDoPeriodo,
   VISOES,
   type Visao,
@@ -36,10 +49,11 @@ import {
 import { VisaoDeDias } from "./VisaoDeDias";
 import { VisaoDoMes } from "./VisaoDoMes";
 
+const PERIODO_DOS_LEMBRETES = 60_000;
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 
 type Painel =
-  | { tipo: "detalhe"; ocorrencia: Ocorrencia }
+  | { tipo: "detalhe"; ocorrencia: Entrada }
   | {
       tipo: "editor";
       vez: number;
@@ -50,7 +64,7 @@ type Painel =
 /**
  * Calendário at /gestao/calendario (prototype `screen=calendario`): events and tasks of the unit and of the organization, in month, week, day and list; a repeating one with its exceptions.
  * Who may see (`calendario:ver`) reads; who manages (`calendario:gerenciar`) creates, edits and deletes; who may tick tasks (`calendario:concluir-tarefa`) does it on their own (a manager on any).
- * Not in this ticket: the layers of the system (payments, deliveries, promotions), dragging to reschedule and the hour grid of week and day.
+ * Layers of the system (payments due, purchase deliveries) are read only and come only for who may see their origin; reminders are polled. Not here: promotions, dragging to reschedule and the hour grid of week and day.
  */
 export function CalendarioPage() {
   const queryClient = useQueryClient();
@@ -71,6 +85,8 @@ export function CalendarioPage() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [marcando, setMarcando] = useState<string | null>(null);
   const [falhaAoMarcar, setFalhaAoMarcar] = useState<string | null>(null);
+  const [desligadas, setDesligadas] = useState<readonly Camada[]>([]);
+  const [lembretes, setLembretes] = useState<readonly Lembrete[]>([]);
   const hoje = hojeIso();
   const janela = janelaDaVisao(visao, ancora);
 
@@ -81,6 +97,36 @@ export function CalendarioPage() {
     placeholderData: keepPreviousData,
   });
   const unidades = useQuery({ queryKey: ["calendario", "unidades"], queryFn: carregarUnidades, enabled: ver });
+  const camadasDaPessoa = CAMADAS.filter((c) => permissoes.pode(c.permissao));
+  const camadasLigadas = camadasDaPessoa.filter((c) => !desligadas.includes(c.value)).map((c) => c.value);
+  const sistema = useQuery({
+    queryKey: [...CHAVE_DO_CALENDARIO, "sistema", janela.de, janela.ate, camadasLigadas.join(",")],
+    queryFn: () => carregarSistema(janela.de, janela.ate, camadasLigadas),
+    enabled: ver && camadasLigadas.length > 0,
+    placeholderData: keepPreviousData,
+  });
+
+  // Reminders: once on arrival, then every minute; the server hands each over a single time, the screen keeps what it received until dismissed.
+  useEffect(() => {
+    if (!ver || !online) {
+      return;
+    }
+
+    let vivo = true;
+    const buscar = async () => {
+      const novos = await receberLembretes();
+      if (vivo && novos.length > 0) {
+        setLembretes((antes) => [...antes, ...novos]);
+      }
+    };
+    void buscar();
+    const relogio = window.setInterval(() => void buscar(), PERIODO_DOS_LEMBRETES);
+    return () => {
+      vivo = false;
+      window.clearInterval(relogio);
+    };
+  }, [ver, online]);
+
   useTelaQuePodeDesatualizar(consulta.data === undefined ? null : "O calendário pode estar desatualizado.");
 
   if (!online && consulta.data === undefined) {
@@ -97,8 +143,11 @@ export function CalendarioPage() {
 
   const nomesDasUnidades = new Map((unidades.data ?? []).map((u) => [u.id, u.nome]));
   const recarregar = () => void queryClient.invalidateQueries({ queryKey: CHAVE_DO_CALENDARIO });
-  const ocorrencias = (consulta.data ?? []).filter((o) => (o.tipo === "tarefa" ? mostraTarefas : mostraEventos));
-  const marcavel = (o: Ocorrencia) => podeMarcar(o, gerencia, concluir, conta);
+  const doCalendario: Entrada[] = (consulta.data ?? []).filter((o) =>
+    o.tipo === "tarefa" ? mostraTarefas : mostraEventos,
+  );
+  const ocorrencias: Entrada[] = [...doCalendario, ...(camadasLigadas.length > 0 ? (sistema.data ?? []) : [])];
+  const marcavel = (o: Entrada) => podeMarcar(o, gerencia, concluir, conta);
   const abrirEditor = (
     novo: "evento" | "tarefa",
     existente: { item: ItemDoCalendario; ocorrencia: Ocorrencia } | null,
@@ -107,7 +156,7 @@ export function CalendarioPage() {
     setPainel((antes) => ({ tipo: "editor", vez: (antes?.tipo === "editor" ? antes.vez : 0) + 1, novo, existente }));
   };
 
-  async function marcar(o: Ocorrencia) {
+  async function marcar(o: Entrada) {
     const chave = `${o.itemId}-${o.dataOriginal}`;
     setMarcando(chave);
     setFalhaAoMarcar(null);
@@ -217,9 +266,58 @@ export function CalendarioPage() {
           ) : undefined
         }
       />
+      {lembretes.length > 0 ? (
+        <section className="cal-lembretes" aria-label="Lembretes">
+          {lembretes.map((l) => (
+            <Notice
+              key={`${l.itemId}-${l.dataOriginal}-${l.minutos}`}
+              tone="warning"
+              icon="clock"
+              title={`Lembrete: ${l.titulo}`}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Dispensar o lembrete de ${l.titulo}`}
+                  onClick={() => setLembretes((antes) => antes.filter((x) => x !== l))}
+                >
+                  Dispensar
+                </Button>
+              }
+            >
+              {`${l.tipo === "tarefa" ? "Tarefa" : "Evento"} ${l.diaInteiro || !l.horaInicio ? "do dia" : `às ${l.horaInicio}`} ${l.data.split("-").reverse().join("/")} (${textoDoLembrete(Number(l.minutos))}).`}
+            </Notice>
+          ))}
+        </section>
+      ) : null}
       {aviso ? <Notice tone="info">{aviso}</Notice> : null}
       {falhaAoMarcar ? <Notice tone="error">{falhaAoMarcar}</Notice> : null}
       {gerencia ? null : <Notice tone="info">Você só consulta o calendário.</Notice>}
+      {sistema.isError && camadasLigadas.length > 0 ? (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void sistema.refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível carregar pagamentos e entregas.
+        </Notice>
+      ) : null}
+      {camadasDaPessoa.length > 0 ? (
+        <p className="cal-legenda" aria-hidden="true">
+          <span>
+            <span className="cal-forma" data-forma="circulo" /> Eventos e tarefas
+          </span>
+          {camadasDaPessoa.map((c) => (
+            <span key={c.value}>
+              <span className="cal-forma" data-forma={c.value === "pagamentos" ? "quadrado" : "losango"} /> {c.label}{" "}
+              (do sistema)
+            </span>
+          ))}
+        </p>
+      ) : null}
       <Tabs value={visao} onValueChange={(v) => setEscolhida(v as Visao)} className="cal-tabs">
         <div className="cal-barra">
           <div className="cal-nav">
@@ -271,6 +369,28 @@ export function CalendarioPage() {
               Tarefas
             </Chip>
           </div>
+          {camadasDaPessoa.length > 0 ? (
+            <div className="cal-chips" role="group" aria-label="Camadas do sistema">
+              {camadasDaPessoa.map((c) => (
+                <Chip
+                  key={c.value}
+                  selected={!desligadas.includes(c.value)}
+                  onClick={() =>
+                    setDesligadas((antes) =>
+                      antes.includes(c.value) ? antes.filter((x) => x !== c.value) : [...antes, c.value],
+                    )
+                  }
+                >
+                  <span
+                    className="cal-forma"
+                    data-forma={c.value === "pagamentos" ? "quadrado" : "losango"}
+                    aria-hidden="true"
+                  />
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
           <Switch
             label={soUnidade ? "Só desta unidade" : "Unidade e organização"}
             checked={soUnidade}
@@ -281,7 +401,10 @@ export function CalendarioPage() {
           {conteudo()}
         </TabPanel>
       </Tabs>
-      {painel?.tipo === "detalhe" ? (
+      {painel?.tipo === "detalhe" && painel.ocorrencia.sistema ? (
+        <DetalheDoSistema entrada={painel.ocorrencia} onFechar={() => setPainel(null)} />
+      ) : null}
+      {painel?.tipo === "detalhe" && !painel.ocorrencia.sistema ? (
         <DetalheDaOcorrencia
           key={`${painel.ocorrencia.itemId}-${painel.ocorrencia.dataOriginal}`}
           ocorrencia={painel.ocorrencia}

@@ -55,6 +55,13 @@ public sealed class AgendaDaUnidade(IUnitOfWork unitOfWork, ISettings settings, 
     public async Task<DateTime> HoraLocalAsync(Guid organizationId, Guid? unitId, DateTimeOffset at, CancellationToken cancellationToken = default) =>
         (await LerAsync(organizationId, unitId, at, cancellationToken)).Local;
 
+    /// <summary>The unit's time zone as of <paramref name="at"/>: one lookup for a caller that converts many instants.</summary>
+    public async Task<TimeZoneInfo> FusoAsync(Guid organizationId, Guid? unitId, DateTimeOffset at, CancellationToken cancellationToken = default)
+    {
+        var unit = unitId is { } id && id != Guid.Empty ? id : (Guid?)null;
+        return TimeZoneInfo.FindSystemTimeZoneById((await settings.ResolveAsync(OrganizacaoSettings.FusoHorario, organizationId, unit, at, cancellationToken)).Value);
+    }
+
     public async Task<bool> EstaAbertoAsync(Guid organizationId, Guid? unitId, DateTimeOffset at, CancellationToken cancellationToken = default)
     {
         var estado = await LerAsync(organizationId, unitId, at, cancellationToken);

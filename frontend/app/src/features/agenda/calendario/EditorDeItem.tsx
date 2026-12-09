@@ -11,6 +11,7 @@ import {
   formularioDo,
   formularioNovo,
   type ItemDoCalendario,
+  LEMBRETES,
   type Ocorrencia,
   paraCorpo,
   validar,
@@ -226,6 +227,22 @@ export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar,
               }
             />
           ) : null}
+          <Select
+            label="Lembrete"
+            hint={
+              form.responsaveis.length > 0
+                ? "Quem é responsável recebe o lembrete."
+                : "Sem responsável, o lembrete vai para você."
+            }
+            value={form.lembrete}
+            onChange={(e) => mudar({ lembrete: e.target.value })}
+          >
+            {LEMBRETES.map((l) => (
+              <option key={l.value} value={l.value}>
+                {l.label}
+              </option>
+            ))}
+          </Select>
           {regraEditavel ? (
             <div className="cal-secao">
               <Select

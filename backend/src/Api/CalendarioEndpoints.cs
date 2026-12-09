@@ -24,7 +24,8 @@ internal sealed record OcorrenciaDto(
     DateOnly DataOriginal,
     bool Editada,
     bool Concluida,
-    bool Atrasada);
+    bool Atrasada,
+    int? LembreteMinutos);
 
 /// <summary><c>Frequencia</c>: diaria, semanal, mensal or anual. The series ends on <c>TerminaEm</c> or after <c>Ocorrencias</c> (never both).</summary>
 internal sealed record RecorrenciaDto(string Frequencia, int Intervalo = 1, DateOnly? TerminaEm = null, int? Ocorrencias = null);
@@ -45,7 +46,17 @@ internal sealed record ItemDoCalendarioDto(
     bool Concluida,
     List<Guid> Responsaveis,
     int Versao,
-    bool DaOrganizacao);
+    bool DaOrganizacao,
+    int? LembreteMinutos);
+
+/// <summary>
+/// A thing the system shows on the calendar, read only: it is NOT an item of the calendar and no calendar route changes it (<c>Reagendavel</c> is always false). <c>Camada</c>: pagamentos or entregas.
+/// <c>Origem</c> (conta-pagar or compra) and <c>OrigemId</c> name where to go to change it. <c>Situacao</c> is the origin's word; money only on pagamentos.
+/// </summary>
+internal sealed record ItemDoSistemaDto(string Camada, string Origem, Guid OrigemId, string Titulo, DateOnly Data, string? HoraInicio, string Situacao, long? ValorCentavos, long? PagoCentavos, bool Reagendavel);
+
+/// <summary>A reminder handed to the caller; it never comes twice. <c>Minutos</c> is the lead the item asked for.</summary>
+internal sealed record LembreteDto(Guid ItemId, string Tipo, string Titulo, DateOnly Data, DateOnly DataOriginal, bool DiaInteiro, string? HoraInicio, int Minutos);
 
 /// <summary>All day: no hours. Otherwise <c>HoraInicio</c> is required and <c>HoraFim</c> comes after it. <c>Cor</c> is <c>#RRGGBB</c>. <c>DaOrganizacao</c> true = the whole organization, false = the session's active unit (the unit never comes from the client), omitted = keep what it had (the active unit on creation).</summary>
 internal sealed record SalvarItemDoCalendarioRequest(
@@ -59,7 +70,8 @@ internal sealed record SalvarItemDoCalendarioRequest(
     string? Cor = null,
     bool? DaOrganizacao = null,
     RecorrenciaDto? Recorrencia = null,
-    List<Guid>? Responsaveis = null);
+    List<Guid>? Responsaveis = null,
+    int? LembreteMinutos = null);
 
 /// <summary><c>Escopo</c>: todas (default), esta or esta-e-seguintes; the last two need <c>DataOcorrencia</c> (the <c>DataOriginal</c> of the occurrence). <c>Versao</c> is the item's current one.</summary>
 internal sealed record AlterarItemDoCalendarioRequest(SalvarItemDoCalendarioRequest? Item, string? Escopo = null, DateOnly? DataOcorrencia = null, int Versao = 0);
@@ -87,6 +99,31 @@ internal static class CalendarioEndpoints
             .RequirePermission(CalendarioPermissions.Ver)
             .Produces<List<OcorrenciaDto>>()
             .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        // Camadas: a comma list of pagamentos, entregas (blank = all). A layer the caller may not see is simply absent (never a 403 for the whole answer).
+        app.MapGet("/calendario/sistema", async (DateOnly de, DateOnly ate, string? camadas, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+            {
+                var lista = string.IsNullOrWhiteSpace(camadas) ? null : camadas.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var consulta = await calendario.ConsultarSistemaAsync(request, de, ate, lista, cancellationToken);
+                return consulta is null ? Erro("janela-invalida", StatusCodes.Status400BadRequest) : Results.Ok(consulta.Itens.Select(Dto).ToList());
+            })
+            .WithName("listCalendarioDoSistema")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Ver)
+            .Produces<List<ItemDoSistemaDto>>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        // Hands over (and records) the reminders due now for the caller's own items: asking again returns only what is new.
+        app.MapPost("/calendario/lembretes/receber", async (RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+                Results.Ok((await calendario.ReceberLembretesAsync(request, cancellationToken)).Select(l => new LembreteDto(l.ItemId, l.Tipo, l.Titulo, l.Data, l.DataOriginal, l.DiaInteiro, Texto(l.HoraInicio), l.Minutos)).ToList()))
+            .WithName("receberLembretesDoCalendario")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Ver)
+            .Produces<List<LembreteDto>>()
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
@@ -201,16 +238,19 @@ internal static class CalendarioEndpoints
     /// <summary>Null when an hour is not <c>HH:mm</c>; the rest of the validation is the domain's.</summary>
     private static DadosDoItem? Dados(SalvarItemDoCalendarioRequest b) =>
         Hora(b.HoraInicio, out var inicio) && Hora(b.HoraFim, out var fim)
-            ? new DadosDoItem(b.Tipo, b.Titulo, b.Descricao, b.Data, b.DiaInteiro, inicio, fim, b.Cor, b.DaOrganizacao, b.Recorrencia is { } r ? new Recorrencia(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, b.Responsaveis)
+            ? new DadosDoItem(b.Tipo, b.Titulo, b.Descricao, b.Data, b.DiaInteiro, inicio, fim, b.Cor, b.DaOrganizacao, b.Recorrencia is { } r ? new Recorrencia(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, b.Responsaveis, b.LembreteMinutos)
             : null;
 
     private static string? Texto(TimeOnly? hora) => hora?.ToString("HH:mm", CultureInfo.InvariantCulture);
 
     private static OcorrenciaDto Dto(OcorrenciaDoCalendario o) =>
-        new(o.ItemId, o.Tipo, o.Titulo, o.Descricao, o.Data, o.DiaInteiro, Texto(o.HoraInicio), Texto(o.HoraFim), o.Cor, o.UnidadeId, [.. o.Responsaveis], o.Recorrente, o.DataOriginal, o.Editada, o.Concluida, o.Atrasada);
+        new(o.ItemId, o.Tipo, o.Titulo, o.Descricao, o.Data, o.DiaInteiro, Texto(o.HoraInicio), Texto(o.HoraFim), o.Cor, o.UnidadeId, [.. o.Responsaveis], o.Recorrente, o.DataOriginal, o.Editada, o.Concluida, o.Atrasada, o.LembreteMinutos);
+
+    private static ItemDoSistemaDto Dto(ItemDoSistema i) =>
+        new(i.Camada, i.Origem, i.OrigemId, i.Titulo, i.Data, Texto(i.HoraInicio), i.Situacao, i.ValorCentavos, i.PagoCentavos, false);
 
     private static ItemDoCalendarioDto Dto(ItemDoCalendario i) =>
-        new(i.Id, i.Tipo, i.Titulo, i.Descricao, i.Data, i.DiaInteiro, Texto(i.HoraInicio), Texto(i.HoraFim), i.Cor, i.UnidadeId, i.Recorrencia is { } r ? new RecorrenciaDto(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, i.Concluida, [.. i.Responsaveis], i.Versao, i.UnidadeId is null);
+        new(i.Id, i.Tipo, i.Titulo, i.Descricao, i.Data, i.DiaInteiro, Texto(i.HoraInicio), Texto(i.HoraFim), i.Cor, i.UnidadeId, i.Recorrencia is { } r ? new RecorrenciaDto(r.Frequencia, r.Intervalo, r.TerminaEm, r.Ocorrencias) : null, i.Concluida, [.. i.Responsaveis], i.Versao, i.UnidadeId is null, i.LembreteMinutos);
 
     private static IResult Erro(string codigo, int status) => Results.Json(new CalendarioErro(codigo), statusCode: status);
 

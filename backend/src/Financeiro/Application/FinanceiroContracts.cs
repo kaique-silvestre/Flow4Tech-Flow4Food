@@ -177,7 +177,7 @@ public sealed class PagamentoNegadoException : Exception
 }
 
 /// <summary><c>Situacao</c>: aberta, atrasada (open and past due), paga, cancelada or null for all. <c>De</c> and <c>Ate</c> bound the due date, both inclusive.</summary>
-public sealed record FiltroDeContas(string? Situacao = null, DateOnly? De = null, DateOnly? Ate = null, Guid? CategoriaId = null, int Limite = FiltroDeContas.LimitePadrao)
+public sealed record FiltroDeContas(string? Situacao = null, DateOnly? De = null, DateOnly? Ate = null, Guid? CategoriaId = null, int Limite = FiltroDeContas.LimitePadrao, bool SemCanceladas = false)
 {
     public const int LimitePadrao = 200;
 

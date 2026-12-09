@@ -1796,6 +1796,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/sistema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCalendarioDoSistema"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/lembretes/receber": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receberLembretesDoCalendario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario/itens/{id}": {
         parameters: {
             query?: never;
@@ -4921,6 +4953,24 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             daOrganizacao: boolean;
+            /** Format: int32 */
+            lembreteMinutos: null | number | string;
+        };
+        ItemDoSistemaDto: {
+            camada: string;
+            origem: string;
+            /** Format: uuid */
+            origemId: string;
+            titulo: string;
+            /** Format: date */
+            data: string;
+            horaInicio: null | string;
+            situacao: string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            /** Format: int64 */
+            pagoCentavos: null | number | string;
+            reagendavel: boolean;
         };
         ItemDto: {
             /** Format: uuid */
@@ -5085,6 +5135,20 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             itens: components["schemas"]["LancarItemRequest"][];
+        };
+        LembreteDto: {
+            /** Format: uuid */
+            itemId: string;
+            tipo: string;
+            titulo: string;
+            /** Format: date */
+            data: string;
+            /** Format: date */
+            dataOriginal: string;
+            diaInteiro: boolean;
+            horaInicio: null | string;
+            /** Format: int32 */
+            minutos: number | string;
         };
         LerNotaRequest: {
             /** Format: byte */
@@ -5352,6 +5416,8 @@ export interface components {
             editada: boolean;
             concluida: boolean;
             atrasada: boolean;
+            /** Format: int32 */
+            lembreteMinutos: null | number | string;
         };
         OpcaoDoItemDto: {
             /** Format: uuid */
@@ -6074,6 +6140,8 @@ export interface components {
             daOrganizacao?: null | boolean;
             recorrencia?: null | components["schemas"]["RecorrenciaDto"];
             responsaveis?: null | string[];
+            /** Format: int32 */
+            lembreteMinutos?: null | number | string;
         };
         SalvarSemanaRequest: {
             semana: null | components["schemas"]["JanelaDto"][];
@@ -13084,6 +13152,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCalendarioDoSistema: {
+        parameters: {
+            query: {
+                de: string;
+                ate: string;
+                camadas?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemDoSistemaDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receberLembretesDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LembreteDto"][];
                 };
             };
             /** @description Unauthorized */
