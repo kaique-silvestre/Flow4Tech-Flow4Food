@@ -11,6 +11,10 @@ const MENSAGENS: Record<string, string> = {
   "insumo-inativo": "Um dos insumos está inativo.",
   "situacao-nao-permite": "A compra mudou. Feche e abra de novo.",
   "ja-recebida": "Já houve recebimento: use o estorno.",
+  "nota-ja-importada": "Esta nota já foi importada.",
+  "fornecedor-nao-cadastrado": "O fornecedor desta nota não está cadastrado.",
+  "item-fora-da-compra": "A nota traz um item que a compra agendada não tem. Ignore o item ou escolha nova compra.",
+  "quantidade-nao-cabe": "A quantidade não cabe na medida da compra agendada (até 3 casas).",
 };
 
 /** A window with a form: one send at a time, the refusal of the server said inside it. */

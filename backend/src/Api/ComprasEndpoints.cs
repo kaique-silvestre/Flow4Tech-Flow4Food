@@ -178,14 +178,14 @@ internal static class ComprasEndpoints
             .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
     /// <summary>The names of the people of the organization: the purchases keep only ids.</summary>
-    private static Task<Dictionary<Guid, string>> NomesAsync(RequestContextAccessor request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+    internal static Task<Dictionary<Guid, string>> NomesAsync(RequestContextAccessor request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(request, async ct => (await contas.ListarAsync(request.Organization.OrganizationId, ct)).ToDictionary(c => c.Id, c => c.Nome), cancellationToken);
 
     private static DadosDoFornecedor Dados(SalvarFornecedorRequest b) => new(b.Nome, b.Cnpj, b.Contato, b.Telefone, b.Email, b.Ativo, b.InsumoIds);
 
     private static FornecedorDto Dto(Fornecedor f) => new(f.Id, f.Nome, f.Cnpj, f.Contato, f.Telefone, f.Email, f.Ativo, f.Versao, [.. f.InsumoIds]);
 
-    private static CompraDto Dto(CompraRegistrada c, ComprasComNomes lista, Dictionary<Guid, string> pessoas) => new(
+    internal static CompraDto Dto(CompraRegistrada c, ComprasComNomes lista, Dictionary<Guid, string> pessoas) => new(
         c.Id,
         c.Numero,
         c.FornecedorId,
@@ -215,7 +215,7 @@ internal static class ComprasEndpoints
         return Results.Json(new ComprasErro(codigo), statusCode: status);
     }
 
-    private static IResult Erro(ResultadoDaCompra resultado)
+    internal static IResult Erro(ResultadoDaCompra resultado)
     {
         if (resultado == ResultadoDaCompra.Negado)
         {

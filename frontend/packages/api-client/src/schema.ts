@@ -1236,6 +1236,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/nfe/leitura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lerNfe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/nfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importarNfe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/caixa/turnos/atual": {
         parameters: {
             query?: never;
@@ -2892,6 +2924,14 @@ export interface components {
             motivoDoFim: null | string;
             recebimentos: components["schemas"]["RecebimentoDaCompraDto"][];
         };
+        CompraPendenteDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: date-time */
+            previstoPara: null | string;
+        };
         ComprasErro: {
             codigo: string;
         };
@@ -3345,6 +3385,15 @@ export interface components {
             coluna: string;
             mensagem: string;
         };
+        EscolhaDaNotaRequest: {
+            /** Format: int32 */
+            linha: number | string;
+            /** Format: uuid */
+            insumoId?: null | string;
+            /** Format: double */
+            quantidade?: null | number | string;
+            medida?: null | string;
+        };
         EsperadoDoMetodoDto: {
             /** Format: uuid */
             metodoId: string;
@@ -3537,6 +3586,19 @@ export interface components {
             /** Format: int32 */
             linha?: null | number | string;
         };
+        ImportarNotaRequest: {
+            /** Format: byte */
+            arquivo: string;
+            /** Format: uuid */
+            chave: string;
+            itens?: null | components["schemas"]["EscolhaDaNotaRequest"][];
+            /** Format: uuid */
+            compraId?: null | string;
+            tipo?: null | string;
+            /** Format: date */
+            venceEm?: null | string;
+            observacao?: null | string;
+        };
         IniciarGoogleResponse: {
             url: string;
         };
@@ -3654,6 +3716,24 @@ export interface components {
         ItemDadoDto: {
             item: components["schemas"]["ItemDto"];
             conta: components["schemas"]["ContaDto"];
+        };
+        ItemDaNotaDto: {
+            /** Format: int32 */
+            linha: number | string;
+            codigo: string;
+            descricao: string;
+            unidade: string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: uuid */
+            insumoId: null | string;
+            /** Format: double */
+            quantidadeSugerida: null | number | string;
+            medida: null | string;
+            casadoPor: null | string;
+            ignorado: boolean;
         };
         ItemDaPreviaDto: {
             tipo: string;
@@ -3777,6 +3857,10 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             itens: components["schemas"]["LancarItemRequest"][];
+        };
+        LerNotaRequest: {
+            /** Format: byte */
+            arquivo: string;
         };
         LinhaDaFichaDto: {
             /** Format: uuid */
@@ -3965,6 +4049,24 @@ export interface components {
             valorCentavos: null | number | string;
             motivo: null | string;
             destino: null | string;
+        };
+        NotaDto: {
+            chaveDeAcesso: string;
+            /** Format: int64 */
+            numero: number | string;
+            cnpj: string;
+            emitente: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: date */
+            venceEm: null | string;
+            /** Format: uuid */
+            fornecedorId: null | string;
+            fornecedor: null | string;
+            /** Format: int64 */
+            jaImportadaNaCompra: null | number | string;
+            itens: components["schemas"]["ItemDaNotaDto"][];
+            pendentes: components["schemas"]["CompraPendenteDto"][];
         };
         OpcaoDoItemDto: {
             /** Format: uuid */
@@ -9090,6 +9192,141 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lerNfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LerNotaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    importarNfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportarNotaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompraDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompraDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

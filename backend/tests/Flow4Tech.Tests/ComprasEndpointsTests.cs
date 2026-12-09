@@ -245,7 +245,7 @@ public sealed partial class InsumosEndpointsTests
         using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", tokens.Estoquista);
 
         var corpo = (await response.Content.ReadFromJsonAsync<Permitidas>())!;
-        Assert.Equal(["compra:criar", "compra:receber", "compra:ver-precos", "fornecedor:gerenciar", "fornecedor:ver"], corpo.Permissoes.Where(p => p.StartsWith("compra:", StringComparison.Ordinal) || p.StartsWith("fornecedor:", StringComparison.Ordinal)));
+        Assert.Equal(["compra:criar", "compra:importar-nfe", "compra:receber", "compra:ver-precos", "fornecedor:gerenciar", "fornecedor:ver"], corpo.Permissoes.Where(p => p.StartsWith("compra:", StringComparison.Ordinal) || p.StartsWith("fornecedor:", StringComparison.Ordinal)));
         await using var source = NpgsqlDataSource.Create(_appConnection);
         await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA));
         await using var context = new ComprasDbContext(tx);

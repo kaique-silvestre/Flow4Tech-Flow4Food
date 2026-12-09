@@ -4478,6 +4478,136 @@
         "x-permission": "compra:ver-precos"
       }
     },
+    "/compras/nfe/leitura": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "lerNfe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LerNotaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-permission": "compra:importar-nfe"
+      }
+    },
+    "/compras/nfe": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "importarNfe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportarNotaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraDto"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-permission": "compra:importar-nfe"
+      }
+    },
     "/caixa/turnos/atual": {
       "get": {
         "tags": [
@@ -11721,6 +11851,35 @@
           }
         }
       },
+      "CompraPendenteDto": {
+        "required": [
+          "id",
+          "numero",
+          "previstoPara"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "previstoPara": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ComprasErro": {
         "required": [
           "codigo"
@@ -13667,6 +13826,44 @@
           }
         }
       },
+      "EscolhaDaNotaRequest": {
+        "required": [
+          "linha"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "insumoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "medida": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EsperadoDoMetodoDto": {
         "required": [
           "metodoId",
@@ -14430,6 +14627,58 @@
           }
         }
       },
+      "ImportarNotaRequest": {
+        "required": [
+          "arquivo",
+          "chave"
+        ],
+        "type": "object",
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "format": "byte"
+          },
+          "chave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itens": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EscolhaDaNotaRequest"
+            }
+          },
+          "compraId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "venceEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "IniciarGoogleResponse": {
         "required": [
           "url"
@@ -14923,6 +15172,88 @@
           },
           "conta": {
             "$ref": "#/components/schemas/ContaDto"
+          }
+        }
+      },
+      "ItemDaNotaDto": {
+        "required": [
+          "linha",
+          "codigo",
+          "descricao",
+          "unidade",
+          "quantidade",
+          "valorCentavos",
+          "insumoId",
+          "quantidadeSugerida",
+          "medida",
+          "casadoPor",
+          "ignorado"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "insumoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "quantidadeSugerida": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "medida": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "casadoPor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ignorado": {
+            "type": "boolean"
           }
         }
       },
@@ -15426,6 +15757,18 @@
             "items": {
               "$ref": "#/components/schemas/LancarItemRequest"
             }
+          }
+        }
+      },
+      "LerNotaRequest": {
+        "required": [
+          "arquivo"
+        ],
+        "type": "object",
+        "properties": {
+          "arquivo": {
+            "type": "string",
+            "format": "byte"
           }
         }
       },
@@ -16183,6 +16526,90 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "NotaDto": {
+        "required": [
+          "chaveDeAcesso",
+          "numero",
+          "cnpj",
+          "emitente",
+          "totalCentavos",
+          "venceEm",
+          "fornecedorId",
+          "fornecedor",
+          "jaImportadaNaCompra",
+          "itens",
+          "pendentes"
+        ],
+        "type": "object",
+        "properties": {
+          "chaveDeAcesso": {
+            "type": "string"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cnpj": {
+            "type": "string"
+          },
+          "emitente": {
+            "type": "string"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "venceEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fornecedorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "fornecedor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jaImportadaNaCompra": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaNotaDto"
+            }
+          },
+          "pendentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompraPendenteDto"
+            }
           }
         }
       },

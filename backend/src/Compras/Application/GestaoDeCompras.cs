@@ -225,6 +225,16 @@ public sealed partial class GestaoDeCompras(
             cancellationToken);
     }
 
+    /// <summary>One purchase of the session's unit, locked until the unit of work ends; null: unknown or of another unit.</summary>
+    public Task<ComprasComNomes?> AcharAsync(IRequestContext request, Guid compraId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => await DaUnidadeAsync(request, compraId, ct) is { } compra ? await ComNomesAsync(request, [compra], null, ct) : null,
+            cancellationToken);
+    }
+
     public async Task<RespostaDaCompra> RegistrarAsync(IRequestContext request, PedidoDeCompra pedido, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
