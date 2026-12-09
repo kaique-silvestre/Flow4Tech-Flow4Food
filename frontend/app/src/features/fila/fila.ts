@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { lerIgnorados, textoDosIgnorados } from "../comandas/repetir";
+import { lerIgnorados, textoDosIgnorados, textoSemEstoque } from "../comandas/repetir";
 import { aoAtivarSessao, aoEncerrarSessao, api, contaDaSessao, lerSessao, registrarDescarte } from "../sessao/sessao";
 
 /**
@@ -684,6 +684,10 @@ async function enviarRepeticao(acao: AcaoDaFilaDeRodada): Promise<Resultado> {
         continue;
       }
 
+      if (response.status === 409 && codigo === "sem-estoque") {
+        return { tipo: "falhou", motivo: textoSemEstoque((error as { semEstoque?: string[] | null }).semEstoque) };
+      }
+
       if (response.status === 409 && codigo === "nada-para-repetir") {
         return { tipo: "falhou", motivo: "Nenhum item da última rodada está disponível agora." };
       }
@@ -784,6 +788,10 @@ async function enviarEdicao(acao: AcaoDaFilaDeRodada): Promise<Resultado> {
         continue;
       }
 
+      if (response.status === 409 && codigo === "sem-estoque") {
+        return { tipo: "falhou", motivo: textoSemEstoque((error as { semEstoque?: string[] | null }).semEstoque) };
+      }
+
       if (response.status === 409 && codigo === "valor-ja-recebido") {
         return { tipo: "falhou", motivo: "A conta já foi paga acima desse valor. A quantidade não pode baixar." };
       }
@@ -880,6 +888,10 @@ async function enviar(acao: AcaoDaFilaDeRodada): Promise<Resultado> {
 
       if (response.status === 409 && codigo === "comanda-nao-aberta") {
         return { tipo: "falhou", motivo: "A comanda não está mais aberta." };
+      }
+
+      if (response.status === 409 && codigo === "sem-estoque") {
+        return { tipo: "falhou", motivo: textoSemEstoque((error as { semEstoque?: string[] | null }).semEstoque) };
       }
 
       if (response.status === 409 && codigo === "produto-inativo") {

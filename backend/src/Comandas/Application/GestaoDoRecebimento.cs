@@ -93,6 +93,7 @@ public sealed class GestaoDoRecebimento(
     IAuditLog audit,
     IEventosDeComandas eventos,
     IPermissaoDaComanda permissoes,
+    EstoqueDaComanda estoque,
     IClock clock)
 {
     /// <summary>The bill of a comanda the caller may see (their own, or any with <c>comanda:ver-comandas-de-outros</c>); null otherwise.</summary>
@@ -409,6 +410,9 @@ public sealed class GestaoDoRecebimento(
                 {
                     throw new InvalidOperationException("A comanda mudou durante o fechamento.");
                 }
+
+                var vendidos = (await rodadas.ListarItensAsync(org.OrganizationId, comandaId, ct)).Where(i => i.Estado == EstadoDoItem.Lancado).ToList();
+                await estoque.BaixarAsync(request, comanda, vendidos, ct);
 
                 var json = new JsonObject { ["comandaNumero"] = comanda.Numero, ["totalCentavos"] = conta.TotalCentavos, ["pagoCentavos"] = conta.PagoCentavos, ["versao"] = versao + 1 };
                 await audit.RecordAsync(request, new AuditEntry { Action = ComandasAuditActions.FecharComanda, ObjectType = "comanda", ObjectId = comandaId.ToString("D"), After = json }, ct);

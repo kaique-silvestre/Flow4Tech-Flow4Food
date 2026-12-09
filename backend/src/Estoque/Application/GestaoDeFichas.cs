@@ -42,6 +42,18 @@ public static class FichaSettings
     };
 }
 
+[SettingsCatalog]
+public static class ReservaSettings
+{
+    /// <summary>Off (the default): selling goes on and the available stock may go negative.</summary>
+    public static readonly SettingDefinition BloquearSemEstoque = new(
+        "estoque.bloquear-sem-estoque",
+        SettingType.Booleano,
+        "false",
+        SettingLayers.OrganizacaoEUnidade,
+        "Recusa o lançamento quando falta estoque disponível para a ficha do item.");
+}
+
 /// <summary>Port: the recipes of the current organization. Runs inside a unit of work (RLS filters).</summary>
 public interface IFichaStore
 {

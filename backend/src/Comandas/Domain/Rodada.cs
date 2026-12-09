@@ -118,6 +118,9 @@ public static class RegrasDeRodada
         _ => throw new ArgumentOutOfRangeException(nameof(palavra)),
     };
 
+    /// <summary>What <paramref name="quantidade"/> units take of a stock item, from what was frozen for <paramref name="congelada"/> units. Always from the frozen figure, so edits never drift.</summary>
+    public static decimal ConsumoPara(decimal total, int congelada, int quantidade) => Math.Round(total * quantidade / congelada, 6, MidpointRounding.AwayFromZero);
+
     /// <summary>The consumption of the comanda in cents: items still launched, price with options times quantity (cancelled items leave it).</summary>
     public static long Consumo(IEnumerable<ItemDaComanda> itens)
     {

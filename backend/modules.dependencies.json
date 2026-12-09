@@ -8,5 +8,5 @@
   "Compras": ["Estoque"],
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": [],
-  "Comandas": ["Cardapio", "Pagamentos", "Clientes"]
+  "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"]
 }

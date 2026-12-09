@@ -8,6 +8,7 @@ export type ErroDeApi =
   | {
       codigo?: string;
       versaoAtual?: number | null;
+      semEstoque?: string[] | null;
       ignorados?: { produtoNome: string; quantidade: number | string; motivo: string }[];
     }
   | undefined;

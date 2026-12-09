@@ -73,7 +73,7 @@ internal sealed record ItemIgnoradoDto(Guid ProdutoId, string ProdutoNome, int Q
 internal sealed record RodadaRepetidaDto(RodadaDto Rodada, List<ItemIgnoradoDto> Ignorados);
 
 /// <summary>A refused repeat; <c>Ignorados</c> explains <c>nada-para-repetir</c> (every item of the previous round is unavailable) and is empty otherwise.</summary>
-internal sealed record RepeticaoErro(string Codigo, int? VersaoAtual, List<ItemIgnoradoDto> Ignorados);
+internal sealed record RepeticaoErro(string Codigo, int? VersaoAtual, List<ItemIgnoradoDto> Ignorados, List<string>? SemEstoque = null);
 
 /// <summary><c>Motivo</c> is a code of the standard list (cliente-desistiu, erro-de-lancamento, item-indisponivel, outro); <c>Texto</c> is required with 'outro'.</summary>
 internal sealed record CancelarItemRequest(int Versao, string Motivo, string? Texto);
@@ -113,7 +113,8 @@ internal sealed record VersaoRequest(int Versao);
 internal sealed record TrocarMesaRequest(Guid MesaId, int Versao);
 
 /// <summary><c>VersaoAtual</c> is set when a write carried a stale version.</summary>
-internal sealed record ComandaErro(string Codigo, int? VersaoAtual = null);
+/// <summary><c>SemEstoque</c> (code <c>sem-estoque</c>): the products the stock does not cover.</summary>
+internal sealed record ComandaErro(string Codigo, int? VersaoAtual = null, List<string>? SemEstoque = null);
 
 internal static class ComandasEndpoints
 {
@@ -238,6 +239,7 @@ internal static class ComandasEndpoints
                     ResultadoDeRodada.SemRodadaAnterior => Results.Json(new RepeticaoErro("sem-rodada-anterior", null, ignorados), statusCode: StatusCodes.Status409Conflict),
                     ResultadoDeRodada.ComandaNaoAberta => Results.Json(new RepeticaoErro("comanda-nao-aberta", null, ignorados), statusCode: StatusCodes.Status409Conflict),
                     ResultadoDeRodada.ForaDoHorario => Results.Json(new RepeticaoErro("fora-do-horario", null, ignorados), statusCode: StatusCodes.Status409Conflict),
+                    ResultadoDeRodada.SemEstoque => Results.Json(new RepeticaoErro("sem-estoque", null, ignorados, [.. r.SemEstoque!]), statusCode: StatusCodes.Status409Conflict),
                     ResultadoDeRodada.VersaoDesatualizada => Results.Json(new RepeticaoErro("versao-desatualizada", r.VersaoAtual, ignorados), statusCode: StatusCodes.Status409Conflict),
                     _ => Results.Json(new RepeticaoErro("invalido", null, ignorados), statusCode: StatusCodes.Status409Conflict),
                 };
@@ -427,9 +429,10 @@ internal static class ComandasEndpoints
             ResultadoDeRodada.RodadaComItemCancelado => (StatusCodes.Status409Conflict, "rodada-com-item-cancelado"),
             ResultadoDeRodada.ItemJaCancelado => (StatusCodes.Status409Conflict, "item-ja-cancelado"),
             ResultadoDeRodada.ValorJaRecebido => (StatusCodes.Status409Conflict, "valor-ja-recebido"),
+            ResultadoDeRodada.SemEstoque => (StatusCodes.Status409Conflict, "sem-estoque"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
-        return Results.Json(new ComandaErro(codigo, r.VersaoAtual), statusCode: status);
+        return Results.Json(new ComandaErro(codigo, r.VersaoAtual, r.SemEstoque is null ? null : [.. r.SemEstoque]), statusCode: status);
     }
 
     internal static ComandaDto Dto(Comanda c) =>

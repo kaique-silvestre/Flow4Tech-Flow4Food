@@ -404,6 +404,22 @@ describe("pending-actions queue", () => {
 
     expect(lerFila()[0]?.motivo).toContain("caixa está fechado");
   });
+
+  it("keeps a round refused for lack of stock as not sent, naming the products", async () => {
+    stubRede({
+      "GET /comandas/c1/conta": contaOk(4),
+      "POST /comandas/c1/rodadas": jsonDoContrato("post", "/comandas/{comandaId}/rodadas", 409, {
+        codigo: "sem-estoque",
+        versaoAtual: null,
+        semEstoque: ["Pizza"],
+      }),
+    });
+
+    enfileirar("r1");
+    await vi.waitFor(() => expect(lerFila()[0]?.estado).toBe("falhou"));
+
+    expect(lerFila()[0]?.motivo).toBe("Sem estoque para: Pizza. Não foi enviado.");
+  });
 });
 
 describe("queue safety on a shared phone and across tabs", () => {

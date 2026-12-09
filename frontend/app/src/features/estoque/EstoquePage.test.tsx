@@ -43,6 +43,7 @@ const entrada: Movimento = {
   estornadoPorId: null,
   valorCentavos: 2468,
   saldoValorCentavos: 2468,
+  itemDeComandaId: null,
 };
 
 const extrato = (movimentos: Movimento[]) => ({
@@ -256,6 +257,35 @@ describe("Estoque", () => {
 
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.path.endsWith("/estorno"))?.body).toMatchObject({ motivo: "Digitei errado" }),
+    );
+  });
+
+  it("tells courtesy apart in the statement and gives the sold item back to stock", async () => {
+    const cortesia: Movimento = {
+      ...entrada,
+      tipo: "saida-cortesia",
+      quantidade: -200,
+      motivo: "Fechamento da comanda #007",
+      itemDeComandaId: "it1",
+    };
+    const chamadas = rede(MOVER, [farinha], {
+      ...extrato([cortesia]),
+      "POST /comandas/itens/it1/devolver-estoque": new Response(null, { status: 204 }),
+    });
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
+    const ficha = within(await screen.findByRole("dialog"));
+    await pessoa.click(ficha.getByRole("tab", { name: "Extrato" }));
+    expect(await ficha.findByText(/Cortesia · /)).toBeTruthy();
+    await pessoa.click(ficha.getByRole("button", { name: /Devolver Cortesia/ }));
+    const folha = within(await screen.findByRole("dialog", { name: "Devolver ao estoque" }));
+    await pessoa.type(folha.getByLabelText("Motivo"), "Voltou fechada");
+    await pessoa.click(folha.getByRole("button", { name: "Devolver" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path.endsWith("/devolver-estoque"))?.body).toEqual({ motivo: "Voltou fechada" }),
     );
   });
 

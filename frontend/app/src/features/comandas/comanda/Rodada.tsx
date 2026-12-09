@@ -9,7 +9,7 @@ import type { ErroDeApi } from "../dadosDaComanda";
 import { EnviarRodadaSheet, RepetirRodadaSheet } from "../Folhas";
 import { type EscolhaDoItem, ItemSheet } from "../ItemSheet";
 import { exigeEscolha, resumoDasOpcoes } from "../opcoes";
-import { lerIgnorados, type PreviaDaRepeticao, textoDosIgnorados } from "../repetir";
+import { lerIgnorados, type PreviaDaRepeticao, textoDosIgnorados, textoSemEstoque } from "../repetir";
 import {
   adicionarConfigurado,
   DURACAO_DO_DESFAZER_MS,
@@ -211,6 +211,8 @@ export function useRodada({
         setAviso(
           "Esta comanda foi alterada em outro aparelho. Atualizamos a conta; confira e toque em Enviar de novo.",
         );
+      } else if (response.status === 409 && codigo === "sem-estoque") {
+        falhar(textoSemEstoque((error as ErroDeApi)?.semEstoque));
       } else if (response.status === 409 && codigo === "produto-inativo") {
         falhar("Um dos itens não está mais disponível. Volte e retire-o da rodada.");
       } else if (response.status === 409 && codigo === "comanda-nao-aberta") {
@@ -416,6 +418,8 @@ export function useRodada({
         setErroRepetir(
           "Esta comanda foi alterada em outro aparelho. Atualizamos a conta; confira e toque em Repetir agora de novo.",
         );
+      } else if (response.status === 409 && codigo === "sem-estoque") {
+        setErroRepetir(textoSemEstoque(falha?.semEstoque));
       } else if (response.status === 409 && codigo === "nada-para-repetir") {
         setErroRepetir(`Nenhum item da última rodada está disponível agora.${fora === "" ? "" : ` ${fora}`}`);
       } else if (response.status === 409 && codigo === "sem-rodada-anterior") {

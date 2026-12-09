@@ -25,6 +25,7 @@ comanda:cancelar-item
 comanda:cortesia
 comanda:desconto
 comanda:desfazer-rodada
+comanda:devolver-estoque
 comanda:dividir
 comanda:fechar
 comanda:juntar

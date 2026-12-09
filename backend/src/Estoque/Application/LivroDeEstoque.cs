@@ -13,6 +13,13 @@ public static class TiposDeMovimento
 
     /// <summary>Goods of a purchase received (module Compras).</summary>
     public const string EntradaCompra = "entrada-compra";
+
+    /// <summary>Written off by the closing of a comanda; courtesy and gift lines keep their own kind.</summary>
+    public const string SaidaVenda = "saida-venda";
+
+    public const string SaidaCortesia = "saida-cortesia";
+
+    public const string SaidaBrinde = "saida-brinde";
 }
 
 /// <summary>The object that caused a movement (a purchase, a comanda item, a count, a transfer).</summary>
@@ -38,6 +45,9 @@ public sealed record LancamentoDeSaida(Guid UnidadeId, Guid InsumoId, string Cha
 /// <summary>Undoes a movement of the same unit and item, whole and at most once. A reversal is not reversed.</summary>
 public sealed record LancamentoDeEstorno(Guid UnidadeId, Guid InsumoId, string Chave, string Motivo, Guid MovimentoId)
     : Lancamento(UnidadeId, InsumoId, Chave, Motivo);
+
+/// <summary>Raises (positive) or releases (negative) what is held of one item in one unit. It is not a movement: the balance does not change.</summary>
+public sealed record AjusteDeReserva(Guid UnidadeId, Guid InsumoId, decimal Quantidade);
 
 /// <summary>A written movement. <paramref name="Quantidade"/> and <paramref name="ValorCentavos"/> are the signed change; <c>Saldo*</c> is the balance right after.</summary>
 public sealed record Movimento(
@@ -116,6 +126,9 @@ public interface IMovimentoStore
 
     Task<Movimento?> PorChaveAsync(Guid organizationId, string chave, CancellationToken cancellationToken);
 
+    /// <summary>Adds to the reserved quantity of a balance already locked.</summary>
+    Task ReservarAsync(Guid organizationId, ChaveDoSaldo saldo, decimal quantidade, CancellationToken cancellationToken);
+
     Task<Movimento?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     /// <summary>Appends the movement and moves the balance to its <c>Saldo*</c>. A key taken meanwhile throws <see cref="MovimentoRecusadoException"/>.</summary>
@@ -139,6 +152,14 @@ public sealed record EstoqueMovimentado(Guid EventId, Guid UnidadeId, Guid Insum
     public string EventType => Type;
 }
 
+/// <summary>What is available of an item changed without a movement (a reservation was made or released).</summary>
+public sealed record ReservaDeEstoqueAlterada(Guid EventId, Guid UnidadeId, Guid InsumoId) : IDomainEvent
+{
+    public const string Type = "estoque.reserva-alterada";
+
+    public string EventType => Type;
+}
+
 /// <summary>The automatic check found a balance different from the sum of its movements.</summary>
 public sealed record SaldoDivergente(Guid EventId, Guid UnidadeId, Guid InsumoId) : IDomainEvent
 {
@@ -148,7 +169,7 @@ public sealed record SaldoDivergente(Guid EventId, Guid UnidadeId, Guid InsumoId
 }
 
 /// <summary>
-/// The only writer of stock movements and balances (ADR-023). Every call joins the caller's unit of work, so the movement commits or rolls back with what caused it. It checks no permission, no item
+/// The only writer of stock movements, balances and reservations (ADR-023). Every call joins the caller's unit of work, so the movement commits or rolls back with what caused it. It checks no permission, no item
 /// flag (inactive, without stock control) and writes no audit record: that is the calling action's job.
 /// </summary>
 public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store, IEventosDoEstoque eventos, IClock clock)
@@ -181,6 +202,41 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
                 return travados;
             },
             cancellationToken);
+    }
+
+    /// <summary>Applies the reservations of one operation, all or none, locking the balances in the same stable order. Whether there is enough is the caller's question: lock first and look.</summary>
+    public Task ReservarAsync(IRequestContext request, IReadOnlyList<AjusteDeReserva> ajustes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(ajustes);
+        var somas = ajustes
+            .GroupBy(a => new ChaveDoSaldo(a.UnidadeId, a.InsumoId))
+            .Select(g => (Saldo: g.Key, Quantidade: g.Sum(a => a.Quantidade)))
+            .Where(s => s.Quantidade != 0)
+            .OrderBy(s => s.Saldo.UnidadeId)
+            .ThenBy(s => s.Saldo.InsumoId)
+            .ToList();
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                await TravarAsync(request, somas.Select(s => s.Saldo), ct);
+                foreach (var (saldo, quantidade) in somas)
+                {
+                    await store.ReservarAsync(request.Organization.OrganizationId, saldo, quantidade, ct);
+                    await eventos.PublicarAsync(request.Organization, new ReservaDeEstoqueAlterada(EntityId.New().Value, saldo.UnidadeId, saldo.InsumoId), ct);
+                }
+
+                return true;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The movement written under an idempotency key, if any.</summary>
+    public Task<Movimento?> PorChaveAsync(IRequestContext request, string chave, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, ct => store.PorChaveAsync(request.Organization.OrganizationId, chave, ct), cancellationToken);
     }
 
     /// <summary>Writes the batch whole or not at all; the answers are in the order given. An operation with several items gives them in ONE call (or locks them all first).</summary>
