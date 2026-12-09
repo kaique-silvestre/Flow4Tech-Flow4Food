@@ -58,8 +58,12 @@ convite:criar
 convite:revogar
 estoque:alerta-regra
 estoque:alerta-silenciar
+estoque:consumo-interno
+estoque:consumo-interno-estornar
 estoque:entrada-manual
 estoque:estornar-movimento
+estoque:estornar-perda
+estoque:registrar-perda
 fiado:definir-limite
 fiado:receber
 ficha:alterar

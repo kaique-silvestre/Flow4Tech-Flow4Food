@@ -274,6 +274,8 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<IOutboxConsumer, ConferenciaDeSaldo>();
         services.AddSingleton<IFichaStore, PostgresFichaStore>();
         services.AddSingleton<GestaoDeFichas>();
+        services.AddSingleton<IBaixaStore, PostgresBaixaStore>();
+        services.AddSingleton<GestaoDeBaixas>();
         return services;
     }
 }

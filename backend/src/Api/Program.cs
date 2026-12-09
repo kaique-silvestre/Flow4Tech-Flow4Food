@@ -98,6 +98,7 @@ builder.Services.AddEstoque(provider =>
 builder.Services.AddCompras();
 builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDoEstoque, PermissaoDoOperador>();
+builder.Services.AddSingleton<IDecisaoDeConsumo, DecisaoDeConsumoInterno>();
 builder.Services.AddPagamentos();
 builder.Services.AddClientes();
 builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();

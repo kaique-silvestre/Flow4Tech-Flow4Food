@@ -40,6 +40,8 @@ const TUDO = [
   "insumo:desativar",
   "estoque:entrada-manual",
   "estoque:estornar-movimento",
+  "estoque:registrar-perda",
+  "estoque:consumo-interno",
   "estoque:alerta-configurar",
 ];
 const ALERTA = {
@@ -69,6 +71,7 @@ const EXTRATO: components["schemas"]["ExtratoDeEstoqueDto"] = {
       valorCentavos: 12340,
       saldoValorCentavos: 12340,
       itemDeComandaId: null,
+      baixaId: null,
     },
     {
       id: "m2",
@@ -84,6 +87,7 @@ const EXTRATO: components["schemas"]["ExtratoDeEstoqueDto"] = {
       valorCentavos: -123,
       saldoValorCentavos: 12217,
       itemDeComandaId: "it1",
+      baixaId: null,
     },
   ],
   proxima: null,
@@ -163,6 +167,10 @@ for (const tamanho of tamanhos) {
         await ficha.getByRole("button", { name: "Entrada", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Entrada manual" })).toBeVisible();
         await foto(page, "entrada");
+        await page.keyboard.press("Escape");
+        await ficha.getByRole("button", { name: "Consumo", exact: true }).click();
+        await expect(page.getByRole("dialog", { name: "Consumo interno" })).toBeVisible();
+        await foto(page, "consumo");
         await page.keyboard.press("Escape");
         await ficha.getByRole("tab", { name: "Cadastro" }).click();
         await expect(ficha.getByRole("button", { name: "Salvar" })).toBeVisible();

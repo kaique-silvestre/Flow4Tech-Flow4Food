@@ -44,6 +44,7 @@ const entrada: Movimento = {
   valorCentavos: 2468,
   saldoValorCentavos: 2468,
   itemDeComandaId: null,
+  baixaId: null,
 };
 
 const extrato = (movimentos: Movimento[]) => ({
@@ -294,5 +295,73 @@ describe("Estoque", () => {
     await renderEm("/gestao/estoque");
 
     expect(await screen.findByText("Você não tem permissão para isso.")).toBeTruthy();
+  });
+});
+
+describe("Perdas e consumo interno", () => {
+  const BAIXAR = [...MOVER, "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar"];
+  const baixa = {
+    id: "b1",
+    tipo: "consumo-interno",
+    quantidade: 500,
+    motivo: "Degustação",
+    consumidor: "Ana",
+    custoCentavos: 309,
+    custoCompleto: true,
+    quando: "2026-12-09T15:00:00Z",
+  };
+
+  it("registers internal consumption of an item with who consumed it", async () => {
+    const chamadas = rede(BAIXAR, [farinha], {
+      ...extrato([entrada]),
+      "POST /estoque/consumos": jsonDoContrato("post", "/estoque/consumos", 201, baixa),
+    });
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
+    await pessoa.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Consumo" }));
+    const folha = within(await screen.findByRole("dialog", { name: "Consumo interno" }));
+    await pessoa.type(folha.getByLabelText("Quantidade"), "0,5");
+    await pessoa.selectOptions(folha.getByLabelText("Motivo"), "Degustação");
+    await pessoa.type(folha.getByLabelText("Quem consumiu"), "Ana");
+    await pessoa.click(folha.getByRole("button", { name: "Registrar" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/estoque/consumos")?.body).toEqual({
+        quantidade: 0.5,
+        motivo: "Degustação",
+        insumoId: "i1",
+        produtoId: null,
+        medida: "kg",
+        consumidor: "Ana",
+        chave: expect.any(String),
+      }),
+    );
+  });
+
+  it("reverses a consumption from the statement, only for who may", async () => {
+    const saida: Movimento = { ...entrada, id: "m2", tipo: "saida-consumo", quantidade: -500, baixaId: "b1" };
+    const chamadas = rede(BAIXAR, [farinha], {
+      ...extrato([saida]),
+      "POST /estoque/baixas/b1/estorno": jsonDoContrato("post", "/estoque/baixas/{id}/estorno", 201, baixa),
+    });
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
+    const ficha = within(await screen.findByRole("dialog"));
+    await pessoa.click(ficha.getByRole("tab", { name: "Extrato" }));
+    await pessoa.click(await ficha.findByRole("button", { name: /Estornar Consumo interno/ }));
+    const folha = within(await screen.findByRole("dialog", { name: "Estornar movimentação" }));
+    await pessoa.type(folha.getByLabelText("Motivo"), "Lancei errado");
+    await pessoa.click(folha.getByRole("button", { name: "Estornar" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/estoque/baixas/b1/estorno")?.body).toEqual({
+        motivo: "Lancei errado",
+        chave: expect.any(String),
+      }),
+    );
   });
 });

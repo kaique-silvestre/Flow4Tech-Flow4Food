@@ -48,8 +48,11 @@ conta:gerir-google
 convite:aceitar
 estoque:alerta-configurar
 estoque:alerta-receber
+estoque:consumo-interno
+estoque:consumo-interno-estornar
 estoque:entrada-manual
 estoque:estornar-movimento
+estoque:registrar-perda
 estoque:ver
 estoque:ver-custo
 fiado:definir-limite

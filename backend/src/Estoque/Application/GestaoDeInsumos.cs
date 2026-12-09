@@ -27,6 +27,14 @@ public static class EstoquePermissions
 
     /// <summary>Reverse a manual movement, with a reason.</summary>
     public const string EstornarMovimento = "estoque:estornar-movimento";
+
+    /// <summary>Register a loss or breakage.</summary>
+    public const string RegistrarPerda = "estoque:registrar-perda";
+
+    /// <summary>Register internal consumption; limited by cost and daily cap, so the handler asks it with the value.</summary>
+    public const string ConsumoInterno = "estoque:consumo-interno";
+
+    public const string EstornarConsumo = "estoque:consumo-interno-estornar";
 }
 
 [AuditCatalog]
@@ -43,6 +51,14 @@ public static class EstoqueAuditActions
     public const string EntradaManual = "estoque:entrada-manual";
 
     public const string EstornarMovimento = "estoque:estornar-movimento";
+
+    public const string RegistrarPerda = "estoque:registrar-perda";
+
+    public const string EstornarPerda = "estoque:estornar-perda";
+
+    public const string ConsumoInterno = "estoque:consumo-interno";
+
+    public const string EstornarConsumo = "estoque:consumo-interno-estornar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>

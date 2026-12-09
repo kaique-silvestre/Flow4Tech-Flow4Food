@@ -15,6 +15,7 @@ import { type FormEvent, useId, useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AlertaDoInsumo } from "./Alertas";
+import { BaixaSheet, type TipoDeBaixa } from "./Baixas";
 import {
   CATEGORIAS,
   type EmbalagemNoFormulario,
@@ -78,6 +79,7 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
   const [aba, setAba] = useState(insumo?.controlaEstoque ? "resumo" : "cadastro");
   const [entrando, setEntrando] = useState(false);
   const [estornando, setEstornando] = useState<Movimento>();
+  const [baixando, setBaixando] = useState<TipoDeBaixa>();
 
   const mudar = (chave: number, mudanca: Partial<EmbalagemNoFormulario>) =>
     setEmbalagens((atuais) => atuais.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)));
@@ -257,12 +259,22 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
       ) : null}
     </>
   );
-  const podeEntrar =
-    insumo?.ativo === true && ativo && insumo.controlaEstoque && permissoes.pode("estoque:entrada-manual");
+  const movimenta = insumo?.ativo === true && ativo && insumo.controlaEstoque;
+  const acoes = movimenta
+    ? [
+        { nome: "Entrada", permissao: "estoque:entrada-manual", abrir: () => setEntrando(true) },
+        { nome: "Perda", permissao: "estoque:registrar-perda", abrir: () => setBaixando("perda") },
+        { nome: "Consumo", permissao: "estoque:consumo-interno", abrir: () => setBaixando("consumo") },
+      ].filter((a) => permissoes.pode(a.permissao))
+    : [];
   const noCadastro = !insumo || aba === "cadastro";
 
   if (insumo && entrando) {
     return <EntradaSheet insumo={insumo} onFechar={() => setEntrando(false)} onMudou={onMudou} />;
+  }
+
+  if (insumo && baixando) {
+    return <BaixaSheet insumo={insumo} tipos={[baixando]} onFechar={() => setBaixando(undefined)} onMudou={onMudou} />;
   }
 
   if (insumo && estornando) {
@@ -284,10 +296,14 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
       title={insumo?.nome ?? "Novo insumo"}
       description={insumo ? insumo.categoria : "Nome, categoria e unidade de medida bastam para começar."}
       headerEnd={
-        podeEntrar ? (
-          <Button size="sm" onClick={() => setEntrando(true)}>
-            Entrada
-          </Button>
+        acoes.length > 0 ? (
+          <span className="est-rodape">
+            {acoes.map((a, i) => (
+              <Button key={a.nome} size="sm" variant={i === 0 ? "primary" : "secondary"} onClick={a.abrir}>
+                {a.nome}
+              </Button>
+            ))}
+          </span>
         ) : undefined
       }
       error={falha}
@@ -318,10 +334,7 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
               <Resumo insumo={insumo} />
             </TabPanel>
             <TabPanel value="extrato">
-              <Extrato
-                insumo={insumo}
-                onEstornar={permissoes.pode("estoque:estornar-movimento") ? setEstornando : undefined}
-              />
+              <Extrato insumo={insumo} onEstornar={setEstornando} pode={permissoes.pode} />
             </TabPanel>
             <TabPanel value="alerta">
               <AlertaDoInsumo insumo={insumo} permissoes={permissoes} />
