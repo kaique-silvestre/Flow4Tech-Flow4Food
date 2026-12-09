@@ -25,6 +25,9 @@ public static class ClientesPermissions
 
     /// <summary>Link a customer to a comanda or unlink it.</summary>
     public const string Vincular = "cliente:vincular";
+
+    /// <summary>Import customers from a spreadsheet (preview, apply and undo). Registers and completes contacts of many customers at once, so it is its own permission.</summary>
+    public const string Importar = "cliente:importar";
 }
 
 [AuditCatalog]
@@ -37,6 +40,10 @@ public static class ClientesAuditActions
     public const string RevogarConsentimento = "cliente:revogar-consentimento";
 
     public const string Anonimizar = "cliente:anonimizar";
+
+    public const string Importar = "cliente:importar";
+
+    public const string DesfazerImportacao = "cliente:desfazer-importacao";
 }
 
 /// <summary>Port: the customer rows of the current organization. Runs inside a unit of work (RLS filters; nothing here names the organization in a filter).</summary>

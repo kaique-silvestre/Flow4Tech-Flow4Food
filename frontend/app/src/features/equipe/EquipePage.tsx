@@ -1,5 +1,6 @@
 import { Button, Notice, Skeleton, Tab, TabList, TabPanel, Tabs, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useOnline, useTelaQuePodeDesatualizar } from "../fila/conexao";
 import { TituloDaTela } from "../pagina/titulo";
@@ -182,6 +183,10 @@ export function EquipePage() {
         actions={
           gerencia && ver && abaAtual === "colaboradores" ? (
             <Button onClick={() => abrir(null)}>Novo colaborador</Button>
+          ) : veComissoes && abaAtual === "comissoes" && permissoes.pode("comissao:importar") ? (
+            <Link to="/gestao/equipe/importar-comissoes" className="f4-btn" data-variant="secondary">
+              Importar por planilha
+            </Link>
           ) : undefined
         }
       />

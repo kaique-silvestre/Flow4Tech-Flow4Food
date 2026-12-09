@@ -27,6 +27,9 @@ public static class FinanceiroPermissions
 
     /// <summary>See the management income statement (DRE) of a period and unit. The cost lines of it ask for <c>relatorio:ver-custos</c> besides (F4-0230).</summary>
     public const string VerDre = "financeiro:ver-dre";
+
+    /// <summary>Import the open bills of the old system from a spreadsheet (preview, apply and undo): books debts the house owes, so it is its own permission.</summary>
+    public const string ImportarContas = "conta-pagar:importar";
 }
 
 [AuditCatalog]
@@ -54,6 +57,10 @@ public static class FinanceiroAuditActions
     public const string PendenciarContaDeCompra = "conta-pagar:pendenciar-de-compra";
 
     public const string CriarCategoria = "financeiro:categoria-criar";
+
+    public const string ImportarContas = "conta-pagar:importar";
+
+    public const string DesfazerImportacaoDeContas = "conta-pagar:desfazer-importacao";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller may pay this amount (limit per payment and cumulative daily cap). Runs inside the unit of work in progress, where the cap is reserved.</summary>
@@ -122,6 +129,15 @@ public sealed record DespesaPaga(Guid CategoriaId, string Categoria, long TotalC
 public interface IDespesasPagasStore
 {
     Task<IReadOnlyList<DespesaPaga>> PorCategoriaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: which bills an import created and their natural key (supplier + document + due date, normalized). Runs inside a unit of work.</summary>
+public interface IContasImportadasStore
+{
+    /// <summary>The newest bill that is not cancelled with this key, or null.</summary>
+    Task<Guid?> AcharAsync(Guid organizationId, string chave, CancellationToken cancellationToken);
+
+    Task RegistrarAsync(Guid organizationId, Guid contaId, string chave, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the expense categories of the organization.</summary>

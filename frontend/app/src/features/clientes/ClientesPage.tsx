@@ -305,6 +305,7 @@ export function ClientesPage() {
   }
 
   const podeCadastrar = permissoes.pode("cliente:cadastrar");
+  const podeImportar = permissoes.pode("cliente:importar");
   const registros = (
     <Cadastros
       consulta={consulta}
@@ -325,15 +326,24 @@ export function ClientesPage() {
         title="Clientes"
         subtitle={aba === "fiado" ? SOBRE_O_FIADO : `${SOBRE_O_CADASTRO}${celular ? "" : QUANDO_CADASTRAR}.`}
         actions={
-          podeCadastrar && aba === "cli" ? (
-            <Button
-              onClick={() => {
-                setCadastrado(null);
-                setCadastrando(true);
-              }}
-            >
-              Novo cliente
-            </Button>
+          aba === "cli" && (podeCadastrar || podeImportar) ? (
+            <>
+              {podeImportar ? (
+                <Link to="/gestao/clientes/importar" className="f4-btn" data-variant="secondary">
+                  Importar por planilha
+                </Link>
+              ) : null}
+              {podeCadastrar ? (
+                <Button
+                  onClick={() => {
+                    setCadastrado(null);
+                    setCadastrando(true);
+                  }}
+                >
+                  Novo cliente
+                </Button>
+              ) : null}
+            </>
           ) : null
         }
       />

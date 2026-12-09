@@ -724,6 +724,86 @@ public sealed class PostgresImportacoesStore : IImportacoesDoCardapioStore
     }
 }
 
+internal sealed class ImportacaoDeCadastroRow
+{
+    public Guid Id { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public string Hash { get; set; } = "";
+
+    public int Criados { get; set; }
+
+    public int Atualizados { get; set; }
+
+    public int SemMudanca { get; set; }
+
+    public long TotalCentavos { get; set; }
+
+    public string Desfazer { get; set; } = "";
+
+    public Guid CriadoPor { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public DateTimeOffset? DesfeitaEm { get; set; }
+}
+
+/// <summary>The record of the imports of registers (F4-0235) on PostgreSQL: written once with the import itself, updated only to mark it undone (column-level grant).</summary>
+public sealed class PostgresImportacoesDeCadastroStore : IImportacoesDeCadastroStore
+{
+    public async Task<ImportacaoDeCadastro?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var r = await context.Database
+            .SqlQuery<ImportacaoDeCadastroRow>($"SELECT id AS \"Id\", tipo AS \"Tipo\", conteudo_sha256 AS \"Hash\", criados AS \"Criados\", atualizados AS \"Atualizados\", sem_mudanca AS \"SemMudanca\", total_centavos AS \"TotalCentavos\", desfazer::text AS \"Desfazer\", criado_por AS \"CriadoPor\", criado_em AS \"CriadoEm\", desfeita_em AS \"DesfeitaEm\" FROM importacoes_cadastros WHERE id = {id}")
+            .FirstOrDefaultAsync(cancellationToken);
+        return r is null ? null : Para(r);
+    }
+
+    public async Task<ImportacaoDeCadastro?> UltimaAsync(Guid organizationId, string tipo, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var r = await context.Database
+            .SqlQuery<ImportacaoDeCadastroRow>($"SELECT id AS \"Id\", tipo AS \"Tipo\", conteudo_sha256 AS \"Hash\", criados AS \"Criados\", atualizados AS \"Atualizados\", sem_mudanca AS \"SemMudanca\", total_centavos AS \"TotalCentavos\", desfazer::text AS \"Desfazer\", criado_por AS \"CriadoPor\", criado_em AS \"CriadoEm\", desfeita_em AS \"DesfeitaEm\" FROM importacoes_cadastros WHERE tipo = {tipo} AND desfeita_em IS NULL ORDER BY criado_em DESC, id DESC LIMIT 1")
+            .FirstOrDefaultAsync(cancellationToken);
+        return r is null ? null : Para(r);
+    }
+
+    public async Task TravarAsync(Guid organizationId, string tipo, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var chave = $"importacao-de-cadastro:{organizationId:N}:{tipo}";
+        _ = await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))", cancellationToken);
+    }
+
+    public async Task<bool> RegistrarAsync(Guid organizationId, ImportacaoDeCadastro importacao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(importacao);
+        var r = importacao.Resumo;
+        var desfazer = importacao.Desfazer.ToJsonString();
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO importacoes_cadastros (id, organizacao_id, tipo, conteudo_sha256, criados, atualizados, sem_mudanca, total_centavos, desfazer, criado_por, criado_em)
+            VALUES ({importacao.Id}, {organizationId}, {importacao.Tipo}, {importacao.Hash}, {r.Criados}, {r.Atualizados}, {r.SemMudanca}, {r.TotalCentavos}, {desfazer}::jsonb, {importacao.CriadoPor}, {importacao.CriadoEm})
+            ON CONFLICT (organizacao_id, id) DO NOTHING
+            """,
+            cancellationToken);
+        return linhas == 1;
+    }
+
+    public async Task<bool> MarcarDesfeitaAsync(Guid organizationId, Guid id, Guid usuarioId, DateTimeOffset quando, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.ExecuteSqlAsync($"UPDATE importacoes_cadastros SET desfeita_em = {quando}, desfeita_por = {usuarioId} WHERE id = {id} AND desfeita_em IS NULL", cancellationToken);
+        return linhas == 1;
+    }
+
+    private static ImportacaoDeCadastro Para(ImportacaoDeCadastroRow r) =>
+        new(r.Id, r.Tipo, r.Hash, new ResumoDeCadastro(r.Criados, r.Atualizados, r.SemMudanca, r.TotalCentavos), (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(r.Desfazer)!, r.CriadoPor, r.CriadoEm, r.DesfeitaEm);
+}
+
 /// <summary>Menu events through the outbox, on the unit of work in progress (they commit or roll back with the change that raised them).</summary>
 public sealed class OutboxEventosDoCardapio(OutboxWriter outbox) : IEventosDoCardapio
 {
@@ -749,6 +829,8 @@ public static class CardapioServices
         services.AddSingleton<GestaoDeOpcoes>();
         services.AddSingleton<IImportacoesDoCardapioStore, PostgresImportacoesStore>();
         services.AddSingleton<ILeitorDePlanilha, LeitorDePlanilha>();
+        services.AddSingleton<IImportacoesDeCadastroStore, PostgresImportacoesDeCadastroStore>();
+        services.AddSingleton<MotorDeImportacaoDeCadastros>();
         services.AddSingleton<GestaoDaImportacao>();
         return services;
     }

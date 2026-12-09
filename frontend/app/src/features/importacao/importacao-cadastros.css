@@ -1,0 +1,57 @@
+/* Register imports (customers, commissions, bills): the same pieces as the menu import; only the lists of rows and the undo panel are new. */
+.imc-colunas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imc-colunas > li {
+  padding: var(--f4-space-1) var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  font-family: var(--f4-font-mono, ui-monospace, monospace);
+  font-size: var(--f4-text-label, 0.8125rem);
+  overflow-wrap: anywhere;
+}
+
+.imc-avisos {
+  margin: 0;
+  padding-left: var(--f4-space-4);
+  color: var(--f4-ink-muted);
+}
+
+.imc-avisos > li + li {
+  margin-top: var(--f4-space-2);
+}
+
+.imc-itens > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+  overflow-wrap: anywhere;
+}
+
+.imc-itens .imc-chave {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.imc-desfazer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-4);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.imc-desfazer > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

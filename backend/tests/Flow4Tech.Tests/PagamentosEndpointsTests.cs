@@ -605,7 +605,7 @@ public sealed partial class ComandasEndpointsTests
             Assert.DoesNotContain(credito, garcom);
         }
 
-        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|conta-pagar|financeiro|calendario):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|preco-alterar|ficha-ver|ficha-editar|custo-ver)$|usuario:redefinir-acesso$)", p));
+        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|dashboard|conta-pagar|financeiro|calendario):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|preco-alterar|ficha-ver|ficha-editar|custo-ver)$|usuario:redefinir-acesso$)", p));
         Assert.Equal(dono.Order(StringComparer.Ordinal).ToList(), dono);
 
         using var anonymous = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", null);

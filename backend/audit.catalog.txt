@@ -19,7 +19,9 @@ categoria:alterar
 categoria:criar
 cliente:anonimizar
 cliente:cadastrar
+cliente:desfazer-importacao
 cliente:editar
+cliente:importar
 cliente:revogar-consentimento
 colaborador:alterar
 colaborador:criar
@@ -48,8 +50,10 @@ comanda:transferir-mesa
 comanda:trocar-garcom
 comanda:vincular-cliente
 comissao:ajustar
+comissao:desfazer-importacao
 comissao:excecao
 comissao:excluir
+comissao:importar
 comissao:lancar
 comissao:pagar
 comissao:reverter
@@ -65,8 +69,10 @@ conta-pagar:anexar
 conta-pagar:cancelar
 conta-pagar:cancelar-de-compra
 conta-pagar:criar
+conta-pagar:desfazer-importacao
 conta-pagar:estornar
 conta-pagar:gerar-de-compra
+conta-pagar:importar
 conta-pagar:pagar
 conta-pagar:pendenciar-de-compra
 conta:criar

@@ -110,6 +110,9 @@ public static class LancamentoDeComissaoTipo
     public const string Venda = "venda";
 
     public const string Estorno = "estorno";
+
+    /// <summary>An open commission brought from the old system (F4-0235): no comanda, no rule applied; it is owed and paid like the others.</summary>
+    public const string Legado = "legado";
 }
 
 public static class LancamentoDeComissaoSituacao

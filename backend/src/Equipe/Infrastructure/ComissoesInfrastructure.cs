@@ -122,6 +122,61 @@ public sealed class PostgresComissoesStore : IComissoesStore
         return (await NomesAsync(context, [garcomId], cancellationToken)).GetValueOrDefault(garcomId);
     }
 
+    public async Task<LancamentoDeComissao?> AcharLegadoAsync(Guid organizationId, Guid garcomId, string origemChave, CancellationToken cancellationToken)
+    {
+        await using var context = new EquipeDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Lancamentos.AsNoTracking()
+            .Where(l => l.Tipo == LancamentoDeComissaoTipo.Legado && l.GarcomId == garcomId && l.OrigemChave == origemChave && l.Situacao != LancamentoDeComissaoSituacao.Excluida)
+            .Select(l => Mapa(l))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task InserirLegadoAsync(Guid organizationId, LancamentoDeComissao lancamento, string origemChave, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(lancamento);
+        await using var context = new EquipeDbContext(TenantUnitOfWork.Require(organizationId));
+        context.Lancamentos.Add(new LancamentoRow
+        {
+            Id = lancamento.Id,
+            OrganizacaoId = organizationId,
+            UnidadeId = lancamento.UnidadeId,
+            ComandaId = lancamento.ComandaId,
+            ComandaNumero = lancamento.ComandaNumero,
+            GarcomId = lancamento.GarcomId,
+            ColaboradorId = lancamento.ColaboradorId,
+            Tipo = LancamentoDeComissaoTipo.Legado,
+            ValorOriginalCentavos = lancamento.ValorOriginalCentavos,
+            ValorCentavos = lancamento.ValorCentavos,
+            Situacao = LancamentoDeComissaoSituacao.Aberta,
+            Motivo = lancamento.Motivo,
+            EventoId = lancamento.Id,
+            FechadaEm = lancamento.FechadaEm,
+            Versao = 1,
+            CriadoEm = now,
+            AtualizadoEm = now,
+            OrigemChave = origemChave,
+        });
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> ReajustarLegadoAsync(Guid organizationId, Guid id, long valorCentavos, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new EquipeDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Lancamentos
+            .Where(l => l.Id == id && l.Tipo == LancamentoDeComissaoTipo.Legado && l.Situacao == LancamentoDeComissaoSituacao.Aberta)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ValorCentavos, valorCentavos).SetProperty(l => l.ValorOriginalCentavos, valorCentavos).SetProperty(l => l.Versao, l => l.Versao + 1).SetProperty(l => l.AtualizadoEm, now), cancellationToken);
+        return linhas == 1;
+    }
+
+    public async Task<bool> ExcluirLegadoAsync(Guid organizationId, Guid id, string motivo, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new EquipeDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Lancamentos
+            .Where(l => l.Id == id && l.Tipo == LancamentoDeComissaoTipo.Legado && l.Situacao == LancamentoDeComissaoSituacao.Aberta)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ValorCentavos, 0L).SetProperty(l => l.Situacao, LancamentoDeComissaoSituacao.Excluida).SetProperty(l => l.Motivo, motivo).SetProperty(l => l.Versao, l => l.Versao + 1).SetProperty(l => l.AtualizadoEm, now), cancellationToken);
+        return linhas == 1;
+    }
+
     private static IQueryable<LancamentoRow> Filtrar(IQueryable<LancamentoRow> query, FiltroDeComissoes f)
     {
         if (f.UnidadeId is { } unidade)

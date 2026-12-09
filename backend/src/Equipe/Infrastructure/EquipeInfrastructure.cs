@@ -96,6 +96,8 @@ internal sealed class LancamentoRow
     public DateTimeOffset CriadoEm { get; set; }
 
     public DateTimeOffset AtualizadoEm { get; set; }
+
+    public string? OrigemChave { get; set; }
 }
 
 internal sealed class EquipeDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
@@ -155,6 +157,7 @@ internal sealed class EquipeDbContext(TenantTransaction transaction) : TenantDbC
             e.Property(x => x.Versao).HasColumnName("versao");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
+            e.Property(x => x.OrigemChave).HasColumnName("origem_chave");
         });
         modelBuilder.Entity<ColaboradorUnidadeRow>(e =>
         {
@@ -302,6 +305,7 @@ public static class EquipeServiceCollectionExtensions
         services.AddSingleton<IColaboradorStore, PostgresColaboradorStore>();
         services.AddSingleton<GestaoDeColaboradores>();
         services.AddSingleton<GestaoDaComissao>();
+        services.AddSingleton<ImportadorDeComissoes>();
         services.AddComissoes();
         return services;
     }

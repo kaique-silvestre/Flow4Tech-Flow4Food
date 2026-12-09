@@ -157,6 +157,38 @@ const clientesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/clientes/ClientesPage"), "ClientesPage"),
 });
 
+/** Import of customers from a spreadsheet (consent per row, F4-0235). */
+const importarClientesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/clientes/importar",
+  staticData: { titulo: "Importar clientes", grupo: "Operação", pai: { titulo: "Clientes", to: "/gestao/clientes" } },
+  component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarClientesPage"),
+});
+
+/** Import of open commissions from a spreadsheet. */
+const importarComissoesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/equipe/importar-comissoes",
+  staticData: {
+    titulo: "Importar comissões",
+    grupo: "Gestão",
+    pai: { titulo: "Equipe e comissões", to: "/gestao/equipe" },
+  },
+  component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarComissoesPage"),
+});
+
+/** Import of open bills to pay from a spreadsheet. */
+const importarContasRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/financeiro/importar",
+  staticData: {
+    titulo: "Importar contas a pagar",
+    grupo: "Gestão",
+    pai: { titulo: "Financeiro", to: "/gestao/financeiro" },
+  },
+  component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarContasPage"),
+});
+
 /** The stock items of the organization, desk work. */
 const estoqueRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -316,6 +348,9 @@ const routeTree = rootRoute.addChildren([
     clientesRoute,
     estoqueRoute,
     importarEstoqueRoute,
+    importarClientesRoute,
+    importarComissoesRoute,
+    importarContasRoute,
     inventarioRoute,
     comprasRoute,
     financeiroRoute,

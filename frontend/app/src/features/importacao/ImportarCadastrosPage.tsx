@@ -1,0 +1,528 @@
+import { Button, DataTable, Money, Notice, Skeleton, ToneBadge, useFaixa } from "@flow4tech/design-system";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { type Arquivo, agruparPorLinha, type Falha, lerArquivo, SEM_PERMISSAO } from "../cardapio/importacao";
+import { TituloDaTela } from "../pagina/titulo";
+import { usePermissoes } from "../sessao/permissoes";
+import {
+  aplicarCadastro,
+  carregarModeloDeCadastro,
+  desfazerCadastro,
+  type ItemDaPrevia,
+  type PreviaDeCadastro,
+  pedirPreviaDeCadastro,
+  type ResumoDeCadastro,
+  rotuloDaAcao,
+  semEscrita,
+  type TipoDeCadastro,
+} from "./importacao";
+import { CONFIGURACOES, type Configuracao } from "./tipos";
+import "../cardapio/cardapio.css";
+import "../cardapio/importacao.css";
+import "./importacao-cadastros.css";
+
+type Desfazendo =
+  | { passo: "ocioso" }
+  | { passo: "confirmando" }
+  | { passo: "desfazendo" }
+  | { passo: "recusada"; mensagem: string }
+  | { passo: "falhou"; falha: Falha }
+  | { passo: "desfeita"; revertidos: number };
+
+type Passo =
+  | { passo: "escolher" }
+  | { passo: "conferindo"; arquivo: Arquivo }
+  | { passo: "previa"; arquivo: Arquivo; previa: PreviaDeCadastro }
+  | { passo: "aplicando"; arquivo: Arquivo; previa: PreviaDeCadastro }
+  | { passo: "feito"; resumo: ResumoDeCadastro; importacaoId: string | null; desfazer: Desfazendo };
+
+const LIMITE_DA_LISTA = 30;
+
+function Contagens({ resumo, config }: { resumo: ResumoDeCadastro; config: Configuracao }) {
+  return (
+    <ul className="imp-cartao" aria-label="O que a planilha faz">
+      <li className="imp-contagem">
+        <span>Novos</span>
+        <span className="f4-num">{resumo.criados}</span>
+      </li>
+      <li className="imp-contagem">
+        <span>Atualizados</span>
+        <span className="f4-num">{resumo.atualizados}</span>
+      </li>
+      <li className="imp-contagem">
+        <span>Já estavam iguais</span>
+        <span className="f4-num">{resumo.semMudanca}</span>
+      </li>
+      {config.rotuloDoTotal && resumo.totalCentavos > 0 ? (
+        <li className="imp-contagem">
+          <span>{config.rotuloDoTotal}</span>
+          <Money cents={resumo.totalCentavos} />
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+function Itens({ itens, celular }: { itens: ItemDaPrevia[]; celular: boolean }) {
+  const [todos, setTodos] = useState(false);
+  const mostrados = todos ? itens : itens.slice(0, LIMITE_DA_LISTA);
+  return (
+    <section aria-labelledby="imc-itens-titulo" className="cdp">
+      <h3 id="imc-itens-titulo" className="imp-subtitulo">
+        Linha por linha
+      </h3>
+      {celular ? (
+        <ol className="imp-cartao imc-itens">
+          {mostrados.map((i) => {
+            const r = rotuloDaAcao(i.acao);
+            return (
+              <li key={i.linha}>
+                <strong className="f4-num">Linha {i.linha}</strong>
+                <span className="imc-chave">{i.chave}</span>
+                <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <DataTable
+          caption="O que cada linha faz"
+          rows={mostrados}
+          rowKey={(i) => String(i.linha)}
+          columns={[
+            { key: "linha", header: "Linha", cell: (i) => <strong className="f4-num">{i.linha}</strong> },
+            { key: "registro", header: "Registro", cell: (i) => i.chave },
+            {
+              key: "acao",
+              header: "O que acontece",
+              cell: (i) => {
+                const r = rotuloDaAcao(i.acao);
+                return <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>;
+              },
+            },
+          ]}
+        />
+      )}
+      {!todos && itens.length > LIMITE_DA_LISTA ? (
+        <Button variant="secondary" onClick={() => setTodos(true)}>
+          Mostrar as {itens.length} linhas
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+function Erros({ previa, celular }: { previa: PreviaDeCadastro; celular: boolean }) {
+  const grupos = agruparPorLinha(previa.erros);
+  return (
+    <section aria-labelledby="imp-erros-titulo" className="cdp">
+      <h3 id="imp-erros-titulo" className="imp-subtitulo">
+        {previa.erros.length === 1 ? "1 erro para corrigir" : `${previa.erros.length} erros para corrigir`}
+      </h3>
+      <p className="imp-lead">Corrija a planilha e escolha o arquivo de novo. Nada foi importado.</p>
+      {celular ? (
+        <ol className="imp-cartao">
+          {grupos.map((g) => (
+            <li key={g.linha}>
+              <strong className="f4-num">Linha {g.linha}</strong>
+              <ul>
+                {g.erros.map((e) => (
+                  <li key={`${e.coluna}-${e.mensagem}`}>
+                    {e.coluna ? <strong>{e.coluna}: </strong> : null}
+                    {e.mensagem}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <DataTable
+          caption="Erros da planilha"
+          rows={grupos.flatMap((g) => g.erros)}
+          rowKey={(e) => `${e.linha}-${e.coluna}-${e.mensagem}`}
+          columns={[
+            { key: "linha", header: "Linha", cell: (e) => <strong className="f4-num">{e.linha}</strong> },
+            { key: "coluna", header: "Coluna", cell: (e) => e.coluna },
+            { key: "problema", header: "Problema", cell: (e) => e.mensagem },
+          ]}
+        />
+      )}
+    </section>
+  );
+}
+
+function Desfazer({
+  config,
+  estado,
+  onMudar,
+  onConfirmar,
+}: {
+  config: Configuracao;
+  estado: Desfazendo;
+  onMudar: (d: Desfazendo) => void;
+  onConfirmar: () => void;
+}) {
+  if (estado.passo === "desfeita") {
+    return (
+      <Notice tone="info" title="Importação desfeita">
+        {estado.revertidos === 1
+          ? `1 ${config.substantivo.um} voltou ao que era.`
+          : `${estado.revertidos} ${config.substantivo.varios} voltaram ao que eram.`}
+      </Notice>
+    );
+  }
+
+  if (estado.passo === "ocioso") {
+    return (
+      <div className="imp-acoes">
+        <Button variant="secondary" onClick={() => onMudar({ passo: "confirmando" })}>
+          Desfazer esta importação
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <section className="imc-desfazer" aria-labelledby="imc-desfazer-titulo">
+      <h3 id="imc-desfazer-titulo" className="imp-subtitulo">
+        Desfazer esta importação?
+      </h3>
+      <p>{config.efeitoDoDesfazer}</p>
+      <p className="imp-lead">Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.</p>
+      {estado.passo === "recusada" ? (
+        <p role="alert" className="f4-field-error">
+          {estado.mensagem}
+        </p>
+      ) : null}
+      {estado.passo === "falhou" ? (
+        <p role="alert" className="f4-field-error">
+          {estado.falha.mensagem}
+        </p>
+      ) : null}
+      <div className="imp-confirmar">
+        <Button
+          variant="secondary"
+          disabled={estado.passo === "desfazendo"}
+          onClick={() => onMudar({ passo: "ocioso" })}
+        >
+          Manter a importação
+        </Button>
+        <Button variant="danger" loading={estado.passo === "desfazendo"} onClick={onConfirmar}>
+          {estado.passo === "falhou" && estado.falha.offline ? "Tentar de novo" : "Desfazer importação"}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** One screen for the three register sheets (customers, open commissions, open bills): template, file, line-by-line preview, apply, then undo. The server decides; the screen shows its answer. */
+function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
+  const config = CONFIGURACOES[tipo];
+  const queryClient = useQueryClient();
+  const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
+  const modelo = useQuery({
+    queryKey: [config.consulta, "importacao", tipo, "modelo"],
+    queryFn: () => carregarModeloDeCadastro(tipo),
+    retry: false,
+  });
+  const [estado, setEstado] = useState<Passo>({ passo: "escolher" });
+  const [falha, setFalha] = useState<Falha | null>(null);
+  const [recusa, setRecusa] = useState<string | null>(null);
+  const entrada = useRef<HTMLInputElement>(null);
+
+  if (!permissoes.carregado || modelo.isPending) {
+    return <Skeleton rows={3} label="Carregando a importação" />;
+  }
+
+  if (!permissoes.pode(config.permissao) || (modelo.error instanceof Error && modelo.error.message === "403")) {
+    return (
+      <Notice
+        tone="error"
+        action={
+          <Link to={config.voltar.to} className="f4-btn" data-variant="secondary">
+            Voltar para {config.voltar.rotulo}
+          </Link>
+        }
+      >
+        {SEM_PERMISSAO}
+      </Notice>
+    );
+  }
+
+  if (modelo.isError) {
+    return (
+      <Notice
+        tone="error"
+        action={
+          <Button variant="secondary" onClick={() => void modelo.refetch()}>
+            Tentar novamente
+          </Button>
+        }
+      >
+        Não foi possível carregar a importação.
+      </Notice>
+    );
+  }
+
+  const { exemploCsv, colunas, bytesMaximos, linhasMaximas } = modelo.data;
+
+  function baixarModelo() {
+    const url = URL.createObjectURL(new Blob([`﻿${exemploCsv}`], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = config.nomeDoModelo;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function conferir(arquivo: Arquivo) {
+    setFalha(null);
+    setEstado({ passo: "conferindo", arquivo });
+    const r = await pedirPreviaDeCadastro(tipo, arquivo);
+    if (r.tipo === "previa") {
+      setEstado({ passo: "previa", arquivo, previa: r.previa });
+      return;
+    }
+
+    setEstado(r.refazer || r.semPermissao ? { passo: "escolher" } : { passo: "conferindo", arquivo });
+    setFalha(r);
+  }
+
+  async function escolher(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    setRecusa(null);
+    setFalha(null);
+    const lido = await lerArquivo(file, bytesMaximos);
+    if (typeof lido === "string") {
+      setRecusa(lido);
+      setEstado({ passo: "escolher" });
+      return;
+    }
+
+    await conferir(lido);
+  }
+
+  async function confirmar(arquivo: Arquivo, previa: PreviaDeCadastro) {
+    setFalha(null);
+    setEstado({ passo: "aplicando", arquivo, previa });
+    const r = await aplicarCadastro(tipo, arquivo);
+    if (r.tipo === "aplicada") {
+      await queryClient.invalidateQueries({ queryKey: [config.consulta] });
+      // Only a 201 gives something to undo: a 200 wrote nothing (or is the answer to a repeat).
+      const desfazivel = r.escreveu || (r.jaAplicada && !semEscrita(r.resumo));
+      setEstado({
+        passo: "feito",
+        resumo: r.resumo,
+        importacaoId: desfazivel ? r.importacaoId : null,
+        desfazer: { passo: "ocioso" },
+      });
+      return;
+    }
+
+    if (r.tipo === "invalida") {
+      setEstado({ passo: "previa", arquivo, previa: r.previa });
+      return;
+    }
+
+    setEstado(r.refazer || r.semPermissao ? { passo: "escolher" } : { passo: "previa", arquivo, previa });
+    setFalha(r);
+  }
+
+  async function desfazer(atual: Extract<Passo, { passo: "feito" }>) {
+    if (!atual.importacaoId) {
+      return;
+    }
+
+    setEstado({ ...atual, desfazer: { passo: "desfazendo" } });
+    const r = await desfazerCadastro(tipo, atual.importacaoId);
+    if (r.tipo === "desfeita") {
+      await queryClient.invalidateQueries({ queryKey: [config.consulta] });
+      setEstado({ ...atual, importacaoId: null, desfazer: { passo: "desfeita", revertidos: r.revertidos } });
+      return;
+    }
+
+    setEstado({
+      ...atual,
+      desfazer: r.tipo === "recusada" ? { passo: "recusada", mensagem: r.mensagem } : { passo: "falhou", falha: r },
+    });
+  }
+
+  const comErros = estado.passo === "previa" && !estado.previa.valida;
+  const ocupado = (estado.passo === "conferindo" && !falha) || estado.passo === "aplicando";
+
+  if (estado.passo === "feito") {
+    const nada = semEscrita(estado.resumo);
+    const desfeita = estado.desfazer.passo === "desfeita";
+    const saidas = (
+      <>
+        <Button variant="secondary" onClick={() => setEstado({ passo: "escolher" })}>
+          Importar outra planilha
+        </Button>
+        <Link to={config.voltar.to} className="f4-btn cdp-link" data-variant="primary">
+          {config.voltar.verRotulo}
+        </Link>
+      </>
+    );
+    const atual = estado;
+    return (
+      <section className="cdp" aria-labelledby="imp-titulo">
+        <TituloDaTela
+          titleId="imp-titulo"
+          title={desfeita ? "Importação desfeita" : nada ? "Nada para mudar" : config.tituloDoResultado}
+          actions={celular ? null : saidas}
+        />
+        <p className="imp-lead" role="status">
+          {desfeita
+            ? "Tudo voltou ao que era antes desta planilha."
+            : nada
+              ? "Esta planilha já estava cadastrada. Nada foi alterado."
+              : "As mudanças já estão valendo."}
+        </p>
+        {nada || desfeita ? null : <Contagens resumo={estado.resumo} config={config} />}
+        {estado.importacaoId || desfeita ? (
+          <Desfazer
+            config={config}
+            estado={estado.desfazer}
+            onMudar={(d) => setEstado({ ...atual, desfazer: d })}
+            onConfirmar={() => void desfazer(atual)}
+          />
+        ) : null}
+        {celular ? <div className="imp-acoes">{saidas}</div> : null}
+      </section>
+    );
+  }
+
+  const explicacao = `${config.descricao} CSV ou XLSX, até ${Math.round(bytesMaximos / 1024 / 1024)} MB e ${linhasMaximas} linhas.`;
+  const acoes = (
+    <>
+      <Button variant="secondary" onClick={baixarModelo}>
+        Baixar modelo
+      </Button>
+      <Button
+        variant={estado.passo === "escolher" || comErros ? "primary" : "secondary"}
+        disabled={ocupado}
+        onClick={() => entrada.current?.click()}
+      >
+        {estado.passo === "escolher" ? "Escolher arquivo" : "Escolher outro arquivo"}
+      </Button>
+    </>
+  );
+
+  return (
+    <section className="cdp" aria-labelledby="imp-titulo">
+      <TituloDaTela
+        titleId="imp-titulo"
+        title={config.titulo}
+        subtitle={celular ? null : explicacao}
+        actions={celular ? null : acoes}
+      />
+      {celular ? (
+        <>
+          <p className="imp-voltar">
+            <Link to={config.voltar.to}>‹ {config.voltar.rotulo}</Link>
+          </p>
+          <p className="imp-lead">{explicacao}</p>
+          <div className="imp-acoes">{acoes}</div>
+        </>
+      ) : null}
+      <section aria-labelledby="imc-antes" className="cdp">
+        <h2 id="imc-antes" className="imp-subtitulo">
+          Antes de montar a planilha
+        </h2>
+        <ul className="imc-avisos">
+          {config.avisos.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+        <ul className="imc-colunas" aria-label="Colunas do modelo">
+          {colunas.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      </section>
+      <input
+        ref={entrada}
+        id="imp-arquivo"
+        className="f4-visually-hidden"
+        type="file"
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        tabIndex={-1}
+        aria-label="Arquivo da planilha"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          void escolher(file);
+        }}
+      />
+
+      {recusa ? (
+        <p role="alert" className="f4-field-error">
+          {recusa}
+        </p>
+      ) : null}
+
+      {estado.passo === "conferindo" && !falha ? (
+        <p role="status" className="imp-progresso">
+          <span className="f4-spinner" aria-hidden="true" /> Conferindo {estado.arquivo.nome}…
+        </p>
+      ) : null}
+
+      {falha && estado.passo !== "previa" ? (
+        <Notice
+          tone={falha.semPermissao ? "info" : "error"}
+          action={
+            falha.offline && estado.passo === "conferindo" ? (
+              <Button variant="secondary" onClick={() => void conferir(estado.arquivo)}>
+                Tentar de novo
+              </Button>
+            ) : undefined
+          }
+        >
+          {falha.mensagem}
+        </Notice>
+      ) : null}
+
+      {estado.passo === "previa" || estado.passo === "aplicando" ? (
+        <section aria-labelledby="imp-previa" className="cdp">
+          <h2 id="imp-previa" className="imp-subtitulo">
+            {estado.arquivo.nome}{" "}
+            <ToneBadge tone={estado.previa.valida ? "success" : "warning"}>
+              {estado.previa.valida ? "Pronta" : "Com erros"}
+            </ToneBadge>
+          </h2>
+          {estado.previa.valida ? (
+            <>
+              {semEscrita(estado.previa.resumo) ? (
+                <p className="imp-lead">Nada para mudar: o que está na planilha já está cadastrado.</p>
+              ) : (
+                <Contagens resumo={estado.previa.resumo} config={config} />
+              )}
+              <Itens itens={estado.previa.itens} celular={celular} />
+              <div className="imp-confirmar">
+                <Button
+                  loading={estado.passo === "aplicando"}
+                  error={falha?.mensagem}
+                  onClick={() => void confirmar(estado.arquivo, estado.previa)}
+                >
+                  {falha?.offline ? "Tentar de novo" : "Confirmar importação"}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Erros previa={estado.previa} celular={celular} />
+          )}
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+export const ImportarClientesPage = () => <ImportarCadastrosPage tipo="clientes" />;
+export const ImportarComissoesPage = () => <ImportarCadastrosPage tipo="comissoes" />;
+export const ImportarContasPage = () => <ImportarCadastrosPage tipo="contas" />;

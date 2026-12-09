@@ -201,6 +201,7 @@ public static class ClientesServices
         services.AddSingleton<IConsultaDeVinculo>(p => p.GetRequiredService<PostgresClientesStore>());
         services.AddSingleton<IConsultaDeNomes>(p => p.GetRequiredService<PostgresClientesStore>());
         services.AddSingleton<GestaoDeClientes>();
+        services.AddSingleton<ImportadorDeClientes>();
         return services;
     }
 }

@@ -273,6 +273,7 @@ app.MapDashboard();
 app.MapFinanceiro();
 app.MapCalendario();
 app.MapImportacaoDeEstoque();
+app.MapImportacaoDeCadastros();
 app.MapNfe();
 app.MapCaixa();
 app.MapComandas();

@@ -30,6 +30,9 @@ public static class EquipePermissions
 
     /// <summary>Send the open commissions of a waiter to the bills to pay.</summary>
     public const string PagarComissao = "comissao:pagar";
+
+    /// <summary>Import the open commissions of the old system from a spreadsheet (preview, apply and undo): books money owed to the staff, so it is its own permission.</summary>
+    public const string ImportarComissoes = "comissao:importar";
 }
 
 [AuditCatalog]
@@ -56,6 +59,10 @@ public static class EquipeAuditActions
 
     /// <summary>A refund or a cancellation took money off an entry (a system action: no user).</summary>
     public const string ComissaoReverter = "comissao:reverter";
+
+    public const string ComissaoImportar = "comissao:importar";
+
+    public const string ComissaoDesfazerImportacao = "comissao:desfazer-importacao";
 }
 
 /// <summary>

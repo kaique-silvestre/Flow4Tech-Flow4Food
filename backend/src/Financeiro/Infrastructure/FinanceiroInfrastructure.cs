@@ -467,6 +467,25 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
         };
 }
 
+/// <summary>The bills created by an import (F4-0235) on PostgreSQL: insert-only, RLS scopes the organization.</summary>
+public sealed class PostgresContasImportadasStore : IContasImportadasStore
+{
+    public async Task<Guid?> AcharAsync(Guid organizationId, string chave, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = await context.Database
+            .SqlQuery<Guid>($"SELECT i.conta_id AS \"Value\" FROM contas_pagar_importadas i JOIN contas_pagar c ON c.organizacao_id = i.organizacao_id AND c.id = i.conta_id WHERE i.chave = {chave} AND c.situacao <> 'cancelada' ORDER BY c.criada_em DESC, c.id LIMIT 1")
+            .ToListAsync(cancellationToken);
+        return ids.Count == 1 ? ids[0] : null;
+    }
+
+    public async Task RegistrarAsync(Guid organizationId, Guid contaId, string chave, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync($"INSERT INTO contas_pagar_importadas (organizacao_id, conta_id, chave) VALUES ({organizationId}, {contaId}, {chave})", cancellationToken);
+    }
+}
+
 /// <summary>The expense categories on PostgreSQL. Joins the caller's unit of work; RLS scopes the organization.</summary>
 public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
 {
@@ -591,7 +610,9 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<IContaPagarStore, PostgresContaPagarStore>();
         services.AddSingleton<ICategoriaDeDespesaStore, PostgresCategoriaDeDespesaStore>();
         services.AddSingleton<IDespesasPagasStore, PostgresDespesasPagasStore>();
+        services.AddSingleton<IContasImportadasStore, PostgresContasImportadasStore>();
         services.AddSingleton<GestaoDeContasAPagar>();
+        services.AddSingleton<ImportadorDeContasAPagar>();
         services.AddSingleton<GestaoDeCategoriasDeDespesa>();
         services.AddSingleton<ContasDeCompras>();
         services.AddSingleton<IOutboxConsumer, ContaDaCompraRecebida>();

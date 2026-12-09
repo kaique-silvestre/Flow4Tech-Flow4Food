@@ -17,6 +17,7 @@ cardapio:preco-alterar
 cliente:anonimizar
 cliente:cadastrar
 cliente:editar
+cliente:importar
 cliente:ver
 cliente:ver-dados-pessoais
 cliente:vincular
@@ -45,6 +46,7 @@ comanda:ver-comandas-de-outros
 comanda:ver-historico
 comissao:ajustar
 comissao:configurar
+comissao:importar
 comissao:pagar
 comissao:ver
 comissao:ver-proprias
@@ -57,6 +59,7 @@ conta-pagar:cancelar
 conta-pagar:criar
 conta-pagar:editar
 conta-pagar:estornar
+conta-pagar:importar
 conta-pagar:pagar
 conta-pagar:ver
 conta:gerir-google

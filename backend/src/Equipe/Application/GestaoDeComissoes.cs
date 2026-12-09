@@ -77,6 +77,17 @@ public interface IComissoesStore
     Task MarcarPagosAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, Guid contaPagarId, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<string?> NomeDoGarcomAsync(Guid organizationId, Guid garcomId, CancellationToken cancellationToken);
+
+    /// <summary>The entry of the old system with this waiter and origin (a deleted one does not count), or null.</summary>
+    Task<LancamentoDeComissao?> AcharLegadoAsync(Guid organizationId, Guid garcomId, string origemChave, CancellationToken cancellationToken);
+
+    Task InserirLegadoAsync(Guid organizationId, LancamentoDeComissao lancamento, string origemChave, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>New value of an OPEN entry of the old system; false when it is not one or is no longer open.</summary>
+    Task<bool> ReajustarLegadoAsync(Guid organizationId, Guid id, long valorCentavos, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Deletes (state "excluida", value zero) an OPEN entry of the old system; false when it is not one or is no longer open.</summary>
+    Task<bool> ExcluirLegadoAsync(Guid organizationId, Guid id, string motivo, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>Signal that aborts the unit of work when the engine refuses an adjustment.</summary>

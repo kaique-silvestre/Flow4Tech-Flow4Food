@@ -17,6 +17,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
@@ -229,6 +230,7 @@ export function FinanceiroPage() {
   const pode = permissoes.carregado && permissoes.pode("conta-pagar:ver");
   const gerenciaCategorias = permissoes.pode("financeiro:categoria-gerenciar");
   const podeCriar = permissoes.pode("conta-pagar:criar");
+  const podeImportar = permissoes.pode("conta-pagar:importar");
   const [aba, setAba] = useState("contas");
   const [janela, setJanela] = useState<"conta" | "categoria">();
   const [aviso, setAviso] = useState<string>();
@@ -275,8 +277,15 @@ export function FinanceiroPage() {
         title="Financeiro"
         subtitle="Obrigações de fornecedores, aluguel, impostos e despesas. Pagar é total ou parcial e fica no histórico."
         actions={
-          aba === "contas" && podeCriar && !(celular && listaVazia) ? (
-            <Button onClick={nova}>Nova conta a pagar</Button>
+          aba === "contas" && (podeImportar || (podeCriar && !(celular && listaVazia))) ? (
+            <>
+              {podeImportar ? (
+                <Link to="/gestao/financeiro/importar" className="f4-btn" data-variant="secondary">
+                  Importar por planilha
+                </Link>
+              ) : null}
+              {podeCriar && !(celular && listaVazia) ? <Button onClick={nova}>Nova conta a pagar</Button> : null}
+            </>
           ) : aba === "categorias" && gerenciaCategorias ? (
             <Button onClick={() => setJanela("categoria")}>Nova categoria</Button>
           ) : null
