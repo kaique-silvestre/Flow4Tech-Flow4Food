@@ -157,6 +157,7 @@ export function ProdutosTabela({
           <SeloDeSituacao situacao={situacaoDe(p)} />
           {/* Inactive says so above; "acabou" stays visible too, since the button beside it undoes it. */}
           {!p.ativo && p.indisponivel ? <small className="cdp-nota">Acabou</small> : null}
+          {p.semEstoque && situacaoDe(p) !== "sem-estoque" ? <small className="cdp-nota">Sem estoque</small> : null}
           {erros[p.id] ? (
             <p role="alert" className="f4-field-error">
               {erros[p.id]}

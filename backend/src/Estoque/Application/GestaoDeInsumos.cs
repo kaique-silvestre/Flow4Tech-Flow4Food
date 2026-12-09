@@ -131,7 +131,7 @@ public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo, bool VeCusto);
 public sealed record DadosDoInsumo(string? Nome, string? Categoria, string? CodigoDeBarras, bool ControlaEstoque, IReadOnlyList<NovaEmbalagem>? Embalagens);
 
 /// <summary>Registering and changing stock items. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
-public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, IClock clock)
+public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, DisponibilidadeDosProdutos disponibilidade, IClock clock)
 {
     public Task<IReadOnlyList<InsumoNaUnidade>> ListarAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
@@ -259,6 +259,11 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
         if (!await store.AlterarAsync(request.Organization.OrganizationId, depois, versaoEsperada, clock.UtcNow, ct))
         {
             return new RespostaDoInsumo(ResultadoDoInsumo.VersaoDesatualizada);
+        }
+
+        if (antes.ControlaEstoque != depois.ControlaEstoque)
+        {
+            await disponibilidade.AposMudancaNoInsumoAsync(request.Organization.OrganizationId, depois.Id, ct);
         }
 
         await RegistrarAsync(request, acao, antes, depois, ct);

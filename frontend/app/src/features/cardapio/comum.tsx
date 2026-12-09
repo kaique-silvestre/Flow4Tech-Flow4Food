@@ -40,10 +40,11 @@ export function peloFiltro(produtos: readonly ProdutoGestao[], filtro: Filtro): 
 export const NOME_DA_SITUACAO: Record<Situacao, string> = {
   disponivel: "Disponível",
   acabou: "Acabou",
+  "sem-estoque": "Sem estoque",
   inativo: "Inativo",
 };
 
-const TOM = { disponivel: "success", acabou: "alert", inativo: "neutral" } as const;
+const TOM = { disponivel: "success", acabou: "alert", "sem-estoque": "alert", inativo: "neutral" } as const;
 
 export function SeloDeSituacao({ situacao }: { situacao: Situacao }) {
   return <ToneBadge tone={TOM[situacao]}>{NOME_DA_SITUACAO[situacao]}</ToneBadge>;
@@ -53,6 +54,7 @@ const CHIPS: [Filtro["situacao"], string][] = [
   ["todos", "Todos"],
   ["disponivel", "Disponíveis"],
   ["acabou", "Acabou"],
+  ["sem-estoque", "Sem estoque"],
   ["inativo", "Inativos"],
 ];
 

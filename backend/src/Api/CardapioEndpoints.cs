@@ -22,7 +22,8 @@ internal sealed record ProdutoDto(
     bool Indisponivel,
     PromocaoDto? Promocao,
     long? PrecoDaUnidadeCentavos,
-    long PrecoEfetivoCentavos);
+    long PrecoEfetivoCentavos,
+    bool SemEstoque);
 
 internal sealed record CriarCategoriaRequest(string? Nome, Guid? CategoriaPaiId = null);
 
@@ -324,7 +325,8 @@ internal static class CardapioEndpoints
         p.Indisponivel,
         p.Promocao is { } promocao ? new PromocaoDto(promocao.PrecoCentavos, promocao.Inicio, promocao.Fim) : null,
         p.PrecoDaUnidadeCentavos,
-        p.PrecoEfetivo(agora));
+        p.PrecoEfetivo(agora),
+        p.SemEstoque);
 
     private static Promocao? Domain(PromocaoDto? dto) => dto is null ? null : new Promocao(dto.PrecoCentavos, dto.Inicio.ToUniversalTime(), dto.Fim.ToUniversalTime());
 

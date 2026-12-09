@@ -30,6 +30,7 @@ const produto = (id: string, nome: string, extra: Partial<ProdutoGestao> = {}): 
   precoDaUnidadeCentavos: null,
   ativo: true,
   indisponivel: false,
+  semEstoque: false,
   versao: 1,
   promocao: null,
   ...extra,
@@ -167,6 +168,12 @@ describe("what the table and the indicators count", () => {
     expect(promocaoEmVigor(p, Date.parse(promocao.fim))).toBe(false);
     expect(promocaoEmVigor({ ...p, precoDaUnidadeCentavos: 900 }, agora)).toBe(false);
     expect(promocaoEmVigor(produto("b", "Bolo"), agora)).toBe(false);
+  });
+
+  it("tells the automatic 'sem estoque' from the manual 'acabou', which wins", () => {
+    expect(situacaoDe(produto("a", "Água", { semEstoque: true }))).toBe("sem-estoque");
+    expect(situacaoDe(produto("a", "Água", { semEstoque: true, indisponivel: true }))).toBe("acabou");
+    expect(resumir([produto("a", "Água", { semEstoque: true })], agora).acabou).toBe(1);
   });
 
   it("counts only active products as 'acabou' or on promotion", () => {

@@ -75,6 +75,18 @@ internal sealed class MovimentoRow
 /// <summary>Movements and balances on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does). Movements are only inserted.</summary>
 public sealed class PostgresMovimentoStore : IMovimentoStore
 {
+    public async Task<IReadOnlySet<Guid>> InsumosMovidosAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken)
+    {
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        return (await context.Movimentos.AsNoTracking().Where(m => m.UnidadeId == unitId).Select(m => m.InsumoId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+    }
+
+    public async Task<IReadOnlyList<Guid>> UnidadesComMovimentoAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Movimentos.AsNoTracking().Select(m => m.UnidadeId).Distinct().ToListAsync(cancellationToken);
+    }
+
     public async Task<SaldoTravado> TravarAsync(Guid organizationId, ChaveDoSaldo saldo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(saldo);
