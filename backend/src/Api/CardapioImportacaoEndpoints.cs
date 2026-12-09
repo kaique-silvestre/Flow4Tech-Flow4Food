@@ -119,7 +119,7 @@ internal static class CardapioImportacaoEndpoints
             .Produces<PreviaDaImportacaoDto>(StatusCodes.Status422UnprocessableEntity);
     }
 
-    private static (FormatoDePlanilha Formato, byte[] Conteudo)? Arquivo(string? formato, string? base64)
+    internal static (FormatoDePlanilha Formato, byte[] Conteudo)? Arquivo(string? formato, string? base64)
     {
         var f = formato?.Trim().ToUpperInvariant() switch
         {
@@ -136,7 +136,7 @@ internal static class CardapioImportacaoEndpoints
         return Convert.TryFromBase64String(base64, bytes, out var escritos) ? (f.Value, bytes[..escritos]) : null;
     }
 
-    private static IResult ErroDeArquivo(LeituraDaPlanilha leitura) => Results.Json(
+    internal static IResult ErroDeArquivo(LeituraDaPlanilha leitura) => Results.Json(
         new ImportacaoErro(
             leitura.Erro switch
             {

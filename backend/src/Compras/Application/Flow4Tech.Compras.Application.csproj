@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../Domain/Flow4Tech.Compras.Domain.csproj" />
     <ProjectReference Include="../../Estoque/Application/Flow4Tech.Estoque.Application.csproj" />
+    <ProjectReference Include="../../Cardapio/Application/Flow4Tech.Cardapio.Application.csproj" />
   </ItemGroup>
 </Project>

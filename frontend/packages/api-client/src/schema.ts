@@ -1236,6 +1236,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/importacao/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modeloDaImportacaoDeEstoque"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/importacao/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaDaImportacaoDeEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/importacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importarEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/caixa/turnos/atual": {
         parameters: {
             query?: never;
@@ -2720,6 +2768,10 @@ export interface components {
             nome: string;
             mesas: components["schemas"]["MesaNoMapaDto"][];
         };
+        ArquivoDeEstoqueRequest: {
+            formato: null | string;
+            conteudoBase64: null | string;
+        };
         AtivarInsumoRequest: {
             ativo: boolean;
             /** Format: int32 */
@@ -3532,6 +3584,9 @@ export interface components {
             jaAplicada: boolean;
             resumo: components["schemas"]["ResumoDaImportacaoDto"];
         };
+        ImportacaoDeEstoqueAplicadaDto: {
+            resumo: components["schemas"]["ResumoDaImportacaoDeEstoqueDto"];
+        };
         ImportacaoErro: {
             codigo: string;
             /** Format: int32 */
@@ -3654,6 +3709,13 @@ export interface components {
         ItemDadoDto: {
             item: components["schemas"]["ItemDto"];
             conta: components["schemas"]["ContaDto"];
+        };
+        ItemDaPreviaDeEstoqueDto: {
+            tipo: string;
+            chave: string;
+            acao: string;
+            /** Format: int32 */
+            linha: number | string;
         };
         ItemDaPreviaDto: {
             tipo: string;
@@ -3894,6 +3956,16 @@ export interface components {
             /** Format: uuid */
             perfilId: null | string;
         };
+        ModeloDaImportacaoDeEstoqueDto: {
+            colunas: string[];
+            tipos: string[];
+            formatos: string[];
+            exemploCsv: string;
+            /** Format: int32 */
+            linhasMaximas: number | string;
+            /** Format: int32 */
+            bytesMaximos: number | string;
+        };
         ModeloDaImportacaoDto: {
             colunas: string[];
             tipos: string[];
@@ -4108,6 +4180,12 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: number | string;
             partes: components["schemas"]["ParteDaDivisaoDto"][];
+        };
+        PreviaDaImportacaoDeEstoqueDto: {
+            valida: boolean;
+            erros: components["schemas"]["ErroDeLinhaDto"][];
+            itens: components["schemas"]["ItemDaPreviaDeEstoqueDto"][];
+            resumo: components["schemas"]["ResumoDaImportacaoDeEstoqueDto"];
         };
         PreviaDaImportacaoDto: {
             valida: boolean;
@@ -4363,6 +4441,20 @@ export interface components {
             /** Format: date-time */
             vigenteAPartirDe: null | string;
             motivo: null | string;
+        };
+        ResumoDaImportacaoDeEstoqueDto: {
+            /** Format: int32 */
+            insumosCriados: number | string;
+            /** Format: int32 */
+            insumosExistentes: number | string;
+            /** Format: int32 */
+            fornecedoresCriados: number | string;
+            /** Format: int32 */
+            fornecedoresExistentes: number | string;
+            /** Format: int32 */
+            saldosLancados: number | string;
+            /** Format: int32 */
+            saldosJaLancados: number | string;
         };
         ResumoDaImportacaoDto: {
             /** Format: int32 */
@@ -9095,6 +9187,152 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    modeloDaImportacaoDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloDaImportacaoDeEstoqueDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previaDaImportacaoDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArquivoDeEstoqueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDaImportacaoDeEstoqueDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    importarEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArquivoDeEstoqueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoDeEstoqueAplicadaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDaImportacaoDeEstoqueDto"];
+                };
             };
         };
     };
