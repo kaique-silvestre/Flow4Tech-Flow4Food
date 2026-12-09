@@ -54,6 +54,7 @@ estoque:consumo-interno
 estoque:consumo-interno-estornar
 estoque:entrada-manual
 estoque:estornar-movimento
+estoque:importar
 estoque:inventario-aprovar
 estoque:inventario-contar
 estoque:registrar-perda
