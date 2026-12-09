@@ -1,4 +1,16 @@
-import { BottomSheet, Button, formatBRL, Notice, Select, Switch, TextField } from "@flow4tech/design-system";
+import {
+  BottomSheet,
+  Button,
+  Notice,
+  Select,
+  SheetBody,
+  Switch,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  TextField,
+} from "@flow4tech/design-system";
 import { type FormEvent, useId, useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
@@ -8,9 +20,11 @@ import {
   embalagemNaTela,
   type Insumo,
   lerQuantidade,
+  type Movimento,
   medidasDe,
   NOME_DA_UNIDADE,
 } from "./logica";
+import { EntradaSheet, EstornoSheet, Extrato, Resumo } from "./Movimentos";
 
 const MENSAGENS: Record<string, string> = {
   invalido: "Confira os campos: nome, categoria, código de barras (8 a 14 números) e embalagens.",
@@ -40,7 +54,7 @@ interface Props {
   onMudou: () => void;
 }
 
-/** The registration of one item. Mounted only while open, so the fields start from what was opened. The version is the one read then, moved only by this window's own writes. */
+/** One item: balance, statement and registration (only the registration for a new one). Mounted only while open, so the fields start from what was opened. The version is the one read then, moved only by this window's own writes. */
 export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou }: Props) {
   const id = useId();
   const pode = insumo ? permissoes.pode("insumo:editar") : true;
@@ -60,6 +74,9 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
   const [ativo, setAtivo] = useState(insumo?.ativo ?? true);
   const [falha, setFalha] = useState<string>();
   const [enviando, setEnviando] = useState(false);
+  const [aba, setAba] = useState(insumo?.controlaEstoque ? "resumo" : "cadastro");
+  const [entrando, setEntrando] = useState(false);
+  const [estornando, setEstornando] = useState<Movimento>();
 
   const mudar = (chave: number, mudanca: Partial<EmbalagemNoFormulario>) =>
     setEmbalagens((atuais) => atuais.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)));
@@ -126,35 +143,9 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
     });
   }
 
-  return (
-    <BottomSheet
-      open
-      onOpenChange={(aberta) => !aberta && onFechar()}
-      size="md"
-      title={insumo?.nome ?? "Novo insumo"}
-      description={insumo ? insumo.categoria : "Nome, categoria e unidade de medida bastam para começar."}
-      error={falha}
-      loading={enviando}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onFechar}>
-            {pode ? "Cancelar" : "Fechar"}
-          </Button>
-          {pode ? (
-            <Button type="submit" form={id} loading={enviando}>
-              {insumo ? "Salvar" : "Criar insumo"}
-            </Button>
-          ) : null}
-        </>
-      }
-    >
+  const cadastro = (
+    <>
       {pode ? null : <Notice tone="info">Você só consulta o cadastro.</Notice>}
-      {insumo?.custo ? (
-        <p className="f4-field-hint f4-num">
-          Custo médio {formatBRL(Number(insumo.custo.custoMedioCentavos))} por {insumo.custo.custoMedioPor}. Valor em
-          estoque {formatBRL(Number(insumo.custo.valorEmEstoqueCentavos))}.
-        </p>
-      ) : null}
       <form id={id} onSubmit={(e) => void salvar(e)} noValidate>
         <fieldset className="est-campos" disabled={!pode || enviando}>
           <div className="cdp-campos">
@@ -263,6 +254,82 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
           <p className="f4-field-hint">Inativo sai da lista. O histórico fica.</p>
         </div>
       ) : null}
+    </>
+  );
+  const podeEntrar =
+    insumo?.ativo === true && ativo && insumo.controlaEstoque && permissoes.pode("estoque:entrada-manual");
+  const noCadastro = !insumo || aba === "cadastro";
+
+  if (insumo && entrando) {
+    return <EntradaSheet insumo={insumo} onFechar={() => setEntrando(false)} onMudou={onMudou} />;
+  }
+
+  if (insumo && estornando) {
+    return (
+      <EstornoSheet
+        insumo={insumo}
+        movimento={estornando}
+        onFechar={() => setEstornando(undefined)}
+        onMudou={onMudou}
+      />
+    );
+  }
+
+  return (
+    <BottomSheet
+      open
+      onOpenChange={(aberta) => !aberta && onFechar()}
+      size={insumo ? "ficha" : "md"}
+      title={insumo?.nome ?? "Novo insumo"}
+      description={insumo ? insumo.categoria : "Nome, categoria e unidade de medida bastam para começar."}
+      headerEnd={
+        podeEntrar ? (
+          <Button size="sm" onClick={() => setEntrando(true)}>
+            Entrada
+          </Button>
+        ) : undefined
+      }
+      error={falha}
+      loading={enviando}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onFechar}>
+            {pode && noCadastro ? "Cancelar" : "Fechar"}
+          </Button>
+          {pode && noCadastro ? (
+            <Button type="submit" form={id} loading={enviando}>
+              {insumo ? "Salvar" : "Criar insumo"}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      {insumo ? (
+        <Tabs className="f4-sheet-tabs" value={aba} onValueChange={setAba}>
+          <TabList aria-label="Seções do insumo">
+            <Tab value="resumo">Resumo</Tab>
+            <Tab value="extrato">Extrato</Tab>
+            <Tab value="cadastro">Cadastro</Tab>
+          </TabList>
+          <SheetBody>
+            <TabPanel value="resumo">
+              <Resumo insumo={insumo} />
+            </TabPanel>
+            <TabPanel value="extrato">
+              <Extrato
+                insumo={insumo}
+                onEstornar={permissoes.pode("estoque:estornar-movimento") ? setEstornando : undefined}
+              />
+            </TabPanel>
+            {/* Stays mounted while another tab is on screen: what was typed is not lost. */}
+            <TabPanel value="cadastro" forceMount hidden={aba !== "cadastro"}>
+              {cadastro}
+            </TabPanel>
+          </SheetBody>
+        </Tabs>
+      ) : (
+        cadastro
+      )}
     </BottomSheet>
   );
 }

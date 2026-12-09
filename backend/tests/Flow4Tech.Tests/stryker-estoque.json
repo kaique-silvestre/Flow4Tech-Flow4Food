@@ -1,7 +1,7 @@
 {
   "stryker-config": {
     "project": "Flow4Tech.Estoque.Domain.csproj",
-    "test-case-filter": "FullyQualifiedName~InsumoRulesTests|FullyQualifiedName~InsumoPropertyTests",
+    "test-case-filter": "FullyQualifiedName~InsumoRulesTests|FullyQualifiedName~InsumoPropertyTests|FullyQualifiedName~SaldoDeEstoqueTests|FullyQualifiedName~SaldoPropertyTests",
     "reporters": [
       "progress",
       "json"

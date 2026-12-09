@@ -22,7 +22,7 @@ namespace Flow4Tech.Tests;
 /// F4-0197: the stock items through the real authenticated route. Real PostgreSQL, application credential (RLS on), real sessions, two organizations. The stock keeper holds exactly the rules of the
 /// factory model "estoquista".
 /// </summary>
-public sealed class InsumosEndpointsTests : IAsyncLifetime
+public sealed partial class InsumosEndpointsTests : IAsyncLifetime
 {
     private const string Key = "chave-de-teste-nao-usar-em-producao-0123456789";
     private const string Rota = "/estoque/insumos";
@@ -182,7 +182,7 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
         var tokens = await SeedAsync(api);
         var farinha = await CreateAsync(client, tokens.Estoquista, new { nome = "Farinha", categoria = "Mercearia", unidadeBase = "g" });
         Assert.Null(Assert.Single(await ListAsync(client, tokens.Estoquista)).Custo);
-        // Balances are written by the movements of F4-0198; here the stored pair is seeded.
+        // The stored pair is seeded: here only who may see it matters.
         await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "INSERT INTO estoque_saldos (organizacao_id, unidade_id, insumo_id, quantidade, valor_centavos) VALUES (@o, @u, @i, 4000, 2468)", ("o", OrgA), ("u", UnitA), ("i", farinha.Id)));
 
         Assert.Equal(new Custo(2468, 617, "kg"), Assert.Single(await ListAsync(client, tokens.Estoquista)).Custo);
@@ -254,7 +254,7 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
         using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", tokens.Estoquista);
 
         var corpo = (await response.Content.ReadFromJsonAsync<Permitidas>())!;
-        Assert.Equal(["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:desativar", "insumo:editar"], corpo.Permissoes.Where(p => p.StartsWith("estoque:", StringComparison.Ordinal) || p.StartsWith("insumo:", StringComparison.Ordinal)));
+        Assert.Equal(["estoque:entrada-manual", "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:desativar", "insumo:editar"], corpo.Permissoes.Where(p => p.StartsWith("estoque:", StringComparison.Ordinal) || p.StartsWith("insumo:", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -350,7 +350,7 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
 
     private sealed record Custo(long ValorEmEstoqueCentavos, long CustoMedioCentavos, string CustoMedioPor);
 
-    private sealed record Item(Guid Id, string Nome, string Categoria, string UnidadeBase, string? CodigoDeBarras, bool ControlaEstoque, bool Ativo, int Versao, List<Pacote> Embalagens, Custo? Custo);
+    private sealed record Item(Guid Id, string Nome, string Categoria, string UnidadeBase, string? CodigoDeBarras, bool ControlaEstoque, bool Ativo, int Versao, List<Pacote> Embalagens, Custo? Custo, SaldoNaTela? Saldo);
 
     private sealed record Erro(string Codigo);
 
@@ -479,7 +479,7 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
         public OrganizationContext Organization => organization;
     }
 
-    private sealed class Api(string connection) : WebApplicationFactory<Program>
+    private sealed class Api(string connection, string intervalo = "0") : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -490,6 +490,7 @@ public sealed class InsumosEndpointsTests : IAsyncLifetime
                     ["ConnectionStrings:Default"] = connection,
                     ["Flow4Tech:Tokens:AppKey"] = Key,
                     ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
+                    ["Flow4Tech:Outbox:IntervaloSegundos"] = intervalo,
                 }));
         }
     }

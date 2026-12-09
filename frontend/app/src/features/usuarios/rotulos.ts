@@ -41,6 +41,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "comanda:ver-historico": "Ver linha do tempo da comanda",
   "conta:gerir-google": "Vincular conta Google",
   "convite:aceitar": "Aceitar convite",
+  "estoque:entrada-manual": "Entrada manual de estoque",
+  "estoque:estornar-movimento": "Estornar movimentação de estoque",
   "estoque:ver": "Ver estoque",
   "estoque:ver-custo": "Ver custo médio e valor em estoque",
   "insumo:criar": "Cadastrar insumo",

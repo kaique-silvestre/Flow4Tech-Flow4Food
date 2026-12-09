@@ -12,6 +12,7 @@ type Dto = components["schemas"]["InsumoDto"];
 
 const VER = [...TODAS_AS_PERMISSOES, "estoque:ver"];
 const TUDO = [...VER, "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar"];
+const MOVER = [...TUDO, "estoque:entrada-manual", "estoque:estornar-movimento"];
 
 const farinha: Dto = {
   id: "i1",
@@ -24,7 +25,32 @@ const farinha: Dto = {
   versao: 1,
   embalagens: [{ nome: "Saco", quantidade: 25000 }],
   custo: { valorEmEstoqueCentavos: 2468, custoMedioCentavos: 617, custoMedioPor: "kg" },
+  saldo: { quantidade: 4000, reservado: 1000, disponivel: 3000, divergente: false },
 };
+
+type Movimento = components["schemas"]["MovimentoDeEstoqueDto"];
+
+const entrada: Movimento = {
+  id: "m1",
+  sequencia: 1,
+  tipo: "entrada-manual",
+  quantidade: 4000,
+  saldoQuantidade: 4000,
+  motivo: "Compra sem nota",
+  quem: "Bruno Costa",
+  quando: "2026-12-08T15:00:00Z",
+  estornaId: null,
+  estornadoPorId: null,
+  valorCentavos: 2468,
+  saldoValorCentavos: 2468,
+};
+
+const extrato = (movimentos: Movimento[]) => ({
+  "GET /estoque/insumos/i1/movimentos": jsonDoContrato("get", "/estoque/insumos/{id}/movimentos", 200, {
+    movimentos,
+    proxima: null,
+  }),
+});
 
 function rede(permissoes: string[], lista: Dto[] = [farinha], extra: Parameters<typeof stubRede>[0] = {}) {
   return stubRede({
@@ -96,6 +122,7 @@ describe("Estoque", () => {
 
     await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
     const folha = within(await screen.findByRole("dialog"));
+    await pessoa.click(folha.getByRole("tab", { name: "Cadastro" }));
     expect((folha.getByLabelText("Unidade de medida") as HTMLSelectElement).disabled).toBe(true);
     await pessoa.click(folha.getByRole("switch", { name: "Insumo ativo" }));
     await vi.waitFor(() =>
@@ -124,19 +151,112 @@ describe("Estoque", () => {
   });
 
   it("leaves cost and the writing actions out for who may only look", async () => {
-    rede(VER, [{ ...farinha, custo: null }]);
+    rede(VER, [{ ...farinha, custo: null }], extrato([{ ...entrada, valorCentavos: null, saldoValorCentavos: null }]));
     await renderEm("/gestao/estoque");
     const pessoa = userEvent.setup();
 
     await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
 
     const folha = within(await screen.findByRole("dialog"));
+    expect(folha.queryByRole("button", { name: "Entrada" })).toBeNull();
+    await pessoa.click(folha.getByRole("tab", { name: "Cadastro" }));
     expect(folha.getByText("Você só consulta o cadastro.")).toBeTruthy();
     expect(folha.queryByRole("button", { name: "Salvar" })).toBeNull();
     expect(folha.queryByRole("switch", { name: "Insumo ativo" })).toBeNull();
     expect(screen.queryByText("Custo médio")).toBeNull();
     expect(screen.queryByText("Valor em estoque")).toBeNull();
     expect(screen.queryByRole("button", { name: "Novo insumo", hidden: true })).toBeNull();
+  });
+
+  it("shows the balance, the reserved and the available of an item", async () => {
+    rede(TUDO, [farinha], extrato([entrada]));
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    expect(await screen.findByRole("columnheader", { name: "Em estoque" })).toBeTruthy();
+    await pessoa.click(screen.getByRole("button", { name: "Abrir Farinha" }));
+
+    const resumo = within(await screen.findByRole("region", { name: "Saldo" }));
+    expect(resumo.getByText("4 kg")).toBeTruthy();
+    expect(resumo.getByText("1 kg")).toBeTruthy();
+    expect(resumo.getByText("3 kg")).toBeTruthy();
+  });
+
+  it("warns that a balance does not match its movements", async () => {
+    rede(TUDO, [{ ...farinha, saldo: { quantidade: 99, reservado: 0, disponivel: 99, divergente: true } }]);
+    await renderEm("/gestao/estoque");
+
+    expect(await screen.findByText(/saldo não confere com as movimentações: Farinha/)).toBeTruthy();
+  });
+
+  it("records an entry with its reason, its price and one key, kept on a retry", async () => {
+    let vez = 0;
+    const chamadas = rede(MOVER, [farinha], {
+      ...extrato([]),
+      "POST /estoque/insumos/i1/entradas": () => {
+        vez += 1;
+        if (vez === 1) {
+          throw new TypeError("sem rede");
+        }
+
+        return new Response(JSON.stringify(entrada), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+    });
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
+    await pessoa.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Entrada" }));
+    const folha = within(await screen.findByRole("dialog", { name: "Entrada manual" }));
+    await pessoa.type(folha.getByLabelText("Quantidade"), "2");
+    await pessoa.selectOptions(folha.getByLabelText("Medida"), "Saco");
+    await pessoa.selectOptions(folha.getByLabelText("Motivo"), "Doação");
+    await pessoa.type(folha.getByLabelText("Observação"), "do vizinho");
+    await pessoa.type(folha.getByLabelText("Valor total pago"), "4000");
+    await pessoa.click(folha.getByRole("button", { name: "Registrar" }));
+    expect((await folha.findByRole("alert")).textContent).toBe("Sem conexão. Tente de novo.");
+    await pessoa.click(folha.getByRole("button", { name: "Registrar" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Entrada manual" })).toBeNull());
+    const [primeira, segunda] = chamadas.filter((c) => c.path === "/estoque/insumos/i1/entradas");
+    expect(segunda?.body).toEqual({
+      quantidade: 2,
+      medida: "Saco",
+      motivo: "Doação, do vizinho",
+      valorTotalCentavos: 4000,
+      chave: (primeira?.body as { chave: string } | undefined)?.chave,
+    });
+  });
+
+  it("shows the statement and reverses an entry with a reason", async () => {
+    const chamadas = rede(MOVER, [farinha], {
+      ...extrato([entrada]),
+      "POST /estoque/insumos/i1/movimentos/m1/estorno": jsonDoContrato(
+        "post",
+        "/estoque/insumos/{id}/movimentos/{movimentoId}/estorno",
+        201,
+        { ...entrada, id: "m2", tipo: "estorno", estornaId: "m1" },
+      ),
+    });
+    await renderEm("/gestao/estoque");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Farinha" }));
+    const ficha = within(await screen.findByRole("dialog"));
+    await pessoa.click(ficha.getByRole("tab", { name: "Extrato" }));
+    expect(await ficha.findByText(/Bruno Costa/)).toBeTruthy();
+    expect(ficha.getByText(/saldo após 4 kg/)).toBeTruthy();
+    await pessoa.click(ficha.getByRole("button", { name: /Estornar/ }));
+    const folha = within(await screen.findByRole("dialog", { name: "Estornar movimentação" }));
+    await pessoa.type(folha.getByLabelText("Motivo"), "Digitei errado");
+    await pessoa.click(folha.getByRole("button", { name: "Estornar" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path.endsWith("/estorno"))?.body).toMatchObject({ motivo: "Digitei errado" }),
+    );
   });
 
   it("says there is no permission without estoque:ver", async () => {

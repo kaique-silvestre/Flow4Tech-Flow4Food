@@ -29,3 +29,9 @@
 .est-linha {
   min-height: 44px;
 }
+
+.est-fim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+}

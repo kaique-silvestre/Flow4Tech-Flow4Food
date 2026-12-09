@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { embalagemNaTela, filtrar, type Insumo, lerQuantidade, medidasDe, quantidade } from "./logica";
+import {
+  comSinal,
+  embalagemNaTela,
+  emEstoque,
+  filtrar,
+  type Insumo,
+  lerQuantidade,
+  medidasDe,
+  quantidade,
+} from "./logica";
 
 const insumo = (extra: Partial<Insumo>): Insumo => ({
   id: "i",
@@ -12,6 +21,7 @@ const insumo = (extra: Partial<Insumo>): Insumo => ({
   versao: 1,
   embalagens: [],
   custo: null,
+  saldo: null,
   ...extra,
 });
 
@@ -22,6 +32,12 @@ describe("estoque", () => {
     expect(quantidade(12500, "g")).toBe("12,5 kg");
     expect(quantidade(1000, "ml")).toBe("1 L");
     expect(quantidade(1000.5, "ml")).toBe("1.000,5 ml");
+  });
+
+  it("signs balances and changes", () => {
+    expect(comSinal(-2000, "g")).toBe("−2 kg");
+    expect(comSinal(3, "un", true)).toBe("+3 un");
+    expect(emEstoque(insumo({}))).toBe("0 un");
   });
 
   it("puts a stored package back in the field without losing a digit", () => {

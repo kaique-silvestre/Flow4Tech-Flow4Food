@@ -23,6 +23,7 @@ const insumo = (id: string, nome: string, extra: Partial<Insumo> = {}): Insumo =
   versao: 1,
   embalagens: [{ nome: "Saco", quantidade: 25000 }],
   custo: { valorEmEstoqueCentavos: 12340, custoMedioCentavos: 617, custoMedioPor: "kg" },
+  saldo: { quantidade: 20000, reservado: 0, disponivel: 20000, divergente: false },
   ...extra,
 });
 const LISTA = [
@@ -30,7 +31,35 @@ const LISTA = [
   insumo("i2", "Gelo", { controlaEstoque: false, custo: null, embalagens: [] }),
   insumo("i3", "Xarope antigo", { ativo: false, unidadeBase: "ml", custo: null }),
 ];
-const TUDO = ["comanda:ver", "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar"];
+const TUDO = [
+  "comanda:ver",
+  "estoque:ver",
+  "estoque:ver-custo",
+  "insumo:criar",
+  "insumo:editar",
+  "insumo:desativar",
+  "estoque:entrada-manual",
+  "estoque:estornar-movimento",
+];
+const EXTRATO: components["schemas"]["ExtratoDeEstoqueDto"] = {
+  movimentos: [
+    {
+      id: "m1",
+      sequencia: 1,
+      tipo: "entrada-manual",
+      quantidade: 20000,
+      saldoQuantidade: 20000,
+      motivo: "Compra sem nota, entrega do fornecedor de sempre",
+      quem: "Bruno Costa",
+      quando: "2026-12-08T15:00:00Z",
+      estornaId: null,
+      estornadoPorId: null,
+      valorCentavos: 12340,
+      saldoValorCentavos: 12340,
+    },
+  ],
+  proxima: null,
+};
 
 const tamanhos = [
   { width: 1440, height: 900 },
@@ -55,7 +84,7 @@ for (const tamanho of tamanhos) {
           (url) => url.pathname.startsWith("/estoque/"),
           (route) =>
             route.request().method() === "GET"
-              ? route.fulfill({ json: LISTA })
+              ? route.fulfill({ json: route.request().url().includes("/movimentos") ? EXTRATO : LISTA })
               : route.fulfill({ status: 409, json: { codigo: "nome-em-uso" } }),
         );
       });
@@ -88,6 +117,17 @@ for (const tamanho of tamanhos) {
         await expect(page.getByText("Gelo")).toBeHidden();
         await page.getByText("Farinha de trigo especial").first().click();
         const ficha = page.getByRole("dialog");
+        await expect(ficha.getByRole("button", { name: "Entrada", exact: true })).toBeVisible();
+        await expect(ficha.getByText("Compra sem nota", { exact: false })).toBeVisible();
+        await foto(page, "resumo");
+        await ficha.getByRole("tab", { name: "Extrato" }).click();
+        await expect(ficha.getByRole("button", { name: /Estornar/ })).toBeVisible();
+        await foto(page, "extrato");
+        await ficha.getByRole("button", { name: "Entrada", exact: true }).click();
+        await expect(page.getByRole("dialog", { name: "Entrada manual" })).toBeVisible();
+        await foto(page, "entrada");
+        await page.keyboard.press("Escape");
+        await ficha.getByRole("tab", { name: "Cadastro" }).click();
         await expect(ficha.getByRole("button", { name: "Salvar" })).toBeVisible();
         await foto(page, "ficha");
         if (tamanho.width < 1000) {

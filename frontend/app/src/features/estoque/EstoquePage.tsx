@@ -26,7 +26,7 @@ import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { InsumoSheet } from "./InsumoSheet";
-import { filtrar, type Insumo, naSituacao, quantidade, type Situacao } from "./logica";
+import { emEstoque, filtrar, type Insumo, naSituacao, quantidade, type Situacao } from "./logica";
 
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 const POR_PAGINA = [10, 25, 50] as const;
@@ -117,12 +117,18 @@ function colunas(comCusto: boolean, onAbrir: (id: string) => void): Column<Insum
         </>
       ),
     },
+    {
+      key: "saldo",
+      header: "Em estoque",
+      align: "end",
+      cell: (i) => (i.controlaEstoque ? <span className="f4-num">{emEstoque(i)}</span> : "–"),
+    },
     { key: "situacao", header: "Situação", cell: (i) => <Selo insumo={i} /> },
     ...(comCusto ? custo : []),
   ];
 }
 
-/** The stock items of the organization at /gestao/estoque (prototype #screen=estoque, tab Insumos). Balances, movements and alerts arrive with their own tickets: no column without data. */
+/** The stock items of the organization and their balances in the unit at /gestao/estoque (prototype #screen=estoque, tab Insumos). Minimums and alerts arrive with their own ticket: no column without data. */
 export function EstoquePage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("estoque:ver");
@@ -164,6 +170,7 @@ export function EstoquePage() {
   const ativos = insumos.filter((i) => i.ativo);
   const categorias = [...new Set(insumos.map((i) => i.categoria))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const visiveis = filtrar(insumos, busca, situacao, categoria);
+  const divergentes = insumos.filter((i) => i.saldo?.divergente).map((i) => i.nome);
   const atual = Math.min(pagina, Math.max(1, Math.ceil(visiveis.length / porPagina)));
   const daPagina = visiveis.slice((atual - 1) * porPagina, atual * porPagina);
   const emEdicao = insumos.find((i) => i.id === aberto);
@@ -190,9 +197,13 @@ export function EstoquePage() {
         reservaDeFoco
         titleId="estoque-titulo"
         title="Estoque"
-        subtitle="Os insumos da casa: unidade de medida, embalagens e código de barras."
+        subtitle="Os insumos da casa e o saldo desta unidade."
         actions={novo}
       />
+
+      {divergentes.length > 0 ? (
+        <Notice tone="error">O saldo não confere com as movimentações: {divergentes.join(", ")}.</Notice>
+      ) : null}
 
       {insumos.length === 0 ? (
         <EmptyState title="Nenhum insumo cadastrado ainda">
@@ -285,6 +296,7 @@ export function EstoquePage() {
                     <small className="cdp-nota">
                       {[i.categoria, i.unidadeBase, embalagensDe(i)].filter(Boolean).join(" · ")}
                     </small>
+                    {i.controlaEstoque ? <small className="cdp-nota f4-num">Em estoque {emEstoque(i)}</small> : null}
                     {comCusto && i.custo ? (
                       <small className="cdp-nota f4-num">
                         {formatBRL(Number(i.custo.custoMedioCentavos))} por {i.custo.custoMedioPor}

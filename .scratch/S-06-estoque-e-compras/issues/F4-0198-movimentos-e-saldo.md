@@ -8,9 +8,9 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Movimento não pode ser editado nem apagado pelo usuário da aplicação; repetir a chave de idempotência não duplica
-- [ ] Saldo igual à soma dos movimentos e custo médio coerente (propriedades); conferência automática avisa divergência
-- [ ] Entrada concorrente no mesmo insumo não perde valor
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Movimento não pode ser editado nem apagado pelo usuário da aplicação; repetir a chave de idempotência não duplica
+- [x] Saldo igual à soma dos movimentos e custo médio coerente (propriedades); conferência automática avisa divergência
+- [x] Entrada concorrente no mesmo insumo não perde valor
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

@@ -2,8 +2,10 @@ using System.Data.Common;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Infrastructure.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Flow4Tech.Estoque.Infrastructure;
 
@@ -59,9 +61,15 @@ internal sealed class SaldoRow
     public decimal Quantidade { get; set; }
 
     public long ValorCentavos { get; set; }
+
+    public decimal Reservado { get; set; }
+
+    public long UltimaSequencia { get; set; }
+
+    public DateTimeOffset? DivergenteEm { get; set; }
 }
 
-/// <summary>EF mapping of the stock (schema owned by <c>0070_estoque_insumos.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
+/// <summary>EF mapping of the stock (schema owned by <c>0070_estoque_insumos.sql</c> and <c>0071_estoque_movimentos.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
 internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<InsumoRow> Insumos => Set<InsumoRow>();
@@ -69,6 +77,8 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
     public DbSet<EmbalagemRow> Embalagens => Set<EmbalagemRow>();
 
     public DbSet<SaldoRow> Saldos => Set<SaldoRow>();
+
+    public DbSet<MovimentoRow> Movimentos => Set<MovimentoRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -109,7 +119,11 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.InsumoId).HasColumnName("insumo_id");
             e.Property(x => x.Quantidade).HasColumnName("quantidade").HasColumnType("numeric(18,6)");
             e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.Reservado).HasColumnName("reservado").HasColumnType("numeric(18,6)");
+            e.Property(x => x.UltimaSequencia).HasColumnName("ultima_sequencia");
+            e.Property(x => x.DivergenteEm).HasColumnName("divergente_em");
         });
+        MovimentoRow.Mapear(modelBuilder);
     }
 }
 
@@ -127,7 +141,7 @@ public sealed class PostgresInsumoStore : IInsumoStore
     public async Task<IReadOnlyDictionary<Guid, Saldo>> SaldosAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken)
     {
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        return await context.Saldos.AsNoTracking().Where(s => s.UnidadeId == unitId).ToDictionaryAsync(s => s.InsumoId, s => new Saldo(s.Quantidade, s.ValorCentavos), cancellationToken);
+        return await context.Saldos.AsNoTracking().Where(s => s.UnidadeId == unitId).ToDictionaryAsync(s => s.InsumoId, s => new Saldo(s.Quantidade, s.ValorCentavos, s.Reservado, s.DivergenteEm != null), cancellationToken);
     }
 
     public async Task<Insumo?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
@@ -229,6 +243,12 @@ public static class EstoqueServiceCollectionExtensions
     {
         services.AddSingleton<IInsumoStore, PostgresInsumoStore>();
         services.AddSingleton<GestaoDeInsumos>();
+        services.TryAddSingleton<OutboxWriter>();
+        services.AddSingleton<IMovimentoStore, PostgresMovimentoStore>();
+        services.AddSingleton<IEventosDoEstoque, OutboxEventosDoEstoque>();
+        services.AddSingleton<LivroDeEstoque>();
+        services.AddSingleton<GestaoDeMovimentos>();
+        services.AddSingleton<IOutboxConsumer, ConferenciaDeSaldo>();
         return services;
     }
 }

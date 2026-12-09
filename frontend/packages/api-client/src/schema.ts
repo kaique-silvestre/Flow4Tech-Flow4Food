@@ -788,6 +788,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/insumos/{id}/movimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMovimentosDoInsumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/entradas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["darEntradaDeEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/movimentos/{movimentoId}/estorno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estornarMovimentoDeEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/caixa/turnos/atual": {
         parameters: {
             query?: never;
@@ -2803,6 +2851,16 @@ export interface components {
             /** Format: date */
             validade?: null | string;
         };
+        EntradaDeEstoqueRequest: {
+            /** Format: double */
+            quantidade: number | string;
+            motivo: null | string;
+            /** Format: uuid */
+            chave: string;
+            medida?: null | string;
+            /** Format: int64 */
+            valorTotalCentavos?: null | number | string;
+        };
         ErroDeLinhaDto: {
             /** Format: int32 */
             linha: number | string;
@@ -2827,6 +2885,11 @@ export interface components {
             /** Format: int64 */
             valorCentavos: null | number | string;
             motivo: string;
+        };
+        EstornoDeMovimentoRequest: {
+            motivo: null | string;
+            /** Format: uuid */
+            chave: string;
         };
         EstornoDto: {
             /** Format: uuid */
@@ -2890,6 +2953,11 @@ export interface components {
             dia: string;
             janela: null | components["schemas"]["JanelaDto"];
         };
+        ExtratoDeEstoqueDto: {
+            movimentos: components["schemas"]["MovimentoDeEstoqueDto"][];
+            /** Format: int64 */
+            proxima: null | number | string;
+        };
         FecharTurnoRequest: {
             /** Format: int64 */
             contadoCentavos: null | number | string;
@@ -2951,6 +3019,7 @@ export interface components {
             versao: number | string;
             embalagens: components["schemas"]["EmbalagemDto"][];
             custo: null | components["schemas"]["CustoDoInsumoDto"];
+            saldo: null | components["schemas"]["SaldoDoInsumoDto"];
         };
         ItemAlteradoDto: {
             item: components["schemas"]["ItemDto"];
@@ -3168,6 +3237,29 @@ export interface components {
             linhasMaximas: number | string;
             /** Format: int32 */
             bytesMaximos: number | string;
+        };
+        MovimentoDeEstoqueDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            sequencia: number | string;
+            tipo: string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            saldoQuantidade: number | string;
+            motivo: string;
+            quem: string;
+            /** Format: date-time */
+            quando: string;
+            /** Format: uuid */
+            estornaId: null | string;
+            /** Format: uuid */
+            estornadoPorId: null | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            /** Format: int64 */
+            saldoValorCentavos: null | number | string;
         };
         MovimentoDeItensDto: {
             origem: components["schemas"]["ComandaDto"];
@@ -3561,6 +3653,15 @@ export interface components {
         RodadaRepetidaDto: {
             rodada: components["schemas"]["RodadaDto"];
             ignorados: components["schemas"]["ItemIgnoradoDto"][];
+        };
+        SaldoDoInsumoDto: {
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            reservado: number | string;
+            /** Format: double */
+            disponivel: number | string;
+            divergente: boolean;
         };
         SalvarExcecoesRequest: {
             excecoes: null | components["schemas"]["ExcecaoDto"][];
@@ -6390,6 +6491,206 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    listMovimentosDoInsumo: {
+        parameters: {
+            query?: {
+                antes?: number | string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtratoDeEstoqueDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    darEntradaDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntradaDeEstoqueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDeEstoqueDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDeEstoqueDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    estornarMovimentoDeEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                movimentoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstornoDeMovimentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDeEstoqueDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDeEstoqueDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
             };
             /** @description Unauthorized */
             401: {

@@ -21,6 +21,12 @@ public static class EstoquePermissions
 
     /// <summary>Deactivate and reactivate an item.</summary>
     public const string DesativarInsumo = "insumo:desativar";
+
+    /// <summary>Stock entry typed by hand, with a reason.</summary>
+    public const string EntradaManual = "estoque:entrada-manual";
+
+    /// <summary>Reverse a manual movement, with a reason.</summary>
+    public const string EstornarMovimento = "estoque:estornar-movimento";
 }
 
 [AuditCatalog]
@@ -33,6 +39,10 @@ public static class EstoqueAuditActions
     public const string InsumoDesativar = "insumo:desativar";
 
     public const string InsumoReativar = "insumo:reativar";
+
+    public const string EntradaManual = "estoque:entrada-manual";
+
+    public const string EstornarMovimento = "estoque:estornar-movimento";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>
@@ -42,7 +52,7 @@ public interface IPermissaoDoEstoque
 }
 
 /// <summary>What the unit holds of one item: the stored pair the average cost is computed from.</summary>
-public sealed record Saldo(decimal Quantidade, long ValorCentavos);
+public sealed record Saldo(decimal Quantidade, long ValorCentavos, decimal Reservado = 0, bool Divergente = false);
 
 /// <summary>Port: the stock rows of the current organization. Runs inside a unit of work (RLS filters; nothing here names the organization in a filter).</summary>
 public interface IInsumoStore
@@ -101,16 +111,14 @@ public sealed class InsumoRepetidoException : Exception
     }
 }
 
-/// <summary>An item and, only for who may see cost and when the unit holds a balance, that balance.</summary>
-public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo);
+/// <summary>An item and its balance in the unit (null while it has none). Without <paramref name="VeCusto"/> the value of the balance must not leave the server.</summary>
+public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo, bool VeCusto);
 
 public sealed record DadosDoInsumo(string? Nome, string? Categoria, string? CodigoDeBarras, bool ControlaEstoque, IReadOnlyList<NovaEmbalagem>? Embalagens);
 
 /// <summary>Registering and changing stock items. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
 public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, IClock clock)
 {
-    private static readonly IReadOnlyDictionary<Guid, Saldo> SemSaldos = new Dictionary<Guid, Saldo>();
-
     public Task<IReadOnlyList<InsumoNaUnidade>> ListarAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -120,8 +128,9 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
             {
                 var org = request.Organization.OrganizationId;
                 var insumos = await store.ListarAsync(org, ct);
-                var saldos = await permissoes.PodeAsync(request, EstoquePermissions.VerCusto, ct) ? await store.SaldosAsync(org, request.Organization.UnitId, ct) : SemSaldos;
-                return [.. insumos.Select(i => new InsumoNaUnidade(i, saldos.GetValueOrDefault(i.Id)))];
+                var saldos = await store.SaldosAsync(org, request.Organization.UnitId, ct);
+                var veCusto = await permissoes.PodeAsync(request, EstoquePermissions.VerCusto, ct);
+                return [.. insumos.Select(i => new InsumoNaUnidade(i, saldos.GetValueOrDefault(i.Id), veCusto))];
             },
             cancellationToken);
     }

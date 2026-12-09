@@ -68,3 +68,17 @@ export function filtrar(insumos: readonly Insumo[], busca: string, situacao: Sit
       (termo === "" || semAcento(i.nome).includes(termo) || i.codigoDeBarras === termo),
   );
 }
+
+export type Movimento = components["schemas"]["MovimentoDeEstoqueDto"];
+
+export const TIPOS: Record<string, string> = { "entrada-manual": "Entrada manual", estorno: "Estorno" };
+
+export const MOTIVOS_DE_ENTRADA = ["Compra sem nota", "Doação", "Devolução ao estoque", "Outro"];
+
+/** A balance or a change, which may be negative; `comMais` marks what came in. */
+export function comSinal(naBase: number, unidadeBase: string, comMais = false): string {
+  const sinal = naBase < 0 ? "−" : comMais && naBase > 0 ? "+" : "";
+  return `${sinal}${quantidade(Math.abs(naBase), unidadeBase)}`;
+}
+
+export const emEstoque = (insumo: Insumo) => comSinal(Number(insumo.saldo?.quantidade ?? 0), insumo.unidadeBase);
