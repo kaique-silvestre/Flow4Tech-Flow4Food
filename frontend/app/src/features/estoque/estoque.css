@@ -36,6 +36,11 @@
   gap: var(--f4-space-2);
 }
 
+/* A count lives inside a window: the list fills it. */
+.est-contagem {
+  justify-self: stretch;
+}
+
 .est-rodape {
   display: flex;
   flex-wrap: wrap;

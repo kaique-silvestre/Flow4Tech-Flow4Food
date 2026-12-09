@@ -46,8 +46,11 @@ compra:receber
 compra:ver-precos
 conta:gerir-google
 convite:aceitar
+estoque:ajustar
 estoque:entrada-manual
 estoque:estornar-movimento
+estoque:inventario-aprovar
+estoque:inventario-contar
 estoque:ver
 estoque:ver-custo
 fiado:definir-limite

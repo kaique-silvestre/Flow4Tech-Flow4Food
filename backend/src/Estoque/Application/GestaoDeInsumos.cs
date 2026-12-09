@@ -27,6 +27,15 @@ public static class EstoquePermissions
 
     /// <summary>Reverse a manual movement, with a reason.</summary>
     public const string EstornarMovimento = "estoque:estornar-movimento";
+
+    /// <summary>Take a blind stock count.</summary>
+    public const string ContarInventario = "estoque:inventario-contar";
+
+    /// <summary>Approve or refuse the differences of a count.</summary>
+    public const string AprovarInventario = "estoque:inventario-aprovar";
+
+    /// <summary>Adjust the balance, limited by the value moved. Asked by the approval of a count.</summary>
+    public const string Ajustar = "estoque:ajustar";
 }
 
 [AuditCatalog]

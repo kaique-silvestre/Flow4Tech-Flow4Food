@@ -16,7 +16,7 @@ public sealed record ModeloDePerfil(string Chave, string Nome, IReadOnlyList<str
 public static class ModelosDePerfil
 {
     // Stock keeper (F4-0197, 02d column E): the stock items, with cost. Later stock tickets add their permissions here.
-    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos"];
+    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:inventario-contar", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos"];
 
     private static readonly string[] Garcom =
     [
@@ -48,7 +48,7 @@ public static class ModelosDePerfil
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
-        "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento",
+        "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:custo-ver",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:cancelar",
     ];
@@ -63,7 +63,7 @@ public static class ModelosDePerfil
     ];
 
     // Manager. Discount (F4-0118): up to 20% and R$ 150,00 per discount; courtesy and gift are always measured at 100%, so they carry only a value cap, R$ 80,00 of table value. Cash register
-    // (F4-0065): moves up to R$ 5.000,00 per movement and approves a total difference up to R$ 200,00; refunds a payment up to R$ 500,00 per refund (F4-0145); above that only the owner decides.
+    // (F4-0065): moves up to R$ 5.000,00 per movement and approves a total difference up to R$ 200,00; refunds a payment up to R$ 500,00 per refund (F4-0145); above that only the owner decides. Stock (F4-0206): adjusts up to R$ 500,00 per approved count.
     private static readonly RegraDeAcesso[] LimitesDoGerente =
     [
         new(RuleEffect.Allow, "comanda:desconto", MaxPercent: 20m, MaxValueCents: 15_000),
@@ -73,6 +73,7 @@ public static class ModelosDePerfil
         new(RuleEffect.Allow, "caixa:suprimento", MaxValueCents: 500_000),
         new(RuleEffect.Allow, "caixa:sangria", MaxValueCents: 500_000),
         new(RuleEffect.Allow, "caixa:aprovar-diferenca", MaxValueCents: 20_000),
+        new(RuleEffect.Allow, "estoque:ajustar", MaxValueCents: 50_000),
     ];
 
     public static IReadOnlyList<ModeloDePerfil> Todos { get; } =
