@@ -5026,6 +5026,196 @@
         "x-permission": "comissao:configurar"
       }
     },
+    "/relatorios/vendas-do-dia": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getVendasDoDia",
+        "parameters": [
+          {
+            "name": "dia",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "operadorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "metodo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendasDoDiaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-vendas"
+      }
+    },
+    "/relatorios/historico-de-comandas": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getHistoricoDeComandas",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "operadorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "metodo",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "deslocamento",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoDeComandasDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-vendas"
+      }
+    },
+    "/relatorios/reconstruir": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "reconstruirRelatorios",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconstrucaoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:reconstruir"
+      }
+    },
     "/estoque/importacao/modelo": {
       "get": {
         "tags": [
@@ -12487,6 +12677,90 @@
           }
         }
       },
+      "ComandaDoHistoricoDto": {
+        "required": [
+          "comandaId",
+          "unidadeId",
+          "numero",
+          "estado",
+          "dia",
+          "garcomId",
+          "encerradaPor",
+          "totalCentavos",
+          "abertaEm",
+          "encerradaEm",
+          "metodos"
+        ],
+        "type": "object",
+        "properties": {
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "garcomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "encerradaPor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "abertaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "encerradaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "metodos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ComandaDto": {
         "required": [
           "id",
@@ -15602,6 +15876,29 @@
             "items": {
               "$ref": "#/components/schemas/EventoDoHistoricoDto"
             }
+          }
+        }
+      },
+      "HistoricoDeComandasDto": {
+        "required": [
+          "comandas",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "comandas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComandaDoHistoricoDto"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -18973,6 +19270,31 @@
           }
         }
       },
+      "ReconstrucaoDto": {
+        "required": [
+          "eventos",
+          "ignorados"
+        ],
+        "type": "object",
+        "properties": {
+          "eventos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ignorados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RecontarDiferencaRequest": {
         "required": [
           "contadoCentavos",
@@ -19247,6 +19569,17 @@
           },
           "brinde": {
             "type": "boolean"
+          }
+        }
+      },
+      "RelatorioErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
           }
         }
       },
@@ -20081,6 +20414,95 @@
           }
         }
       },
+      "TotaisDeVendasDto": {
+        "required": [
+          "aplicadoCentavos",
+          "estornadoCentavos",
+          "liquidoCentavos",
+          "gorjetaCentavos",
+          "pagamentos",
+          "estornos",
+          "comandasFechadas",
+          "comandasCanceladas",
+          "ticketMedioCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "aplicadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gorjetaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estornos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandasFechadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandasCanceladas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "TransferirEstoqueRequest": {
         "required": [
           "unidadeDestinoId",
@@ -20522,6 +20944,176 @@
           },
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "VendasDoDiaDto": {
+        "required": [
+          "dia",
+          "unidadeId",
+          "fechado",
+          "totais",
+          "porMetodo",
+          "porOperador"
+        ],
+        "type": "object",
+        "properties": {
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fechado": {
+            "type": "boolean"
+          },
+          "totais": {
+            "$ref": "#/components/schemas/TotaisDeVendasDto"
+          },
+          "porMetodo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendasPorMetodoDto"
+            }
+          },
+          "porOperador": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VendasPorOperadorDto"
+            }
+          }
+        }
+      },
+      "VendasPorMetodoDto": {
+        "required": [
+          "metodo",
+          "pagamentos",
+          "estornos",
+          "aplicadoCentavos",
+          "estornadoCentavos",
+          "liquidoCentavos",
+          "gorjetaCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "metodo": {
+            "type": "string"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estornos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aplicadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gorjetaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "VendasPorOperadorDto": {
+        "required": [
+          "operadorId",
+          "pagamentos",
+          "estornos",
+          "aplicadoCentavos",
+          "estornadoCentavos",
+          "liquidoCentavos",
+          "gorjetaCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "operadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estornos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aplicadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gorjetaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

@@ -52,6 +52,7 @@ public static class ModelosDePerfil
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:custo-ver",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar",
+        "relatorio:ver-vendas",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

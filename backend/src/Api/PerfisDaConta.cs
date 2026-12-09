@@ -10,6 +10,7 @@ using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Pagamentos.Application;
 using Flow4Tech.Permissoes.Application;
+using Flow4Tech.Relatorios.Application;
 
 namespace Flow4Tech.Api;
 
@@ -214,7 +215,7 @@ internal sealed class UnidadesDeTransferencia(UnidadesDoUsuario unidades, IAutho
 }
 
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
-internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade
+internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio
 {
     Task<DateOnly> IDiaDeValidade.HojeAsync(OrganizationContext organization, CancellationToken cancellationToken) => AtualAsync(organization, cancellationToken);
 

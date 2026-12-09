@@ -14,6 +14,7 @@ import { lerFiltros, paraBusca } from "./features/central/filtros";
 import { VoltarNoCelular } from "./features/comandas/comanda/Estados";
 import { SalaoLayout, SalaoRota } from "./features/comandas/Dividido";
 import { EntryShell } from "./features/entrar/EntryShell";
+import { buscaDeRelatorios } from "./features/relatorios/logica";
 import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
 import { Shell } from "./Shell";
@@ -225,6 +226,15 @@ const perfisRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/usuarios/PerfisPage"), "PerfisPage"),
 });
 
+/** The sales of one operating day and the history of its comandas (`?dia=`), desk work. Not /relatorios: that first segment belongs to the API. */
+const relatoriosRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/relatorios",
+  staticData: { titulo: "Relatórios", grupo: "Gestão" },
+  validateSearch: buscaDeRelatorios,
+  component: lazyRouteComponent(() => import("./features/relatorios/RelatoriosPage"), "RelatoriosPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -276,6 +286,7 @@ const routeTree = rootRoute.addChildren([
     equipeRoute,
     reservasRoute,
     perfisRoute,
+    relatoriosRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

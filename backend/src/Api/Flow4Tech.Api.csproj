@@ -56,6 +56,8 @@
     <ProjectReference Include="../Compras/Infrastructure/Flow4Tech.Compras.Infrastructure.csproj" />
     <ProjectReference Include="../Equipe/Application/Flow4Tech.Equipe.Application.csproj" />
     <ProjectReference Include="../Equipe/Infrastructure/Flow4Tech.Equipe.Infrastructure.csproj" />
+    <ProjectReference Include="../Relatorios/Application/Flow4Tech.Relatorios.Application.csproj" />
+    <ProjectReference Include="../Relatorios/Infrastructure/Flow4Tech.Relatorios.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

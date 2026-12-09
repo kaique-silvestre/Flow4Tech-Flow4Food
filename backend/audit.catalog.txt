@@ -108,6 +108,7 @@ produto:preco-unidade-definir
 produto:preco-unidade-remover
 promocao:alterar
 promocao:criar
+relatorio:reconstruir
 reserva:cancelar
 reserva:chegou
 reserva:criar

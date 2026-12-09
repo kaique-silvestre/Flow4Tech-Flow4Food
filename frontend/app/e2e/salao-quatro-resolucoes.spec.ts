@@ -37,6 +37,91 @@ for (const tema of ["light", "dark"] as const) {
       );
     });
 
+    test("the sales report shows the day and has no axe violation", async ({ page }) => {
+      const dia = {
+        dia: "2026-12-09",
+        unidadeId: "u1",
+        fechado: false,
+        totais: {
+          aplicadoCentavos: 25_000,
+          estornadoCentavos: 5000,
+          liquidoCentavos: 20_000,
+          gorjetaCentavos: 1500,
+          pagamentos: 3,
+          estornos: 1,
+          comandasFechadas: 4,
+          comandasCanceladas: 1,
+          ticketMedioCentavos: 5000,
+        },
+        porMetodo: [
+          {
+            metodo: "pix",
+            pagamentos: 2,
+            estornos: 1,
+            aplicadoCentavos: 15_000,
+            estornadoCentavos: 5000,
+            liquidoCentavos: 10_000,
+            gorjetaCentavos: 1000,
+          },
+        ],
+        porOperador: [
+          {
+            operadorId: "0197e2e0-0000-7000-8000-0000000000b1",
+            pagamentos: 2,
+            estornos: 0,
+            aplicadoCentavos: 15_000,
+            estornadoCentavos: 0,
+            liquidoCentavos: 15_000,
+            gorjetaCentavos: 1000,
+          },
+        ],
+      };
+      await page.route(
+        (url) => url.pathname === "/sessao/permissoes",
+        (route) =>
+          route.fulfill({ json: { permissoes: ["relatorio:ver-vendas", "relatorio:reconstruir", "comanda:ver"] } }),
+      );
+      await page.route(
+        (url) => url.pathname === "/relatorios/vendas-do-dia",
+        (route) => route.fulfill({ json: dia }),
+      );
+      await page.route(
+        (url) => url.pathname === "/relatorios/historico-de-comandas",
+        (route) =>
+          route.fulfill({
+            json: {
+              comandas: [
+                {
+                  comandaId: "c1",
+                  unidadeId: "u1",
+                  numero: 12,
+                  estado: "fechada",
+                  dia: "2026-12-09",
+                  garcomId: null,
+                  encerradaPor: null,
+                  totalCentavos: 8000,
+                  abertaEm: "2026-12-09T20:00:00Z",
+                  encerradaEm: "2026-12-09T21:10:00Z",
+                  metodos: ["pix"],
+                },
+              ],
+              total: 1,
+            },
+          }),
+      );
+      await page.goto("/gestao/relatorios");
+      await expect(page.getByRole("region", { name: "Resumo do dia" })).toBeVisible();
+      await expect(page.getByText("Comandas do dia").first()).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+      ).toBe(true);
+      await semAnimacao(page);
+      const resultado = await new AxeBuilder({ page }).withTags(wcag).analyze();
+      expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual(
+        [],
+      );
+    });
+
     test("opens a comanda, sees its items and the pre-bill action, adds an item to the round, no axe violation", async ({
       page,
     }) => {

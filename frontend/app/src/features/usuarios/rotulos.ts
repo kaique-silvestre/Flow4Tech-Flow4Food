@@ -74,6 +74,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "organizacao:configurar": "Configurar a organização",
   "organizacao:trocar-unidade": "Trocar de unidade",
   "organizacao:ver-unidades": "Ver unidades",
+  "relatorio:ver-vendas": "Ver relatórios de vendas",
+  "relatorio:reconstruir": "Refazer os números dos relatórios",
   "pagamento:dividir": "Dividir pagamento",
   "pagamento:estornar": "Estornar pagamento",
   "pagamento:registrar": "Registrar pagamento",

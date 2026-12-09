@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Flow4Tech.Relatorios.Domain.csproj" />
+    <ProjectReference Include="../../Comandas/Application/Flow4Tech.Comandas.Application.csproj" />
+    <ProjectReference Include="../../Pagamentos/Application/Flow4Tech.Pagamentos.Application.csproj" />
+  </ItemGroup>
+</Project>

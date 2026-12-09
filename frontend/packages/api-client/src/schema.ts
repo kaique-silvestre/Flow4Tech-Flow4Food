@@ -1348,6 +1348,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/vendas-do-dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVendasDoDia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/historico-de-comandas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHistoricoDeComandas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/reconstruir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reconstruirRelatorios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -3069,6 +3117,28 @@ export interface components {
             /** Format: int32 */
             itensCancelados: number | string;
         };
+        ComandaDoHistoricoDto: {
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            numero: number | string;
+            estado: string;
+            /** Format: date */
+            dia: string;
+            /** Format: uuid */
+            garcomId: null | string;
+            /** Format: uuid */
+            encerradaPor: null | string;
+            /** Format: int64 */
+            totalCentavos: null | number | string;
+            /** Format: date-time */
+            abertaEm: null | string;
+            /** Format: date-time */
+            encerradaEm: null | string;
+            metodos: string[];
+        };
         ComandaDto: {
             /** Format: uuid */
             id: string;
@@ -3813,6 +3883,11 @@ export interface components {
         };
         HistoricoDaComandaDto: {
             eventos: components["schemas"]["EventoDoHistoricoDto"][];
+        };
+        HistoricoDeComandasDto: {
+            comandas: components["schemas"]["ComandaDoHistoricoDto"][];
+            /** Format: int32 */
+            total: number | string;
         };
         ImportacaoAplicadaDto: {
             /** Format: uuid */
@@ -4632,6 +4707,12 @@ export interface components {
              */
             versao: number | string;
         };
+        ReconstrucaoDto: {
+            /** Format: int32 */
+            eventos: number | string;
+            /** Format: int32 */
+            ignorados: number | string;
+        };
         RecontarDiferencaRequest: {
             /** Format: int64 */
             contadoCentavos: null | number | string;
@@ -4692,6 +4773,9 @@ export interface components {
             desconto: boolean;
             cortesia: boolean;
             brinde: boolean;
+        };
+        RelatorioErro: {
+            codigo: string;
         };
         RenomearComandaRequest: {
             /** Format: int32 */
@@ -4892,6 +4976,26 @@ export interface components {
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
         };
+        TotaisDeVendasDto: {
+            /** Format: int64 */
+            aplicadoCentavos: number | string;
+            /** Format: int64 */
+            estornadoCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int64 */
+            gorjetaCentavos: number | string;
+            /** Format: int32 */
+            pagamentos: number | string;
+            /** Format: int32 */
+            estornos: number | string;
+            /** Format: int32 */
+            comandasFechadas: number | string;
+            /** Format: int32 */
+            comandasCanceladas: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+        };
         TransferirEstoqueRequest: {
             /** Format: uuid */
             unidadeDestinoId: string;
@@ -5002,6 +5106,47 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        VendasDoDiaDto: {
+            /** Format: date */
+            dia: string;
+            /** Format: uuid */
+            unidadeId: string;
+            fechado: boolean;
+            totais: components["schemas"]["TotaisDeVendasDto"];
+            porMetodo: components["schemas"]["VendasPorMetodoDto"][];
+            porOperador: components["schemas"]["VendasPorOperadorDto"][];
+        };
+        VendasPorMetodoDto: {
+            metodo: string;
+            /** Format: int32 */
+            pagamentos: number | string;
+            /** Format: int32 */
+            estornos: number | string;
+            /** Format: int64 */
+            aplicadoCentavos: number | string;
+            /** Format: int64 */
+            estornadoCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int64 */
+            gorjetaCentavos: number | string;
+        };
+        VendasPorOperadorDto: {
+            /** Format: uuid */
+            operadorId: string;
+            /** Format: int32 */
+            pagamentos: number | string;
+            /** Format: int32 */
+            estornos: number | string;
+            /** Format: int64 */
+            aplicadoCentavos: number | string;
+            /** Format: int64 */
+            estornadoCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int64 */
+            gorjetaCentavos: number | string;
         };
         VersaoDaConfiguracao: {
             /** Format: int32 */
@@ -10027,6 +10172,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EquipeErro"];
                 };
+            };
+        };
+    };
+    getVendasDoDia: {
+        parameters: {
+            query?: {
+                dia?: string;
+                operadorId?: string;
+                metodo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendasDoDiaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getHistoricoDeComandas: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                operadorId?: string;
+                metodo?: string;
+                estado?: string;
+                limite?: number | string;
+                deslocamento?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricoDeComandasDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reconstruirRelatorios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconstrucaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

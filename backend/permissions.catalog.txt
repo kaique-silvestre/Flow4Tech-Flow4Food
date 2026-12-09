@@ -93,6 +93,8 @@ promocao:gerenciar
 promocao:ver
 recuperacao:redefinir
 recuperacao:solicitar
+relatorio:reconstruir
+relatorio:ver-vendas
 reserva:chegou
 reserva:gerenciar
 reserva:ver

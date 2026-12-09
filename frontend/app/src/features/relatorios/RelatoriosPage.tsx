@@ -1,0 +1,485 @@
+import type { components } from "@flow4tech/api-client";
+import {
+  BottomSheet,
+  Button,
+  Chip,
+  type Column,
+  DataTable,
+  EmptyState,
+  formatBRL,
+  LogItem,
+  LogList,
+  Notice,
+  Pagination,
+  SectionCard,
+  Select,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  TextField,
+  ToneBadge,
+  useFaixa,
+} from "@flow4tech/design-system";
+import { useQueryClient } from "@tanstack/react-query";
+import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { TituloDaTela } from "../pagina/titulo";
+import { useContextoDaSessao } from "../sessao/contexto";
+import { usePermissoes } from "../sessao/permissoes";
+import { api } from "../sessao/sessao";
+import { Recusado, useHistorico, useNomesDasContas, useVendasDoDia } from "./dados";
+import {
+  buscaDeRelatorios,
+  dataCurta,
+  diaSemMovimento,
+  ESTADOS,
+  estadoConhecido,
+  nomeDoOperador,
+  porcento,
+  ROTULO_DO_ESTADO,
+  rotuloDoMetodo,
+  TAMANHO_DA_PAGINA,
+  TOM_DO_ESTADO,
+} from "./logica";
+import "./relatorios.css";
+
+const rota = getRouteApi("/app/gestao/relatorios");
+const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
+
+type Vendas = components["schemas"]["VendasDoDiaDto"];
+type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
+
+const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
+const hora = (instante: string | null) =>
+  instante ? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(instante)) : "—";
+
+/** The shape of what is coming: four cards, two cards side by side, then the table. */
+function EsqueletoDoRelatorio() {
+  return (
+    <div className="relatorios-esqueleto" role="status" aria-label="Carregando as vendas">
+      <div className="relatorios-esqueleto-cartoes">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="relatorios-bloco" style={{ height: 88 }} />
+        ))}
+      </div>
+      <div className="relatorios-duas">
+        <span className="relatorios-bloco" style={{ height: 180 }} />
+        <span className="relatorios-bloco" style={{ height: 180 }} />
+      </div>
+      <span className="relatorios-bloco" style={{ height: 240 }} />
+    </div>
+  );
+}
+
+function Indicadores({ vendas }: { vendas: Vendas }) {
+  const t = vendas.totais;
+  return (
+    <StatGrid label="Resumo do dia">
+      <StatCard
+        label="Vendas líquidas"
+        value={dinheiro(t.liquidoCentavos)}
+        note={`${dinheiro(t.aplicadoCentavos)} recebidos − ${dinheiro(t.estornadoCentavos)} estornados`}
+      />
+      <StatCard
+        label="Comandas fechadas"
+        value={Number(t.comandasFechadas)}
+        note={`${Number(t.comandasCanceladas)} ${Number(t.comandasCanceladas) === 1 ? "cancelada" : "canceladas"}`}
+      />
+      <StatCard
+        label="Ticket médio"
+        value={t.ticketMedioCentavos === null ? "—" : dinheiro(t.ticketMedioCentavos)}
+        note={t.ticketMedioCentavos === null ? "Nenhuma comanda fechada no dia." : "Venda líquida por comanda fechada."}
+      />
+      <StatCard
+        label="Gorjetas"
+        value={dinheiro(t.gorjetaCentavos)}
+        note={`${Number(t.pagamentos)} ${Number(t.pagamentos) === 1 ? "pagamento" : "pagamentos"}, ${Number(t.estornos)} ${Number(t.estornos) === 1 ? "estorno" : "estornos"}`}
+      />
+    </StatGrid>
+  );
+}
+
+/** Each method with its net amount and a bar of its share of the day. */
+function FormasDePagamento({ vendas }: { vendas: Vendas }) {
+  const total = vendas.porMetodo.reduce((soma, m) => soma + Math.max(0, Number(m.liquidoCentavos)), 0);
+  return (
+    <SectionCard title="Formas de pagamento" description="Valor líquido de cada forma no dia.">
+      {vendas.porMetodo.length === 0 ? (
+        <p className="relatorios-nota">Nenhum pagamento neste dia.</p>
+      ) : (
+        <ul className="relatorios-metodos">
+          {vendas.porMetodo.map((m) => (
+            <li key={m.metodo}>
+              <div className="relatorios-metodo-linha">
+                <span>{rotuloDoMetodo(m.metodo)}</span>
+                <b className="f4-num">{dinheiro(m.liquidoCentavos)}</b>
+              </div>
+              <div className="relatorios-barra" aria-hidden="true">
+                <div style={{ width: `${porcento(Number(m.liquidoCentavos), total)}%` }} />
+              </div>
+              <span className="relatorios-nota f4-num">
+                {Number(m.pagamentos)} {Number(m.pagamentos) === 1 ? "pagamento" : "pagamentos"}
+                {Number(m.estornos) > 0
+                  ? ` · ${Number(m.estornos)} estornado${Number(m.estornos) === 1 ? "" : "s"}`
+                  : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
+  );
+}
+
+function PorOperador({ vendas, nomes }: { vendas: Vendas; nomes: ReadonlyMap<string, string> }) {
+  return (
+    <SectionCard title="Por operador" description="Quem registrou os pagamentos e os estornos.">
+      {vendas.porOperador.length === 0 ? (
+        <p className="relatorios-nota">Nenhum operador registrou pagamentos neste dia.</p>
+      ) : (
+        <LogList label="Vendas por operador">
+          {vendas.porOperador.map((o) => (
+            <LogItem
+              key={o.operadorId}
+              title={nomeDoOperador(o.operadorId, nomes)}
+              detail={`${Number(o.pagamentos)} ${Number(o.pagamentos) === 1 ? "pagamento" : "pagamentos"} · ${Number(o.estornos)} ${Number(o.estornos) === 1 ? "estorno" : "estornos"}`}
+              end={<b className="f4-num">{dinheiro(o.liquidoCentavos)}</b>}
+            />
+          ))}
+        </LogList>
+      )}
+    </SectionCard>
+  );
+}
+
+const estadoDe = (c: Comanda) => (estadoConhecido(c.estado) ? c.estado : "fechada");
+const metodosDe = (c: Comanda) => c.metodos.map(rotuloDoMetodo).join(", ") || "—";
+
+function Selo({ comanda }: { comanda: Comanda }) {
+  const estado = estadoDe(comanda);
+  return <ToneBadge tone={TOM_DO_ESTADO[estado]}>{ROTULO_DO_ESTADO[estado]}</ToneBadge>;
+}
+
+function ListaDoHistorico({
+  comandas,
+  nomes,
+  celular,
+}: {
+  comandas: readonly Comanda[];
+  nomes: ReadonlyMap<string, string>;
+  celular: boolean;
+}) {
+  if (celular) {
+    return (
+      <LogList label="Comandas do dia">
+        {comandas.map((c) => (
+          <LogItem
+            key={c.comandaId}
+            title={
+              <>
+                Comanda {Number(c.numero)} <Selo comanda={c} />
+              </>
+            }
+            detail={`${hora(c.encerradaEm ?? c.abertaEm)} · ${nomeDoOperador(c.encerradaPor ?? c.garcomId, nomes)} · ${metodosDe(c)}`}
+            end={<b className="f4-num">{c.totalCentavos === null ? "—" : dinheiro(c.totalCentavos)}</b>}
+          />
+        ))}
+      </LogList>
+    );
+  }
+
+  const colunas: Column<Comanda>[] = [
+    { key: "numero", header: "Comanda", cell: (c) => <b className="f4-num">{Number(c.numero)}</b> },
+    { key: "estado", header: "Situação", cell: (c) => <Selo comanda={c} /> },
+    { key: "hora", header: "Hora", cell: (c) => <span className="f4-num">{hora(c.encerradaEm ?? c.abertaEm)}</span> },
+    { key: "garcom", header: "Garçom", cell: (c) => nomeDoOperador(c.garcomId, nomes) },
+    {
+      key: "encerrada",
+      header: "Encerrada por",
+      cell: (c) => (c.encerradaPor ? nomeDoOperador(c.encerradaPor, nomes) : "—"),
+    },
+    { key: "metodos", header: "Formas", cell: metodosDe },
+    {
+      key: "total",
+      header: "Total",
+      align: "end",
+      cell: (c) => <span className="f4-num">{c.totalCentavos === null ? "—" : dinheiro(c.totalCentavos)}</span>,
+    },
+  ];
+  return <DataTable caption="Comandas do dia" columns={colunas} rows={comandas} rowKey={(c) => c.comandaId} />;
+}
+
+/**
+ * Reports at /gestao/relatorios, first slice: the sales of one operating day (read model) and the history of its comandas with filters.
+ * Prototype: `screen=relatorios` (tab Vendas): header, summary cards, "Formas de pagamento" and the per-person table; the history list follows the phone and desk list pattern.
+ */
+export function RelatoriosPage() {
+  const permissoes = usePermissoes();
+  const celular = useFaixa() === "celular";
+  const unidade = useContextoDaSessao()?.unidade;
+  const { dia } = rota.useSearch();
+  const navigate = rota.useNavigate();
+  const queryClient = useQueryClient();
+  const podeVer = permissoes.carregado && permissoes.pode("relatorio:ver-vendas");
+  const podeReconstruir = permissoes.pode("relatorio:reconstruir");
+  const [digitado, setDigitado] = useState(dia ?? "");
+  const [operadorId, setOperadorId] = useState("");
+  const [metodo, setMetodo] = useState("");
+  const [estado, setEstado] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [confirmando, setConfirmando] = useState(false);
+  const [refazendo, setRefazendo] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const vendas = useVendasDoDia(dia, podeVer);
+  const historico = useHistorico({ dia, operadorId, metodo, estado, pagina, tamanho: TAMANHO_DA_PAGINA }, podeVer);
+  const contas = useNomesDasContas(podeVer);
+  const nomes = contas.data ?? new Map<string, string>();
+
+  useEffect(() => {
+    setDigitado(dia ?? "");
+  }, [dia]);
+
+  if (permissoes.carregado && !permissoes.pode("relatorio:ver-vendas")) {
+    return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
+  }
+
+  if (vendas.error instanceof Recusado || historico.error instanceof Recusado) {
+    return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
+  }
+
+  function irPara(outro: string | undefined) {
+    setPagina(1);
+    setOperadorId("");
+    setMetodo("");
+    setEstado("");
+    setAviso(null);
+    void navigate({ search: outro ? { dia: outro } : {}, replace: true });
+  }
+
+  async function reconstruir() {
+    setRefazendo(true);
+    setFalha(null);
+    try {
+      const { data } = await api.POST("/relatorios/reconstruir");
+      if (data) {
+        await queryClient.invalidateQueries({ queryKey: ["relatorios"] });
+        setConfirmando(false);
+        const ignorados = Number(data.ignorados);
+        setAviso(
+          `Números refeitos a partir de ${Number(data.eventos)} ${Number(data.eventos) === 1 ? "evento" : "eventos"}.${ignorados > 0 ? ` ${ignorados} ${ignorados === 1 ? "estorno sem pagamento foi ignorado" : "estornos sem pagamento foram ignorados"}.` : ""}`,
+        );
+      } else {
+        setFalha("Não foi possível refazer os números. Tente de novo.");
+      }
+    } catch {
+      setFalha("Sem conexão. Tente de novo quando a rede voltar.");
+    } finally {
+      setRefazendo(false);
+    }
+  }
+
+  const diaNaTela = dia ? dataCurta(dia) : vendas.data ? dataCurta(vendas.data.dia) : "hoje";
+  const comandas = historico.data?.comandas ?? [];
+  const total = Number(historico.data?.total ?? 0);
+  const filtrado = operadorId !== "" || metodo !== "" || estado !== "";
+  // With a filter on, "empty" is about the filter; the day is empty only when the history agrees (it can hold an open comanda).
+  const semMovimento =
+    vendas.data !== undefined &&
+    diaSemMovimento(vendas.data) &&
+    !filtrado &&
+    historico.data !== undefined &&
+    total === 0;
+  // A day that looks empty is confirmed by the history before it is called empty: no flash of a summary of zeros.
+  const esperando =
+    vendas.isPending || (vendas.data !== undefined && diaSemMovimento(vendas.data) && !filtrado && historico.isPending);
+  const mudou = (definir: (v: string) => void) => (e: { target: { value: string } }) => {
+    definir(e.target.value);
+    setPagina(1);
+  };
+
+  return (
+    <section className="relatorios" aria-labelledby="relatorios-titulo">
+      <TituloDaTela
+        titleId="relatorios-titulo"
+        title="Relatórios"
+        subtitle={celular || !unidade ? `Vendas do dia · ${diaNaTela}` : `Vendas do dia · ${unidade} · ${diaNaTela}`}
+        actions={
+          podeReconstruir ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFalha(null);
+                setConfirmando(true);
+              }}
+            >
+              Refazer números
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <div className="relatorios-dia">
+        <Chip selected={dia === undefined} onClick={() => irPara(undefined)}>
+          Hoje
+        </Chip>
+        <TextField
+          label="Outro dia"
+          type="date"
+          lang="pt-BR"
+          value={digitado}
+          onChange={(e) => {
+            setDigitado(e.target.value);
+            const valido = buscaDeRelatorios({ dia: e.target.value }).dia;
+            if (valido) {
+              irPara(valido);
+            }
+          }}
+        />
+      </div>
+
+      {aviso ? <Notice tone="info">{aviso}</Notice> : null}
+
+      {esperando ? <EsqueletoDoRelatorio /> : null}
+
+      {vendas.isError ? (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" onClick={() => void vendas.refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível carregar as vendas.
+        </Notice>
+      ) : null}
+
+      {vendas.data && semMovimento ? (
+        <EmptyState title="Nenhuma venda neste dia.">
+          {dia
+            ? "Não houve pagamentos nem comandas encerradas nesta data."
+            : "Os números aparecem quando a primeira comanda for paga."}
+        </EmptyState>
+      ) : null}
+
+      {vendas.data && !semMovimento && !esperando ? (
+        <>
+          {vendas.data.fechado ? (
+            <Notice tone="info">
+              Dia fechado: estes números não mudam mais. Um estorno aparece no dia em que acontece.
+            </Notice>
+          ) : null}
+          <Indicadores vendas={vendas.data} />
+          <div className="relatorios-duas">
+            <FormasDePagamento vendas={vendas.data} />
+            <PorOperador vendas={vendas.data} nomes={nomes} />
+          </div>
+
+          <SectionCard title="Comandas do dia" description="As mais recentes primeiro.">
+            <div className="relatorios-filtros">
+              <Select label="Operador" value={operadorId} onChange={mudou(setOperadorId)}>
+                <option value="">Todos</option>
+                {vendas.data.porOperador.map((o) => (
+                  <option key={o.operadorId} value={o.operadorId}>
+                    {nomeDoOperador(o.operadorId, nomes)}
+                  </option>
+                ))}
+              </Select>
+              <Select label="Forma de pagamento" value={metodo} onChange={mudou(setMetodo)}>
+                <option value="">Todas</option>
+                {vendas.data.porMetodo.map((m) => (
+                  <option key={m.metodo} value={m.metodo}>
+                    {rotuloDoMetodo(m.metodo)}
+                  </option>
+                ))}
+              </Select>
+              <Select label="Situação" value={estado} onChange={mudou(setEstado)}>
+                <option value="">Todas</option>
+                {ESTADOS.map((e) => (
+                  <option key={e} value={e}>
+                    {ROTULO_DO_ESTADO[e]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            {historico.isPending ? <Skeleton rows={3} label="Carregando as comandas" /> : null}
+            {historico.isError ? (
+              <Notice
+                tone="error"
+                action={
+                  <Button variant="secondary" onClick={() => void historico.refetch()}>
+                    Tentar novamente
+                  </Button>
+                }
+              >
+                Não foi possível carregar as comandas.
+              </Notice>
+            ) : null}
+            {historico.data && comandas.length === 0 ? (
+              <EmptyState title={filtrado ? "Nenhuma comanda com esses filtros." : "Nenhuma comanda neste dia."} />
+            ) : null}
+            {comandas.length > 0 ? (
+              <>
+                <ListaDoHistorico comandas={comandas} nomes={nomes} celular={celular} />
+                {celular ? (
+                  <nav className="relatorios-pager" aria-label="Páginas das comandas">
+                    <Button variant="secondary" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+                      Anterior
+                    </Button>
+                    <span className="relatorios-nota f4-num" aria-live="polite">
+                      {pagina} de {Math.max(1, Math.ceil(total / TAMANHO_DA_PAGINA))}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={pagina >= Math.ceil(total / TAMANHO_DA_PAGINA)}
+                      onClick={() => setPagina(pagina + 1)}
+                    >
+                      Próxima
+                    </Button>
+                  </nav>
+                ) : (
+                  <Pagination
+                    page={pagina}
+                    pageSize={TAMANHO_DA_PAGINA}
+                    total={total}
+                    onPageChange={setPagina}
+                    label="Páginas das comandas"
+                  />
+                )}
+              </>
+            ) : null}
+          </SectionCard>
+        </>
+      ) : null}
+
+      <BottomSheet
+        open={confirmando}
+        onOpenChange={(aberta) => {
+          if (!aberta && !refazendo) {
+            setConfirmando(false);
+            setFalha(null);
+          }
+        }}
+        title="Refazer os números"
+        trail={["Relatórios", "Refazer os números"]}
+        description="Os números dos relatórios são calculados de novo a partir de tudo o que aconteceu no salão. Pode levar alguns instantes; as vendas e o caixa não são alterados."
+        error={falha ?? undefined}
+        loading={refazendo}
+        footer={
+          <>
+            <Button variant="secondary" disabled={refazendo} onClick={() => setConfirmando(false)}>
+              Voltar
+            </Button>
+            <Button loading={refazendo} onClick={() => void reconstruir()}>
+              Refazer números
+            </Button>
+          </>
+        }
+      />
+    </section>
+  );
+}

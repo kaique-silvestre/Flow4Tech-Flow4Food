@@ -10,9 +10,14 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Dia conhecido monta totais exatos; estorno posterior aparece no dia em que ocorre
 - [ ] Pré-agregado reconstruível a partir dos eventos
 - [ ] Consulta pesada não bloqueia o salão; permissão `relatorio:ver_vendas` e outra organização negadas
 - [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela conforme o protótipo, com axe
+
+## Notas da implementação (backend)
+- Permissão `relatorio:ver-vendas` (hífen: o catálogo recusa sublinhado). `relatorio:reconstruir` não está em nenhum modelo de perfil: só o dono (perfil de fábrica) a tem; o Gerente recebe só `relatorio:ver-vendas`.
+- Seguimento (ticket próprio): filtro e vendas por categoria (falta uma consulta pública de itens em `Comandas`), visão por unidade e consolidada (a regra de arquitetura proíbe `unidadeId` vindo do cliente; precisa de desenho próprio) e nomes dos operadores.
+

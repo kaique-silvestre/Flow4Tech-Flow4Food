@@ -1,0 +1,138 @@
+/* Relatórios (/gestao/relatorios). Prototype `screen=relatorios`: the page header, summary cards, section cards and tables are the design system's; only the layout is here. */
+.relatorios {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.relatorios :is(.f4-notice, .f4-empty),
+.relatorios p,
+.relatorios-dia .f4-field,
+.relatorios-dia .f4-field-label {
+  margin: 0;
+}
+
+.relatorios-dia,
+.relatorios-dia .f4-field,
+.relatorios-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.relatorios-filtros {
+  align-items: flex-end;
+  margin-bottom: var(--f4-space-3);
+}
+
+.relatorios-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.relatorios-duas {
+  display: grid;
+  gap: var(--f4-space-3);
+  grid-template-columns: 1fr;
+}
+
+@container (min-width: 720px) {
+  .relatorios-duas {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.relatorios-metodos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relatorios-metodo-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-2);
+}
+
+.relatorios-barra {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: var(--f4-border);
+}
+
+.relatorios-barra > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--f4-accent);
+}
+
+/* The two cards of the row are as tall as the taller one. */
+.relatorios-duas > .f4-section {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Filters: one per line on a narrow box, side by side from 560px. */
+.relatorios-filtros > .f4-field {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+@container (min-width: 560px) {
+  .relatorios-filtros > .f4-field {
+    flex: 1 1 180px;
+  }
+}
+
+.relatorios-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-2);
+  padding-top: var(--f4-space-3);
+}
+
+.relatorios-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.relatorios-esqueleto-cartoes {
+  display: grid;
+  gap: var(--f4-space-2);
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@container (min-width: 720px) {
+  .relatorios-esqueleto-cartoes {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.relatorios-bloco {
+  display: block;
+  border-radius: var(--f4-radius, 12px);
+  background: var(--f4-surface-2);
+  animation: relatorios-pulso 1.4s ease-in-out infinite;
+}
+
+@keyframes relatorios-pulso {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relatorios-bloco {
+    animation: none;
+  }
+}
