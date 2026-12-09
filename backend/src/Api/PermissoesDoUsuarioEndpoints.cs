@@ -1,5 +1,6 @@
 using Flow4Tech.Caixa.Application;
 using Flow4Tech.Cardapio.Application;
+using Flow4Tech.Estoque.Application;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
@@ -15,8 +16,8 @@ internal static class PermissoesDoUsuarioEndpoints
     /// <summary>The permissions of the salão and of the management screens. A screen the app gates on a prefix missing here says "sem permissão" to everyone.</summary>
     private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:"];
 
-    /// <summary>Offered by exact name: what the users screen and the agenda need (the other <c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
-    private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso];
+    /// <summary>Offered by exact name: what the users screen, the agenda and the recipe sheet need (the other <c>cardapio:</c>/<c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
+    private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso, FichaPermissions.Ver, FichaPermissions.Editar, FichaPermissions.VerCusto];
 
     public static void MapPermissoesDoUsuario(this IEndpointRouteBuilder app, IEnumerable<string> catalog)
     {

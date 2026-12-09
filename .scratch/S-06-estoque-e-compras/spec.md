@@ -3,7 +3,7 @@
 Fatia: S-06
 Aberta: 2026-12-08
 Fechada: em andamento
-Tickets: F4-0196..F4-0210
+Tickets: F4-0196..F4-0210, F4-0218
 
 Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar. Origem: R6 de `06-roadmap.md`, F2.6 a F2.9 e F3 de `02-features.md`, `02d` (permissões), `02f` (avisos), `03-seguranca.md` S10.
 

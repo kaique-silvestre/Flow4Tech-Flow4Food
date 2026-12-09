@@ -14,7 +14,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-03 | `.scratch/S-03-dominio-salao/` | 2026-11-05 | 2026-11-06 | F4-0024..F4-0038 |
 | S-04 | `.scratch/S-04-salao-rapido/` | 2026-11-06 | em andamento | F4-0044..F4-0072 |
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
-| S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210 |
+| S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 
 ## Tickets
 
@@ -237,3 +237,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0215 | Database connections run out under concurrency: cap the application pool below the role's slots (found in F4-0157) | governanca | - | - | `dev-v2` | - | done |
 | F4-0216 | The host registers no outbox dispatcher or sweeper, so events pile up unconsumed; Fase 3 alerts depend on it (found in F4-0157) | governanca | - | - | `dev-v2` | - | done |
 | F4-0217 | CI dependency audit fails: override cross-spawn and ws to patched versions | governanca | - | - | `dev-v2` | - | done |
+| F4-0218 | Session permissions never offered the recipe-sheet permissions, so the recipe tab and cost column stayed hidden | S-06-estoque-e-compras | `.scratch/S-06-estoque-e-compras/spec.md` | `.scratch/S-06-estoque-e-compras/issues/F4-0218-permissoes-da-ficha.md` | `feat/F4-0203-alertas` | - | done |
