@@ -131,6 +131,8 @@ internal static class EstoqueEndpoints
         app.MapMovimentosDeEstoque();
         app.MapFichas();
         app.MapAlertas();
+        app.MapContagens();
+        app.MapTransferencias();
     }
 
     private static void MapMovimentosDeEstoque(this IEndpointRouteBuilder app)
@@ -189,7 +191,7 @@ internal static class EstoqueEndpoints
     }
 
     /// <summary>The names of the people of the organization: the stock module keeps only ids.</summary>
-    private static Task<Dictionary<Guid, string>> NomesAsync(IRequestContext request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+    internal static Task<Dictionary<Guid, string>> NomesAsync(IRequestContext request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(request, async ct => (await contas.ListarAsync(request.Organization.OrganizationId, ct)).ToDictionary(c => c.Id, c => c.Nome), cancellationToken);
 
     private static async Task<IResult> RespostaAsync(RespostaDoLancamento r, IRequestContext request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken)

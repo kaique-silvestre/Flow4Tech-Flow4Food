@@ -34,6 +34,7 @@ const MENSAGENS: Record<string, string> = {
   "ja-estornado": "Esta movimentação já foi estornada.",
   "nao-estornavel": "Esta movimentação não pode ser estornada por aqui.",
   "ja-devolvido": "Este item já voltou ao estoque.",
+  "saldo-insuficiente": "Saldo insuficiente nesta unidade.",
 };
 
 function mensagemDe(status: number, erro: unknown): string {
@@ -188,7 +189,7 @@ export function Extrato({
 }
 
 /** Sends one movement. The key stays the same while nothing typed changes, so trying again after a lost answer never doubles it. */
-function useEnvio(onMudou: () => void, onFechar: () => void) {
+export function useEnvio(onMudou: () => void, onFechar: () => void) {
   const cache = useQueryClient();
   const chave = useRef(uuidv7());
   const [falha, setFalha] = useState<string>();

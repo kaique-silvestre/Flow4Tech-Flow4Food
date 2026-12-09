@@ -78,6 +78,9 @@ export const TIPOS: Record<string, string> = {
   "saida-venda": "Venda",
   "saida-cortesia": "Cortesia",
   "saida-brinde": "Brinde",
+  "ajuste-inventario": "Ajuste de inventário",
+  "transferencia-saida": "Transferência (saiu)",
+  "transferencia-entrada": "Transferência (entrou)",
 };
 
 export const MOTIVOS_DE_ENTRADA = ["Compra sem nota", "Doação", "Devolução ao estoque", "Outro"];

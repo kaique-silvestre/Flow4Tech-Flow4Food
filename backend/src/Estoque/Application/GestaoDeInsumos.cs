@@ -27,6 +27,18 @@ public static class EstoquePermissions
 
     /// <summary>Reverse a manual movement, with a reason.</summary>
     public const string EstornarMovimento = "estoque:estornar-movimento";
+
+    /// <summary>Take a blind stock count.</summary>
+    public const string ContarInventario = "estoque:inventario-contar";
+
+    /// <summary>Approve or refuse the differences of a count.</summary>
+    public const string AprovarInventario = "estoque:inventario-aprovar";
+
+    /// <summary>Adjust the balance, limited by the value moved. Asked by the approval of a count.</summary>
+    public const string Ajustar = "estoque:ajustar";
+
+    /// <summary>Move stock to another unit of the organization. Asked in the unit that sends and in the one that receives.</summary>
+    public const string Transferir = "estoque:transferir";
 }
 
 [AuditCatalog]
@@ -43,6 +55,8 @@ public static class EstoqueAuditActions
     public const string EntradaManual = "estoque:entrada-manual";
 
     public const string EstornarMovimento = "estoque:estornar-movimento";
+
+    public const string Transferir = "estoque:transferir";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>

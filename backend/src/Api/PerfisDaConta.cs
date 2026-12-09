@@ -154,6 +154,47 @@ internal sealed class DecisaoDeCaixaDoOperador(IAuthorizationEngine engine, IPer
     }
 }
 
+/// <summary>
+/// Adapts the one authorization engine to the question Estoque asks for the adjustment of a count (<c>estoque:ajustar</c>, limited by value and daily cap). The module measures the cents from the movements it
+/// wrote; this only carries them to the engine inside the unit of work in progress.
+/// </summary>
+internal sealed class DecisaoDeAjusteDeEstoque(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IDecisaoDeAjuste
+{
+    public async Task<bool> PodeAjustarAsync(IRequestContext request, long valorCentavos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var organization = request.Organization;
+        var profiles = await perfis.ListarAsync(organization, request.UserId, cancellationToken);
+        var unit = organization.UnitId == Guid.Empty ? (Guid?)null : organization.UnitId;
+        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), EstoquePermissions.Ajustar, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL")), cancellationToken);
+        return decision.IsAllowed;
+    }
+}
+
+/// <summary>
+/// The units Estoque may move stock between: those the caller is linked to (Organizacao) and where the one authorization engine grants <c>estoque:transferir</c>. Another organization's unit is never among them (RLS).
+/// </summary>
+internal sealed class UnidadesDeTransferencia(UnidadesDoUsuario unidades, IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IUnidadesDeTransferencia
+{
+    public async Task<IReadOnlyList<UnidadeDaTransferencia>> ListarAsync(IRequestContext request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var organization = request.Organization;
+        var subject = new Subject(request.UserId, await perfis.ListarAsync(organization, request.UserId, cancellationToken));
+        var permitidas = new List<UnidadeDaTransferencia>();
+        foreach (var unidade in await unidades.ListarAsync(request, cancellationToken))
+        {
+            var decision = await engine.DecidirAsync(subject, EstoquePermissions.Transferir, new Scope(organization.OrganizationId, unidade.Id), new DecisionContext(), cancellationToken);
+            if (decision.IsAllowed)
+            {
+                permitidas.Add(new UnidadeDaTransferencia(unidade.Id, unidade.Nome));
+            }
+        }
+
+        return permitidas;
+    }
+}
+
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
 internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade
 {

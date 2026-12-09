@@ -41,6 +41,7 @@ const TUDO = [
   "estoque:entrada-manual",
   "estoque:estornar-movimento",
   "estoque:alerta-configurar",
+  "estoque:transferir",
 ];
 const ALERTA = {
   tipo: "geral",
@@ -117,7 +118,9 @@ for (const tamanho of tamanhos) {
                     ? EXTRATO
                     : route.request().url().endsWith("/alerta")
                       ? ALERTA
-                      : LISTA,
+                      : route.request().url().includes("/destinos")
+                        ? [{ id: "u2", nome: "Filial do bairro" }]
+                        : LISTA,
                 })
               : route.fulfill({ status: 409, json: { codigo: "nome-em-uso" } }),
         );
@@ -163,6 +166,10 @@ for (const tamanho of tamanhos) {
         await ficha.getByRole("button", { name: "Entrada", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Entrada manual" })).toBeVisible();
         await foto(page, "entrada");
+        await page.keyboard.press("Escape");
+        await ficha.getByRole("button", { name: "Transferir" }).click();
+        await expect(page.getByRole("dialog", { name: "Transferir para outra unidade" })).toBeVisible();
+        await foto(page, "transferir");
         await page.keyboard.press("Escape");
         await ficha.getByRole("tab", { name: "Cadastro" }).click();
         await expect(ficha.getByRole("button", { name: "Salvar" })).toBeVisible();

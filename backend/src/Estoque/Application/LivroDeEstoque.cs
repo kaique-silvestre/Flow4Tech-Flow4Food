@@ -20,6 +20,14 @@ public static class TiposDeMovimento
     public const string SaidaCortesia = "saida-cortesia";
 
     public const string SaidaBrinde = "saida-brinde";
+
+    /// <summary>The difference of an approved count, in either direction.</summary>
+    public const string AjusteDeInventario = "ajuste-inventario";
+
+    /// <summary>The two sides of a transfer between units, written together.</summary>
+    public const string TransferenciaSaida = "transferencia-saida";
+
+    public const string TransferenciaEntrada = "transferencia-entrada";
 }
 
 /// <summary>The object that caused a movement (a purchase, a comanda item, a count, a transfer).</summary>

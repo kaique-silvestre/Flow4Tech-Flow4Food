@@ -18,6 +18,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 // The management look (table row, name button, chips, window fields) is the one of the menu screen.
 import "../cardapio/cardapio.css";
@@ -135,6 +136,7 @@ export function EstoquePage() {
   const pode = permissoes.carregado && permissoes.pode("estoque:ver");
   const consulta = useQuery({ queryKey: ["estoque", "insumos"], queryFn: carregar, enabled: pode });
   const celular = useFaixa() === "celular";
+  const navegar = useNavigate();
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<Situacao>("ativos");
   const [categoria, setCategoria] = useState("");
@@ -182,6 +184,11 @@ export function EstoquePage() {
     setPagina(1);
   };
   const novo = permissoes.pode("insumo:criar") ? <Button onClick={() => setAberto("novo")}>Novo insumo</Button> : null;
+  const inventario = permissoes.pode("estoque:inventario-contar") ? (
+    <Button variant="secondary" onClick={() => void navegar({ to: "/gestao/inventario" })}>
+      Inventário
+    </Button>
+  ) : null;
   const paginas = (
     <Pagination
       page={atual}
@@ -201,16 +208,15 @@ export function EstoquePage() {
         title="Estoque"
         subtitle="Os insumos da casa e o saldo desta unidade."
         actions={
-          permissoes.pode("organizacao:configurar") ? (
-            <>
+          <>
+            {permissoes.pode("organizacao:configurar") ? (
               <Button variant="secondary" onClick={() => setRegraGeral(true)}>
                 Regra geral de alerta
               </Button>
-              {novo}
-            </>
-          ) : (
-            novo
-          )
+            ) : null}
+            {inventario}
+            {novo}
+          </>
         }
       />
 

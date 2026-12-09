@@ -26,6 +26,7 @@ import {
   NOME_DA_UNIDADE,
 } from "./logica";
 import { EntradaSheet, EstornoSheet, Extrato, Resumo } from "./Movimentos";
+import { TransferenciaSheet, useDestinos } from "./Transferencia";
 
 const MENSAGENS: Record<string, string> = {
   invalido: "Confira os campos: nome, categoria, código de barras (8 a 14 números) e embalagens.",
@@ -78,6 +79,8 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
   const [aba, setAba] = useState(insumo?.controlaEstoque ? "resumo" : "cadastro");
   const [entrando, setEntrando] = useState(false);
   const [estornando, setEstornando] = useState<Movimento>();
+  const [transferindo, setTransferindo] = useState(false);
+  const destinos = useDestinos(insumo !== undefined && permissoes.pode("estoque:transferir"));
 
   const mudar = (chave: number, mudanca: Partial<EmbalagemNoFormulario>) =>
     setEmbalagens((atuais) => atuais.map((e) => (e.chave === chave ? { ...e, ...mudanca } : e)));
@@ -257,12 +260,24 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
       ) : null}
     </>
   );
-  const podeEntrar =
-    insumo?.ativo === true && ativo && insumo.controlaEstoque && permissoes.pode("estoque:entrada-manual");
+  const movel = insumo?.ativo === true && ativo && insumo.controlaEstoque;
+  const podeEntrar = movel && permissoes.pode("estoque:entrada-manual");
+  const podeTransferir = movel && destinos.length > 0;
   const noCadastro = !insumo || aba === "cadastro";
 
   if (insumo && entrando) {
     return <EntradaSheet insumo={insumo} onFechar={() => setEntrando(false)} onMudou={onMudou} />;
+  }
+
+  if (insumo && transferindo) {
+    return (
+      <TransferenciaSheet
+        insumo={insumo}
+        destinos={destinos}
+        onFechar={() => setTransferindo(false)}
+        onMudou={onMudou}
+      />
+    );
   }
 
   if (insumo && estornando) {
@@ -284,10 +299,19 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
       title={insumo?.nome ?? "Novo insumo"}
       description={insumo ? insumo.categoria : "Nome, categoria e unidade de medida bastam para começar."}
       headerEnd={
-        podeEntrar ? (
-          <Button size="sm" onClick={() => setEntrando(true)}>
-            Entrada
-          </Button>
+        podeEntrar || podeTransferir ? (
+          <>
+            {podeTransferir ? (
+              <Button size="sm" variant="secondary" onClick={() => setTransferindo(true)}>
+                Transferir
+              </Button>
+            ) : null}
+            {podeEntrar ? (
+              <Button size="sm" onClick={() => setEntrando(true)}>
+                Entrada
+              </Button>
+            ) : null}
+          </>
         ) : undefined
       }
       error={falha}

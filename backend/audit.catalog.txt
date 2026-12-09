@@ -60,6 +60,12 @@ estoque:alerta-regra
 estoque:alerta-silenciar
 estoque:entrada-manual
 estoque:estornar-movimento
+estoque:inventario-abrir
+estoque:inventario-aprovar
+estoque:inventario-enviar
+estoque:inventario-recusar
+estoque:inventario-registrar
+estoque:transferir
 fiado:definir-limite
 fiado:receber
 ficha:alterar

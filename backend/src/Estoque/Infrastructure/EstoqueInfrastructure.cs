@@ -131,6 +131,8 @@ internal sealed class EstoqueDbContext(TenantTransaction transaction) : TenantDb
         MovimentoRow.Mapear(modelBuilder);
         FichaRow.Mapear(modelBuilder);
         AlertaRow.Mapear(modelBuilder);
+        ContagemRow.Mapear(modelBuilder);
+        LinhaDaContagemRow.Mapear(modelBuilder);
     }
 }
 
@@ -271,6 +273,9 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<IOutboxConsumer, ConferenciaDeSaldo>();
         services.AddSingleton<IFichaStore, PostgresFichaStore>();
         services.AddSingleton<GestaoDeFichas>();
+        services.AddSingleton<IContagemStore, PostgresContagemStore>();
+        services.AddSingleton<GestaoDeContagens>();
+        services.AddScoped<GestaoDeTransferencias>();
         return services;
     }
 }
