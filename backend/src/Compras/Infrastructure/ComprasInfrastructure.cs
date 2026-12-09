@@ -438,6 +438,12 @@ public sealed class PostgresCompraStore : ICompraStore
                 .SetProperty(c => c.FimUsuarioId, compra.Fim == null ? null : compra.Fim.UsuarioId)
                 .SetProperty(c => c.FimEm, compra.Fim == null ? null : compra.Fim.Quando),
             cancellationToken);
+        if (compra.Situacao is Compra.Cancelada or Compra.Estornada)
+        {
+            // The access keys of its notes are free again (F4-0208).
+            await context.Database.ExecuteSqlAsync($"UPDATE compra_notas SET ativa = false WHERE compra_id = {compra.Id} AND ativa", cancellationToken);
+        }
+
         if (novo is null)
         {
             return;
@@ -549,6 +555,10 @@ public static class ComprasServiceCollectionExtensions
         services.AddSingleton<GestaoDeFornecedores>();
         services.AddSingleton<GestaoDeCompras>();
         services.AddSingleton<GestaoDaImportacaoDeEstoque>();
+        services.AddSingleton<PostgresNotaStore>();
+        services.AddSingleton<INotaStore>(p => p.GetRequiredService<PostgresNotaStore>());
+        services.AddSingleton<IArquivosDeNota>(p => p.GetRequiredService<PostgresNotaStore>());
+        services.AddSingleton<ImportacaoDeNfe>();
         return services;
     }
 }

@@ -40,6 +40,7 @@ comanda:trocar-garcom
 comanda:vincular-cliente
 compra:cancelar
 compra:estornar
+compra:importar-nfe
 compra:receber
 compra:registrar
 configuracao:alterar

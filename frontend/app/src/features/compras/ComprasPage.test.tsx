@@ -263,3 +263,82 @@ describe("Compras", () => {
     });
   });
 });
+
+const nota: components["schemas"]["NotaDto"] = {
+  chaveDeAcesso: "35261211222333000181550010000482131123456780",
+  numero: 48213,
+  cnpj: "11222333000181",
+  emitente: "Distribuidora Exemplo",
+  totalCentavos: 18000,
+  venceEm: null,
+  fornecedorId: "f1",
+  fornecedor: "Alvorada",
+  jaImportadaNaCompra: null,
+  itens: [
+    {
+      linha: 1,
+      codigo: "F-1",
+      descricao: "FARINHA 25KG",
+      unidade: "SC",
+      quantidade: 2,
+      valorCentavos: 18000,
+      insumoId: null,
+      quantidadeSugerida: null,
+      medida: null,
+      casadoPor: null,
+      ignorado: false,
+    },
+  ],
+  pendentes: [],
+};
+
+describe("Importar NF-e", () => {
+  const PODE = [...TUDO, "compra:importar-nfe"];
+
+  async function abrir() {
+    const pessoa = userEvent.setup();
+    await pessoa.click(await screen.findByRole("button", { name: "Importar NF-e" }));
+    const arquivo = await screen.findByLabelText("Arquivo XML");
+    await pessoa.upload(arquivo, new File(["<nfe/>"], "nota.xml", { type: "text/xml" }));
+    await pessoa.click(screen.getByRole("button", { name: "Ler nota" }));
+    return pessoa;
+  }
+
+  it("reads the file, lets the item be matched and confirms the whole note", async () => {
+    const chamadas = rede(PODE, [], {
+      "POST /compras/nfe/leitura": jsonDoContrato("post", "/compras/nfe/leitura", 200, nota),
+      "POST /compras/nfe": jsonDoContrato("post", "/compras/nfe", 201, compra),
+    });
+    await renderEm("/gestao/compras");
+    const pessoa = await abrir();
+
+    const conferir = await screen.findByRole("dialog", { name: "Conferir nota 48213 · Alvorada" });
+    await pessoa.selectOptions(within(conferir).getByLabelText("Insumo 1"), "i1");
+    await pessoa.type(within(conferir).getByLabelText("Quantidade 1"), "2");
+    await pessoa.selectOptions(within(conferir).getByLabelText("Medida 1"), "Saco");
+    await pessoa.click(within(conferir).getByRole("button", { name: "Confirmar e dar entrada" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.find((c) => c.method === "POST" && c.path === "/compras/nfe")?.body).toMatchObject({
+      compraId: null,
+      tipo: "vista",
+      itens: [{ linha: 1, insumoId: "i1", quantidade: 2, medida: "Saco" }],
+    });
+  });
+
+  it("says why a refused file was not read", async () => {
+    rede(PODE, [], { "POST /compras/nfe/leitura": json({ codigo: "nao-e-nfe" }, { status: 400 }) });
+    await renderEm("/gestao/compras");
+    await abrir();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Este XML não é uma NF-e.");
+  });
+
+  it("is not offered without the permission", async () => {
+    rede(TUDO, []);
+    await renderEm("/gestao/compras");
+
+    await screen.findByRole("button", { name: "Nova compra" });
+    expect(screen.queryByRole("button", { name: "Importar NF-e" })).toBeNull();
+  });
+});

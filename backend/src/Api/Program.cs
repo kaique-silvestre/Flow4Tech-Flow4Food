@@ -245,6 +245,7 @@ app.MapCardapio();
 app.MapEstoque();
 app.MapCompras();
 app.MapImportacaoDeEstoque();
+app.MapNfe();
 app.MapCaixa();
 app.MapComandas();
 app.MapComandasFluxo();

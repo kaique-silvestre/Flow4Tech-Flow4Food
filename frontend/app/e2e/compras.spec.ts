@@ -83,6 +83,7 @@ const TUDO = [
   "compra:receber",
   "compra:ver-precos",
   "compra:cancelar",
+  "compra:importar-nfe",
 ];
 const AGENDADA: components["schemas"]["CompraDto"] = {
   ...COMPRAS.compras[0]!,
@@ -93,6 +94,47 @@ const AGENDADA: components["schemas"]["CompraDto"] = {
   previstoPara: "2026-12-20T13:00:00Z",
   recebidoCentavos: 0,
   itens: [{ ...COMPRAS.compras[0]!.itens[0]!, quantidadeRecebidaNaBase: 0, valorRecebidoCentavos: 0 }],
+};
+
+const NOTA: components["schemas"]["NotaDto"] = {
+  chaveDeAcesso: "35261211222333000181550010000482131123456780",
+  numero: 48213,
+  cnpj: "11222333000181",
+  emitente: "Distribuidora Alvorada",
+  totalCentavos: 18400,
+  venceEm: "2027-01-08",
+  fornecedorId: "f1",
+  fornecedor: "Distribuidora Alvorada de Alimentos e Bebidas do Interior",
+  jaImportadaNaCompra: null,
+  itens: [
+    {
+      linha: 1,
+      codigo: "F-1",
+      descricao: "FARINHA DE TRIGO ESPECIAL TIPO 1 SACO 25KG",
+      unidade: "SC",
+      quantidade: 2,
+      valorCentavos: 18000,
+      insumoId: "i1",
+      quantidadeSugerida: 2,
+      medida: "Saco",
+      casadoPor: "lembrado",
+      ignorado: false,
+    },
+    {
+      linha: 2,
+      codigo: "P-3",
+      descricao: "PALITO DE DENTE CX 500",
+      unidade: "CX",
+      quantidade: 1,
+      valorCentavos: 400,
+      insumoId: null,
+      quantidadeSugerida: null,
+      medida: null,
+      casadoPor: null,
+      ignorado: false,
+    },
+  ],
+  pendentes: [{ id: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z" }],
 };
 
 const tamanhos = [
@@ -120,6 +162,10 @@ for (const tamanho of tamanhos) {
           (route) => {
             const caminho = new URL(route.request().url()).pathname;
             // The page itself lives under /gestao; only the API paths are answered here.
+            if (caminho === "/compras/nfe/leitura") {
+              return route.fulfill({ json: NOTA });
+            }
+
             if (route.request().method() !== "GET") {
               return route.fulfill({ status: 409, json: { codigo: "insumo-inativo" } });
             }
@@ -163,6 +209,21 @@ for (const tamanho of tamanhos) {
         await page.getByRole("button", { name: /Compra #128/ }).click();
         await expect(page.getByRole("dialog")).toContainText("Farinha");
         await foto(page, "detalhe");
+        await page.keyboard.press("Escape");
+
+        await page.getByRole("button", { name: "Importar NF-e" }).click();
+        const enviar = page.getByRole("dialog", { name: "Importar NF-e" });
+        await enviar
+          .getByLabel("Arquivo XML")
+          .setInputFiles({ name: "nota.xml", mimeType: "text/xml", buffer: Buffer.from("<nfeProc/>") });
+        await foto(page, "nfe-arquivo");
+        await enviar.getByRole("button", { name: "Ler nota" }).click();
+        const conferir = page.getByRole("dialog", { name: /Conferir nota 48213/ });
+        await expect(conferir).toContainText("PALITO");
+        await foto(page, "nfe-conferencia");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(conferir)).toEqual([]);
+        }
         await page.keyboard.press("Escape");
 
         await page.getByRole("button", { name: "Nova compra" }).click();

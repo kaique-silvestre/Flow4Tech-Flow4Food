@@ -6,6 +6,8 @@ namespace Flow4Tech.Estoque.Application;
 /// <summary>An item as another module sees it: what it needs to buy, count or move it.</summary>
 public sealed record InsumoDoCatalogo(Guid Id, string Nome, string UnidadeBase, bool Ativo, bool ControlaEstoque, IReadOnlyList<(string Nome, decimal Quantidade)> Embalagens)
 {
+    public string? CodigoDeBarras { get; init; }
+
     /// <summary>
     /// <paramref name="quantidade"/> of <paramref name="medida"/> (blank = base unit; kg, L or the name of one of the packages) in the base unit; null when the number or the measure is not acceptable.
     /// </summary>
@@ -30,5 +32,5 @@ public sealed class CatalogoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store
             cancellationToken);
     }
 
-    internal static InsumoDoCatalogo Mapa(Insumo i) => new(i.Id, i.Nome, i.UnidadeBase, i.Ativo, i.ControlaEstoque, [.. i.Embalagens.Select(e => (e.Nome, e.Quantidade))]);
+    internal static InsumoDoCatalogo Mapa(Insumo i) => new(i.Id, i.Nome, i.UnidadeBase, i.Ativo, i.ControlaEstoque, [.. i.Embalagens.Select(e => (e.Nome, e.Quantidade))]) { CodigoDeBarras = i.CodigoDeBarras };
 }

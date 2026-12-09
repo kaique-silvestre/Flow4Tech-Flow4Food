@@ -15,7 +15,7 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
@@ -30,6 +30,8 @@ import { Janela } from "./Janela";
 import { Precos } from "./Precos";
 
 type Fornecedor = components["schemas"]["FornecedorDto"];
+
+const ImportarNfe = lazy(() => import("./ImportarNfe").then((m) => ({ default: m.ImportarNfe })));
 
 const LINHA = { insumoId: "", quantia: "", medida: "", valor: "" };
 
@@ -292,14 +294,14 @@ function FichaDoFornecedor({
   );
 }
 
-/** Suppliers of the organization and immediate purchases of the unit at /gestao/compras (prototype #screen=compras). NF-e arrives with its own ticket. */
+/** Suppliers of the organization and purchases of the unit at /gestao/compras (prototype #screen=compras). */
 export function ComprasPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("fornecedor:ver");
   const verInsumos = pode && permissoes.pode("estoque:ver");
   const [aba, setAba] = useState("compras");
-  /** A purchase, a supplier, "compra" or "fornecedor" (new ones), or nothing open. */
-  const [aberto, setAberto] = useState<Compra | Fornecedor | "compra" | "fornecedor">();
+  /** A purchase, a supplier, "compra" or "fornecedor" (new ones), "nfe" (import), or nothing open. */
+  const [aberto, setAberto] = useState<Compra | Fornecedor | "compra" | "fornecedor" | "nfe">();
   const fechar = () => setAberto(undefined);
   const compras = useInfiniteQuery({
     queryKey: ["compras", "lista"],
@@ -375,6 +377,8 @@ export function ComprasPage() {
   const gerencia = permissoes.pode("fornecedor:gerenciar");
   const compra = verInsumos && permissoes.pode("compra:criar") && permissoes.pode("compra:receber");
 
+  const importa = verInsumos && permissoes.pode("compra:importar-nfe") && permissoes.pode("compra:criar");
+
   return (
     <section className="cdp" aria-labelledby="compras-titulo">
       <TituloDaTela
@@ -384,9 +388,14 @@ export function ComprasPage() {
         subtitle="Receber uma compra dá entrada no estoque desta unidade."
         actions={
           aba === "compras" ? (
-            compra ? (
-              <Button onClick={() => setAberto("compra")}>Nova compra</Button>
-            ) : null
+            <>
+              {importa ? (
+                <Button variant="secondary" onClick={() => setAberto("nfe")}>
+                  Importar NF-e
+                </Button>
+              ) : null}
+              {compra ? <Button onClick={() => setAberto("compra")}>Nova compra</Button> : null}
+            </>
           ) : aba === "fornecedores" && gerencia ? (
             <Button onClick={() => setAberto("fornecedor")}>Novo fornecedor</Button>
           ) : null
@@ -460,6 +469,11 @@ export function ComprasPage() {
 
       {aberto === "compra" ? (
         <NovaCompra fornecedores={fornecedores.data} insumos={insumos.data ?? []} onFechar={fechar} />
+      ) : null}
+      {aberto === "nfe" ? (
+        <Suspense fallback={null}>
+          <ImportarNfe insumos={insumos.data ?? []} gerencia={gerencia} onFechar={fechar} />
+        </Suspense>
       ) : null}
       {aberto === "fornecedor" || (typeof aberto === "object" && "versao" in aberto) ? (
         <FichaDoFornecedor

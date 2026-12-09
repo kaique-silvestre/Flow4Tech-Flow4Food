@@ -59,6 +59,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "fornecedor:gerenciar": "Criar e editar fornecedores",
   "compra:cancelar": "Cancelar e estornar compra",
   "compra:criar": "Criar compra",
+  "compra:importar-nfe": "Importar NF-e",
   "compra:receber": "Receber compra",
   "compra:ver-precos": "Ver preços de compra",
   "insumo:criar": "Cadastrar insumo",

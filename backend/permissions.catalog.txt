@@ -42,6 +42,7 @@ comanda:ver-comandas-de-outros
 comanda:ver-historico
 compra:cancelar
 compra:criar
+compra:importar-nfe
 compra:receber
 compra:ver-precos
 conta:gerir-google

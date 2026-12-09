@@ -24,6 +24,9 @@ public static class ComprasPermissions
 
     /// <summary>Cancel a purchase not received and reverse a received one.</summary>
     public const string Cancelar = "compra:cancelar";
+
+    /// <summary>Read and import the XML of a note; buying or receiving still needs its own permission.</summary>
+    public const string ImportarNfe = "compra:importar-nfe";
 }
 
 [AuditCatalog]
@@ -40,6 +43,8 @@ public static class ComprasAuditActions
     public const string Cancelar = "compra:cancelar";
 
     public const string Estornar = "compra:estornar";
+
+    public const string ImportarNfe = "compra:importar-nfe";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>
