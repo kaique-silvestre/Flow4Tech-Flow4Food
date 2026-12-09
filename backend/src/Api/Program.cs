@@ -107,6 +107,7 @@ builder.Services.AddSingleton<IDiaDoRelatorio, DiaOperacionalDaUnidade>();
 builder.Services.AddFinanceiro();
 builder.Services.AddSingleton<IDecisaoDePagamento, DecisaoDePagamentoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
+builder.Services.AddSingleton<IPermissaoDeRelatorios, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDoEstoque, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjuste, DecisaoDeAjusteDeEstoque>();
 builder.Services.AddScoped<IUnidadesDeTransferencia, UnidadesDeTransferencia>();

@@ -31,5 +31,12 @@ public static class RegrasDeRelatorio
     /// <summary>The payment methods are free keys (the owner creates them); a filter must look like one so it is never a free-text probe.</summary>
     public static bool MetodoValido(string? metodo) => !string.IsNullOrEmpty(metodo) && metodo.Length <= 40 && metodo.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '-' or '_');
 
+    /// <summary>Cost of goods sold over revenue, in basis points (1/100 of a percent), halves away from zero; null without revenue, because a share of nothing is not a number.</summary>
+    public static long? CmvEmPontosBase(long custoCentavos, long receitaCentavos) =>
+        receitaCentavos <= 0 ? null : (long)Math.Round((decimal)custoCentavos * 10_000 / receitaCentavos, MidpointRounding.AwayFromZero);
+
+    /// <summary>Revenue minus cost, but only when every unit sold had its cost frozen in full: with a partial cost the "margin" would be a lie, so none is shown.</summary>
+    public static long? MargemCentavos(long receitaCentavos, long custoCentavos, bool custoCompleto) => custoCompleto ? receitaCentavos - custoCentavos : null;
+
     public static bool EstadoDeComandaValido(string? estado) => estado is "aberta" or "fechada" or "cancelada";
 }

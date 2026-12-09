@@ -124,7 +124,8 @@ public sealed partial class ComandasEndpointsTests
         await RunAsync("DELETE FROM relatorio_comandas");
         Assert.Equal(0, (await SalesAsync(client, t.Dono)).Totais.Pagamentos);
         var primeira = await BodyAsync<RelReconstrucao>(await SendAsync(client, HttpMethod.Post, Reconstruir, t.Dono), HttpStatusCode.OK);
-        Assert.Equal(4, primeira.Eventos);
+        // Opened, paid, closed, refunded (F4-0227) plus the shift opening and the sold lines of the closing (F4-0229).
+        Assert.Equal(6, primeira.Eventos);
         Assert.Equal(Snap(depois), Snap(await SalesAsync(client, t.Dono)));
         Assert.Equal(historico.Comandas[0].ComandaId, Assert.Single((await HistoryAsync(client, t.Dono, "")).Comandas).ComandaId);
         _ = await BodyAsync<RelReconstrucao>(await SendAsync(client, HttpMethod.Post, Reconstruir, t.Dono), HttpStatusCode.OK);

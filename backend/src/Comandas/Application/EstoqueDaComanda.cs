@@ -141,6 +141,21 @@ public sealed class EstoqueDaComanda(
             cancellationToken);
     }
 
+    /// <summary>The lines as the reports see them once sold: the cost frozen at launch, scaled to the quantity now (rounded to the cent, halves away from zero); lines without a recipe have none.</summary>
+    public async Task<IReadOnlyList<LinhaVendida>> VendidosAsync(IRequestContext request, IReadOnlyList<ItemDaComanda> itens, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(itens);
+        var fichas = (await consumos.ListarAsync(request.Organization.OrganizationId, [.. itens.Select(i => i.Id)], cancellationToken)).ToDictionary(f => f.ItemId);
+        return [.. itens.Select(i =>
+        {
+            var ficha = fichas.GetValueOrDefault(i.Id);
+            long? custo = ficha is null ? null : (long)Math.Round((decimal)ficha.CustoCentavos * i.Quantidade / ficha.Quantidade, MidpointRounding.AwayFromZero);
+            var receita = i.Tipo == TipoDoItem.Normal ? Math.Max(0, i.TotalCentavos - i.PromocaoCentavos) : 0;
+            return new LinhaVendida(i.Id, i.ProdutoId, i.ProdutoNome, i.Quantidade, i.Tipo switch { TipoDoItem.Cortesia => "cortesia", TipoDoItem.Brinde => "brinde", _ => "normal" }, receita, custo, ficha?.CustoCompleto ?? true);
+        })];
+    }
+
     /// <summary>A sold line comes back to stock: every exit it caused is reversed. The bill does not change (money is refunded by the payment).</summary>
     public Task<ResultadoDaDevolucao> DevolverAsync(IRequestContext request, Guid itemId, string? motivo, CancellationToken cancellationToken = default)
     {

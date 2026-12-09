@@ -84,4 +84,27 @@ public sealed class RelatoriosRulesTests
     [InlineData(null, false)]
     public void Only_the_three_comanda_states_are_accepted_as_a_filter(string? estado, bool valido) =>
         Assert.Equal(valido, RegrasDeRelatorio.EstadoDeComandaValido(estado));
+
+    [Theory]
+    [InlineData(1000L, 6000L, 1667L)]
+    [InlineData(500L, 1000L, 5000L)]
+    [InlineData(1L, 3L, 3333L)]
+    [InlineData(0L, 500L, 0L)]
+    [InlineData(700L, 500L, 14000L)]
+    public void The_cmv_is_cost_over_revenue_in_basis_points_rounded_half_away_from_zero(long custo, long receita, long esperado) =>
+        Assert.Equal(esperado, RegrasDeRelatorio.CmvEmPontosBase(custo, receita));
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-100L)]
+    public void There_is_no_cmv_without_revenue(long receita) =>
+        Assert.Null(RegrasDeRelatorio.CmvEmPontosBase(100, receita));
+
+    [Fact]
+    public void The_margin_is_revenue_minus_cost_only_when_the_cost_is_complete()
+    {
+        Assert.Equal(5000L, RegrasDeRelatorio.MargemCentavos(6000, 1000, true));
+        Assert.Equal(-200L, RegrasDeRelatorio.MargemCentavos(800, 1000, true));
+        Assert.Null(RegrasDeRelatorio.MargemCentavos(6000, 1000, false));
+    }
 }

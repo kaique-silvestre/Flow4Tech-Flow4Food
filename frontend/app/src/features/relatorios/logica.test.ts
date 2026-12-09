@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { buscaDeRelatorios, dataCurta, diaSemMovimento, nomeDoOperador, porcento, rotuloDoMetodo } from "./logica";
+import {
+  buscaDeRelatorios,
+  cmvEmPorcento,
+  dataCurta,
+  diaSemMovimento,
+  intervaloDoPeriodo,
+  nomeDoOperador,
+  periodoEmPalavras,
+  porcento,
+  quantidadeComUnidade,
+  rotuloDoMetodo,
+  veredictoDaDiferenca,
+} from "./logica";
 
 describe("sales screen rules", () => {
   it("words a method key, spelling out one it does not know", () => {
@@ -38,5 +50,30 @@ describe("sales screen rules", () => {
     expect(diaSemMovimento({ totais: zero, porMetodo: [], porOperador: [] })).toBe(true);
     expect(diaSemMovimento({ totais: { ...zero, comandasCanceladas: 1 }, porMetodo: [], porOperador: [] })).toBe(false);
     expect(diaSemMovimento({ totais: zero, porMetodo: [{}], porOperador: [] })).toBe(false);
+  });
+});
+
+describe("cash, loss and CMV rules", () => {
+  it("builds the period ending today, and nothing for today (the server's operating day)", () => {
+    const agora = new Date(2026, 11, 9, 15, 0);
+    expect(intervaloDoPeriodo("hoje", agora)).toEqual({});
+    expect(intervaloDoPeriodo("7", agora)).toEqual({ de: "2026-12-03", ate: "2026-12-09" });
+    expect(intervaloDoPeriodo("30", agora)).toEqual({ de: "2026-11-10", ate: "2026-12-09" });
+    expect(intervaloDoPeriodo("mes", agora)).toEqual({ de: "2026-12-01", ate: "2026-12-09" });
+  });
+
+  it("says the cash difference in words", () => {
+    expect(veredictoDaDiferenca(0).rotulo).toBe("Confere");
+    expect(veredictoDaDiferenca(-100).rotulo).toBe("Falta");
+    expect(veredictoDaDiferenca("250").rotulo).toBe("Sobra");
+  });
+
+  it("writes CMV, quantities and periods", () => {
+    expect(cmvEmPorcento(3000)).toBe("30,0%");
+    expect(cmvEmPorcento(3333)).toBe("33,3%");
+    expect(quantidadeComUnidade(2.5, "kg")).toBe("2,5 kg");
+    expect(quantidadeComUnidade(3, null)).toBe("3");
+    expect(periodoEmPalavras("2026-12-09", "2026-12-09")).toBe("09/12/2026");
+    expect(periodoEmPalavras("2026-12-03", "2026-12-09")).toBe("03/12/2026 a 09/12/2026");
   });
 });

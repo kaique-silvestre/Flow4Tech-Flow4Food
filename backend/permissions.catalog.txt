@@ -101,6 +101,9 @@ promocao:ver
 recuperacao:redefinir
 recuperacao:solicitar
 relatorio:reconstruir
+relatorio:ver-caixa
+relatorio:ver-custos
+relatorio:ver-perdas
 relatorio:ver-vendas
 reserva:chegou
 reserva:gerenciar

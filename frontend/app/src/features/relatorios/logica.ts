@@ -92,3 +92,71 @@ export function diaSemMovimento(v: {
     v.porOperador.length === 0
   );
 }
+
+export const PERIODOS = [
+  { value: "hoje", label: "Hoje" },
+  { value: "7", label: "7 dias" },
+  { value: "30", label: "30 dias" },
+  { value: "mes", label: "Mês atual" },
+] as const;
+export type Periodo = (typeof PERIODOS)[number]["value"];
+
+const doisDigitos = (n: number) => String(n).padStart(2, "0");
+const diaLocal = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+
+/** The `de`/`ate` of a period ending today (this device's calendar). "Hoje" sends nothing: the server answers with its own operating day. */
+export function intervaloDoPeriodo(periodo: Periodo, agora: Date): { de?: string; ate?: string } {
+  if (periodo === "hoje") {
+    return {};
+  }
+
+  const inicio = new Date(
+    agora.getFullYear(),
+    agora.getMonth(),
+    periodo === "mes" ? 1 : agora.getDate() - (Number(periodo) - 1),
+  );
+  return { de: diaLocal(inicio), ate: diaLocal(agora) };
+}
+
+/** `de` and `ate` of the answer as words: one day or a range. */
+export function periodoEmPalavras(de: string, ate: string): string {
+  return de === ate ? dataCurta(de) : `${dataCurta(de)} a ${dataCurta(ate)}`;
+}
+
+/** The cash difference said in words, so it never rests on color or sign alone. */
+export function veredictoDaDiferenca(centavos: number | string): {
+  rotulo: string;
+  tom: "success" | "warning" | "alert";
+} {
+  const valor = Number(centavos);
+  if (valor === 0) {
+    return { rotulo: "Confere", tom: "success" };
+  }
+
+  return valor < 0 ? { rotulo: "Falta", tom: "alert" } : { rotulo: "Sobra", tom: "warning" };
+}
+
+const SITUACOES_DO_TURNO: Readonly<Record<string, string>> = {
+  concluida: "Concluído",
+  pendente: "Aguardando aprovação",
+  aprovada: "Aprovado",
+};
+
+export function rotuloDaSituacaoDoTurno(chave: string): string {
+  return SITUACOES_DO_TURNO[chave] ?? chave;
+}
+
+/** Cost over revenue in basis points (3000) as "30,0%". */
+export function cmvEmPorcento(pontosBase: number | string): string {
+  return `${(Number(pontosBase) / 100).toFixed(1).replace(".", ",")}%`;
+}
+
+export function rotuloDoTipoDeCortesia(chave: string): string {
+  return chave === "brinde" ? "Brinde" : "Cortesia";
+}
+
+/** `2,5 kg`; the base unit may be unknown. */
+export function quantidadeComUnidade(quantidade: number | string, unidade: string | null): string {
+  const texto = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(quantidade));
+  return unidade ? `${texto} ${unidade}` : texto;
+}

@@ -413,10 +413,12 @@ public sealed class GestaoDoRecebimento(
 
                 var vendidos = (await rodadas.ListarItensAsync(org.OrganizationId, comandaId, ct)).Where(i => i.Estado == EstadoDoItem.Lancado).ToList();
                 await estoque.BaixarAsync(request, comanda, vendidos, ct);
+                var linhas = await estoque.VendidosAsync(request, vendidos, ct);
 
                 var json = new JsonObject { ["comandaNumero"] = comanda.Numero, ["totalCentavos"] = conta.TotalCentavos, ["pagoCentavos"] = conta.PagoCentavos, ["versao"] = versao + 1 };
                 await audit.RecordAsync(request, new AuditEntry { Action = ComandasAuditActions.FecharComanda, ObjectType = "comanda", ObjectId = comandaId.ToString("D"), After = json }, ct);
                 await eventos.PublicarAsync(org, new ComandaFechada(EntityId.New().Value, comandaId, comanda.UnidadeId, comanda.Numero, conta.TotalCentavos, request.UserId), ct);
+                await eventos.PublicarAsync(org, new ComandaItensVendidos(EntityId.New().Value, comandaId, comanda.UnidadeId, linhas), ct);
                 return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.Ok, Conta: conta, Versao: versao + 1, Estado: EstadoDaComanda.Fechada);
             },
             cancellationToken);

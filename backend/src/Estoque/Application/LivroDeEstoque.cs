@@ -164,8 +164,11 @@ public interface IEventosDoEstoque
     Task PublicarAsync(OrganizationContext organization, IDomainEvent evento, CancellationToken cancellationToken);
 }
 
-/// <summary>One per written movement. The balance check listens to it; alerts and availability will too.</summary>
-public sealed record EstoqueMovimentado(Guid EventId, Guid UnidadeId, Guid InsumoId, Guid MovimentoId) : IDomainEvent
+/// <summary>
+/// One per written movement. The balance check listens to it; alerts and availability too. The trailing fields (F4-0229, for the loss report) carry what the movement says, so a listener of another
+/// module never reads the movements table; events written before they existed deserialize with the defaults. <paramref name="Quantidade"/> and <paramref name="ValorCentavos"/> are the signed change.
+/// </summary>
+public sealed record EstoqueMovimentado(Guid EventId, Guid UnidadeId, Guid InsumoId, Guid MovimentoId, string Tipo = "", decimal Quantidade = 0, long ValorCentavos = 0, string Motivo = "", Guid? UsuarioId = null, Guid? EstornaId = null) : IDomainEvent
 {
     public const string Type = "estoque.movimentado";
 
@@ -351,7 +354,7 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
             estorna,
             lancamento.Origem);
         await store.GravarAsync(org, movimento, ct);
-        await eventos.PublicarAsync(request.Organization, new EstoqueMovimentado(EntityId.New().Value, movimento.UnidadeId, movimento.InsumoId, movimento.Id), ct);
+        await eventos.PublicarAsync(request.Organization, new EstoqueMovimentado(EntityId.New().Value, movimento.UnidadeId, movimento.InsumoId, movimento.Id, movimento.Tipo, movimento.Quantidade, movimento.ValorCentavos, movimento.Motivo, movimento.UsuarioId, movimento.EstornaId), ct);
         return new MovimentoLancado(movimento, false);
     }
 

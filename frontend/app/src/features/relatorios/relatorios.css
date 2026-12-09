@@ -3,7 +3,7 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--f4-space-3);
+  gap: var(--f4-space-6);
 }
 
 .relatorios :is(.f4-notice, .f4-empty),
@@ -35,7 +35,7 @@
 
 .relatorios-duas {
   display: grid;
-  gap: var(--f4-space-3);
+  gap: var(--f4-space-6);
   grid-template-columns: 1fr;
 }
 
@@ -103,7 +103,7 @@
 .relatorios-esqueleto {
   display: flex;
   flex-direction: column;
-  gap: var(--f4-space-3);
+  gap: var(--f4-space-6);
 }
 
 .relatorios-esqueleto-cartoes {
@@ -135,4 +135,62 @@
   .relatorios-bloco {
     animation: none;
   }
+}
+
+/* Tabs of the report: the panels are columns with the same 24px between groups as the page. */
+.relatorios-abas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.relatorios-painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.relatorios-painel:focus-visible {
+  outline: 2px solid var(--f4-focus, var(--f4-accent));
+  outline-offset: 2px;
+}
+
+.relatorios-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+/* A figure never breaks in the middle of its value. */
+.relatorios :is(.f4-num, .f4-stat-value, .f4-badge) {
+  white-space: nowrap;
+}
+
+.relatorios-diferenca {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--f4-space-1);
+}
+
+.relatorios-motivo {
+  display: inline-block;
+  min-width: 12ch;
+  overflow-wrap: anywhere;
+}
+
+.relatorios-aviso {
+  padding-top: var(--f4-space-2);
+}
+
+/* An inactive panel stays out of the flow: `display: flex` above would otherwise beat the `hidden` Radix sets and leave an invisible gap under the tabs. */
+.relatorios-painel[hidden] {
+  display: none;
+}
+
+/* The tabs wrap on a narrow box instead of being cut at the edge. */
+.relatorios-abas > .f4-tablist {
+  flex-wrap: wrap;
 }

@@ -5189,6 +5189,187 @@
         "x-permission": "relatorio:ver-vendas"
       }
     },
+    "/relatorios/fechamento-de-caixa": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getFechamentoDeCaixa",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "operadorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FechamentoDeCaixaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-caixa"
+      }
+    },
+    "/relatorios/perdas-e-cortesias": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getPerdasECortesias",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "responsavelId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerdasECortesiasDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-perdas"
+      }
+    },
+    "/relatorios/cmv-por-produto": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getCmvPorProduto",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmvPorProdutoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-vendas"
+      }
+    },
     "/relatorios/reconstruir": {
       "post": {
         "tags": [
@@ -13138,6 +13319,54 @@
           }
         }
       },
+      "CaixaPorOperadorDto": {
+        "required": [
+          "operadorId",
+          "turnos",
+          "esperadoCentavos",
+          "contadoCentavos",
+          "diferencaCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "operadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "esperadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diferencaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "CancelarComandaRequest": {
         "required": [
           "versao",
@@ -13386,6 +13615,145 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CmvDoProdutoDto": {
+        "required": [
+          "produtoId",
+          "produtoNome",
+          "quantidade",
+          "receitaCentavos",
+          "custoCentavos",
+          "margemCentavos",
+          "cmvPontosBase",
+          "custoCompleto"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCompleto": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "CmvPorProdutoDto": {
+        "required": [
+          "de",
+          "ate",
+          "unidadeId",
+          "receitaCentavos",
+          "custoCentavos",
+          "margemCentavos",
+          "cmvPontosBase",
+          "produtos"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmvDoProdutoDto"
+            }
           }
         }
       },
@@ -14926,6 +15294,63 @@
           },
           "emailEnviado": {
             "type": "boolean"
+          }
+        }
+      },
+      "CortesiaDto": {
+        "required": [
+          "itemId",
+          "comandaId",
+          "dia",
+          "tipo",
+          "produtoNome",
+          "quantidade",
+          "valorDeTabelaCentavos",
+          "motivo",
+          "responsavelId"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "produtoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDeTabelaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -16566,6 +16991,69 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "FechamentoDeCaixaDto": {
+        "required": [
+          "de",
+          "ate",
+          "unidadeId",
+          "esperadoCentavos",
+          "contadoCentavos",
+          "diferencaCentavos",
+          "porOperador",
+          "turnos"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "esperadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diferencaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "porOperador": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaixaPorOperadorDto"
+            }
+          },
+          "turnos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurnoDeCaixaDto"
+            }
           }
         }
       },
@@ -19618,6 +20106,140 @@
           }
         }
       },
+      "PerdaDto": {
+        "required": [
+          "movimentoId",
+          "dia",
+          "insumoId",
+          "insumoNome",
+          "unidadeBase",
+          "quantidade",
+          "valorCentavos",
+          "motivo",
+          "responsavelId"
+        ],
+        "type": "object",
+        "properties": {
+          "movimentoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insumoNome": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PerdasECortesiasDto": {
+        "required": [
+          "de",
+          "ate",
+          "unidadeId",
+          "totalDeCortesias",
+          "valorDeTabelaDasCortesiasCentavos",
+          "totalDePerdas",
+          "valorDasPerdasCentavos",
+          "cortesias",
+          "perdas"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalDeCortesias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDeTabelaDasCortesiasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "totalDePerdas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorDasPerdasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cortesias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CortesiaDto"
+            }
+          },
+          "perdas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerdaDto"
+            }
+          }
+        }
+      },
       "PerfilDto": {
         "required": [
           "id",
@@ -21910,6 +22532,96 @@
           "unidadeDestinoId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "TurnoDeCaixaDto": {
+        "required": [
+          "turnoId",
+          "operadorId",
+          "dia",
+          "abertoEm",
+          "fechadoEm",
+          "fundoCentavos",
+          "esperadoCentavos",
+          "contadoCentavos",
+          "diferencaCentavos",
+          "situacao",
+          "aprovadoPor",
+          "motivoDaAprovacao"
+        ],
+        "type": "object",
+        "properties": {
+          "turnoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "abertoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fechadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fundoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "esperadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diferencaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "aprovadoPor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "motivoDaAprovacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

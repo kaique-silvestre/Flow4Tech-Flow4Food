@@ -13,7 +13,10 @@ Os relatórios do dono (vendas do dia, histórico de comandas, depois DRE e CMV)
 - **Estorno sem o pagamento**: na entrega ao vivo é erro e o evento é reentregue (o pagamento pode estar a caminho); na reconstrução todos os eventos já existem, então é órfão: é ignorado, registrado no log técnico (`relatorios.evento-orfao-ignorado`) e contado em `Ignorados` na resposta e na auditoria, sem abortar a reconstrução.
 - **Operador**: nas vendas é quem registrou o pagamento ou o estorno; no histórico, o garçom ou quem fechou/cancelou.
 
+- **Caixa, perdas, cortesias e CMV (F4-0229, migração 0229)**: mais quatro tabelas na mesma base (`relatorio_turnos_caixa`, `relatorio_cortesias`, `relatorio_perdas`, `relatorio_itens_vendidos`), alimentadas por `caixa.*`, `comanda.item-cortesia|brinde|cancelado`, `estoque.movimentado` (só `saida-perda` e o estorno dela; a reconstrução filtra os outros em SQL) e `comanda.itens-vendidos`, evento novo publicado no fechamento com o custo congelado no lançamento. Arestas novas `Relatorios -> Caixa|Estoque` (contratos de Application). Custo é dado sensível: `relatorio:ver-custos` decide no servidor se custo, margem, CMV e valor da perda saem.
+
 ## Consequences
+- F4-0229 limite conhecido: eventos antigos não têm `Tipo` em `estoque.movimentado` nem existe `comanda.itens-vendidos` para comandas fechadas antes deste ticket, então a reconstrução NÃO preenche perdas nem CMV do passado (só caixa e cortesias, que já tinham evento). Nota para a importação do legado (F4-0238) e a Fase 5.
 - Um relatório pesado não bloqueia o salão; o custo é um atraso de poucos segundos entre o evento e o número.
 - **Limite conhecido**: a reconstrução recalcula o dia de cada evento com a agenda atual da unidade (fuso e virada do dia operacional). Se a virada mudou depois, eventos próximos dela podem trocar de dia e um dia fechado pode divergir do que foi visto na época. Aceito até haver pedido de dono; a saída seria gravar o dia no próprio evento.
 - Reconstruir bloqueia os consumidores da organização enquanto roda e relê todo o outbox.

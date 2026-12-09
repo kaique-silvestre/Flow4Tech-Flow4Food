@@ -284,6 +284,20 @@ public sealed record ComandaFechada(Guid EventId, Guid ComandaId, Guid UnidadeId
     public string EventType => Type;
 }
 
+/// <summary>
+/// One line of a closed comanda as the reports need it (F4-0229). <paramref name="Tipo"/> is <c>normal</c>, <c>cortesia</c> or <c>brinde</c>; <paramref name="ReceitaCentavos"/> is what the line charged (zero for a courtesy
+/// or a gift, the line promotion already taken off); <paramref name="CustoCentavos"/> is the cost frozen with the line when it was launched, scaled to the quantity (null: the product has no recipe).
+/// </summary>
+public sealed record LinhaVendida(Guid ItemId, Guid ProdutoId, string ProdutoNome, int Quantidade, string Tipo, long ReceitaCentavos, long? CustoCentavos, bool CustoCompleto);
+
+/// <summary>The lines that were sold when the comanda closed, with the cost frozen at launch (<c>comanda.itens-vendidos</c>). The cost is sensitive: only the reports read it, and they hide it without <c>relatorio:ver-custos</c>.</summary>
+public sealed record ComandaItensVendidos(Guid EventId, Guid ComandaId, Guid UnidadeId, IReadOnlyList<LinhaVendida> Itens) : IDomainEvent
+{
+    public const string Type = "comanda.itens-vendidos";
+
+    public string EventType => Type;
+}
+
 /// <summary>Port: the rounds and items of the current organization. Runs inside a unit of work (RLS filters; nothing here names the organization in a filter).</summary>
 public interface IRodadasStore
 {

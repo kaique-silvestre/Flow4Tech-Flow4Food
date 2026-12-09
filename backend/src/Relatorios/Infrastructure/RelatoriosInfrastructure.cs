@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
+using Flow4Tech.Caixa.Application;
 using Flow4Tech.Comandas.Application;
+using Flow4Tech.Estoque.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
@@ -78,6 +80,93 @@ internal sealed class LinhaDoHistorico
     public string Metodos { get; set; } = "";
 }
 
+internal sealed class LinhaDeTurno
+{
+    public Guid TurnoId { get; set; }
+
+    public Guid OperadorId { get; set; }
+
+    public DateOnly Dia { get; set; }
+
+    public DateTimeOffset? AbertoEm { get; set; }
+
+    public DateTimeOffset FechadoEm { get; set; }
+
+    public long Fundo { get; set; }
+
+    public long Esperado { get; set; }
+
+    public long Contado { get; set; }
+
+    public long Diferenca { get; set; }
+
+    public string Situacao { get; set; } = "";
+
+    public Guid? AprovadoPor { get; set; }
+
+    public string? Motivo { get; set; }
+}
+
+internal sealed class LinhaDeCortesia
+{
+    public Guid ItemId { get; set; }
+
+    public Guid ComandaId { get; set; }
+
+    public DateOnly Dia { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public string ProdutoNome { get; set; } = "";
+
+    public int Quantidade { get; set; }
+
+    public long Valor { get; set; }
+
+    public string Motivo { get; set; } = "";
+
+    public Guid ResponsavelId { get; set; }
+}
+
+internal sealed class LinhaDePerdaLida
+{
+    public Guid MovimentoId { get; set; }
+
+    public DateOnly Dia { get; set; }
+
+    public Guid InsumoId { get; set; }
+
+    public decimal Quantidade { get; set; }
+
+    public long Valor { get; set; }
+
+    public string Motivo { get; set; } = "";
+
+    public Guid ResponsavelId { get; set; }
+}
+
+internal sealed class TotalDeLinhas
+{
+    public int Linhas { get; set; }
+
+    public long Valor { get; set; }
+}
+
+internal sealed class LinhaDeProdutoVendido
+{
+    public Guid ProdutoId { get; set; }
+
+    public string ProdutoNome { get; set; } = "";
+
+    public long Quantidade { get; set; }
+
+    public long Receita { get; set; }
+
+    public long Custo { get; set; }
+
+    public bool Completo { get; set; }
+}
+
 internal sealed class Contagem
 {
     public int Total { get; set; }
@@ -89,6 +178,9 @@ internal sealed class Contagem
 /// </summary>
 public sealed class PostgresRelatoriosStore : IRelatoriosStore
 {
+    /// <summary>The most lines a list answers (the totals still cover the whole period).</summary>
+    private const int LimiteDasLinhas = 1000;
+
     public async Task<IReadOnlyList<VendasPorMetodo>> VendasPorMetodoAsync(Guid organizationId, FiltroDeVendas filtro, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -165,6 +257,78 @@ public sealed class PostgresRelatoriosStore : IRelatoriosStore
             total);
     }
 
+    public async Task<IReadOnlyList<TurnoDeCaixa>> TurnosFechadosAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, pessoa) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.PessoaId);
+        var linhas = await context.Database.SqlQuery<LinhaDeTurno>(
+            $"""
+            SELECT turno_id AS "TurnoId", operador_id AS "OperadorId", dia AS "Dia", aberto_em AS "AbertoEm", fechado_em AS "FechadoEm", COALESCE(fundo_centavos, 0) AS "Fundo",
+                   esperado_centavos AS "Esperado", contado_centavos AS "Contado", diferenca_centavos AS "Diferenca", situacao AS "Situacao", aprovado_por AS "AprovadoPor", motivo_aprovacao AS "Motivo"
+            FROM relatorio_turnos_caixa
+            WHERE unidade_id = {unidade} AND fechado_em IS NOT NULL AND dia BETWEEN {de} AND {ate} AND ({pessoa}::uuid IS NULL OR operador_id = {pessoa}::uuid)
+            ORDER BY fechado_em, turno_id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new TurnoDeCaixa(l.TurnoId, l.OperadorId, l.Dia, l.AbertoEm, l.FechadoEm, l.Fundo, l.Esperado, l.Contado, l.Diferenca, l.Situacao, l.AprovadoPor, l.Motivo))];
+    }
+
+    public async Task<(TotaisDeCortesias Totais, IReadOnlyList<CortesiaDoRelatorio> Linhas)> CortesiasAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, pessoa, limite) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.PessoaId, LimiteDasLinhas);
+        var totais = (await context.Database.SqlQuery<TotalDeLinhas>(
+            $"""
+            SELECT COUNT(*)::int AS "Linhas", COALESCE(SUM(valor_centavos), 0)::bigint AS "Valor" FROM relatorio_cortesias
+            WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND NOT cancelada AND ({pessoa}::uuid IS NULL OR responsavel_id = {pessoa}::uuid)
+            """).ToListAsync(cancellationToken)).Single();
+        var linhas = await context.Database.SqlQuery<LinhaDeCortesia>(
+            $"""
+            SELECT item_id AS "ItemId", comanda_id AS "ComandaId", dia AS "Dia", tipo AS "Tipo", produto_nome AS "ProdutoNome", quantidade AS "Quantidade", valor_centavos AS "Valor", motivo AS "Motivo", responsavel_id AS "ResponsavelId"
+            FROM relatorio_cortesias
+            WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND NOT cancelada AND ({pessoa}::uuid IS NULL OR responsavel_id = {pessoa}::uuid)
+            ORDER BY dia DESC, ocorrido_em DESC, item_id LIMIT {limite}
+            """).ToListAsync(cancellationToken);
+        return (new TotaisDeCortesias(totais.Linhas, totais.Valor), [.. linhas.Select(l => new CortesiaDoRelatorio(l.ItemId, l.ComandaId, l.Dia, l.Tipo, l.ProdutoNome, l.Quantidade, l.Valor, l.Motivo, l.ResponsavelId))]);
+    }
+
+    public async Task<(TotaisDePerdas Totais, IReadOnlyList<LinhaDePerda> Linhas)> PerdasAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, pessoa, limite) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.PessoaId, LimiteDasLinhas);
+        var totais = (await context.Database.SqlQuery<TotalDeLinhas>(
+            $"""
+            SELECT COUNT(*)::int AS "Linhas", COALESCE(SUM(valor_centavos), 0)::bigint AS "Valor" FROM relatorio_perdas
+            WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND NOT estornada AND ({pessoa}::uuid IS NULL OR responsavel_id = {pessoa}::uuid)
+            """).ToListAsync(cancellationToken)).Single();
+        var linhas = await context.Database.SqlQuery<LinhaDePerdaLida>(
+            $"""
+            SELECT movimento_id AS "MovimentoId", dia AS "Dia", insumo_id AS "InsumoId", quantidade AS "Quantidade", valor_centavos AS "Valor", motivo AS "Motivo", responsavel_id AS "ResponsavelId"
+            FROM relatorio_perdas
+            WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND NOT estornada AND ({pessoa}::uuid IS NULL OR responsavel_id = {pessoa}::uuid)
+            ORDER BY dia DESC, ocorrido_em DESC, movimento_id LIMIT {limite}
+            """).ToListAsync(cancellationToken);
+        return (new TotaisDePerdas(totais.Linhas, totais.Valor), [.. linhas.Select(l => new LinhaDePerda(l.MovimentoId, l.Dia, l.InsumoId, l.Quantidade, l.Valor, l.Motivo, l.ResponsavelId))]);
+    }
+
+    public async Task<IReadOnlyList<LinhaDeCmv>> CmvAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate) = (filtro.UnidadeId, filtro.De, filtro.Ate);
+        var linhas = await context.Database.SqlQuery<LinhaDeProdutoVendido>(
+            $"""
+            SELECT produto_id AS "ProdutoId", MAX(produto_nome) AS "ProdutoNome", SUM(quantidade)::bigint AS "Quantidade", SUM(receita_centavos)::bigint AS "Receita",
+                   COALESCE(SUM(custo_centavos), 0)::bigint AS "Custo", BOOL_AND(custo_centavos IS NOT NULL AND custo_completo) AS "Completo"
+            FROM relatorio_itens_vendidos
+            WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND tipo = 'normal'
+            GROUP BY produto_id ORDER BY SUM(receita_centavos) DESC, MAX(produto_nome), produto_id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new LinhaDeCmv(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.Receita, l.Custo, l.Completo))];
+    }
+
     private static async Task<RelatoriosDbContext> SomenteLeituraAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         var context = new RelatoriosDbContext(TenantUnitOfWork.Require(organizationId));
@@ -198,7 +362,16 @@ internal sealed class PagamentoConhecido
 /// </summary>
 internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias)
 {
-    public static readonly string[] Tipos = [ComandaAberta.Type, ComandaFechada.Type, ComandaCancelada.Type, PagamentoRegistrado.Type, PagamentoEstornado.Type];
+    public static readonly string[] Tipos =
+    [
+        ComandaAberta.Type, ComandaFechada.Type, ComandaCancelada.Type, PagamentoRegistrado.Type, PagamentoEstornado.Type,
+        CaixaAberto.Type, CaixaFechado.Type, CaixaDiferencaAprovada.Type,
+        ItemCortesia.Type, ItemBrinde.Type, ItemCancelado.Type, ComandaItensVendidos.Type,
+        EstoqueMovimentado.Type,
+    ];
+
+    /// <summary>Of the stock movements only the losses and the reversals matter here; the rebuild skips the others in SQL so it counts only events it applies.</summary>
+    public static readonly string[] TiposDeMovimentoDoRelatorio = [TiposDeMovimento.SaidaPerda, TiposDeMovimento.Estorno];
 
     /// <summary>Lock key of the organization's read model: consumers take it shared, the rebuild takes it exclusive, so a rebuild never interleaves with an event being applied.</summary>
     public static string Chave(Guid organizationId) => string.Create(CultureInfo.InvariantCulture, $"relatorios:{organizationId:N}");
@@ -254,6 +427,7 @@ internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias)
                         ON CONFLICT (organizacao_id, comanda_id) DO UPDATE SET estado = 'cancelada', dia = EXCLUDED.dia, encerrada_por = EXCLUDED.encerrada_por, encerrada_em = EXCLUDED.encerrada_em
                         """,
                         cancellationToken);
+                    _ = await context.Database.ExecuteSqlAsync($"UPDATE relatorio_cortesias SET cancelada = true WHERE comanda_id = {e.ComandaId}", cancellationToken);
                     break;
                 }
 
@@ -295,6 +469,126 @@ internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias)
                         DO UPDATE SET estornos = relatorio_vendas_dia.estornos + 1, estornado_centavos = relatorio_vendas_dia.estornado_centavos + EXCLUDED.estornado_centavos
                         """,
                         cancellationToken);
+                    break;
+                }
+
+            case CaixaAberto.Type:
+                {
+                    var e = JsonSerializer.Deserialize<CaixaAberto>(message.Payload)!;
+                    _ = await context.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO relatorio_turnos_caixa (organizacao_id, turno_id, unidade_id, operador_id, aberto_em, fundo_centavos)
+                        VALUES ({org}, {e.TurnoId}, {e.UnidadeId}, {e.OperadorId}, {quando}, {e.FundoCentavos})
+                        ON CONFLICT (organizacao_id, turno_id) DO UPDATE SET aberto_em = EXCLUDED.aberto_em, fundo_centavos = EXCLUDED.fundo_centavos
+                        """,
+                        cancellationToken);
+                    break;
+                }
+
+            case CaixaFechado.Type:
+                {
+                    var e = JsonSerializer.Deserialize<CaixaFechado>(message.Payload)!;
+                    var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                    _ = await context.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO relatorio_turnos_caixa (organizacao_id, turno_id, unidade_id, operador_id, dia, fechado_em, esperado_centavos, contado_centavos, diferenca_centavos, situacao)
+                        VALUES ({org}, {e.TurnoId}, {e.UnidadeId}, {e.OperadorId}, {dia}, {quando}, {e.EsperadoCentavos}, {e.ContadoCentavos}, {e.DiferencaCentavos}, {e.Situacao})
+                        ON CONFLICT (organizacao_id, turno_id) DO UPDATE SET dia = EXCLUDED.dia, fechado_em = EXCLUDED.fechado_em, esperado_centavos = EXCLUDED.esperado_centavos,
+                          contado_centavos = EXCLUDED.contado_centavos, diferenca_centavos = EXCLUDED.diferenca_centavos, situacao = EXCLUDED.situacao
+                        """,
+                        cancellationToken);
+                    break;
+                }
+
+            case CaixaDiferencaAprovada.Type:
+                {
+                    var e = JsonSerializer.Deserialize<CaixaDiferencaAprovada>(message.Payload)!;
+                    var linhas = await context.Database.ExecuteSqlAsync(
+                        $"UPDATE relatorio_turnos_caixa SET aprovado_por = {e.AprovadorId}, motivo_aprovacao = {e.Motivo}, situacao = 'aprovada' WHERE turno_id = {e.TurnoId} AND fechado_em IS NOT NULL",
+                        cancellationToken);
+                    if (linhas == 0)
+                    {
+                        return reconstrucao ? false : throw new InvalidOperationException("The approval arrived before the closing it approves; the delivery is retried.");
+                    }
+
+                    break;
+                }
+
+            case ItemCortesia.Type:
+                {
+                    var e = JsonSerializer.Deserialize<ItemCortesia>(message.Payload)!;
+                    var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                    _ = await context.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO relatorio_cortesias (organizacao_id, item_id, comanda_id, unidade_id, dia, ocorrido_em, tipo, produto_id, produto_nome, quantidade, valor_centavos, motivo, responsavel_id)
+                        VALUES ({org}, {e.ItemId}, {e.ComandaId}, {e.UnidadeId}, {dia}, {quando}, 'cortesia', {e.ProdutoId}, {e.ProdutoNome}, {e.Quantidade}, {e.ValorDeTabelaCentavos}, {e.Motivo}, {e.DadaPor})
+                        ON CONFLICT DO NOTHING
+                        """,
+                        cancellationToken);
+                    break;
+                }
+
+            case ItemBrinde.Type:
+                {
+                    var e = JsonSerializer.Deserialize<ItemBrinde>(message.Payload)!;
+                    var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                    _ = await context.Database.ExecuteSqlAsync(
+                        $"""
+                        INSERT INTO relatorio_cortesias (organizacao_id, item_id, comanda_id, unidade_id, dia, ocorrido_em, tipo, produto_id, produto_nome, quantidade, valor_centavos, motivo, responsavel_id)
+                        VALUES ({org}, {e.ItemId}, {e.ComandaId}, {e.UnidadeId}, {dia}, {quando}, 'brinde', {e.ProdutoId}, {e.ProdutoNome}, {e.Quantidade}, {e.ValorDeTabelaCentavos}, {e.Motivo}, {e.DadoPor})
+                        ON CONFLICT DO NOTHING
+                        """,
+                        cancellationToken);
+                    break;
+                }
+
+            case ItemCancelado.Type:
+                {
+                    // Most cancelled items are plain lines, not courtesies: no row to mark is the normal case, never an error.
+                    var e = JsonSerializer.Deserialize<ItemCancelado>(message.Payload)!;
+                    _ = await context.Database.ExecuteSqlAsync($"UPDATE relatorio_cortesias SET cancelada = true WHERE item_id = {e.ItemId}", cancellationToken);
+                    break;
+                }
+
+            case ComandaItensVendidos.Type:
+                {
+                    var e = JsonSerializer.Deserialize<ComandaItensVendidos>(message.Payload)!;
+                    var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                    foreach (var item in e.Itens)
+                    {
+                        _ = await context.Database.ExecuteSqlAsync(
+                            $"""
+                            INSERT INTO relatorio_itens_vendidos (organizacao_id, item_id, comanda_id, unidade_id, dia, produto_id, produto_nome, tipo, quantidade, receita_centavos, custo_centavos, custo_completo)
+                            VALUES ({org}, {item.ItemId}, {e.ComandaId}, {e.UnidadeId}, {dia}, {item.ProdutoId}, {item.ProdutoNome}, {item.Tipo}, {item.Quantidade}, {item.ReceitaCentavos}, {item.CustoCentavos}, {item.CustoCompleto})
+                            ON CONFLICT DO NOTHING
+                            """,
+                            cancellationToken);
+                    }
+
+                    break;
+                }
+
+            case EstoqueMovimentado.Type:
+                {
+                    var e = JsonSerializer.Deserialize<EstoqueMovimentado>(message.Payload)!;
+                    if (e.Tipo == TiposDeMovimento.SaidaPerda)
+                    {
+                        var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                        var quantidade = Math.Abs(e.Quantidade);
+                        var valor = Math.Abs(e.ValorCentavos);
+                        _ = await context.Database.ExecuteSqlAsync(
+                            $"""
+                            INSERT INTO relatorio_perdas (organizacao_id, movimento_id, unidade_id, dia, ocorrido_em, insumo_id, quantidade, valor_centavos, motivo, responsavel_id)
+                            VALUES ({org}, {e.MovimentoId}, {e.UnidadeId}, {dia}, {quando}, {e.InsumoId}, {quantidade}, {valor}, {e.Motivo}, {e.UsuarioId ?? Guid.Empty})
+                            ON CONFLICT DO NOTHING
+                            """,
+                            cancellationToken);
+                    }
+                    else if (e.Tipo == TiposDeMovimento.Estorno && e.EstornaId is { } original)
+                    {
+                        _ = await context.Database.ExecuteSqlAsync($"UPDATE relatorio_perdas SET estornada = true WHERE movimento_id = {original}", cancellationToken);
+                    }
+
                     break;
                 }
 
@@ -364,10 +658,15 @@ internal sealed class ReconstrutorDeRelatorios(ProjetorDeRelatorios projetor, IP
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_vendas_dia", cancellationToken);
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_pagamentos", cancellationToken);
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_comandas", cancellationToken);
+            _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_turnos_caixa", cancellationToken);
+            _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_cortesias", cancellationToken);
+            _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_perdas", cancellationToken);
+            _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_itens_vendidos", cancellationToken);
         }
 
         var memoria = new Dictionary<(Guid Unidade, DateTimeOffset Minuto), DateOnly>();
         var tipos = ProjetorDeRelatorios.Tipos;
+        var movimentos = ProjetorDeRelatorios.TiposDeMovimentoDoRelatorio;
         var (ultimoEm, ultimoId) = (DateTimeOffset.UnixEpoch, Guid.Empty);
         var (total, ignorados) = (0, 0);
         while (true)
@@ -378,7 +677,7 @@ internal sealed class ReconstrutorDeRelatorios(ProjetorDeRelatorios projetor, IP
                 lote = await context.Database.SqlQuery<EventoLido>(
                     $"""
                     SELECT id AS "Id", tipo AS "Tipo", payload::text AS "Payload", ocorrido_em AS "OcorridoEm" FROM outbox_eventos
-                    WHERE tipo = ANY({tipos}) AND (ocorrido_em, id) > ({ultimoEm}, {ultimoId})
+                    WHERE tipo = ANY({tipos}) AND (tipo <> {EstoqueMovimentado.Type} OR payload->>'Tipo' = ANY({movimentos})) AND (ocorrido_em, id) > ({ultimoEm}, {ultimoId})
                     ORDER BY ocorrido_em, id LIMIT {Lote}
                     """).ToListAsync(cancellationToken);
             }

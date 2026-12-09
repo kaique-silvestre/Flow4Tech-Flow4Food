@@ -79,3 +79,70 @@ export function useNomesDasContas(enabled: boolean) {
     },
   });
 }
+
+export interface Intervalo {
+  de?: string | undefined;
+  ate?: string | undefined;
+}
+
+const consulta = (i: Intervalo) => ({ ...(i.de ? { de: i.de } : {}), ...(i.ate ? { ate: i.ate } : {}) });
+
+/** The cash shifts closed in the period, with expected, counted and difference as the closing wrote them. */
+export function useFechamentoDeCaixa(i: Intervalo, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "caixa", i.de ?? "hoje", i.ate ?? "hoje"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/fechamento-de-caixa", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("caixa");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** Courtesies, gifts and stock losses with the reason and who answered for them. */
+export function usePerdasECortesias(i: Intervalo, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "perdas", i.de ?? "hoje", i.ate ?? "hoje"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/perdas-e-cortesias", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("perdas");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** Revenue per product; cost, margin and CMV come only when the caller may see costs (the fields are absent otherwise). */
+export function useCmvPorProduto(i: Intervalo, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "cmv", i.de ?? "hoje", i.ate ?? "hoje"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/cmv-por-produto", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("cmv");
+      }
+
+      return data;
+    },
+  });
+}

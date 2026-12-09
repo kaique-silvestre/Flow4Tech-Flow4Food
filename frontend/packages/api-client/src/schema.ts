@@ -1380,6 +1380,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/fechamento-de-caixa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFechamentoDeCaixa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/perdas-e-cortesias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPerdasECortesias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/cmv-por-produto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCmvPorProduto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/reconstruir": {
         parameters: {
             query?: never;
@@ -3185,6 +3233,18 @@ export interface components {
         CaixaErro: {
             codigo: string;
         };
+        CaixaPorOperadorDto: {
+            /** Format: uuid */
+            operadorId: string;
+            /** Format: int32 */
+            turnos: number | string;
+            /** Format: int64 */
+            esperadoCentavos: number | string;
+            /** Format: int64 */
+            contadoCentavos: number | string;
+            /** Format: int64 */
+            diferencaCentavos: number | string;
+        };
         CancelarComandaRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -3245,6 +3305,39 @@ export interface components {
             codigo: string;
             candidatos?: null | components["schemas"]["ClienteDto"][];
             mensagem?: null | string;
+        };
+        CmvDoProdutoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            produtoNome: string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: int64 */
+            margemCentavos: null | number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+            custoCompleto: null | boolean;
+        };
+        CmvPorProdutoDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: int64 */
+            margemCentavos: null | number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+            produtos: components["schemas"]["CmvDoProdutoDto"][];
         };
         ColaboradorDto: {
             /** Format: uuid */
@@ -3613,6 +3706,23 @@ export interface components {
             /** Format: date-time */
             expiraEm: string;
             emailEnviado: boolean;
+        };
+        CortesiaDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: date */
+            dia: string;
+            tipo: string;
+            produtoNome: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorDeTabelaCentavos: number | string;
+            motivo: string;
+            /** Format: uuid */
+            responsavelId: string;
         };
         CredencialTemporariaResponse: {
             credencial: string;
@@ -4009,6 +4119,22 @@ export interface components {
             movimentos: components["schemas"]["MovimentoDeEstoqueDto"][];
             /** Format: int64 */
             proxima: null | number | string;
+        };
+        FechamentoDeCaixaDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int64 */
+            esperadoCentavos: number | string;
+            /** Format: int64 */
+            contadoCentavos: number | string;
+            /** Format: int64 */
+            diferencaCentavos: number | string;
+            porOperador: components["schemas"]["CaixaPorOperadorDto"][];
+            turnos: components["schemas"]["TurnoDeCaixaDto"][];
         };
         FecharTurnoRequest: {
             /** Format: int64 */
@@ -4744,6 +4870,41 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: null | number | string;
         };
+        PerdaDto: {
+            /** Format: uuid */
+            movimentoId: string;
+            /** Format: date */
+            dia: string;
+            /** Format: uuid */
+            insumoId: string;
+            insumoNome: string;
+            unidadeBase: null | string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+            motivo: string;
+            /** Format: uuid */
+            responsavelId: string;
+        };
+        PerdasECortesiasDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            totalDeCortesias: number | string;
+            /** Format: int64 */
+            valorDeTabelaDasCortesiasCentavos: number | string;
+            /** Format: int32 */
+            totalDePerdas: number | string;
+            /** Format: int64 */
+            valorDasPerdasCentavos: null | number | string;
+            cortesias: components["schemas"]["CortesiaDto"][];
+            perdas: components["schemas"]["PerdaDto"][];
+        };
         PerfilDto: {
             /** Format: uuid */
             id: string;
@@ -5296,6 +5457,30 @@ export interface components {
         TrocarUnidadeRequest: {
             /** Format: uuid */
             unidadeDestinoId: string;
+        };
+        TurnoDeCaixaDto: {
+            /** Format: uuid */
+            turnoId: string;
+            /** Format: uuid */
+            operadorId: string;
+            /** Format: date */
+            dia: string;
+            /** Format: date-time */
+            abertoEm: null | string;
+            /** Format: date-time */
+            fechadoEm: string;
+            /** Format: int64 */
+            fundoCentavos: number | string;
+            /** Format: int64 */
+            esperadoCentavos: number | string;
+            /** Format: int64 */
+            contadoCentavos: number | string;
+            /** Format: int64 */
+            diferencaCentavos: number | string;
+            situacao: string;
+            /** Format: uuid */
+            aprovadoPor: null | string;
+            motivoDaAprovacao: null | string;
         };
         TurnoDetalheDto: {
             turno: components["schemas"]["TurnoDto"];
@@ -10504,6 +10689,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoricoDeComandasDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getFechamentoDeCaixa: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                operadorId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FechamentoDeCaixaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPerdasECortesias: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                responsavelId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerdasECortesiasDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCmvPorProduto: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmvPorProdutoDto"];
                 };
             };
             /** @description Bad Request */

@@ -10,9 +10,11 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Diferença de caixa confere com o fechamento original
 - [ ] CMV usa o custo congelado na venda
 - [ ] Sem permissão de custos a resposta não contém custo (verificado na resposta HTTP)
 - [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela conforme o protótipo, com axe
+
+Nota: as rotas de leitura de relatório não gravam auditoria (consistente com F4-0227); só `relatorio:reconstruir` audita.

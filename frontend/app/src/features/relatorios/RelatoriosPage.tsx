@@ -12,10 +12,15 @@ import {
   Notice,
   Pagination,
   SectionCard,
+  SegmentedControl,
   Select,
   Skeleton,
   StatCard,
   StatGrid,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   TextField,
   ToneBadge,
   useFaixa,
@@ -27,14 +32,26 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { Recusado, useHistorico, useNomesDasContas, useVendasDoDia } from "./dados";
+import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
+import {
+  Recusado,
+  useCmvPorProduto,
+  useFechamentoDeCaixa,
+  useHistorico,
+  useNomesDasContas,
+  usePerdasECortesias,
+  useVendasDoDia,
+} from "./dados";
 import {
   buscaDeRelatorios,
   dataCurta,
   diaSemMovimento,
   ESTADOS,
   estadoConhecido,
+  intervaloDoPeriodo,
   nomeDoOperador,
+  PERIODOS,
+  type Periodo,
   porcento,
   ROTULO_DO_ESTADO,
   rotuloDoMetodo,
@@ -45,9 +62,17 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
+type Aba = "vendas" | "caixa" | "perdas" | "cmv";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
+
+const ROTULO_DA_ABA: Record<Aba, string> = {
+  vendas: "Vendas",
+  caixa: "Caixa",
+  perdas: "Perdas e cortesias",
+  cmv: "CMV por produto",
+};
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
 const hora = (instante: string | null) =>
@@ -215,12 +240,23 @@ function ListaDoHistorico({
  */
 export function RelatoriosPage() {
   const permissoes = usePermissoes();
-  const celular = useFaixa() === "celular";
+  const faixa = useFaixa();
+  const celular = faixa === "celular";
   const unidade = useContextoDaSessao()?.unidade;
   const { dia } = rota.useSearch();
   const navigate = rota.useNavigate();
   const queryClient = useQueryClient();
   const podeVer = permissoes.carregado && permissoes.pode("relatorio:ver-vendas");
+  const podeCaixa = permissoes.carregado && permissoes.pode("relatorio:ver-caixa");
+  const podePerdas = permissoes.carregado && permissoes.pode("relatorio:ver-perdas");
+  const podeCustos = permissoes.pode("relatorio:ver-custos");
+  const abas = ([podeVer && "vendas", podeCaixa && "caixa", podePerdas && "perdas", podeVer && "cmv"] as const).filter(
+    (a): a is Aba => a !== false,
+  );
+  const [abaEscolhida, setAbaEscolhida] = useState<Aba>("vendas");
+  const aba = abas.includes(abaEscolhida) ? abaEscolhida : (abas[0] ?? "vendas");
+  const [periodo, setPeriodo] = useState<Periodo>("hoje");
+  const intervalo = intervaloDoPeriodo(periodo, new Date());
   const podeReconstruir = permissoes.pode("relatorio:reconstruir");
   const [digitado, setDigitado] = useState(dia ?? "");
   const [operadorId, setOperadorId] = useState("");
@@ -234,18 +270,17 @@ export function RelatoriosPage() {
 
   const vendas = useVendasDoDia(dia, podeVer);
   const historico = useHistorico({ dia, operadorId, metodo, estado, pagina, tamanho: TAMANHO_DA_PAGINA }, podeVer);
-  const contas = useNomesDasContas(podeVer);
+  const caixa = useFechamentoDeCaixa(intervalo, podeCaixa && aba === "caixa");
+  const perdas = usePerdasECortesias(intervalo, podePerdas && aba === "perdas");
+  const cmv = useCmvPorProduto(intervalo, podeVer && aba === "cmv");
+  const contas = useNomesDasContas(abas.length > 0);
   const nomes = contas.data ?? new Map<string, string>();
 
   useEffect(() => {
     setDigitado(dia ?? "");
   }, [dia]);
 
-  if (permissoes.carregado && !permissoes.pode("relatorio:ver-vendas")) {
-    return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
-  }
-
-  if (vendas.error instanceof Recusado || historico.error instanceof Recusado) {
+  if (permissoes.carregado && abas.length === 0) {
     return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
   }
 
@@ -299,12 +334,25 @@ export function RelatoriosPage() {
     setPagina(1);
   };
 
+  const comUnidade = (texto: string) => (celular || !unidade ? texto : `${texto} · ${unidade}`);
+  const subtitulo =
+    aba === "vendas"
+      ? `${comUnidade("Vendas do dia")} · ${diaNaTela}`
+      : comUnidade(
+          aba === "caixa" ? "Fechamento de caixa" : aba === "perdas" ? "Perdas e cortesias" : "CMV por produto",
+        );
+  const barraDePeriodo = (
+    <div className="relatorios-periodo">
+      <SegmentedControl label="Período" options={PERIODOS} value={periodo} onChange={setPeriodo} />
+    </div>
+  );
+
   return (
     <section className="relatorios" aria-labelledby="relatorios-titulo">
       <TituloDaTela
         titleId="relatorios-titulo"
         title="Relatórios"
-        subtitle={celular || !unidade ? `Vendas do dia · ${diaNaTela}` : `Vendas do dia · ${unidade} · ${diaNaTela}`}
+        subtitle={subtitulo}
         actions={
           podeReconstruir ? (
             <Button
@@ -320,141 +368,185 @@ export function RelatoriosPage() {
         }
       />
 
-      <div className="relatorios-dia">
-        <Chip selected={dia === undefined} onClick={() => irPara(undefined)}>
-          Hoje
-        </Chip>
-        <TextField
-          label="Outro dia"
-          type="date"
-          lang="pt-BR"
-          value={digitado}
-          onChange={(e) => {
-            setDigitado(e.target.value);
-            const valido = buscaDeRelatorios({ dia: e.target.value }).dia;
-            if (valido) {
-              irPara(valido);
-            }
-          }}
-        />
-      </div>
+      {permissoes.carregado ? null : <EsqueletoDoRelatorio />}
 
-      {aviso ? <Notice tone="info">{aviso}</Notice> : null}
+      <Tabs value={aba} onValueChange={(v) => setAbaEscolhida(v as Aba)} className="relatorios-abas">
+        {abas.length > 1 ? (
+          <TabList aria-label="Relatórios">
+            {abas.map((a) => (
+              <Tab key={a} value={a}>
+                {ROTULO_DA_ABA[a]}
+              </Tab>
+            ))}
+          </TabList>
+        ) : null}
 
-      {esperando ? <EsqueletoDoRelatorio /> : null}
+        <TabPanel value="vendas" className="relatorios-painel">
+          {vendas.error instanceof Recusado || historico.error instanceof Recusado ? (
+            <Notice tone="info">{SEM_PERMISSAO}</Notice>
+          ) : (
+            <>
+              <div className="relatorios-dia">
+                <Chip selected={dia === undefined} onClick={() => irPara(undefined)}>
+                  Hoje
+                </Chip>
+                <TextField
+                  label="Outro dia"
+                  type="date"
+                  lang="pt-BR"
+                  value={digitado}
+                  onChange={(e) => {
+                    setDigitado(e.target.value);
+                    const valido = buscaDeRelatorios({ dia: e.target.value }).dia;
+                    if (valido) {
+                      irPara(valido);
+                    }
+                  }}
+                />
+              </div>
 
-      {vendas.isError ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" onClick={() => void vendas.refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível carregar as vendas.
-        </Notice>
-      ) : null}
+              {aviso ? <Notice tone="info">{aviso}</Notice> : null}
 
-      {vendas.data && semMovimento ? (
-        <EmptyState title="Nenhuma venda neste dia.">
-          {dia
-            ? "Não houve pagamentos nem comandas encerradas nesta data."
-            : "Os números aparecem quando a primeira comanda for paga."}
-        </EmptyState>
-      ) : null}
+              {esperando ? <EsqueletoDoRelatorio /> : null}
 
-      {vendas.data && !semMovimento && !esperando ? (
-        <>
-          {vendas.data.fechado ? (
-            <Notice tone="info">
-              Dia fechado: estes números não mudam mais. Um estorno aparece no dia em que acontece.
-            </Notice>
-          ) : null}
-          <Indicadores vendas={vendas.data} />
-          <div className="relatorios-duas">
-            <FormasDePagamento vendas={vendas.data} />
-            <PorOperador vendas={vendas.data} nomes={nomes} />
-          </div>
-
-          <SectionCard title="Comandas do dia" description="As mais recentes primeiro.">
-            <div className="relatorios-filtros">
-              <Select label="Operador" value={operadorId} onChange={mudou(setOperadorId)}>
-                <option value="">Todos</option>
-                {vendas.data.porOperador.map((o) => (
-                  <option key={o.operadorId} value={o.operadorId}>
-                    {nomeDoOperador(o.operadorId, nomes)}
-                  </option>
-                ))}
-              </Select>
-              <Select label="Forma de pagamento" value={metodo} onChange={mudou(setMetodo)}>
-                <option value="">Todas</option>
-                {vendas.data.porMetodo.map((m) => (
-                  <option key={m.metodo} value={m.metodo}>
-                    {rotuloDoMetodo(m.metodo)}
-                  </option>
-                ))}
-              </Select>
-              <Select label="Situação" value={estado} onChange={mudou(setEstado)}>
-                <option value="">Todas</option>
-                {ESTADOS.map((e) => (
-                  <option key={e} value={e}>
-                    {ROTULO_DO_ESTADO[e]}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            {historico.isPending ? <Skeleton rows={3} label="Carregando as comandas" /> : null}
-            {historico.isError ? (
-              <Notice
-                tone="error"
-                action={
-                  <Button variant="secondary" onClick={() => void historico.refetch()}>
-                    Tentar novamente
-                  </Button>
-                }
-              >
-                Não foi possível carregar as comandas.
-              </Notice>
-            ) : null}
-            {historico.data && comandas.length === 0 ? (
-              <EmptyState title={filtrado ? "Nenhuma comanda com esses filtros." : "Nenhuma comanda neste dia."} />
-            ) : null}
-            {comandas.length > 0 ? (
-              <>
-                <ListaDoHistorico comandas={comandas} nomes={nomes} celular={celular} />
-                {celular ? (
-                  <nav className="relatorios-pager" aria-label="Páginas das comandas">
-                    <Button variant="secondary" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-                      Anterior
+              {vendas.isError ? (
+                <Notice
+                  tone="error"
+                  action={
+                    <Button variant="secondary" onClick={() => void vendas.refetch()}>
+                      Tentar novamente
                     </Button>
-                    <span className="relatorios-nota f4-num" aria-live="polite">
-                      {pagina} de {Math.max(1, Math.ceil(total / TAMANHO_DA_PAGINA))}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={pagina >= Math.ceil(total / TAMANHO_DA_PAGINA)}
-                      onClick={() => setPagina(pagina + 1)}
-                    >
-                      Próxima
-                    </Button>
-                  </nav>
-                ) : (
-                  <Pagination
-                    page={pagina}
-                    pageSize={TAMANHO_DA_PAGINA}
-                    total={total}
-                    onPageChange={setPagina}
-                    label="Páginas das comandas"
-                  />
-                )}
-              </>
-            ) : null}
-          </SectionCard>
-        </>
-      ) : null}
+                  }
+                >
+                  Não foi possível carregar as vendas.
+                </Notice>
+              ) : null}
+
+              {vendas.data && semMovimento ? (
+                <EmptyState title="Nenhuma venda neste dia.">
+                  {dia
+                    ? "Não houve pagamentos nem comandas encerradas nesta data."
+                    : "Os números aparecem quando a primeira comanda for paga."}
+                </EmptyState>
+              ) : null}
+
+              {vendas.data && !semMovimento && !esperando ? (
+                <>
+                  {vendas.data.fechado ? (
+                    <Notice tone="info">
+                      Dia fechado: estes números não mudam mais. Um estorno aparece no dia em que acontece.
+                    </Notice>
+                  ) : null}
+                  <Indicadores vendas={vendas.data} />
+                  <div className="relatorios-duas">
+                    <FormasDePagamento vendas={vendas.data} />
+                    <PorOperador vendas={vendas.data} nomes={nomes} />
+                  </div>
+
+                  <SectionCard title="Comandas do dia" description="As mais recentes primeiro.">
+                    <div className="relatorios-filtros">
+                      <Select label="Operador" value={operadorId} onChange={mudou(setOperadorId)}>
+                        <option value="">Todos</option>
+                        {vendas.data.porOperador.map((o) => (
+                          <option key={o.operadorId} value={o.operadorId}>
+                            {nomeDoOperador(o.operadorId, nomes)}
+                          </option>
+                        ))}
+                      </Select>
+                      <Select label="Forma de pagamento" value={metodo} onChange={mudou(setMetodo)}>
+                        <option value="">Todas</option>
+                        {vendas.data.porMetodo.map((m) => (
+                          <option key={m.metodo} value={m.metodo}>
+                            {rotuloDoMetodo(m.metodo)}
+                          </option>
+                        ))}
+                      </Select>
+                      <Select label="Situação" value={estado} onChange={mudou(setEstado)}>
+                        <option value="">Todas</option>
+                        {ESTADOS.map((e) => (
+                          <option key={e} value={e}>
+                            {ROTULO_DO_ESTADO[e]}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    {historico.isPending ? <Skeleton rows={3} label="Carregando as comandas" /> : null}
+                    {historico.isError ? (
+                      <Notice
+                        tone="error"
+                        action={
+                          <Button variant="secondary" onClick={() => void historico.refetch()}>
+                            Tentar novamente
+                          </Button>
+                        }
+                      >
+                        Não foi possível carregar as comandas.
+                      </Notice>
+                    ) : null}
+                    {historico.data && comandas.length === 0 ? (
+                      <EmptyState
+                        title={filtrado ? "Nenhuma comanda com esses filtros." : "Nenhuma comanda neste dia."}
+                      />
+                    ) : null}
+                    {comandas.length > 0 ? (
+                      <>
+                        <ListaDoHistorico comandas={comandas} nomes={nomes} celular={celular} />
+                        {celular ? (
+                          <nav className="relatorios-pager" aria-label="Páginas das comandas">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={pagina <= 1}
+                              onClick={() => setPagina(pagina - 1)}
+                            >
+                              Anterior
+                            </Button>
+                            <span className="relatorios-nota f4-num" aria-live="polite">
+                              {pagina} de {Math.max(1, Math.ceil(total / TAMANHO_DA_PAGINA))}
+                            </span>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={pagina >= Math.ceil(total / TAMANHO_DA_PAGINA)}
+                              onClick={() => setPagina(pagina + 1)}
+                            >
+                              Próxima
+                            </Button>
+                          </nav>
+                        ) : (
+                          <Pagination
+                            page={pagina}
+                            pageSize={TAMANHO_DA_PAGINA}
+                            total={total}
+                            onPageChange={setPagina}
+                            label="Páginas das comandas"
+                          />
+                        )}
+                      </>
+                    ) : null}
+                  </SectionCard>
+                </>
+              ) : null}
+            </>
+          )}
+        </TabPanel>
+
+        <TabPanel value="caixa" className="relatorios-painel">
+          {barraDePeriodo}
+          <AbaCaixa consulta={caixa} nomes={nomes} lista={faixa !== "computador"} />
+        </TabPanel>
+
+        <TabPanel value="perdas" className="relatorios-painel">
+          {barraDePeriodo}
+          <AbaPerdas consulta={perdas} nomes={nomes} lista={faixa !== "computador"} verCustos={podeCustos} />
+        </TabPanel>
+
+        <TabPanel value="cmv" className="relatorios-painel">
+          {barraDePeriodo}
+          <AbaCmv consulta={cmv} lista={faixa !== "computador"} verCustos={podeCustos} />
+        </TabPanel>
+      </Tabs>
 
       <BottomSheet
         open={confirmando}
