@@ -60,8 +60,16 @@ const COMPRAS: components["schemas"]["ListaDeComprasDto"] = {
           quantidadeNaBase: 50000,
           valorTotalCentavos: 72000,
           entrouNoEstoque: true,
+          linha: 1,
+          quantidadeRecebidaNaBase: 50000,
+          valorRecebidoCentavos: 72000,
         },
       ],
+      previstoPara: null,
+      venceEm: null,
+      recebidoCentavos: 72000,
+      motivoDoFim: null,
+      recebimentos: [],
     },
   ],
   proxima: null,
@@ -74,7 +82,18 @@ const TUDO = [
   "compra:criar",
   "compra:receber",
   "compra:ver-precos",
+  "compra:cancelar",
 ];
+const AGENDADA: components["schemas"]["CompraDto"] = {
+  ...COMPRAS.compras[0]!,
+  id: "c2",
+  numero: 129,
+  tipo: "agendada",
+  situacao: "aguardando",
+  previstoPara: "2026-12-20T13:00:00Z",
+  recebidoCentavos: 0,
+  itens: [{ ...COMPRAS.compras[0]!.itens[0]!, quantidadeRecebidaNaBase: 0, valorRecebidoCentavos: 0 }],
+};
 
 const tamanhos = [
   { width: 1440, height: 900 },
@@ -106,7 +125,12 @@ for (const tamanho of tamanhos) {
             }
 
             return route.fulfill({
-              json: caminho === "/compras" ? COMPRAS : caminho === "/estoque/insumos" ? INSUMOS : FORNECEDORES,
+              json:
+                caminho === "/compras"
+                  ? { compras: [AGENDADA, ...COMPRAS.compras], proxima: null }
+                  : caminho === "/estoque/insumos"
+                    ? INSUMOS
+                    : FORNECEDORES,
             });
           },
         );
@@ -142,7 +166,7 @@ for (const tamanho of tamanhos) {
         await page.keyboard.press("Escape");
 
         await page.getByRole("button", { name: "Nova compra" }).click();
-        const nova = page.getByRole("dialog", { name: "Nova compra à vista" });
+        const nova = page.getByRole("dialog", { name: "Nova compra" });
         await nova.getByLabel("Fornecedor").selectOption("f1");
         await nova.getByLabel("Insumo 1").selectOption("i1");
         await nova.getByLabel("Quantidade 1").fill("2");
@@ -154,6 +178,19 @@ for (const tamanho of tamanhos) {
           expect(await alvosMenoresQue44(nova)).toEqual([]);
         }
         await page.keyboard.press("Escape");
+
+        await page.getByRole("button", { name: /Compra #129/ }).click();
+        await page.getByRole("button", { name: "Receber" }).click();
+        const receber = page.getByRole("dialog", { name: "Receber compra #129" });
+        await expect(receber).toContainText("Chegou de");
+        await foto(page, "receber");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(receber)).toEqual([]);
+        }
+        await page.keyboard.press("Escape");
+
+        await page.getByRole("tab", { name: "Preços" }).click();
+        await foto(page, "precos");
 
         await page.getByRole("tab", { name: "Fornecedores" }).click();
         await foto(page, "fornecedores");

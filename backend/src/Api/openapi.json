@@ -2998,6 +2998,14 @@
               ],
               "format": "int64"
             }
+          },
+          {
+            "name": "fornecedorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3094,6 +3102,298 @@
           }
         },
         "x-permission": "compra:criar"
+      }
+    },
+    "/compras/{id}/recebimentos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "receberCompra",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceberCompraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "compra:receber"
+      }
+    },
+    "/compras/{id}/cancelamento": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "cancelarCompra",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDaCompraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "compra:cancelar"
+      }
+    },
+    "/compras/{id}/estorno": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "estornarCompra",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotivoDaCompraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "compra:cancelar"
+      }
+    },
+    "/compras/precos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listPrecosDeCompra",
+        "parameters": [
+          {
+            "name": "insumoId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fornecedorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrecoPagoDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "compra:ver-precos"
       }
     },
     "/caixa/turnos/atual": {
@@ -10123,7 +10423,12 @@
           "quem",
           "quando",
           "totalCentavos",
-          "itens"
+          "itens",
+          "previstoPara",
+          "venceEm",
+          "recebidoCentavos",
+          "motivoDoFim",
+          "recebimentos"
         ],
         "type": "object",
         "properties": {
@@ -10172,6 +10477,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemDaCompraDto"
+            }
+          },
+          "previstoPara": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "venceEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "recebidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "motivoDoFim": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recebimentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecebimentoDaCompraDto"
             }
           }
         }
@@ -12745,6 +13085,7 @@
       },
       "ItemDaCompraDto": {
         "required": [
+          "linha",
           "insumoId",
           "insumo",
           "unidadeBase",
@@ -12752,10 +13093,20 @@
           "medida",
           "quantidadeNaBase",
           "valorTotalCentavos",
-          "entrouNoEstoque"
+          "entrouNoEstoque",
+          "quantidadeRecebidaNaBase",
+          "valorRecebidoCentavos"
         ],
         "type": "object",
         "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "insumoId": {
             "type": "string",
             "format": "uuid"
@@ -12799,6 +13150,23 @@
           },
           "entrouNoEstoque": {
             "type": "boolean"
+          },
+          "quantidadeRecebidaNaBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorRecebidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -13061,6 +13429,75 @@
           },
           "motivo": {
             "type": "string"
+          }
+        }
+      },
+      "ItemRecebidoDaCompraDto": {
+        "required": [
+          "linha",
+          "quantidadeNaBase",
+          "valorCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidadeNaBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ItemRecebidoRequest": {
+        "required": [
+          "linha",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorTotalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -13707,6 +14144,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MotivoDaCompraRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
           }
         }
       },
@@ -14419,6 +14867,76 @@
           }
         }
       },
+      "PrecoPagoDto": {
+        "required": [
+          "numero",
+          "fornecedorId",
+          "fornecedor",
+          "insumoId",
+          "insumo",
+          "quando",
+          "quantidadeNaBase",
+          "valorCentavos",
+          "precoCentavos",
+          "por"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "fornecedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fornecedor": {
+            "type": "string"
+          },
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insumo": {
+            "type": "string"
+          },
+          "quando": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quantidadeNaBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "precoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "por": {
+            "type": "string"
+          }
+        }
+      },
       "PreviaDaDivisaoDto": {
         "required": [
           "modo",
@@ -14831,6 +15349,37 @@
           }
         }
       },
+      "ReceberCompraRequest": {
+        "required": [
+          "chave"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itens": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ItemRecebidoRequest"
+            }
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "encerrar": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "ReceberFiadoRequest": {
         "required": [
           "recebimentoId",
@@ -14907,6 +15456,40 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "RecebimentoDaCompraDto": {
+        "required": [
+          "quem",
+          "quando",
+          "observacao",
+          "encerrou",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "quem": {
+            "type": "string"
+          },
+          "quando": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "encerrou": {
+            "type": "boolean"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemRecebidoDaCompraDto"
+            }
           }
         }
       },
@@ -15021,6 +15604,26 @@
             "items": {
               "$ref": "#/components/schemas/ItemDaCompraRequest"
             }
+          },
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previstoPara": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "venceEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

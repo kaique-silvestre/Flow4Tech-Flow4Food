@@ -254,9 +254,9 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record FornecedorNaTela(Guid Id, string Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, int Versao, List<Guid> InsumoIds);
 
-    private sealed record LinhaNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque);
+    private sealed record LinhaNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque, decimal QuantidadeRecebidaNaBase, long? ValorRecebidoCentavos);
 
-    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens);
+    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens, DateTimeOffset? PrevistoPara, string? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoNaTela> Recebimentos);
 
     private sealed record ComprasNaTela(List<CompraNaTela> Compras, long? Proxima);
 
@@ -284,9 +284,9 @@ public sealed partial class InsumosEndpointsTests
         return (await response.Content.ReadFromJsonAsync<CompraNaTela>())!;
     }
 
-    private static async Task<ComprasNaTela> ListaDeComprasAsync(HttpClient client, string token, long? antes = null)
+    private static async Task<ComprasNaTela> ListaDeComprasAsync(HttpClient client, string token, long? antes = null, string? filtro = null)
     {
-        using var response = await SendAsync(client, HttpMethod.Get, antes is null ? Compras : $"{Compras}?antes={antes}", token);
+        using var response = await SendAsync(client, HttpMethod.Get, antes is null ? $"{Compras}?{filtro}" : $"{Compras}?antes={antes}", token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ComprasNaTela>())!;
     }

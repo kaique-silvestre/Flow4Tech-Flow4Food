@@ -69,6 +69,52 @@ internal sealed class CompraRow
     public Guid UsuarioId { get; set; }
 
     public DateTimeOffset CriadaEm { get; set; }
+
+    public DateTimeOffset? PrevistoPara { get; set; }
+
+    public DateOnly? VenceEm { get; set; }
+
+    public DateTimeOffset? RecebidaEm { get; set; }
+
+    public string? FimMotivo { get; set; }
+
+    public Guid? FimUsuarioId { get; set; }
+
+    public DateTimeOffset? FimEm { get; set; }
+}
+
+internal sealed class RecebimentoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid CompraId { get; set; }
+
+    public Guid Chave { get; set; }
+
+    public Guid UsuarioId { get; set; }
+
+    public DateTimeOffset RecebidoEm { get; set; }
+
+    public string? Observacao { get; set; }
+
+    public bool Encerrou { get; set; }
+}
+
+internal sealed class RecebimentoItemRow
+{
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid RecebimentoId { get; set; }
+
+    public int Linha { get; set; }
+
+    public decimal QuantidadeBase { get; set; }
+
+    public long ValorCentavos { get; set; }
+
+    public Guid? MovimentoId { get; set; }
 }
 
 internal sealed class CompraItemRow
@@ -90,9 +136,13 @@ internal sealed class CompraItemRow
     public long ValorCentavos { get; set; }
 
     public Guid? MovimentoId { get; set; }
+
+    public decimal QuantidadeRecebida { get; set; }
+
+    public long ValorRecebidoCentavos { get; set; }
 }
 
-/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c> and <c>0076_compras.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
+/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c>, <c>0076_compras.sql</c> and <c>0078_compras_ciclo.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
 internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<FornecedorRow> Fornecedores => Set<FornecedorRow>();
@@ -102,6 +152,10 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
     public DbSet<CompraRow> Compras => Set<CompraRow>();
 
     public DbSet<CompraItemRow> Itens => Set<CompraItemRow>();
+
+    public DbSet<RecebimentoRow> Recebimentos => Set<RecebimentoRow>();
+
+    public DbSet<RecebimentoItemRow> ItensRecebidos => Set<RecebimentoItemRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -145,6 +199,36 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.Chave).HasColumnName("chave");
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
             e.Property(x => x.CriadaEm).HasColumnName("criada_em");
+            e.Property(x => x.PrevistoPara).HasColumnName("previsto_para");
+            e.Property(x => x.VenceEm).HasColumnName("vence_em");
+            e.Property(x => x.RecebidaEm).HasColumnName("recebida_em");
+            e.Property(x => x.FimMotivo).HasColumnName("fim_motivo");
+            e.Property(x => x.FimUsuarioId).HasColumnName("fim_usuario_id");
+            e.Property(x => x.FimEm).HasColumnName("fim_em");
+        });
+        modelBuilder.Entity<RecebimentoRow>(e =>
+        {
+            e.ToTable("compra_recebimentos");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.CompraId).HasColumnName("compra_id");
+            e.Property(x => x.Chave).HasColumnName("chave");
+            e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
+            e.Property(x => x.RecebidoEm).HasColumnName("recebido_em");
+            e.Property(x => x.Observacao).HasColumnName("observacao");
+            e.Property(x => x.Encerrou).HasColumnName("encerrou");
+        });
+        modelBuilder.Entity<RecebimentoItemRow>(e =>
+        {
+            e.ToTable("compra_recebimento_itens");
+            e.HasKey(x => new { x.OrganizacaoId, x.RecebimentoId, x.Linha });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.RecebimentoId).HasColumnName("recebimento_id");
+            e.Property(x => x.Linha).HasColumnName("linha");
+            e.Property(x => x.QuantidadeBase).HasColumnName("quantidade_base").HasColumnType("numeric(18,6)");
+            e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.MovimentoId).HasColumnName("movimento_id");
         });
         modelBuilder.Entity<CompraItemRow>(e =>
         {
@@ -159,6 +243,8 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.QuantidadeBase).HasColumnName("quantidade_base").HasColumnType("numeric(18,6)");
             e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
             e.Property(x => x.MovimentoId).HasColumnName("movimento_id");
+            e.Property(x => x.QuantidadeRecebida).HasColumnName("quantidade_recebida").HasColumnType("numeric(18,6)");
+            e.Property(x => x.ValorRecebidoCentavos).HasColumnName("valor_recebido_centavos");
         });
     }
 }
@@ -305,6 +391,9 @@ public sealed class PostgresCompraStore : ICompraStore
             Chave = compra.Chave,
             UsuarioId = compra.UsuarioId,
             CriadaEm = compra.CriadaEm,
+            PrevistoPara = compra.PrevistoPara,
+            VenceEm = compra.VenceEm,
+            RecebidaEm = compra.RecebidaEm,
         });
         await Repetidos.RecusandoAsync(() => context.SaveChangesAsync(cancellationToken));
         context.Itens.AddRange(compra.Itens.Select(i => new CompraItemRow
@@ -318,16 +407,91 @@ public sealed class PostgresCompraStore : ICompraStore
             QuantidadeBase = i.QuantidadeNaBase,
             ValorCentavos = i.ValorTotalCentavos,
             MovimentoId = i.MovimentoId,
+            QuantidadeRecebida = i.QuantidadeRecebida,
+            ValorRecebidoCentavos = i.ValorRecebidoCentavos,
         }));
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CompraRegistrada>> ListarAsync(Guid organizationId, Guid unitId, long? antesDoNumero, int limite, CancellationToken cancellationToken)
+    public async Task<CompraRegistrada?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"SELECT 1 FROM compras WHERE id = {id} FOR UPDATE", cancellationToken);
+        var rows = await context.Compras.AsNoTracking().Where(c => c.Id == id).ToListAsync(cancellationToken);
+        return (await MapearAsync(context, rows, cancellationToken)).SingleOrDefault();
+    }
+
+    public async Task<Guid?> CompraDoRecebimentoAsync(Guid organizationId, Guid chave, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Recebimentos.AsNoTracking().Where(r => r.Chave == chave).Select(r => (Guid?)r.CompraId).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task AtualizarAsync(Guid organizationId, CompraRegistrada compra, Recebimento? novo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(compra);
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Compras.Where(c => c.Id == compra.Id).ExecuteUpdateAsync(
+            s => s.SetProperty(c => c.Situacao, compra.Situacao)
+                .SetProperty(c => c.RecebidaEm, compra.RecebidaEm)
+                .SetProperty(c => c.FimMotivo, compra.Fim == null ? null : compra.Fim.Motivo)
+                .SetProperty(c => c.FimUsuarioId, compra.Fim == null ? null : compra.Fim.UsuarioId)
+                .SetProperty(c => c.FimEm, compra.Fim == null ? null : compra.Fim.Quando),
+            cancellationToken);
+        if (novo is null)
+        {
+            return;
+        }
+
+        context.Recebimentos.Add(new RecebimentoRow
+        {
+            Id = novo.Id,
+            OrganizacaoId = organizationId,
+            CompraId = compra.Id,
+            Chave = novo.Chave,
+            UsuarioId = novo.UsuarioId,
+            RecebidoEm = novo.Quando,
+            Observacao = novo.Observacao,
+            Encerrou = novo.Encerrou,
+        });
+        await Repetidos.RecusandoAsync(() => context.SaveChangesAsync(cancellationToken));
+        context.ItensRecebidos.AddRange(novo.Itens.Select(i => new RecebimentoItemRow
+        {
+            OrganizacaoId = organizationId,
+            RecebimentoId = novo.Id,
+            Linha = i.Linha,
+            QuantidadeBase = i.QuantidadeNaBase,
+            ValorCentavos = i.ValorCentavos,
+            MovimentoId = i.MovimentoId,
+        }));
+        await context.SaveChangesAsync(cancellationToken);
+        foreach (var linha in compra.Itens)
+        {
+            await context.Itens.Where(i => i.CompraId == compra.Id && i.Linha == linha.Linha).ExecuteUpdateAsync(
+                s => s.SetProperty(i => i.QuantidadeRecebida, linha.QuantidadeRecebida).SetProperty(i => i.ValorRecebidoCentavos, linha.ValorRecebidoCentavos),
+                cancellationToken);
+        }
+    }
+
+    public async Task<IReadOnlyList<PrecoPago>> PrecosAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, int limite, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas =
+            from compra in context.Compras.AsNoTracking()
+            join item in context.Itens.AsNoTracking() on compra.Id equals item.CompraId
+            where compra.UnidadeId == unitId && compra.Situacao != Compra.Estornada && item.QuantidadeRecebida > 0
+                && (insumoId == null || item.InsumoId == insumoId) && (fornecedorId == null || compra.FornecedorId == fornecedorId)
+            orderby compra.RecebidaEm descending, compra.Numero descending, item.Linha
+            select new { compra.Numero, compra.FornecedorId, item.InsumoId, compra.RecebidaEm, item.QuantidadeRecebida, item.ValorRecebidoCentavos };
+        return [.. (await linhas.Take(limite).ToListAsync(cancellationToken)).Select(l => new PrecoPago(l.Numero, l.FornecedorId, l.InsumoId, l.RecebidaEm!.Value, l.QuantidadeRecebida, l.ValorRecebidoCentavos))];
+    }
+
+    public async Task<IReadOnlyList<CompraRegistrada>> ListarAsync(Guid organizationId, Guid unitId, long? antesDoNumero, Guid? fornecedorId, int limite, CancellationToken cancellationToken)
     {
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
         var antes = antesDoNumero ?? long.MaxValue;
         var rows = await context.Compras.AsNoTracking()
-            .Where(c => c.UnidadeId == unitId && c.Numero < antes)
+            .Where(c => c.UnidadeId == unitId && c.Numero < antes && (fornecedorId == null || c.FornecedorId == fornecedorId))
             .OrderByDescending(c => c.Numero)
             .Take(limite)
             .ToListAsync(cancellationToken);
@@ -338,6 +502,12 @@ public sealed class PostgresCompraStore : ICompraStore
     {
         var ids = rows.Select(r => r.Id).ToList();
         var itens = (await context.Itens.AsNoTracking().Where(i => ids.Contains(i.CompraId)).OrderBy(i => i.Linha).ToListAsync(cancellationToken)).ToLookup(i => i.CompraId);
+        var recebimentos = await context.Recebimentos.AsNoTracking().Where(r => ids.Contains(r.CompraId)).OrderBy(r => r.RecebidoEm).ThenBy(r => r.Id).ToListAsync(cancellationToken);
+        var doRecebimento = recebimentos.Select(r => r.Id).ToList();
+        var recebidos = (await context.ItensRecebidos.AsNoTracking().Where(i => doRecebimento.Contains(i.RecebimentoId)).OrderBy(i => i.Linha).ToListAsync(cancellationToken)).ToLookup(i => i.RecebimentoId);
+        var porCompra = recebimentos.ToLookup(
+            r => r.CompraId,
+            r => new Recebimento(r.Id, r.Chave, r.UsuarioId, r.RecebidoEm, r.Observacao, r.Encerrou, [.. recebidos[r.Id].Select(i => new ItemRecebido(i.Linha, i.QuantidadeBase, i.ValorCentavos, i.MovimentoId))]));
         return [.. rows.Select(r => new CompraRegistrada(
             r.Id,
             r.Numero,
@@ -348,7 +518,14 @@ public sealed class PostgresCompraStore : ICompraStore
             r.Chave,
             r.UsuarioId,
             r.CriadaEm,
-            [.. itens[r.Id].Select(i => new LinhaDaCompra(i.Linha, i.InsumoId, i.Quantidade, i.Medida, i.QuantidadeBase, i.ValorCentavos, i.MovimentoId))]))];
+            [.. itens[r.Id].Select(i => new LinhaDaCompra(i.Linha, i.InsumoId, i.Quantidade, i.Medida, i.QuantidadeBase, i.ValorCentavos, i.MovimentoId) { QuantidadeRecebida = i.QuantidadeRecebida, ValorRecebidoCentavos = i.ValorRecebidoCentavos })])
+        {
+            PrevistoPara = r.PrevistoPara,
+            VenceEm = r.VenceEm,
+            RecebidaEm = r.RecebidaEm,
+            Fim = r.FimEm is { } fim ? new FimDaCompra(r.FimMotivo!, r.FimUsuarioId!.Value, fim) : null,
+            Recebimentos = [.. porCompra[r.Id]],
+        })];
     }
 }
 

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Domain;
+using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 
@@ -14,13 +15,31 @@ internal sealed record SalvarFornecedorRequest(string? Nome, string? Cnpj = null
 /// <summary><c>Medida</c>: blank for the base unit, kg, L or the name of a package. <c>ValorTotalCentavos</c> is what the whole line cost.</summary>
 internal sealed record ItemDaCompraRequest([property: JsonRequired] Guid InsumoId, [property: JsonRequired] decimal Quantidade, [property: JsonRequired] long ValorTotalCentavos, string? Medida = null);
 
-/// <summary>An immediate purchase: paid and received now. <c>Chave</c> makes a repeat harmless.</summary>
-internal sealed record RegistrarCompraRequest([property: JsonRequired] Guid FornecedorId, [property: JsonRequired] Guid Chave, List<ItemDaCompraRequest>? Itens = null);
+/// <summary>
+/// <c>Tipo</c>: vista (default, paid and received now), prazo (received now, paid on <c>VenceEm</c>) or agendada (arrives at <c>PrevistoPara</c>; <c>VenceEm</c> optional). <c>Chave</c> makes a repeat harmless.
+/// </summary>
+internal sealed record RegistrarCompraRequest([property: JsonRequired] Guid FornecedorId, [property: JsonRequired] Guid Chave, List<ItemDaCompraRequest>? Itens = null, string? Tipo = null, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null);
+
+/// <summary><c>Quantidade</c> in the measure of the line. <c>ValorTotalCentavos</c> is what was charged for it; null: the ordered price.</summary>
+internal sealed record ItemRecebidoRequest([property: JsonRequired] int Linha, [property: JsonRequired] decimal Quantidade, long? ValorTotalCentavos = null);
+
+/// <summary><c>Observacao</c> is required when more than ordered arrived or <c>Encerrar</c> leaves something out. <c>Chave</c> names this receipt.</summary>
+internal sealed record ReceberCompraRequest([property: JsonRequired] Guid Chave, List<ItemRecebidoRequest>? Itens = null, string? Observacao = null, bool Encerrar = false);
+
+internal sealed record MotivoDaCompraRequest([property: JsonRequired] string Motivo);
 
 /// <summary><c>ValorTotalCentavos</c> is null without <c>compra:ver-precos</c>.</summary>
-internal sealed record ItemDaCompraDto(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque);
+internal sealed record ItemDaCompraDto(int Linha, Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque, decimal QuantidadeRecebidaNaBase, long? ValorRecebidoCentavos);
 
-internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<ItemDaCompraDto> Itens);
+internal sealed record ItemRecebidoDaCompraDto(int Linha, decimal QuantidadeNaBase, long? ValorCentavos);
+
+internal sealed record RecebimentoDaCompraDto(string Quem, DateTimeOffset Quando, string? Observacao, bool Encerrou, List<ItemRecebidoDaCompraDto> Itens);
+
+/// <summary><c>Situacao</c>: aguardando, parcial, recebida, cancelada or estornada. <c>TotalCentavos</c> is what was ordered, <c>RecebidoCentavos</c> what came in.</summary>
+internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<ItemDaCompraDto> Itens, DateTimeOffset? PrevistoPara, DateOnly? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoDaCompraDto> Recebimentos);
+
+/// <summary><c>PrecoCentavos</c> is per <c>Por</c> (un, kg or L).</summary>
+internal sealed record PrecoPagoDto(long Numero, Guid FornecedorId, string Fornecedor, Guid InsumoId, string Insumo, DateTimeOffset Quando, decimal QuantidadeNaBase, long ValorCentavos, long PrecoCentavos, string Por);
 
 /// <summary>Newest first. <c>Proxima</c> goes in <c>antes</c> to read the older ones.</summary>
 internal sealed record ListaDeComprasDto(List<CompraDto> Compras, long? Proxima);
@@ -75,9 +94,9 @@ internal static class ComprasEndpoints
             .Produces<ComprasErro>(StatusCodes.Status404NotFound)
             .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
-        app.MapGet("/compras", async (long? antes, RequestContextAccessor request, GestaoDeCompras compras, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/compras", async (long? antes, Guid? fornecedorId, RequestContextAccessor request, GestaoDeCompras compras, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
-                var lista = await compras.ListarAsync(request, antes, cancellationToken);
+                var lista = await compras.ListarAsync(request, antes, fornecedorId, cancellationToken);
                 var nomes = await NomesAsync(request, contas, unitOfWork, cancellationToken);
                 return Results.Ok(new ListaDeComprasDto([.. lista.Itens.Select(c => Dto(c, lista, nomes))], lista.Proxima));
             })
@@ -91,7 +110,7 @@ internal static class ComprasEndpoints
         app.MapPost("/compras", async (RegistrarCompraRequest body, RequestContextAccessor request, GestaoDeCompras compras, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var itens = body.Itens?.Select(i => i is null ? null! : new LinhaPedida(i.InsumoId, i.Quantidade, i.Medida, i.ValorTotalCentavos)).ToList();
-                var r = await compras.RegistrarAVistaAsync(request, new PedidoDeCompra(body.FornecedorId, itens, body.Chave), cancellationToken);
+                var r = await compras.RegistrarAsync(request, new PedidoDeCompra(body.FornecedorId, itens, body.Chave, body.Tipo ?? Compra.AVista, body.PrevistoPara?.ToUniversalTime(), body.VenceEm), cancellationToken);
                 if (r.Compra is not { } feita)
                 {
                     return Erro(r.Resultado);
@@ -111,7 +130,52 @@ internal static class ComprasEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<ComprasErro>(StatusCodes.Status404NotFound)
             .Produces<ComprasErro>(StatusCodes.Status409Conflict);
+
+        Acao(app, "recebimentos", "receberCompra", ComprasPermissions.Receber, (ReceberCompraRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
+            compras.ReceberAsync(request, id, new PedidoDeRecebimento(body.Chave, body.Itens?.Select(i => i is null ? null! : new LinhaRecebida(i.Linha, i.Quantidade, i.ValorTotalCentavos)).ToList(), body.Observacao, body.Encerrar), ct));
+        Acao(app, "cancelamento", "cancelarCompra", ComprasPermissions.Cancelar, (MotivoDaCompraRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
+            compras.CancelarAsync(request, id, body.Motivo, ct));
+        Acao(app, "estorno", "estornarCompra", ComprasPermissions.Cancelar, (MotivoDaCompraRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
+            compras.EstornarAsync(request, id, body.Motivo, ct));
+
+        app.MapGet("/compras/precos", async (Guid? insumoId, Guid? fornecedorId, RequestContextAccessor request, GestaoDeCompras compras, CancellationToken cancellationToken) =>
+            {
+                if (insumoId is null && fornecedorId is null)
+                {
+                    return Erro(ResultadoDaCompra.Invalido);
+                }
+
+                var h = await compras.PrecosAsync(request, insumoId, fornecedorId, cancellationToken);
+                return Results.Ok(h.Itens.Select(p => new PrecoPagoDto(p.Numero, p.FornecedorId, h.Fornecedores[p.FornecedorId], p.InsumoId, h.Insumos[p.InsumoId].Nome, p.Quando, p.QuantidadeNaBase, p.ValorCentavos, CustoMedio.Centavos(p.QuantidadeNaBase, p.ValorCentavos, h.Insumos[p.InsumoId].UnidadeBase) ?? 0, CustoMedio.Por(h.Insumos[p.InsumoId].UnidadeBase))).ToList());
+            })
+            .WithName("listPrecosDeCompra")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerPrecos)
+            .Produces<List<PrecoPagoDto>>()
+            .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
+
+    private static void Acao<TBody>(IEndpointRouteBuilder app, string caminho, string nome, string permissao, Func<TBody, Guid, GestaoDeCompras, IRequestContext, CancellationToken, Task<RespostaDaCompra>> agir)
+        where TBody : class =>
+        app.MapPost($"/compras/{{id:guid}}/{caminho}", async (Guid id, TBody body, RequestContextAccessor request, GestaoDeCompras compras, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+            {
+                var r = await agir(body, id, compras, request, cancellationToken);
+                return r.Compra is { } feita
+                    ? Results.Ok(Dto(feita.Itens[0], feita, await NomesAsync(request, contas, unitOfWork, cancellationToken)))
+                    : Erro(r.Resultado);
+            })
+            .WithName(nome)
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(permissao)
+            .Produces<CompraDto>()
+            .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<ComprasErro>(StatusCodes.Status404NotFound)
+            .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
     /// <summary>The names of the people of the organization: the purchases keep only ids.</summary>
     private static Task<Dictionary<Guid, string>> NomesAsync(RequestContextAccessor request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
@@ -131,7 +195,12 @@ internal static class ComprasEndpoints
         pessoas.GetValueOrDefault(c.UsuarioId, "Sistema"),
         c.CriadaEm,
         lista.VePrecos ? c.TotalCentavos : null,
-        [.. c.Itens.Select(i => new ItemDaCompraDto(i.InsumoId, lista.Insumos[i.InsumoId].Nome, lista.Insumos[i.InsumoId].UnidadeBase, i.Quantidade, i.Medida, i.QuantidadeNaBase, lista.VePrecos ? i.ValorTotalCentavos : null, i.MovimentoId is not null))]);
+        [.. c.Itens.Select(i => new ItemDaCompraDto(i.Linha, i.InsumoId, lista.Insumos[i.InsumoId].Nome, lista.Insumos[i.InsumoId].UnidadeBase, i.Quantidade, i.Medida, i.QuantidadeNaBase, lista.VePrecos ? i.ValorTotalCentavos : null, c.Movimentos.Any(m => m.Linha == i.Linha), i.QuantidadeRecebida, lista.VePrecos ? i.ValorRecebidoCentavos : null))],
+        c.PrevistoPara,
+        c.VenceEm,
+        lista.VePrecos ? c.RecebidoCentavos : null,
+        c.Fim?.Motivo,
+        [.. c.Recebimentos.Select(r => new RecebimentoDaCompraDto(pessoas.GetValueOrDefault(r.UsuarioId, "Sistema"), r.Quando, r.Observacao, r.Encerrou, [.. r.Itens.Select(i => new ItemRecebidoDaCompraDto(i.Linha, i.QuantidadeNaBase, lista.VePrecos ? i.ValorCentavos : null))]))]);
 
     private static IResult Erro(ResultadoDoFornecedor resultado)
     {
@@ -159,6 +228,8 @@ internal static class ComprasEndpoints
             ResultadoDaCompra.FornecedorInativo => (StatusCodes.Status409Conflict, "fornecedor-inativo"),
             ResultadoDaCompra.InsumoInativo => (StatusCodes.Status409Conflict, "insumo-inativo"),
             ResultadoDaCompra.ChaveReutilizada => (StatusCodes.Status409Conflict, "chave-reutilizada"),
+            ResultadoDaCompra.SituacaoNaoPermite => (StatusCodes.Status409Conflict, "situacao-nao-permite"),
+            ResultadoDaCompra.JaRecebida => (StatusCodes.Status409Conflict, "ja-recebida"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
         return Results.Json(new ComprasErro(codigo), statusCode: status);

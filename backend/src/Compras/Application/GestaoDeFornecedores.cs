@@ -21,6 +21,9 @@ public static class ComprasPermissions
 
     /// <summary>See what was paid (sensitive).</summary>
     public const string VerPrecos = "compra:ver-precos";
+
+    /// <summary>Cancel a purchase not received and reverse a received one.</summary>
+    public const string Cancelar = "compra:cancelar";
 }
 
 [AuditCatalog]
@@ -31,6 +34,12 @@ public static class ComprasAuditActions
     public const string FornecedorAlterar = "fornecedor:alterar";
 
     public const string Registrar = "compra:registrar";
+
+    public const string Receber = "compra:receber";
+
+    public const string Cancelar = "compra:cancelar";
+
+    public const string Estornar = "compra:estornar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>

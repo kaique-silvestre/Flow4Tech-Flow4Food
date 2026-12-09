@@ -1,5 +1,5 @@
 import type { components } from "@flow4tech/api-client";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../test-utils";
@@ -57,8 +57,25 @@ const compra: components["schemas"]["CompraDto"] = {
       quantidadeNaBase: 50000,
       valorTotalCentavos: 4000,
       entrouNoEstoque: true,
+      linha: 1,
+      quantidadeRecebidaNaBase: 50000,
+      valorRecebidoCentavos: 4000,
     },
   ],
+  previstoPara: null,
+  venceEm: null,
+  recebidoCentavos: 4000,
+  motivoDoFim: null,
+  recebimentos: [],
+};
+
+const agendada: components["schemas"]["CompraDto"] = {
+  ...compra,
+  tipo: "agendada",
+  situacao: "aguardando",
+  previstoPara: "2026-12-20T13:00:00Z",
+  recebidoCentavos: 0,
+  itens: [{ ...compra.itens[0]!, entrouNoEstoque: false, quantidadeRecebidaNaBase: 0, valorRecebidoCentavos: 0 }],
 };
 
 function rede(permissoes: string[], compras = [compra], extra: Parameters<typeof stubRede>[0] = {}) {
@@ -93,13 +110,23 @@ describe("Compras", () => {
       expect(chamadas.find((c) => c.method === "POST" && c.path === "/compras")?.body).toEqual({
         fornecedorId: "f1",
         chave: expect.any(String),
+        tipo: "vista",
+        previstoPara: null,
+        venceEm: null,
         itens: [{ insumoId: "i1", quantidade: 2, medida: "Saco", valorTotalCentavos: 4000 }],
       }),
     );
   });
 
   it("opens a purchase and shows its lines, with prices only for who may see them", async () => {
-    rede(VER, [{ ...compra, totalCentavos: null, itens: [{ ...compra.itens[0]!, valorTotalCentavos: null }] }]);
+    rede(VER, [
+      {
+        ...compra,
+        totalCentavos: null,
+        itens: [{ ...compra.itens[0]!, valorTotalCentavos: null, valorRecebidoCentavos: null }],
+        recebidoCentavos: null,
+      },
+    ]);
     await renderEm("/gestao/compras");
     const pessoa = userEvent.setup();
 
@@ -109,6 +136,103 @@ describe("Compras", () => {
     expect(folha.getByText("Farinha")).toBeTruthy();
     expect(folha.queryByText(/R\$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Nova compra" })).toBeNull();
+  });
+
+  it("schedules a purchase with the expected date and no stock entry yet", async () => {
+    const chamadas = rede(TUDO, [], { "POST /compras": jsonDoContrato("post", "/compras", 201, agendada) });
+    await renderEm("/gestao/compras");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Nova compra" }));
+    const folha = within(await screen.findByRole("dialog"));
+    await pessoa.selectOptions(folha.getByLabelText("Tipo"), "agendada");
+    await pessoa.selectOptions(folha.getByLabelText("Fornecedor"), "f1");
+    fireEvent.change(folha.getByLabelText("Entrega prevista"), { target: { value: "2026-12-20T10:00" } });
+    await pessoa.selectOptions(folha.getByLabelText("Insumo 1"), "i1");
+    await pessoa.type(folha.getByLabelText("Quantidade 1"), "2");
+    await pessoa.type(folha.getByLabelText("Valor 1"), "4000");
+    await pessoa.click(folha.getByRole("button", { name: "Agendar compra" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.method === "POST" && c.path === "/compras")?.body).toMatchObject({
+        tipo: "agendada",
+        previstoPara: new Date("2026-12-20T10:00").toISOString(),
+        venceEm: null,
+      }),
+    );
+  });
+
+  it("receives part of a scheduled purchase in the measure it was bought in", async () => {
+    const chamadas = rede(TUDO, [agendada], {
+      "POST /compras/c1/recebimentos": jsonDoContrato("post", "/compras/{id}/recebimentos", 200, agendada),
+    });
+    await renderEm("/gestao/compras");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: /Compra #7/ }));
+    await pessoa.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Receber" }));
+    const folha = within(await screen.findByRole("dialog", { name: "Receber compra #7" }));
+    const campo = folha.getByLabelText("Chegou de Farinha (Saco)");
+    expect((campo as HTMLInputElement).value).toBe("2");
+    await pessoa.clear(campo);
+    await pessoa.type(campo, "1");
+    await pessoa.click(folha.getByRole("button", { name: "Dar entrada" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/compras/c1/recebimentos")?.body).toEqual({
+        chave: expect.any(String),
+        itens: [{ linha: 1, quantidade: 1, valorTotalCentavos: null }],
+        observacao: null,
+        encerrar: false,
+      }),
+    );
+  });
+
+  it("offers only the reversal for a received purchase, with a reason, and cancel only before", async () => {
+    const chamadas = rede([...TUDO, "compra:cancelar"], [compra], {
+      "POST /compras/c1/estorno": jsonDoContrato("post", "/compras/{id}/estorno", 200, compra),
+    });
+    await renderEm("/gestao/compras");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: /Compra #7/ }));
+    const detalhe = within(await screen.findByRole("dialog"));
+    expect(detalhe.queryByRole("button", { name: "Cancelar compra" })).toBeNull();
+    expect(detalhe.queryByRole("button", { name: "Receber" })).toBeNull();
+    await pessoa.click(detalhe.getByRole("button", { name: "Estornar compra" }));
+    const folha = within(await screen.findByRole("dialog", { name: "Estornar compra #7" }));
+    await pessoa.type(folha.getByLabelText("Motivo"), "Nota errada");
+    await pessoa.click(folha.getByRole("button", { name: "Confirmar estorno" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/compras/c1/estorno")?.body).toEqual({ motivo: "Nota errada" }),
+    );
+  });
+
+  it("shows the price history of an item to who may see prices", async () => {
+    rede(TUDO, [], {
+      "GET /compras/precos": jsonDoContrato("get", "/compras/precos", 200, [
+        {
+          numero: 7,
+          fornecedorId: "f1",
+          fornecedor: "Alvorada",
+          insumoId: "i1",
+          insumo: "Farinha",
+          quando: "2026-12-08T15:00:00Z",
+          quantidadeNaBase: 50000,
+          valorCentavos: 4000,
+          precoCentavos: 80,
+          por: "kg",
+        },
+      ]),
+    });
+    await renderEm("/gestao/compras");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("tab", { name: "Preços" }));
+    await pessoa.selectOptions(screen.getByLabelText("Insumo"), "i1");
+
+    expect(await screen.findByText(/0,80\/kg/)).toBeTruthy();
   });
 
   it("registers a supplier with the items it supplies and says what the server refused", async () => {

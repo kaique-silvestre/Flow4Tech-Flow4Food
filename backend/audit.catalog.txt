@@ -37,6 +37,9 @@ comanda:transferir-item
 comanda:transferir-mesa
 comanda:trocar-garcom
 comanda:vincular-cliente
+compra:cancelar
+compra:estornar
+compra:receber
 compra:registrar
 configuracao:alterar
 configuracao:restaurar

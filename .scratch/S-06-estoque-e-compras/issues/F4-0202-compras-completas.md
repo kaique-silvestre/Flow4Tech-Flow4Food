@@ -8,8 +8,8 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Estorno de compra recebida desfaz estoque e custo médio e publica o evento
-- [ ] Compra recebida não é cancelada, só estornada
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe
+- [x] Estorno de compra recebida desfaz estoque e custo médio e publica o evento
+- [x] Compra recebida não é cancelada, só estornada
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; tela conforme o protótipo, com axe

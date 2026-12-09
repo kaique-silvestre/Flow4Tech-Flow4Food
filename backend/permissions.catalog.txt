@@ -37,6 +37,7 @@ comanda:trocar-garcom
 comanda:ver
 comanda:ver-comandas-de-outros
 comanda:ver-historico
+compra:cancelar
 compra:criar
 compra:receber
 compra:ver-precos

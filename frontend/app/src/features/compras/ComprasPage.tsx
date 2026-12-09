@@ -1,12 +1,8 @@
 import type { components } from "@flow4tech/api-client";
 import {
-  BottomSheet,
   Button,
   Checkbox,
   EmptyState,
-  formatBRL,
-  LogItem,
-  LogList,
   MoneyField,
   Notice,
   Select,
@@ -18,108 +14,22 @@ import {
   Tabs,
   TextField,
 } from "@flow4tech/design-system";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
 import { uuidv7 } from "../comandas/uuid";
-import { type Insumo, lerQuantidade, medidasDe, quantidade } from "../estoque/logica";
+import { type Insumo, lerQuantidade, medidasDe } from "../estoque/logica";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { Detalhe } from "./Ciclo";
+import { type Compra, data, reais, SITUACOES } from "./formatos";
+import { Janela } from "./Janela";
+import { Precos } from "./Precos";
 
-type Compra = components["schemas"]["CompraDto"];
 type Fornecedor = components["schemas"]["FornecedorDto"];
-
-const MENSAGENS: Record<string, string> = {
-  invalido: "Confira os campos (quantidade com até 3 casas, CNPJ válido).",
-  "nome-em-uso": "Já existe um fornecedor com este nome.",
-  "cnpj-em-uso": "Já existe um fornecedor com este CNPJ.",
-  "versao-desatualizada": "Outra pessoa mudou este cadastro. Feche e abra de novo.",
-  "fornecedor-inativo": "Este fornecedor está inativo.",
-  "insumo-inativo": "Um dos insumos está inativo.",
-};
-
-const data = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
-const reais = (centavos: number | string | null) => (centavos === null ? null : formatBRL(Number(centavos)));
-
-/** A window with a form: one send at a time, the refusal of the server said inside it. */
-function Janela({
-  titulo,
-  acao,
-  onFechar,
-  enviar,
-  children,
-}: {
-  titulo: string;
-  acao: string;
-  onFechar: () => void;
-  /** Returns why it was not sent, or the answer of the server. */
-  enviar: () => string | Promise<{ error?: unknown; response: Response }>;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const cache = useQueryClient();
-  const [falha, setFalha] = useState<string>();
-  const [enviando, setEnviando] = useState(false);
-
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault();
-    const pedido = enviar();
-    if (typeof pedido === "string") {
-      setFalha(pedido);
-      return;
-    }
-
-    setFalha(undefined);
-    setEnviando(true);
-    try {
-      const { error, response } = await pedido;
-      if (response.ok) {
-        await cache.invalidateQueries({ queryKey: ["compras"] });
-        await cache.invalidateQueries({ queryKey: ["estoque"] });
-        onFechar();
-        return;
-      }
-
-      const codigo = (error as { codigo?: string } | undefined)?.codigo;
-      setFalha(
-        response.status === 403
-          ? "Você não tem permissão para isso."
-          : ((codigo && MENSAGENS[codigo]) ?? "Não foi possível registrar. Tente de novo."),
-      );
-    } catch {
-      setFalha("Sem conexão. Tente de novo.");
-    }
-
-    setEnviando(false);
-  }
-
-  return (
-    <BottomSheet
-      open
-      onOpenChange={(aberta) => !aberta && onFechar()}
-      title={titulo}
-      error={falha}
-      loading={enviando}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" form={id} loading={enviando}>
-            {acao}
-          </Button>
-        </>
-      }
-    >
-      <form id={id} onSubmit={(e) => void salvar(e)} noValidate className="est-campos">
-        {children}
-      </form>
-    </BottomSheet>
-  );
-}
 
 const LINHA = { insumoId: "", quantia: "", medida: "", valor: "" };
 
@@ -133,6 +43,9 @@ function NovaCompra({
   onFechar: () => void;
 }) {
   const [fornecedorId, setFornecedorId] = useState("");
+  const [tipo, setTipo] = useState("vista");
+  const [previsto, setPrevisto] = useState("");
+  const [vence, setVence] = useState("");
   const [linhas, setLinhas] = useState([{ ...LINHA, chave: 0 }]);
   // The same key while nothing typed changes, so trying again after a lost answer never buys twice.
   const chave = useRef(uuidv7());
@@ -156,17 +69,45 @@ function NovaCompra({
       return "Escolha o fornecedor e preencha insumo, quantidade e valor de cada linha.";
     }
 
+    if (tipo === "agendada" && !previsto) {
+      return "Informe quando a entrega é esperada.";
+    }
+
+    if (tipo === "prazo" && !vence) {
+      return "Informe o vencimento.";
+    }
+
     return api.POST("/compras", {
       body: {
         fornecedorId,
         chave: chave.current,
+        tipo,
+        previstoPara: tipo === "agendada" ? new Date(previsto).toISOString() : null,
+        venceEm: tipo !== "vista" && vence ? vence : null,
         itens: itens as { insumoId: string; quantidade: number; medida: string; valorTotalCentavos: number }[],
       },
     });
   }
 
   return (
-    <Janela titulo="Nova compra à vista" acao="Registrar e receber" onFechar={onFechar} enviar={enviar}>
+    <Janela
+      titulo="Nova compra"
+      acao={tipo === "agendada" ? "Agendar compra" : "Registrar e receber"}
+      onFechar={onFechar}
+      enviar={enviar}
+    >
+      <Select
+        label="Tipo"
+        value={tipo}
+        onChange={(e) => {
+          chave.current = uuidv7();
+          setTipo(e.target.value);
+        }}
+      >
+        <option value="vista">À vista: já recebi e paguei</option>
+        <option value="prazo">A prazo: já recebi, pago depois</option>
+        <option value="agendada">Agendada: chega depois</option>
+      </Select>
       <Select
         label="Fornecedor"
         value={fornecedorId}
@@ -184,6 +125,28 @@ function NovaCompra({
             </option>
           ))}
       </Select>
+      {tipo === "agendada" ? (
+        <TextField
+          label="Entrega prevista"
+          type="datetime-local"
+          value={previsto}
+          onChange={(e) => {
+            chave.current = uuidv7();
+            setPrevisto(e.target.value);
+          }}
+        />
+      ) : null}
+      {tipo === "vista" ? null : (
+        <TextField
+          label={tipo === "prazo" ? "Vencimento" : "Vencimento (opcional)"}
+          type="date"
+          value={vence}
+          onChange={(e) => {
+            chave.current = uuidv7();
+            setVence(e.target.value);
+          }}
+        />
+      )}
       {linhas.map((l, n) => {
         const insumo = insumos.find((i) => i.id === l.insumoId);
         const medidas = insumo ? [...medidasDe(insumo.unidadeBase), ...insumo.embalagens.map((e) => e.nome)] : [];
@@ -222,7 +185,7 @@ function NovaCompra({
               ))}
             </Select>
             <MoneyField
-              label={`Valor pago ${n + 1}`}
+              label={tipo === "agendada" ? `Valor ${n + 1}` : `Valor pago ${n + 1}`}
               digits={l.valor}
               onDigitsChange={(valor) => mudar(l.chave, { valor })}
             />
@@ -249,7 +212,11 @@ function NovaCompra({
       >
         Adicionar item
       </Button>
-      <p className="f4-field-hint">Registrar dá entrada no estoque e recalcula o custo médio.</p>
+      <p className="f4-field-hint">
+        {tipo === "agendada"
+          ? "O estoque só muda quando você registrar o recebimento."
+          : "Registrar dá entrada no estoque e recalcula o custo médio."}
+      </p>
     </Janela>
   );
 }
@@ -325,37 +292,7 @@ function FichaDoFornecedor({
   );
 }
 
-function Detalhe({ compra, onFechar }: { compra: Compra; onFechar: () => void }) {
-  return (
-    <BottomSheet
-      open
-      onOpenChange={(aberta) => !aberta && onFechar()}
-      title={`Compra #${compra.numero}`}
-      description={`${compra.fornecedor} · à vista, recebida em ${data.format(new Date(compra.quando))} por ${compra.quem}`}
-      footer={
-        <Button variant="secondary" onClick={onFechar}>
-          Fechar
-        </Button>
-      }
-    >
-      <LogList label="Itens da compra">
-        {compra.itens.map((i, n) => (
-          <LogItem
-            // The lines of a received purchase never move.
-            // biome-ignore lint/suspicious/noArrayIndexKey: the same item may be on two lines
-            key={n}
-            title={i.insumo}
-            detail={`${quantidade(Number(i.quantidadeNaBase), i.unidadeBase)}${i.entrouNoEstoque ? "" : " · sem controle de estoque"}`}
-            end={<span className="f4-num">{reais(i.valorTotalCentavos)}</span>}
-          />
-        ))}
-      </LogList>
-      {compra.totalCentavos === null ? null : <p className="f4-num">Total {reais(compra.totalCentavos)}</p>}
-    </BottomSheet>
-  );
-}
-
-/** Suppliers of the organization and immediate purchases of the unit at /gestao/compras (prototype #screen=compras). Scheduled purchases, prices and NF-e arrive with their own tickets. */
+/** Suppliers of the organization and immediate purchases of the unit at /gestao/compras (prototype #screen=compras). NF-e arrives with its own ticket. */
 export function ComprasPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("fornecedor:ver");
@@ -450,7 +387,7 @@ export function ComprasPage() {
             compra ? (
               <Button onClick={() => setAberto("compra")}>Nova compra</Button>
             ) : null
-          ) : gerencia ? (
+          ) : aba === "fornecedores" && gerencia ? (
             <Button onClick={() => setAberto("fornecedor")}>Novo fornecedor</Button>
           ) : null
         }
@@ -459,6 +396,7 @@ export function ComprasPage() {
         <TabList aria-label="Seções">
           <Tab value="compras">Compras</Tab>
           <Tab value="fornecedores">Fornecedores</Tab>
+          {permissoes.pode("compra:ver-precos") ? <Tab value="precos">Preços</Tab> : null}
         </TabList>
         <TabPanel value="compras">
           {lista.length === 0 ? (
@@ -471,7 +409,9 @@ export function ComprasPage() {
                     Compra #{c.numero} · {c.fornecedor}
                   </button>
                   <small className="cdp-nota">
-                    {data.format(new Date(c.quando))} · {c.itens.length === 1 ? "1 item" : `${c.itens.length} itens`}
+                    {SITUACOES[c.situacao]} ·{" "}
+                    {data.format(new Date(c.previstoPara && c.situacao === "aguardando" ? c.previstoPara : c.quando))} ·{" "}
+                    {c.itens.length === 1 ? "1 item" : `${c.itens.length} itens`}
                   </small>
                   <span className="f4-num">{reais(c.totalCentavos)}</span>
                 </li>
@@ -511,6 +451,11 @@ export function ComprasPage() {
             </ul>
           )}
         </TabPanel>
+        {permissoes.pode("compra:ver-precos") ? (
+          <TabPanel value="precos">
+            <Precos fornecedores={fornecedores.data} insumos={insumos.data ?? []} />
+          </TabPanel>
+        ) : null}
       </Tabs>
 
       {aberto === "compra" ? (
