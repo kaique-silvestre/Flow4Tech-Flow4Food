@@ -1028,6 +1028,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/estoque/transferencias/destinos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDestinosDeTransferencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/estoque/insumos/{id}/transferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transferirEstoque"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/fornecedores": {
         parameters: {
             query?: never;
@@ -4350,6 +4382,16 @@ export interface components {
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
         };
+        TransferirEstoqueRequest: {
+            /** Format: uuid */
+            unidadeDestinoId: string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: uuid */
+            chave: string;
+            medida?: null | string;
+            observacao?: null | string;
+        };
         TransferirItensRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -4440,6 +4482,11 @@ export interface components {
         UnidadeAtivaResponse: {
             /** Format: uuid */
             unidadeId: string;
+        };
+        UnidadeDeDestinoDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
         };
         UnidadeResponse: {
             /** Format: uuid */
@@ -8035,6 +8082,105 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DecidirContagemRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    listDestinosDeTransferencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadeDeDestinoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transferirEstoque: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferirEstoqueRequest"];
             };
         };
         responses: {

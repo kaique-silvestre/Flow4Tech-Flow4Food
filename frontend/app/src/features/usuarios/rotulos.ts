@@ -46,6 +46,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "estoque:inventario-contar": "Contar inventário",
   "estoque:inventario-aprovar": "Aprovar contagem de inventário",
   "estoque:ajustar": "Ajustar saldo de estoque",
+  "estoque:transferir": "Transferir estoque entre unidades",
   "estoque:ver": "Ver estoque",
   "estoque:ver-custo": "Ver custo médio e valor em estoque",
   "cardapio:ficha-ver": "Ver ficha técnica",

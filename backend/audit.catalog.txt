@@ -63,6 +63,7 @@ estoque:inventario-aprovar
 estoque:inventario-enviar
 estoque:inventario-recusar
 estoque:inventario-registrar
+estoque:transferir
 fiado:definir-limite
 fiado:receber
 ficha:alterar

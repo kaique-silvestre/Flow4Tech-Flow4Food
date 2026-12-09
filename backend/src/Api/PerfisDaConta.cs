@@ -171,6 +171,30 @@ internal sealed class DecisaoDeAjusteDeEstoque(IAuthorizationEngine engine, IPer
     }
 }
 
+/// <summary>
+/// The units Estoque may move stock between: those the caller is linked to (Organizacao) and where the one authorization engine grants <c>estoque:transferir</c>. Another organization's unit is never among them (RLS).
+/// </summary>
+internal sealed class UnidadesDeTransferencia(UnidadesDoUsuario unidades, IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IUnidadesDeTransferencia
+{
+    public async Task<IReadOnlyList<UnidadeDaTransferencia>> ListarAsync(IRequestContext request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var organization = request.Organization;
+        var subject = new Subject(request.UserId, await perfis.ListarAsync(organization, request.UserId, cancellationToken));
+        var permitidas = new List<UnidadeDaTransferencia>();
+        foreach (var unidade in await unidades.ListarAsync(request, cancellationToken))
+        {
+            var decision = await engine.DecidirAsync(subject, EstoquePermissions.Transferir, new Scope(organization.OrganizationId, unidade.Id), new DecisionContext(), cancellationToken);
+            if (decision.IsAllowed)
+            {
+                permitidas.Add(new UnidadeDaTransferencia(unidade.Id, unidade.Nome));
+            }
+        }
+
+        return permitidas;
+    }
+}
+
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
 internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade
 {

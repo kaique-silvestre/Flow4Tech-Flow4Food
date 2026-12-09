@@ -51,6 +51,7 @@ estoque:entrada-manual
 estoque:estornar-movimento
 estoque:inventario-aprovar
 estoque:inventario-contar
+estoque:transferir
 estoque:ver
 estoque:ver-custo
 fiado:definir-limite

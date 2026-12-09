@@ -131,6 +131,7 @@ internal static class EstoqueEndpoints
         app.MapMovimentosDeEstoque();
         app.MapFichas();
         app.MapContagens();
+        app.MapTransferencias();
     }
 
     private static void MapMovimentosDeEstoque(this IEndpointRouteBuilder app)
