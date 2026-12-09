@@ -254,6 +254,7 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<IAlertaStore, PostgresAlertaStore>();
         services.AddSingleton<GestaoDeAlertas>();
         services.AddSingleton<IOutboxConsumer, AlertaNoMovimento>();
+        services.AddSingleton<IOutboxConsumer, AlertaNaReserva>();
         services.AddSingleton<ReconciliacaoDeAlertas>();
         services.AddHostedService(provider => new ReconciliacaoPeriodica(
             provider.GetRequiredService<ReconciliacaoDeAlertas>,

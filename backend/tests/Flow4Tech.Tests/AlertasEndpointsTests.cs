@@ -60,6 +60,36 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
+    public async Task A_reservation_that_takes_the_stock_below_the_limit_warns_once_and_releasing_it_clears_the_warning()
+    {
+        // The real host with the outbox worker at its default interval; the reconciliation (60 s) is too slow to be what answers.
+        await using var api = new Api(_appConnection, intervalo: null);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var (pizza, _, _) = await CardapioAsync(client, tokens.Dono);
+        var queijo = await InsumoComSaldoAsync(client, tokens.Dono, "Queijo", 1000m, 5000);
+        await GravarFichaAsync(client, HttpMethod.Put, $"{Fichas}/produtos/{pizza}", tokens.Dono, new { rendimento = 1m, versao = 0, itens = new[] { new { insumoId = queijo, quantidade = 200m } } });
+        await RegrarAsync(client, tokens.Dono, queijo, new { tipo = "fixo", valor = 500m, versao = 0 });
+        Assert.Empty(await AvisosAsync(client, tokens.Dono));
+        var comanda = await AbrirAsync(client, tokens.Dono, "Mesa 1");
+
+        var relogio = Stopwatch.StartNew();
+        var rodada = await LancadaAsync(client, tokens.Dono, comanda, new { produtoId = pizza, quantidade = 3 });
+        await EsperarAsync(async () => (await AvisosAsync(client, tokens.Dono)).Count == 1);
+
+        Assert.True(relogio.Elapsed < TimeSpan.FromSeconds(5), $"The warning took {relogio.Elapsed}.");
+        Assert.Equal(400m, Assert.Single(await AvisosAsync(client, tokens.Dono)).Disponivel);
+
+        // Still below after another launch: the same warning.
+        await LancadaAsync(client, tokens.Dono, comanda, new { produtoId = pizza, quantidade = 1 });
+        await EsperarAsync(async () => (await AvisosAsync(client, tokens.Dono)).SingleOrDefault()?.Disponivel == 200m);
+        Assert.Single(await QueryAsync("SELECT 1 FROM outbox_eventos WHERE tipo = 'estoque.abaixo-do-minimo'", r => r.GetInt32(0)));
+
+        await OkAsync(client, $"/comandas/{comanda}/itens/{rodada.Itens[0].Id}/cancelar", tokens.Dono, new { versao = await VersaoAsync(client, tokens.Dono, comanda), motivo = "cliente-desistiu" });
+        await EsperarAsync(async () => (await AvisosAsync(client, tokens.Dono)).Count == 0);
+    }
+
+    [Fact]
     public async Task The_general_percentage_applies_silencing_hides_and_every_change_is_kept_in_the_history()
     {
         await using var api = new Api(_appConnection);

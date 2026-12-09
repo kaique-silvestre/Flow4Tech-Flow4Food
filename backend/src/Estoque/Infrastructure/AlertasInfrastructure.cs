@@ -81,8 +81,8 @@ internal sealed class AlertaRow
 }
 
 /// <summary>
-/// The one evaluation of a warning, shared by the movement consumer, the rule change and the reconciliation. It reads the stock as it is now and records only the transition, so running it
-/// again, late or out of order changes nothing. The warning row is locked first, which serializes the three callers.
+/// The one evaluation of a warning, shared by the movement and reservation consumers, the rule change and the reconciliation. It reads the stock as it is now and records only the transition, so running it
+/// again, late or out of order changes nothing. The warning row is locked first, which serializes the callers.
 /// </summary>
 public sealed class AvaliacaoDeAlertas(ISettings settings, OutboxWriter outbox, IClock clock)
 {
@@ -205,9 +205,24 @@ public sealed class AlertaNoMovimento(AvaliacaoDeAlertas avaliacao) : IOutboxCon
     }
 }
 
+/// <summary>The same for a reservation made or released, which changes what is available without a movement. The event only names the balance: the evaluation reads it again.</summary>
+public sealed class AlertaNaReserva(AvaliacaoDeAlertas avaliacao) : IOutboxConsumer
+{
+    public string Name => "estoque.alerta-reserva";
+
+    public string EventType => ReservaDeEstoqueAlterada.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<ReservaDeEstoqueAlterada>(message.Payload)!;
+        return avaliacao.AvaliarAsync(transaction, message.Organization, new ChaveDoSaldo(evento.UnidadeId, evento.InsumoId), cancellationToken);
+    }
+}
+
 /// <summary>
 /// The safety net: reevaluates every item that has a rule, in every organization that has one, one short transaction each. It recovers a lost or parked event and picks up what moves no stock
-/// (a change of the general percentage, an item deactivated, a reservation).
+/// (a change of the general percentage, an item deactivated).
 /// </summary>
 public sealed class ReconciliacaoDeAlertas(AlertOrganizationsDatabase organizacoes, TenantDatabase tenant, AvaliacaoDeAlertas avaliacao)
 {
