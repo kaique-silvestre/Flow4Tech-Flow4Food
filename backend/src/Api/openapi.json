@@ -4720,6 +4720,312 @@
         "x-permission": "compra:ver-precos"
       }
     },
+    "/equipe/colaboradores": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listColaboradores",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ColaboradorDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "equipe:ver"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "criarColaborador",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarColaboradorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColaboradorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "equipe:gerenciar"
+      }
+    },
+    "/equipe/colaboradores/{id}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarColaborador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarColaboradorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColaboradorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "equipe:gerenciar"
+      }
+    },
+    "/equipe/comissao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getComissao",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComissaoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "comissao:configurar"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarComissao",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarComissaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "comissao:configurar"
+      }
+    },
+    "/equipe/colaboradores/{id}/comissao": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirComissaoDoColaborador",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcecaoDeComissaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColaboradorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipeErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "comissao:configurar"
+      }
+    },
     "/estoque/importacao/modelo": {
       "get": {
         "tags": [
@@ -10938,6 +11244,44 @@
           }
         }
       },
+      "AlterarComissaoRequest": {
+        "required": [
+          "camada"
+        ],
+        "type": "object",
+        "properties": {
+          "camada": {
+            "type": "string"
+          },
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "incluirTaxaDeServico": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "abaterDescontos": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "travado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "AlterarConfiguracaoRequest": {
         "required": [
           "camada",
@@ -12012,6 +12356,72 @@
           }
         }
       },
+      "ColaboradorDto": {
+        "required": [
+          "id",
+          "nome",
+          "funcao",
+          "telefone",
+          "usuarioId",
+          "comissaoExcecaoPercentual",
+          "ativo",
+          "versao",
+          "unidadeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "funcao": {
+            "type": "string"
+          },
+          "telefone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "usuarioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "comissaoExcecaoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unidadeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "ColunaDaMatrizDto": {
         "required": [
           "chave",
@@ -12256,6 +12666,28 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "ComissaoDto": {
+        "required": [
+          "vigente",
+          "daOrganizacao",
+          "excecoes"
+        ],
+        "type": "object",
+        "properties": {
+          "vigente": {
+            "$ref": "#/components/schemas/RegraDeComissaoDto"
+          },
+          "daOrganizacao": {
+            "$ref": "#/components/schemas/RegraDeComissaoDto"
+          },
+          "excecoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcecaoDeComissaoDto"
             }
           }
         }
@@ -14315,6 +14747,17 @@
           }
         }
       },
+      "EquipeErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "ErroDeLinhaDto": {
         "required": [
           "linha",
@@ -14689,6 +15132,49 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ExcecaoDeComissaoDto": {
+        "required": [
+          "colaboradorId",
+          "nome",
+          "percentual",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "colaboradorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExcecaoDeComissaoRequest": {
+        "type": "object",
+        "properties": {
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -18658,6 +19144,34 @@
           }
         }
       },
+      "RegraDeComissaoDto": {
+        "required": [
+          "percentual",
+          "incluirTaxaDeServico",
+          "abaterDescontos",
+          "travadaPelaOrganizacao"
+        ],
+        "type": "object",
+        "properties": {
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "incluirTaxaDeServico": {
+            "type": "boolean"
+          },
+          "abaterDescontos": {
+            "type": "boolean"
+          },
+          "travadaPelaOrganizacao": {
+            "type": "boolean"
+          }
+        }
+      },
       "RegraDto": {
         "required": [
           "efeito",
@@ -19221,6 +19735,63 @@
           },
           "divergente": {
             "type": "boolean"
+          }
+        }
+      },
+      "SalvarColaboradorRequest": {
+        "required": [
+          "nome",
+          "funcao"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "funcao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telefone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "usuarioId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unidadeIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ativo": {
+            "type": "boolean",
+            "default": true
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },

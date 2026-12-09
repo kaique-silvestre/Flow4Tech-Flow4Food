@@ -16,6 +16,10 @@ cliente:anonimizar
 cliente:cadastrar
 cliente:editar
 cliente:revogar-consentimento
+colaborador:alterar
+colaborador:criar
+colaborador:desativar
+colaborador:reativar
 comanda:abrir
 comanda:alterar-dados
 comanda:alterar-item
@@ -38,6 +42,7 @@ comanda:transferir-item
 comanda:transferir-mesa
 comanda:trocar-garcom
 comanda:vincular-cliente
+comissao:excecao
 compra:cancelar
 compra:estornar
 compra:importar-nfe

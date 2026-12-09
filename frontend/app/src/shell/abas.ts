@@ -81,6 +81,14 @@ export const abas: readonly TabItem[] = [
     permissao: "promocao:ver",
     semCelular: true,
   },
+  {
+    to: "/gestao/equipe",
+    label: "Equipe e comissões",
+    icone: "menu-usuarios",
+    grupo: "Gestão",
+    permissao: "equipe:ver",
+    semCelular: true,
+  },
   { ...telasDoMais.usuarios, grupo: "Administração" },
   {
     to: "/gestao/perfis",

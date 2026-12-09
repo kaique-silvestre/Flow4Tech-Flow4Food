@@ -1284,6 +1284,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/equipe/colaboradores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listColaboradores"];
+        put?: never;
+        post: operations["criarColaborador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/colaboradores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarColaborador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/comissao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getComissao"];
+        put: operations["alterarComissao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/colaboradores/{id}/comissao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirComissaoDoColaborador"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -2721,6 +2785,14 @@ export interface components {
             /** Format: uuid */
             categoriaPaiId?: null | string;
         };
+        AlterarComissaoRequest: {
+            camada: string;
+            /** Format: double */
+            percentual?: null | number | string;
+            incluirTaxaDeServico?: null | boolean;
+            abaterDescontos?: null | boolean;
+            travado?: null | boolean;
+        };
         AlterarConfiguracaoRequest: {
             camada: null | string;
             valor: null | string;
@@ -2967,6 +3039,21 @@ export interface components {
             candidatos?: null | components["schemas"]["ClienteDto"][];
             mensagem?: null | string;
         };
+        ColaboradorDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            funcao: string;
+            telefone: null | string;
+            /** Format: uuid */
+            usuarioId: null | string;
+            /** Format: double */
+            comissaoExcecaoPercentual: null | number | string;
+            ativo: boolean;
+            /** Format: int32 */
+            versao: number | string;
+            unidadeIds: string[];
+        };
         ColunaDaMatrizDto: {
             chave: string;
             nome: string;
@@ -3025,6 +3112,11 @@ export interface components {
             /** Format: int32 */
             versaoAtual?: null | number | string;
             semEstoque?: null | string[];
+        };
+        ComissaoDto: {
+            vigente: components["schemas"]["RegraDeComissaoDto"];
+            daOrganizacao: components["schemas"]["RegraDeComissaoDto"];
+            excecoes: components["schemas"]["ExcecaoDeComissaoDto"][];
         };
         CompraDto: {
             /** Format: uuid */
@@ -3506,6 +3598,9 @@ export interface components {
             /** Format: int64 */
             valorTotalCentavos?: null | number | string;
         };
+        EquipeErro: {
+            codigo: string;
+        };
         ErroDeLinhaDto: {
             /** Format: int32 */
             linha: number | string;
@@ -3606,6 +3701,18 @@ export interface components {
             depois: {
                 [key: string]: string;
             };
+        };
+        ExcecaoDeComissaoDto: {
+            /** Format: uuid */
+            colaboradorId: string;
+            nome: string;
+            /** Format: double */
+            percentual: number | string;
+            ativo: boolean;
+        };
+        ExcecaoDeComissaoRequest: {
+            /** Format: double */
+            percentual?: null | number | string;
         };
         ExcecaoDto: {
             /** Format: date */
@@ -4562,6 +4669,13 @@ export interface components {
             versao: number | string;
             historico: components["schemas"]["VersaoDaRegraDeAlertaDto"][];
         };
+        RegraDeComissaoDto: {
+            /** Format: double */
+            percentual: number | string;
+            incluirTaxaDeServico: boolean;
+            abaterDescontos: boolean;
+            travadaPelaOrganizacao: boolean;
+        };
         RegraDto: {
             efeito: null | string;
             permissao: null | string;
@@ -4694,6 +4808,21 @@ export interface components {
             /** Format: double */
             disponivel: number | string;
             divergente: boolean;
+        };
+        SalvarColaboradorRequest: {
+            nome: null | string;
+            funcao: null | string;
+            telefone?: null | string;
+            /** Format: uuid */
+            usuarioId?: null | string;
+            unidadeIds?: null | string[];
+            /** @default true */
+            ativo: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            versao: number | string;
         };
         SalvarExcecoesRequest: {
             excecoes: null | components["schemas"]["ExcecaoDto"][];
@@ -9595,6 +9724,309 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listColaboradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColaboradorDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarColaborador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarColaboradorRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColaboradorDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+        };
+    };
+    alterarColaborador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarColaboradorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColaboradorDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+        };
+    };
+    getComissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComissaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alterarComissao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarComissaoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+        };
+    };
+    definirComissaoDoColaborador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcecaoDeComissaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColaboradorDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipeErro"];
+                };
             };
         };
     };

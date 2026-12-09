@@ -196,6 +196,14 @@ const promocoesRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/promocoes/PromocoesPage"), "PromocoesPage"),
 });
 
+/** Collaborators and the commission rule of the unit, desk work. */
+const equipeRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/equipe",
+  staticData: { titulo: "Equipe e comissões", grupo: "Gestão" },
+  component: lazyRouteComponent(() => import("./features/equipe/EquipePage"), "EquipePage"),
+});
+
 /** The reservations of the unit by operating day (`?dia=`); the phone reaches it from the table map. */
 const reservasRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -265,6 +273,7 @@ const routeTree = rootRoute.addChildren([
     inventarioRoute,
     comprasRoute,
     promocoesRoute,
+    equipeRoute,
     reservasRoute,
     perfisRoute,
   ]),

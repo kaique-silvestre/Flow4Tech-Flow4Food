@@ -15,7 +15,7 @@
 	}
 
 	# Keep in sync with the rewrites of vercel.json (src/vercel.test.ts guards both files).
-	@api path_regexp ^/(login|refresh|logout|version|health|unidades|sessao|sessoes|agenda|caixa|cardapio|comandas|mesas|configuracoes|conta|contas|convites|recuperacao|perfis|pagamentos|clientes|reservas|promocoes|estoque|compras)(/|$)
+	@api path_regexp ^/(login|refresh|logout|version|health|unidades|sessao|sessoes|agenda|caixa|cardapio|comandas|mesas|configuracoes|conta|contas|convites|recuperacao|perfis|pagamentos|clientes|reservas|promocoes|estoque|compras|equipe)(/|$)
 	handle @api {
 		reverse_proxy {$API_UPSTREAM}
 	}

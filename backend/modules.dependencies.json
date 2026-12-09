@@ -8,5 +8,6 @@
   "Compras": ["Estoque", "Cardapio"],
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": [],
-  "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"]
+  "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"],
+  "Equipe": ["Organizacao"]
 }

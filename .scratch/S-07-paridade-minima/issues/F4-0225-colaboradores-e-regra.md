@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Garçom da comanda referencia o colaborador
 - [ ] Regra herda da organização para a unidade e aceita exceção por garçom

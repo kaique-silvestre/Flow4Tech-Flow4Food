@@ -40,6 +40,7 @@ comanda:trocar-garcom
 comanda:ver
 comanda:ver-comandas-de-outros
 comanda:ver-historico
+comissao:configurar
 compra:cancelar
 compra:criar
 compra:importar-nfe
@@ -47,6 +48,8 @@ compra:receber
 compra:ver-precos
 conta:gerir-google
 convite:aceitar
+equipe:gerenciar
+equipe:ver
 estoque:ajustar
 estoque:alerta-configurar
 estoque:alerta-receber

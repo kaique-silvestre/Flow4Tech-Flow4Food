@@ -1,0 +1,122 @@
+/* Equipe e comissões (prototype #m=web&screen=equipe): tabs, indicators, the table of people and the rule. Cards, tables and controls are the design system's classes; only the layout is here. */
+.equipe,
+.eq-regra,
+.eq-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.equipe :is(.f4-notice, .f4-empty, h2, h3, p),
+.eq-form p {
+  margin: 0;
+}
+
+/* A fieldset is only a group here: no browser frame, no min-content width. */
+.eq-form fieldset,
+.eq-unidades {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A locked group looks switched off as a whole: its labels and hints too, not only the inputs (the input keeps its own 45%). */
+.eq-form fieldset:disabled .f4-field {
+  opacity: 0.45;
+}
+
+.eq-form fieldset:disabled .f4-input {
+  opacity: 1;
+}
+
+.eq-motivo {
+  color: var(--f4-ink);
+  font-weight: 600;
+}
+
+.eq-painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  padding-top: var(--f4-space-3);
+}
+
+.eq-chips,
+.eq-acoes,
+.eq-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.equipe small,
+.eq-nota {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 400;
+}
+
+.eq-cartoes {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eq-cartoes > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--f4-space-3);
+  background: var(--f4-surface);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+}
+
+.eq-duas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--f4-space-3);
+  align-items: start;
+}
+
+.eq-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eq-lista > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  min-height: var(--f4-hit-h);
+  border-top: 1px solid var(--f4-border);
+}
+
+.eq-lista > li:first-child {
+  border-top: 0;
+}
+
+.eq-nova {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-top: var(--f4-space-3);
+  gap: var(--f4-space-2);
+}
+
+.eq-unidades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+  border: 0;
+  padding: 0;
+}

@@ -190,23 +190,35 @@ public sealed class Configuracoes(IUnitOfWork unitOfWork, IConfiguracoesStore st
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(comando);
-        return EscreverAsync(request, comando.Chave, comando.Camada, restaurar: null, comando, cancellationToken);
+        return EscreverAsync(request, comando.Chave, comando.Camada, restaurar: null, comando, OrganizacaoPermissions.Configurar, cancellationToken);
+    }
+
+    /// <summary>
+    /// Same as <see cref="AlterarAsync"/>, but the caller needs <paramref name="permissao"/> instead of <c>organizacao:configurar</c>: for a module that owns options with their own permission
+    /// (the commission rule of Equipe, <c>comissao:configurar</c>). The module that calls it also declares the options; the change keeps its version, history and audit here.
+    /// </summary>
+    public Task<ResultadoConfiguracao> AlterarComPermissaoAsync(IRequestContext request, AlterarConfiguracao comando, string permissao, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(comando);
+        ArgumentException.ThrowIfNullOrWhiteSpace(permissao);
+        return EscreverAsync(request, comando.Chave, comando.Camada, restaurar: null, comando, permissao, cancellationToken);
     }
 
     /// <summary>Puts an earlier version back as a NEW version (the history keeps both). Same rules as a change: the instant is now or later, a lock above still wins.</summary>
     public Task<ResultadoConfiguracao> RestaurarAsync(IRequestContext request, string chave, CamadaDeEscrita camada, int versaoDeOrigem, DateTimeOffset? vigenteAPartirDe, string? motivo, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return EscreverAsync(request, chave, camada, versaoDeOrigem, new AlterarConfiguracao(chave, camada, null, null, vigenteAPartirDe, motivo), cancellationToken);
+        return EscreverAsync(request, chave, camada, versaoDeOrigem, new AlterarConfiguracao(chave, camada, null, null, vigenteAPartirDe, motivo), OrganizacaoPermissions.Configurar, cancellationToken);
     }
 
-    private async Task<ResultadoConfiguracao> EscreverAsync(IRequestContext request, string chave, CamadaDeEscrita camada, int? restaurar, AlterarConfiguracao comando, CancellationToken cancellationToken)
+    private async Task<ResultadoConfiguracao> EscreverAsync(IRequestContext request, string chave, CamadaDeEscrita camada, int? restaurar, AlterarConfiguracao comando, string permissao, CancellationToken cancellationToken)
     {
         var resultado = await unitOfWork.ExecuteAsync(
             request,
             async ct =>
             {
-                if (!await permissoes.PodeAsync(request, OrganizacaoPermissions.Configurar, ct))
+                if (!await permissoes.PodeAsync(request, permissao, ct))
                 {
                     return ResultadoConfiguracao.Negado;
                 }

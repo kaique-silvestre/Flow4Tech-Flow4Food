@@ -10,6 +10,9 @@ caixa.exigir-caixa-aberto|Booleano|OrganizacaoEUnidade|true
 caixa.permitir-autoaprovacao|Booleano|OrganizacaoEUnidade|false
 caixa.tolerancia-diferenca-centavos|Inteiro|OrganizacaoEUnidade|500
 comanda.janela-desfazer-segundos|Inteiro|SomenteSistema|8
+comissao.abater-descontos|Booleano|OrganizacaoEUnidade|true
+comissao.incluir-taxa-servico|Booleano|OrganizacaoEUnidade|false
+comissao.percentual|Numero|OrganizacaoEUnidade|0
 dia-operacional.estender-hoje|Texto|OrganizacaoEUnidade|-
 dia-operacional.excecoes|Texto|OrganizacaoEUnidade|-
 dia-operacional.fuso|Texto|OrganizacaoEUnidade|America/Sao_Paulo
