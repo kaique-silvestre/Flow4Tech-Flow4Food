@@ -16,6 +16,7 @@ O salão vende sem saber o que há na cozinha e no bar nem quanto custa o que ve
 - **Um só escritor:** `LivroDeEstoque` (Application). Ele trava os saldos em ordem de unidade e insumo, aplica a chave de idempotência (única por organização) e publica `estoque.movimentado`. Permissão, auditoria e as regras do insumo (inativo, sem controle) são de quem chama.
 - **Conferência:** o consumidor de `estoque.movimentado` compara o saldo movido com a soma, marca a divergência, registra no log técnico e publica `estoque.saldo-divergente`. Não conserta e só olha o que se moveu.
 - **Estorno manual** (`estoque:estornar-movimento`, gerente e dono) só desfaz entrada manual; o que nasce de compra ou venda é desfeito pela própria operação.
+- **Compra à vista (F4-0201, módulo `Compras`):** registrar é receber; compra, entradas no estoque (tipo `entrada-compra`, chave `compra:{id}:{linha}`, origem `compra`), auditoria e o evento `compra.recebida` são uma unidade de trabalho. O comprador informa o valor total de cada linha. Insumo sem controle de estoque fica na compra sem gerar movimento. Preço de compra só sai do servidor com `compra:ver-precos`.
 - **Custo é dado sensível:** `estoque:ver-custo`; sem ela o servidor não envia o valor.
 - **Reserva e baixa:** o lançamento reserva na mesma unidade de trabalho (saldo travado em ordem estável de insumo) e o fechamento converte em saída. Estoque negativo permitido por padrão; bloqueio é configuração em camadas.
 - **Insumo nunca é apagado:** desativar mantém movimentos e auditoria.

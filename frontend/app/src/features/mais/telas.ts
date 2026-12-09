@@ -16,6 +16,14 @@ export const telasDoMais = {
     permissao: "estoque:ver",
     semCelular: true,
   },
+  compras: {
+    to: "/gestao/compras",
+    label: "Compras",
+    icone: "menu-compras",
+    iconeNoCelular: "menu-compras",
+    permissao: "fornecedor:ver",
+    semCelular: true,
+  },
   usuarios: {
     to: "/salao/pessoas",
     label: "Usuários",

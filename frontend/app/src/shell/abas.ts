@@ -71,6 +71,7 @@ export const abas: readonly TabItem[] = [
     semCelular: true,
   },
   { ...telasDoMais.estoque, grupo: "Gestão" },
+  { ...telasDoMais.compras, grupo: "Gestão" },
   caixa,
   {
     to: "/gestao/promocoes",
