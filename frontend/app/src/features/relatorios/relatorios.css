@@ -190,7 +190,106 @@
   display: none;
 }
 
-/* The tabs wrap on a narrow box instead of being cut at the edge. */
+/* One row of tabs; on a narrow box it scrolls, with a fade on the edge that says there is more. */
 .relatorios-abas > .f4-tablist {
+  flex-wrap: nowrap;
+}
+
+@container (max-width: 720px) {
+  .relatorios-abas > .f4-tablist {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    padding-inline-end: 24px;
+  }
+}
+
+/* Sales reports: period, filters and export in one block; the filters are one per line on a narrow box, three across from 560px. */
+.relatorios-barra-vendas {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--f4-space-3);
+}
+
+.relatorios-barra-linha,
+.relatorios-barra-acoes {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.relatorios-filtros-vendas {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--f4-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.relatorios-filtros-vendas .f4-field {
+  margin: 0;
+  min-width: 0;
+}
+
+@container (min-width: 560px) {
+  .relatorios-filtros-vendas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The ghost button starts at the edge of the content, like the filters above it. */
+.relatorios-limpar {
+  padding-inline: 0;
+  min-width: 0;
+}
+
+/* Three summary cards: three across on the desk, two plus one full-width card below; never an empty slot. */
+.relatorios-tres .f4-statgrid > :last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1280px) {
+  .relatorios-tres .f4-statgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .relatorios-tres .f4-statgrid > :last-child {
+    grid-column: auto;
+  }
+}
+
+/* Skeleton: neutral shells the size of the real cards. */
+.relatorios-esq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  box-sizing: border-box;
+  min-height: 113px;
+  padding: var(--f4-space-4) 18px 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+}
+
+.relatorios-esq-barra {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--f4-border);
+  animation: relatorios-pulso 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relatorios-esq-barra {
+    animation: none;
+  }
+}
+
+.relatorios-metodo-nome {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
 }

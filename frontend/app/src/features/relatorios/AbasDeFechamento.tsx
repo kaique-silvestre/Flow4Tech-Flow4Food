@@ -9,7 +9,6 @@ import {
   LogList,
   Notice,
   SectionCard,
-  Skeleton,
   StatCard,
   StatGrid,
   ToneBadge,
@@ -48,16 +47,63 @@ const LIMITE_DAS_LISTAS = 1000;
 
 const SEM_PERMISSAO_DA_ABA = "Você não tem permissão para ver este relatório.";
 
+export interface FormaDoEsqueleto {
+  cartoes: number;
+  /** Cards under the summary: `quadros` full-width ones, or `lado` two side by side. */
+  quadros?: number;
+  lado?: boolean;
+}
+
+const ALTURA_DO_QUADRO = 252;
+
+function CartaoEsqueleto({ alto }: { alto?: number | undefined }) {
+  return (
+    <span className="relatorios-esq" style={alto ? { minHeight: alto } : undefined}>
+      <span className="relatorios-esq-barra" style={{ width: "40%" }} />
+      <span className="relatorios-esq-barra" style={{ width: "55%", height: 24 }} />
+      <span className="relatorios-esq-barra" style={{ width: "75%" }} />
+    </span>
+  );
+}
+
+/** Neutral shells with the size of the real summary cards and tables: nothing moves when the data arrives. */
+function EsqueletoDaAba({ carregando, forma }: { carregando: string; forma: FormaDoEsqueleto }) {
+  const cartoes = Array.from({ length: forma.cartoes }, (_, i) => `cartao-${i + 1}`);
+  const quadros = Array.from({ length: forma.quadros ?? 1 }, (_, i) => `quadro-${i + 1}`);
+  return (
+    <div className="relatorios-esqueleto" role="status" aria-label={carregando} aria-busy="true">
+      <div className={forma.cartoes === 3 ? "relatorios-tres" : undefined}>
+        <div className="f4-statgrid">
+          {cartoes.map((id) => (
+            <CartaoEsqueleto key={id} />
+          ))}
+        </div>
+      </div>
+      {forma.lado ? (
+        <div className="relatorios-duas">
+          <CartaoEsqueleto alto={420} />
+          <CartaoEsqueleto alto={420} />
+        </div>
+      ) : (
+        quadros.map((id) => <CartaoEsqueleto key={id} alto={ALTURA_DO_QUADRO} />)
+      )}
+    </div>
+  );
+}
+
 /** What a query shows before its data: a skeleton the shape of the cards and the table, a refusal by right, or the failure with a retry. */
-function Consulta<T>({
+export function Consulta<T>({
   consulta,
   carregando,
   falha,
+  forma = { cartoes: 4, quadros: 2 },
   children,
 }: {
   consulta: UseQueryResult<T>;
   carregando: string;
   falha: string;
+  /** The shape of the loaded page, so the skeleton and the page are the same height. */
+  forma?: FormaDoEsqueleto;
   children: (dados: T) => ReactNode;
 }) {
   if (consulta.error instanceof Recusado) {
@@ -80,20 +126,14 @@ function Consulta<T>({
   }
 
   if (consulta.data === undefined) {
-    return (
-      <div className="relatorios-esqueleto" role="status" aria-label={carregando} aria-busy="true">
-        <Skeleton variant="card" rows={4} label={`${carregando}, cartões`} />
-        <span className="relatorios-bloco" style={{ height: 220 }} />
-        <span className="relatorios-bloco" style={{ height: 260 }} />
-      </div>
-    );
+    return <EsqueletoDaAba carregando={carregando} forma={forma} />;
   }
 
   return <>{children(consulta.data)}</>;
 }
 
 /** A table on the desk, a list of two-line rows on the phone. */
-function Quadro<Row>({
+export function Quadro<Row>({
   titulo,
   descricao,
   lista,

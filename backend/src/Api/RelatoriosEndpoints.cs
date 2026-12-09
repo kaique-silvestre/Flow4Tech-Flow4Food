@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Serialization;
 using Flow4Tech.Relatorios.Application;
 using Flow4Tech.Relatorios.Domain;
@@ -72,6 +73,46 @@ internal sealed record CmvPorProdutoDto(
 
 /// <summary>Code: <c>invalido</c> (400: a method, a state, a period of more than 366 days or an offset that is not valid).</summary>
 internal sealed record RelatorioErro(string Codigo);
+
+/// <summary>A waiter in the period. <c>GarcomId</c> is null for comandas without one; the name is the screen's to resolve. <c>TotalCentavos</c> is what the closed comandas billed; <c>Itens</c> and <c>ReceitaDosItensCentavos</c> the lines sold (courtesies and gifts apart).</summary>
+internal sealed record VendaDoGarcomDto(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos);
+
+/// <summary>The period of the same length right before; <c>Variacao*PontosBase</c> is how much the current period moved (2500 = +25%), absent when the previous one had nothing.</summary>
+internal sealed record AnteriorPorGarcomDto(
+    DateOnly De,
+    DateOnly Ate,
+    int Comandas,
+    long TotalCentavos,
+    long Itens,
+    long ReceitaDosItensCentavos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDoTotalPontosBase,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDosItensPontosBase);
+
+internal sealed record VendasPorGarcomDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcomDto Anterior, List<VendaDoGarcomDto> Garcons);
+
+/// <summary><c>ParticipacaoPontosBase</c> is the share of the period's revenue in basis points (1000 = 10%), absent when the period earned nothing.</summary>
+internal sealed record VendaDoProdutoDto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ParticipacaoPontosBase);
+
+internal sealed record AnteriorPorProdutoDto(
+    DateOnly De,
+    DateOnly Ate,
+    long Quantidade,
+    long ReceitaCentavos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDaQuantidadePontosBase,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDaReceitaPontosBase);
+
+/// <summary><c>Produtos</c> are the first <c>limite</c> by <c>Ordem</c> (quantidade or receita, the bestsellers); <c>TotalDeProdutos</c>, <c>Quantidade</c> and <c>ReceitaCentavos</c> cover every product sold in the period.</summary>
+internal sealed record VendasPorProdutoDto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProdutoDto Anterior, List<VendaDoProdutoDto> Produtos);
+
+/// <summary><c>DiaDaSemana</c> 0 is Sunday (the weekday of the operating day); <c>Hora</c> 0-23 is the unit's wall clock when the comanda closed.</summary>
+internal sealed record CelulaDePicoDto(int DiaDaSemana, int Hora, int Comandas, long TotalCentavos);
+
+internal sealed record PicoPorHoraDto(int Hora, int Comandas, long TotalCentavos);
+
+internal sealed record PicoPorDiaDaSemanaDto(int DiaDaSemana, int Comandas, long TotalCentavos);
+
+/// <summary><c>Celulas</c> only holds the slots with sales; <c>PorHora</c> has the 24 hours and <c>PorDiaDaSemana</c> the 7 days. <c>Pico</c> is the busiest slot (absent without sales); <c>ComandasSemHorario</c> were closed before the hour was recorded (a rebuild fills it).</summary>
+internal sealed record PicoDeVendasDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CelulaDePicoDto? Pico, List<CelulaDePicoDto> Celulas, List<PicoPorHoraDto> PorHora, List<PicoPorDiaDaSemanaDto> PorDiaDaSemana);
 
 internal static class RelatoriosEndpoints
 {
@@ -164,6 +205,76 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        app.MapGet("/relatorios/vendas-por-garcom", async (DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.VendasPorGarcomAsync(request, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Relatorio!)),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getVendasPorGarcom")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerVendas)
+            .Produces<VendasPorGarcomDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/relatorios/vendas-por-produto", async (DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, string? ordem, int? limite, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.VendasPorProdutoAsync(request, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), ordem, limite, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Relatorio!)),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getVendasPorProduto")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerVendas)
+            .Produces<VendasPorProdutoDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/relatorios/pico-de-vendas", async (DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.PicoDeVendasAsync(request, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Relatorio!)),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getPicoDeVendas")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerVendas)
+            .Produces<PicoDeVendasDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        // The CSV of a sales report (relatorio: vendas-por-garcom, vendas-por-produto or pico-de-vendas), with the filters of the report. Needs relatorio:exportar and the permission to see the report; audited.
+        app.MapGet("/relatorios/exportar", async (string? relatorio, DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, string? ordem, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.ExportarAsync(request, relatorio, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), ordem, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.File(Encoding.UTF8.GetBytes(r.Arquivo!.Conteudo), "text/csv; charset=utf-8", r.Arquivo.Nome),
+                    ResultadoDoRelatorio.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("exportarRelatorio")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.Exportar)
+            .Produces<string>(StatusCodes.Status200OK, "text/csv")
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         app.MapPost("/relatorios/reconstruir", async (RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
                 Results.Ok(await Reconstrucao(gestao, request, cancellationToken)))
             .WithName("reconstruirRelatorios")
@@ -206,6 +317,43 @@ internal static class RelatoriosEndpoints
 
     private static CmvPorProdutoDto Dto(CmvPorProduto c) =>
         new(c.De, c.Ate, c.UnidadeId, c.ReceitaCentavos, c.CustoCentavos, c.MargemCentavos, c.CmvPontosBase, [.. c.Produtos.Select(p => new CmvDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.CmvPontosBase, p.CustoCompleto))]);
+
+    private static VendasPorGarcomDto Dto(VendasPorGarcom v) =>
+        new(
+            v.De,
+            v.Ate,
+            v.UnidadeId,
+            v.Comandas,
+            v.TotalCentavos,
+            v.TicketMedioCentavos,
+            v.Itens,
+            v.ReceitaDosItensCentavos,
+            new AnteriorPorGarcomDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Comandas, v.Anterior.TotalCentavos, v.Anterior.Itens, v.Anterior.ReceitaDosItensCentavos, v.Anterior.VariacaoDoTotalPontosBase, v.Anterior.VariacaoDosItensPontosBase),
+            [.. v.Garcons.Select(g => new VendaDoGarcomDto(g.GarcomId, g.Comandas, g.TotalCentavos, g.TicketMedioCentavos, g.Itens, g.ReceitaDosItensCentavos))]);
+
+    private static VendasPorProdutoDto Dto(VendasPorProduto v) =>
+        new(
+            v.De,
+            v.Ate,
+            v.UnidadeId,
+            v.Ordem,
+            v.TotalDeProdutos,
+            v.Quantidade,
+            v.ReceitaCentavos,
+            new AnteriorPorProdutoDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Quantidade, v.Anterior.ReceitaCentavos, v.Anterior.VariacaoDaQuantidadePontosBase, v.Anterior.VariacaoDaReceitaPontosBase),
+            [.. v.Produtos.Select(p => new VendaDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.ParticipacaoPontosBase))]);
+
+    private static PicoDeVendasDto Dto(PicoDeVendas v) =>
+        new(
+            v.De,
+            v.Ate,
+            v.UnidadeId,
+            v.Comandas,
+            v.ComandasSemHorario,
+            v.Pico is { } p ? new CelulaDePicoDto(p.DiaDaSemana, p.Hora, p.Comandas, p.TotalCentavos) : null,
+            [.. v.Celulas.Select(c => new CelulaDePicoDto(c.DiaDaSemana, c.Hora, c.Comandas, c.TotalCentavos))],
+            [.. v.PorHora.Select(h => new PicoPorHoraDto(h.Hora, h.Comandas, h.TotalCentavos))],
+            [.. v.PorDiaDaSemana.Select(d => new PicoPorDiaDaSemanaDto(d.DiaDaSemana, d.Comandas, d.TotalCentavos))]);
 
     private static VendasDoDiaDto Dto(VendasDoDia v) =>
         new(

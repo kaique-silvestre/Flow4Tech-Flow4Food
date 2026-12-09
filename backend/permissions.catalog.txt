@@ -107,6 +107,7 @@ promocao:gerenciar
 promocao:ver
 recuperacao:redefinir
 recuperacao:solicitar
+relatorio:exportar
 relatorio:reconstruir
 relatorio:ver-caixa
 relatorio:ver-custos

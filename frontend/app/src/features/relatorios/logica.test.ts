@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   buscaDeRelatorios,
   cmvEmPorcento,
+  consultaDeVendas,
   dataCurta,
   diaSemMovimento,
+  filtrosLigados,
   intervaloDoPeriodo,
   nomeDoOperador,
   periodoEmPalavras,
   porcento,
   quantidadeComUnidade,
   rotuloDoMetodo,
+  SEM_FILTROS,
+  variacaoEmPalavras,
+  variacaoEmPontos,
   veredictoDaDiferenca,
 } from "./logica";
 
@@ -75,5 +80,33 @@ describe("cash, loss and CMV rules", () => {
     expect(quantidadeComUnidade(3, null)).toBe("3");
     expect(periodoEmPalavras("2026-12-09", "2026-12-09")).toBe("09/12/2026");
     expect(periodoEmPalavras("2026-12-03", "2026-12-09")).toBe("03/12/2026 a 09/12/2026");
+  });
+});
+
+describe("sales reports rules", () => {
+  const anterior = { de: "2026-12-02", ate: "2026-12-08" };
+
+  it("says the change in words, never by sign alone", () => {
+    expect(variacaoEmPalavras(1250, anterior)).toBe("12,5% a mais que 02/12/2026 a 08/12/2026.");
+    expect(variacaoEmPalavras(-800, anterior)).toBe("8,0% a menos que 02/12/2026 a 08/12/2026.");
+    expect(variacaoEmPalavras(0, anterior)).toBe("Igual a 02/12/2026 a 08/12/2026.");
+    expect(variacaoEmPalavras(null, anterior)).toBe("Sem vendas em 02/12/2026 a 08/12/2026 para comparar.");
+  });
+
+  it("computes the change in basis points and refuses a base of zero", () => {
+    expect(variacaoEmPontos(150, 100)).toBe(5000);
+    expect(variacaoEmPontos(50, 100)).toBe(-5000);
+    expect(variacaoEmPontos(10, 0)).toBeNull();
+  });
+
+  it("sends only the filters that are on", () => {
+    expect(consultaDeVendas({ de: "2026-12-01", ate: "2026-12-09" }, { ...SEM_FILTROS, metodo: "pix" })).toEqual({
+      de: "2026-12-01",
+      ate: "2026-12-09",
+      metodo: "pix",
+    });
+    expect(consultaDeVendas({}, SEM_FILTROS)).toEqual({});
+    expect(filtrosLigados({ ...SEM_FILTROS, ordem: "receita" })).toBe(0);
+    expect(filtrosLigados({ garcomId: "g", metodo: "pix", categoriaId: "", ordem: "quantidade" })).toBe(2);
   });
 });

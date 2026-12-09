@@ -146,9 +146,14 @@ export function rotuloDaSituacaoDoTurno(chave: string): string {
   return SITUACOES_DO_TURNO[chave] ?? chave;
 }
 
+/** Basis points (3000) as "30,0%". */
+export function pontosEmPorcento(pontosBase: number | string): string {
+  return `${(Number(pontosBase) / 100).toFixed(1).replace(".", ",")}%`;
+}
+
 /** Cost over revenue in basis points (3000) as "30,0%". */
 export function cmvEmPorcento(pontosBase: number | string): string {
-  return `${(Number(pontosBase) / 100).toFixed(1).replace(".", ",")}%`;
+  return pontosEmPorcento(pontosBase);
 }
 
 export function rotuloDoTipoDeCortesia(chave: string): string {
@@ -159,4 +164,81 @@ export function rotuloDoTipoDeCortesia(chave: string): string {
 export function quantidadeComUnidade(quantidade: number | string, unidade: string | null): string {
   const texto = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 }).format(Number(quantidade));
   return unidade ? `${texto} ${unidade}` : texto;
+}
+
+/** The payment methods the filters offer, in the order of the screen. */
+export const METODOS = Object.keys(ROTULOS_DE_METODO);
+
+type OrdemDosProdutos = "quantidade" | "receita";
+export const ORDENS_DOS_PRODUTOS = [
+  { value: "quantidade", label: "Quantidade" },
+  { value: "receita", label: "Receita" },
+] as const;
+
+/** The filters shared by the sales reports of waiter, product and peak. Empty text is "all". */
+export interface FiltrosDeVendas {
+  garcomId: string;
+  metodo: string;
+  categoriaId: string;
+  ordem: OrdemDosProdutos;
+}
+
+export const SEM_FILTROS: FiltrosDeVendas = { garcomId: "", metodo: "", categoriaId: "", ordem: "quantidade" };
+
+/** How many of the three narrowing filters are on (the order of the ranking is not a filter). */
+export function filtrosLigados(f: FiltrosDeVendas): number {
+  return [f.garcomId, f.metodo, f.categoriaId].filter((v) => v !== "").length;
+}
+
+/** The query every sales report takes: the period and the filters that are on. */
+export function consultaDeVendas(i: { de?: string | undefined; ate?: string | undefined }, f: FiltrosDeVendas) {
+  return {
+    ...(i.de ? { de: i.de } : {}),
+    ...(i.ate ? { ate: i.ate } : {}),
+    ...(f.garcomId ? { garcomId: f.garcomId } : {}),
+    ...(f.metodo ? { metodo: f.metodo } : {}),
+    ...(f.categoriaId ? { categoriaId: f.categoriaId } : {}),
+  };
+}
+
+/** Change from `anterior` to `atual` in basis points; nothing to compare against is `null`. */
+export function variacaoEmPontos(atual: number, anterior: number): number | null {
+  return anterior > 0 ? Math.round(((atual - anterior) / anterior) * 10_000) : null;
+}
+
+/** The change against the previous period said in words ("12,5% a mais que 02/12 a 08/12"), so it never rests on color or sign alone. */
+export function variacaoEmPalavras(
+  pontosBase: number | string | null | undefined,
+  anterior: { de: string; ate: string },
+): string {
+  const quando = periodoEmPalavras(anterior.de, anterior.ate);
+  if (pontosBase === null || pontosBase === undefined) {
+    return `Sem vendas em ${quando} para comparar.`;
+  }
+
+  const pontos = Number(pontosBase);
+  if (pontos === 0) {
+    return `Igual a ${quando}.`;
+  }
+
+  return `${pontosEmPorcento(Math.abs(pontos))} a ${pontos > 0 ? "mais" : "menos"} que ${quando}.`;
+}
+
+export function pluralizar(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+export const DIAS_DA_SEMANA = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+] as const;
+
+/** `19` as "19h". */
+export function horaEmPalavras(hora: number | string): string {
+  return `${Number(hora)}h`;
 }

@@ -127,6 +127,7 @@ produto:preco-unidade-definir
 produto:preco-unidade-remover
 promocao:alterar
 promocao:criar
+relatorio:exportar
 relatorio:reconstruir
 reserva:cancelar
 reserva:chegou

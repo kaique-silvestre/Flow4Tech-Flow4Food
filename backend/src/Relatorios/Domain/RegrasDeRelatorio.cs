@@ -39,4 +39,25 @@ public static class RegrasDeRelatorio
     public static long? MargemCentavos(long receitaCentavos, long custoCentavos, bool custoCompleto) => custoCompleto ? receitaCentavos - custoCentavos : null;
 
     public static bool EstadoDeComandaValido(string? estado) => estado is "aberta" or "fechada" or "cancelada";
+
+    public const string OrdemPorQuantidade = "quantidade";
+
+    public const string OrdemPorReceita = "receita";
+
+    public static bool OrdemDeProdutoValida(string? ordem) => ordem is OrdemPorQuantidade or OrdemPorReceita;
+
+    /// <summary>The period of the same length that ends the day before <paramref name="de"/>: what a period is compared with.</summary>
+    public static (DateOnly De, DateOnly Ate) PeriodoAnterior(DateOnly de, DateOnly ate)
+    {
+        var dias = ate.DayNumber - de.DayNumber + 1;
+        return (de.AddDays(-dias), de.AddDays(-1));
+    }
+
+    /// <summary>How much <paramref name="atual"/> moved from <paramref name="anterior"/>, in basis points (2500 = +25%), halves away from zero; null when there was nothing before (a change from zero is not a percentage).</summary>
+    public static long? VariacaoEmPontosBase(long atual, long anterior) =>
+        anterior <= 0 ? null : (long)Math.Round((decimal)(atual - anterior) * 10_000 / anterior, MidpointRounding.AwayFromZero);
+
+    /// <summary>The share of <paramref name="parte"/> in <paramref name="total"/>, in basis points; null without a total.</summary>
+    public static long? ParticipacaoEmPontosBase(long parte, long total) =>
+        total <= 0 ? null : (long)Math.Round((decimal)parte * 10_000 / total, MidpointRounding.AwayFromZero);
 }

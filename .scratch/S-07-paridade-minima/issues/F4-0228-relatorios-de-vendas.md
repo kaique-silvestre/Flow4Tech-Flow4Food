@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Totais conferem com o relatório de vendas do dia
 - [ ] Exportação exige `relatorio:exportar`, é auditada e protegida contra fórmula em CSV

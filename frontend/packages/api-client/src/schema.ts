@@ -1508,6 +1508,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/vendas-por-garcom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVendasPorGarcom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/vendas-por-produto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVendasPorProduto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/pico-de-vendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPicoDeVendas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportarRelatorio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/reconstruir": {
         parameters: {
             query?: never;
@@ -3283,6 +3347,38 @@ export interface components {
             /** Format: date-time */
             quando: string;
         };
+        AnteriorPorGarcomDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int64 */
+            itens: number | string;
+            /** Format: int64 */
+            receitaDosItensCentavos: number | string;
+            /** Format: int64 */
+            variacaoDoTotalPontosBase: null | number | string;
+            /** Format: int64 */
+            variacaoDosItensPontosBase: null | number | string;
+        };
+        AnteriorPorProdutoDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            variacaoDaQuantidadePontosBase: null | number | string;
+            /** Format: int64 */
+            variacaoDaReceitaPontosBase: null | number | string;
+        };
         AplicarDescontoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -3441,6 +3537,16 @@ export interface components {
             versao: number | string;
             /** Format: uuid */
             categoriaPaiId: null | string;
+        };
+        CelulaDePicoDto: {
+            /** Format: int32 */
+            diaDaSemana: number | string;
+            /** Format: int32 */
+            hora: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
         };
         CentralDeComandasDto: {
             comandas: components["schemas"]["ComandaDto"][];
@@ -5205,6 +5311,38 @@ export interface components {
         PermissoesDoUsuarioResponse: {
             permissoes: string[];
         };
+        PicoDeVendasDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int32 */
+            comandasSemHorario: number | string;
+            pico: null | components["schemas"]["CelulaDePicoDto"];
+            celulas: components["schemas"]["CelulaDePicoDto"][];
+            porHora: components["schemas"]["PicoPorHoraDto"][];
+            porDiaDaSemana: components["schemas"]["PicoPorDiaDaSemanaDto"][];
+        };
+        PicoPorDiaDaSemanaDto: {
+            /** Format: int32 */
+            diaDaSemana: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+        };
+        PicoPorHoraDto: {
+            /** Format: int32 */
+            hora: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+        };
         PrecoPagoDto: {
             /** Format: int64 */
             numero: number | string;
@@ -5874,6 +6012,31 @@ export interface components {
             id: string;
             nome: string;
         };
+        VendaDoGarcomDto: {
+            /** Format: uuid */
+            garcomId: null | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            /** Format: int64 */
+            itens: number | string;
+            /** Format: int64 */
+            receitaDosItensCentavos: number | string;
+        };
+        VendaDoProdutoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            produtoNome: string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            participacaoPontosBase: null | number | string;
+        };
         VendasDoDiaDto: {
             /** Format: date */
             dia: string;
@@ -5883,6 +6046,26 @@ export interface components {
             totais: components["schemas"]["TotaisDeVendasDto"];
             porMetodo: components["schemas"]["VendasPorMetodoDto"][];
             porOperador: components["schemas"]["VendasPorOperadorDto"][];
+        };
+        VendasPorGarcomDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            /** Format: int64 */
+            itens: number | string;
+            /** Format: int64 */
+            receitaDosItensCentavos: number | string;
+            anterior: components["schemas"]["AnteriorPorGarcomDto"];
+            garcons: components["schemas"]["VendaDoGarcomDto"][];
         };
         VendasPorMetodoDto: {
             metodo: string;
@@ -5914,6 +6097,23 @@ export interface components {
             liquidoCentavos: number | string;
             /** Format: int64 */
             gorjetaCentavos: number | string;
+        };
+        VendasPorProdutoDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            ordem: string;
+            /** Format: int32 */
+            totalDeProdutos: number | string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            anterior: components["schemas"]["AnteriorPorProdutoDto"];
+            produtos: components["schemas"]["VendaDoProdutoDto"][];
         };
         VersaoDaConfiguracao: {
             /** Format: int32 */
@@ -11449,6 +11649,206 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmvPorProdutoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getVendasPorGarcom: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                garcomId?: string;
+                metodo?: string;
+                categoriaId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendasPorGarcomDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getVendasPorProduto: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                garcomId?: string;
+                metodo?: string;
+                categoriaId?: string;
+                ordem?: string;
+                limite?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendasPorProdutoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPicoDeVendas: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                garcomId?: string;
+                metodo?: string;
+                categoriaId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PicoDeVendasDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportarRelatorio: {
+        parameters: {
+            query?: {
+                relatorio?: string;
+                de?: string;
+                ate?: string;
+                garcomId?: string;
+                metodo?: string;
+                categoriaId?: string;
+                ordem?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             /** @description Bad Request */

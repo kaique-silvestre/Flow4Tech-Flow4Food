@@ -107,4 +107,71 @@ public sealed class RelatoriosRulesTests
         Assert.Equal(-200L, RegrasDeRelatorio.MargemCentavos(800, 1000, true));
         Assert.Null(RegrasDeRelatorio.MargemCentavos(6000, 1000, false));
     }
+
+    [Fact]
+    public void The_previous_period_has_the_same_length_and_ends_the_day_before()
+    {
+        Assert.Equal((new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 9)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 11)));
+        Assert.Equal((new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 9)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 10)));
+        Assert.Equal((new DateOnly(2025, 12, 25), new DateOnly(2025, 12, 31)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 7)));
+    }
+
+    [Theory]
+    [InlineData(1250L, 1000L, 2500L)]
+    [InlineData(750L, 1000L, -2500L)]
+    [InlineData(1000L, 1000L, 0L)]
+    [InlineData(1L, 3L, -6667L)]
+    public void The_variation_is_the_change_over_the_previous_period_in_basis_points(long atual, long anterior, long esperado) =>
+        Assert.Equal(esperado, RegrasDeRelatorio.VariacaoEmPontosBase(atual, anterior));
+
+    [Theory]
+    [InlineData(500L, 0L)]
+    [InlineData(0L, 0L)]
+    public void There_is_no_variation_from_nothing(long atual, long anterior)
+    {
+        Assert.Null(RegrasDeRelatorio.VariacaoEmPontosBase(atual, anterior));
+        Assert.Null(RegrasDeRelatorio.ParticipacaoEmPontosBase(atual, anterior));
+    }
+
+    [Fact]
+    public void A_share_is_the_part_over_the_total_in_basis_points() =>
+        Assert.Equal((long?)3333L, RegrasDeRelatorio.ParticipacaoEmPontosBase(1, 3));
+
+    [Theory]
+    [InlineData("quantidade", true)]
+    [InlineData("receita", true)]
+    [InlineData("nome", false)]
+    [InlineData("", false)]
+    public void Only_quantity_and_revenue_rank_the_products(string ordem, bool valida) =>
+        Assert.Equal(valida, RegrasDeRelatorio.OrdemDeProdutoValida(ordem));
+
+    [Theory]
+    [InlineData("=HYPERLINK(\"http://x\")", "\"'=HYPERLINK(\"\"http://x\"\")\"")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("\tx", "'\tx")]
+    [InlineData("\rx", "\"'\rx\"")]
+    [InlineData("Pizza", "Pizza")]
+    [InlineData("a;b", "\"a;b\"")]
+    [InlineData("diz \"oi\"", "\"diz \"\"oi\"\"\"")]
+    [InlineData("", "")]
+    public void A_text_cell_is_defused_against_formulas_and_quoted_when_it_needs_to_be(string entrada, string esperado) =>
+        Assert.Equal(esperado, CsvDeRelatorio.Texto(entrada));
+
+    [Fact]
+    public void A_null_text_is_an_empty_cell() => Assert.Equal("", CsvDeRelatorio.Texto(null));
+
+    [Theory]
+    [InlineData(0L, "0,00")]
+    [InlineData(5L, "0,05")]
+    [InlineData(1234L, "12,34")]
+    [InlineData(-1205L, "-12,05")]
+    [InlineData(-5L, "-0,05")]
+    [InlineData(100000L, "1000,00")]
+    public void Money_is_written_with_a_decimal_comma(long centavos, string esperado) => Assert.Equal(esperado, CsvDeRelatorio.Dinheiro(centavos));
+
+    [Fact]
+    public void The_document_starts_with_a_byte_order_mark_and_ends_every_line_with_crlf() =>
+        Assert.Equal("\uFEFFa;b\r\n1;2\r\n", CsvDeRelatorio.Documento([["a", "b"], ["1", "2"]]));
 }

@@ -167,6 +167,41 @@ internal sealed class LinhaDeProdutoVendido
     public bool Completo { get; set; }
 }
 
+internal sealed class LinhaDeGarcomLida
+{
+    public Guid? GarcomId { get; set; }
+
+    public int Comandas { get; set; }
+
+    public long Total { get; set; }
+
+    public long Itens { get; set; }
+
+    public long Receita { get; set; }
+}
+
+internal sealed class LinhaDeProdutoLida
+{
+    public Guid ProdutoId { get; set; }
+
+    public string ProdutoNome { get; set; } = "";
+
+    public long Quantidade { get; set; }
+
+    public long Receita { get; set; }
+}
+
+internal sealed class LinhaDePicoLida
+{
+    public int DiaDaSemana { get; set; }
+
+    public int? Hora { get; set; }
+
+    public int Comandas { get; set; }
+
+    public long Total { get; set; }
+}
+
 internal sealed class Contagem
 {
     public int Total { get; set; }
@@ -329,6 +364,67 @@ public sealed class PostgresRelatoriosStore : IRelatoriosStore
         return [.. linhas.Select(l => new LinhaDeCmv(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.Receita, l.Custo, l.Completo))];
     }
 
+    public async Task<IReadOnlyList<LinhaDeGarcom>> VendasPorGarcomAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, garcom, metodo, produtos) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.GarcomId, filtro.Metodo, filtro.ProdutoIds?.ToArray());
+        var linhas = await context.Database.SqlQuery<LinhaDeGarcomLida>(
+            $"""
+            SELECT c.garcom_id AS "GarcomId", COUNT(*)::int AS "Comandas", COALESCE(SUM(c.total_centavos), 0)::bigint AS "Total",
+                   COALESCE(SUM(it.quantidade), 0)::bigint AS "Itens", COALESCE(SUM(it.receita), 0)::bigint AS "Receita"
+            FROM relatorio_comandas c
+            LEFT JOIN LATERAL (
+              SELECT SUM(i.quantidade) AS quantidade, SUM(i.receita_centavos) AS receita FROM relatorio_itens_vendidos i
+              WHERE i.comanda_id = c.comanda_id AND i.tipo = 'normal' AND ({produtos}::uuid[] IS NULL OR i.produto_id = ANY({produtos}::uuid[]))
+            ) it ON true
+            WHERE c.unidade_id = {unidade} AND c.estado = 'fechada' AND c.dia BETWEEN {de} AND {ate}
+              AND ({garcom}::uuid IS NULL OR c.garcom_id = {garcom}::uuid)
+              AND ({metodo}::text IS NULL OR EXISTS (SELECT 1 FROM relatorio_pagamentos p WHERE p.comanda_id = c.comanda_id AND p.metodo = {metodo}::text))
+              AND ({produtos}::uuid[] IS NULL OR it.quantidade IS NOT NULL)
+            GROUP BY c.garcom_id ORDER BY SUM(c.total_centavos) DESC, c.garcom_id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new LinhaDeGarcom(l.GarcomId, l.Comandas, l.Total, l.Itens, l.Receita))];
+    }
+
+    public async Task<IReadOnlyList<LinhaDeProduto>> VendasPorProdutoAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, garcom, metodo, produtos) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.GarcomId, filtro.Metodo, filtro.ProdutoIds?.ToArray());
+        var linhas = await context.Database.SqlQuery<LinhaDeProdutoLida>(
+            $"""
+            SELECT i.produto_id AS "ProdutoId", MAX(i.produto_nome) AS "ProdutoNome", SUM(i.quantidade)::bigint AS "Quantidade", SUM(i.receita_centavos)::bigint AS "Receita"
+            FROM relatorio_itens_vendidos i
+            LEFT JOIN relatorio_comandas c ON c.comanda_id = i.comanda_id
+            WHERE i.unidade_id = {unidade} AND i.dia BETWEEN {de} AND {ate} AND i.tipo = 'normal'
+              AND ({produtos}::uuid[] IS NULL OR i.produto_id = ANY({produtos}::uuid[]))
+              AND ({garcom}::uuid IS NULL OR c.garcom_id = {garcom}::uuid)
+              AND ({metodo}::text IS NULL OR EXISTS (SELECT 1 FROM relatorio_pagamentos p WHERE p.comanda_id = i.comanda_id AND p.metodo = {metodo}::text))
+            GROUP BY i.produto_id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new LinhaDeProduto(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.Receita))];
+    }
+
+    public async Task<IReadOnlyList<LinhaDePico>> PicoAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate, garcom, metodo, produtos) = (filtro.UnidadeId, filtro.De, filtro.Ate, filtro.GarcomId, filtro.Metodo, filtro.ProdutoIds?.ToArray());
+        var linhas = await context.Database.SqlQuery<LinhaDePicoLida>(
+            $"""
+            SELECT EXTRACT(dow FROM c.dia)::int AS "DiaDaSemana", c.hora_local::int AS "Hora", COUNT(*)::int AS "Comandas", COALESCE(SUM(c.total_centavos), 0)::bigint AS "Total"
+            FROM relatorio_comandas c
+            WHERE c.unidade_id = {unidade} AND c.estado = 'fechada' AND c.dia BETWEEN {de} AND {ate}
+              AND ({garcom}::uuid IS NULL OR c.garcom_id = {garcom}::uuid)
+              AND ({metodo}::text IS NULL OR EXISTS (SELECT 1 FROM relatorio_pagamentos p WHERE p.comanda_id = c.comanda_id AND p.metodo = {metodo}::text))
+              AND ({produtos}::uuid[] IS NULL OR EXISTS (SELECT 1 FROM relatorio_itens_vendidos i WHERE i.comanda_id = c.comanda_id AND i.tipo = 'normal' AND i.produto_id = ANY({produtos}::uuid[])))
+            GROUP BY EXTRACT(dow FROM c.dia), c.hora_local
+            ORDER BY 1, 2
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new LinhaDePico(l.DiaDaSemana, l.Hora, l.Comandas, l.Total))];
+    }
+
     private static async Task<RelatoriosDbContext> SomenteLeituraAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         var context = new RelatoriosDbContext(TenantUnitOfWork.Require(organizationId));
@@ -360,7 +456,7 @@ internal sealed class PagamentoConhecido
 /// Turns an event into rows of the read model, in the transaction it is given. Every event lands on the operating day (of its unit) in which it OCCURRED, so a refund of yesterday's payment is today's
 /// figure and a past day never moves. Used by the live consumers and by the rebuild, so both produce the same rows.
 /// </summary>
-internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias)
+internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias, IHoraLocalDaUnidade horas)
 {
     public static readonly string[] Tipos =
     [
@@ -406,11 +502,12 @@ internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias)
                 {
                     var e = JsonSerializer.Deserialize<ComandaFechada>(message.Payload)!;
                     var dia = await DiaAsync(org, e.UnidadeId, quando, memoria, cancellationToken);
+                    var hora = (short)(await horas.LocalAsync(new OrganizationContext(org, e.UnidadeId), quando, cancellationToken)).Hour;
                     _ = await context.Database.ExecuteSqlAsync(
                         $"""
-                        INSERT INTO relatorio_comandas (organizacao_id, comanda_id, unidade_id, numero, estado, dia, encerrada_por, total_centavos, encerrada_em)
-                        VALUES ({org}, {e.ComandaId}, {e.UnidadeId}, {e.Numero}, 'fechada', {dia}, {e.FechadaPor}, {e.TotalCentavos}, {quando})
-                        ON CONFLICT (organizacao_id, comanda_id) DO UPDATE SET estado = 'fechada', dia = EXCLUDED.dia, encerrada_por = EXCLUDED.encerrada_por, total_centavos = EXCLUDED.total_centavos, encerrada_em = EXCLUDED.encerrada_em
+                        INSERT INTO relatorio_comandas (organizacao_id, comanda_id, unidade_id, numero, estado, dia, encerrada_por, total_centavos, encerrada_em, hora_local)
+                        VALUES ({org}, {e.ComandaId}, {e.UnidadeId}, {e.Numero}, 'fechada', {dia}, {e.FechadaPor}, {e.TotalCentavos}, {quando}, {hora})
+                        ON CONFLICT (organizacao_id, comanda_id) DO UPDATE SET estado = 'fechada', dia = EXCLUDED.dia, encerrada_por = EXCLUDED.encerrada_por, total_centavos = EXCLUDED.total_centavos, encerrada_em = EXCLUDED.encerrada_em, hora_local = EXCLUDED.hora_local
                         """,
                         cancellationToken);
                     break;

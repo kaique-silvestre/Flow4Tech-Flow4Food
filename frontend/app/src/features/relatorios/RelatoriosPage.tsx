@@ -33,14 +33,19 @@ import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
+import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
 import {
   Recusado,
+  useCategoriasDoFiltro,
   useCmvPorProduto,
   useFechamentoDeCaixa,
   useHistorico,
   useNomesDasContas,
   usePerdasECortesias,
+  usePicoDeVendas,
   useVendasDoDia,
+  useVendasPorGarcom,
+  useVendasPorProduto,
 } from "./dados";
 import {
   buscaDeRelatorios,
@@ -48,6 +53,7 @@ import {
   diaSemMovimento,
   ESTADOS,
   estadoConhecido,
+  filtrosLigados,
   intervaloDoPeriodo,
   nomeDoOperador,
   PERIODOS,
@@ -55,6 +61,7 @@ import {
   porcento,
   ROTULO_DO_ESTADO,
   rotuloDoMetodo,
+  SEM_FILTROS,
   TAMANHO_DA_PAGINA,
   TOM_DO_ESTADO,
 } from "./logica";
@@ -62,13 +69,16 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
-type Aba = "vendas" | "caixa" | "perdas" | "cmv";
+type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
 
 const ROTULO_DA_ABA: Record<Aba, string> = {
   vendas: "Vendas",
+  garcom: "Por garçom",
+  produtos: "Produtos",
+  pico: "Pico de vendas",
   caixa: "Caixa",
   perdas: "Perdas e cortesias",
   cmv: "CMV por produto",
@@ -250,11 +260,21 @@ export function RelatoriosPage() {
   const podeCaixa = permissoes.carregado && permissoes.pode("relatorio:ver-caixa");
   const podePerdas = permissoes.carregado && permissoes.pode("relatorio:ver-perdas");
   const podeCustos = permissoes.pode("relatorio:ver-custos");
-  const abas = ([podeVer && "vendas", podeCaixa && "caixa", podePerdas && "perdas", podeVer && "cmv"] as const).filter(
-    (a): a is Aba => a !== false,
-  );
+  const abas = (
+    [
+      podeVer && "vendas",
+      podeVer && "garcom",
+      podeVer && "produtos",
+      podeVer && "pico",
+      podeCaixa && "caixa",
+      podePerdas && "perdas",
+      podeVer && "cmv",
+    ] as const
+  ).filter((a): a is Aba => a !== false);
   const [abaEscolhida, setAbaEscolhida] = useState<Aba>("vendas");
   const aba = abas.includes(abaEscolhida) ? abaEscolhida : (abas[0] ?? "vendas");
+  const podeExportar = permissoes.pode("relatorio:exportar");
+  const [filtrosDeVendas, setFiltrosDeVendas] = useState(SEM_FILTROS);
   const [periodo, setPeriodo] = useState<Periodo>("hoje");
   const intervalo = intervaloDoPeriodo(periodo, new Date());
   const podeReconstruir = permissoes.pode("relatorio:reconstruir");
@@ -275,6 +295,13 @@ export function RelatoriosPage() {
   const cmv = useCmvPorProduto(intervalo, podeVer && aba === "cmv");
   const contas = useNomesDasContas(abas.length > 0);
   const nomes = contas.data ?? new Map<string, string>();
+  const porGarcom = useVendasPorGarcom(intervalo, filtrosDeVendas, podeVer && aba === "garcom");
+  const porProduto = useVendasPorProduto(intervalo, filtrosDeVendas, podeVer && aba === "produtos");
+  const pico = usePicoDeVendas(intervalo, filtrosDeVendas, podeVer && aba === "pico");
+  const emVendas = aba === "garcom" || aba === "produtos" || aba === "pico";
+  const categorias = useCategoriasDoFiltro(podeVer && emVendas);
+  const filtradoDeVendas = filtrosLigados(filtrosDeVendas) > 0;
+  const limparFiltros = () => setFiltrosDeVendas((f) => ({ ...SEM_FILTROS, ordem: f.ordem }));
 
   useEffect(() => {
     setDigitado(dia ?? "");
@@ -339,8 +366,37 @@ export function RelatoriosPage() {
     aba === "vendas"
       ? `${comUnidade("Vendas do dia")} · ${diaNaTela}`
       : comUnidade(
-          aba === "caixa" ? "Fechamento de caixa" : aba === "perdas" ? "Perdas e cortesias" : "CMV por produto",
+          {
+            garcom: "Vendas por garçom",
+            produtos: "Produtos mais vendidos",
+            pico: "Pico de vendas",
+            caixa: "Fechamento de caixa",
+            perdas: "Perdas e cortesias",
+            cmv: "CMV por produto",
+          }[aba],
         );
+  const barraDeVendas = (relatorio: "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas") => (
+    <BarraDeVendas
+      periodo={periodo}
+      onPeriodo={setPeriodo}
+      intervalo={intervalo}
+      filtros={filtrosDeVendas}
+      onFiltros={setFiltrosDeVendas}
+      garcons={nomes}
+      categorias={{ carregando: categorias.isPending, lista: categorias.data ?? null }}
+      relatorio={relatorio}
+      podeExportar={podeExportar}
+      semDados={
+        relatorio === "vendas-por-garcom"
+          ? porGarcom.data === undefined ||
+            (Number(porGarcom.data.comandas) === 0 && porGarcom.data.garcons.length === 0)
+          : relatorio === "vendas-por-produto"
+            ? porProduto.data === undefined || porProduto.data.produtos.length === 0
+            : pico.data === undefined || Number(pico.data.comandas) === 0 || pico.data.pico === null
+      }
+      comOrdem={relatorio === "vendas-por-produto"}
+    />
+  );
   const barraDePeriodo = (
     <div className="relatorios-periodo">
       <SegmentedControl label="Período" options={PERIODOS} value={periodo} onChange={setPeriodo} />
@@ -530,6 +586,32 @@ export function RelatoriosPage() {
               ) : null}
             </>
           )}
+        </TabPanel>
+
+        <TabPanel value="garcom" className="relatorios-painel">
+          {barraDeVendas("vendas-por-garcom")}
+          <AbaGarcom
+            consulta={porGarcom}
+            nomes={nomes}
+            lista={faixa !== "computador"}
+            filtrado={filtradoDeVendas}
+            limpar={limparFiltros}
+          />
+        </TabPanel>
+
+        <TabPanel value="produtos" className="relatorios-painel">
+          {barraDeVendas("vendas-por-produto")}
+          <AbaProdutos
+            consulta={porProduto}
+            lista={faixa !== "computador"}
+            filtrado={filtradoDeVendas}
+            limpar={limparFiltros}
+          />
+        </TabPanel>
+
+        <TabPanel value="pico" className="relatorios-painel">
+          {barraDeVendas("pico-de-vendas")}
+          <AbaPico consulta={pico} filtrado={filtradoDeVendas} limpar={limparFiltros} />
         </TabPanel>
 
         <TabPanel value="caixa" className="relatorios-painel">

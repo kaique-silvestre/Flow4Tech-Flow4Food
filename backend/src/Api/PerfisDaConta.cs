@@ -215,6 +215,38 @@ internal sealed class UnidadesDeTransferencia(UnidadesDoUsuario unidades, IAutho
     }
 }
 
+/// <summary>Adapts the menu (Cardapio) and the accounts (Identidade) to the two questions the sales reports ask (F4-0228), so Relatorios references neither: the products of a category and its subcategories, and the names of the accounts.</summary>
+internal sealed class ConsultasDosRelatorios(ICardapioStore cardapio, IContaStore contas) : ICategoriasDoRelatorio, INomesDeContas
+{
+    public async Task<IReadOnlyList<Guid>?> ProdutosDaCategoriaAsync(OrganizationContext organization, Guid categoriaId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        var categorias = await cardapio.ListarCategoriasAsync(organization.OrganizationId, cancellationToken);
+        if (categorias.All(c => c.Id != categoriaId))
+        {
+            return null;
+        }
+
+        var selecionadas = new HashSet<Guid> { categoriaId };
+        int tamanho;
+        do
+        {
+            tamanho = selecionadas.Count;
+            selecionadas.UnionWith(categorias.Where(c => c.CategoriaPaiId is { } pai && selecionadas.Contains(pai)).Select(c => c.Id));
+        }
+        while (selecionadas.Count != tamanho);
+
+        var produtos = await cardapio.ListarProdutosAsync(organization.OrganizationId, organization.UnitId, true, cancellationToken);
+        return [.. produtos.Where(p => selecionadas.Contains(p.CategoriaId)).Select(p => p.Id)];
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> ListarAsync(OrganizationContext organization, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return (await contas.ListarAsync(organization.OrganizationId, cancellationToken)).ToDictionary(c => c.Id, c => c.Nome);
+    }
+}
+
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
 internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio
 {

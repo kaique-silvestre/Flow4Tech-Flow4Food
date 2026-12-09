@@ -55,7 +55,7 @@ public static class ModelosDePerfil
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:custo-ver",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
-        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas",
+        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa",
     ];

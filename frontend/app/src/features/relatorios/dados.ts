@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../sessao/sessao";
+import { consultaDeVendas, type FiltrosDeVendas } from "./logica";
 
 /** A refusal by right is a bare 403: the screen says "sem permissão" and never why. */
 export class Recusado extends Error {}
@@ -145,4 +146,147 @@ export function useCmvPorProduto(i: Intervalo, enabled: boolean) {
       return data;
     },
   });
+}
+
+/** Sales of each waiter in the period, with the comparison against the previous one. */
+export function useVendasPorGarcom(i: Intervalo, f: FiltrosDeVendas, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "vendas-por-garcom", i.de ?? "hoje", i.ate ?? "hoje", f.garcomId, f.metodo, f.categoriaId],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/vendas-por-garcom", {
+        params: { query: consultaDeVendas(i, f) },
+      });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("vendas-por-garcom");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** The ranking of products by quantity or by revenue. */
+export function useVendasPorProduto(i: Intervalo, f: FiltrosDeVendas, enabled: boolean) {
+  return useQuery({
+    queryKey: [
+      "relatorios",
+      "vendas-por-produto",
+      i.de ?? "hoje",
+      i.ate ?? "hoje",
+      f.garcomId,
+      f.metodo,
+      f.categoriaId,
+      f.ordem,
+    ],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/vendas-por-produto", {
+        params: { query: { ...consultaDeVendas(i, f), ordem: f.ordem } },
+      });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("vendas-por-produto");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** When the house sells most: by hour and by day of the week. */
+export function usePicoDeVendas(i: Intervalo, f: FiltrosDeVendas, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "pico", i.de ?? "hoje", i.ate ?? "hoje", f.garcomId, f.metodo, f.categoriaId],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/pico-de-vendas", {
+        params: { query: consultaDeVendas(i, f) },
+      });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("pico");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** The menu categories for the filter. Without the right to read the menu the filter says so and stays off. */
+export function useCategoriasDoFiltro(enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "categorias"],
+    enabled,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await api.GET("/cardapio/categorias");
+      if (!data) {
+        return null;
+      }
+
+      const nomes = new Map(data.map((c) => [c.id, c.nome]));
+      return data
+        .filter((c) => c.ativa)
+        .map((c) => ({
+          id: c.id,
+          nome: c.categoriaPaiId ? `${nomes.get(c.categoriaPaiId) ?? ""} › ${c.nome}` : c.nome,
+        }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    },
+  });
+}
+
+export type RelatorioExportavel = "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas";
+export type ResultadoDaExportacao = "ok" | "negado" | "falhou";
+
+/** Downloads the CSV of a sales report with the period and filters on the screen. Needs relatorio:exportar; the server audits it. */
+export async function exportarRelatorio(
+  relatorio: RelatorioExportavel,
+  i: Intervalo,
+  f: FiltrosDeVendas,
+): Promise<ResultadoDaExportacao> {
+  try {
+    const { data, response } = await api.GET("/relatorios/exportar", {
+      params: {
+        query: {
+          relatorio,
+          ...consultaDeVendas(i, f),
+          ...(relatorio === "vendas-por-produto" ? { ordem: f.ordem } : {}),
+        },
+      },
+      parseAs: "blob",
+    });
+    if (response.status === 403) {
+      return "negado";
+    }
+
+    if (!response.ok || !data) {
+      return "falhou";
+    }
+
+    const nome =
+      /filename="?([^";]+)"?/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? `${relatorio}.csv`;
+    const endereco = URL.createObjectURL(data as Blob);
+    const ancora = document.createElement("a");
+    ancora.href = endereco;
+    ancora.download = nome;
+    document.body.append(ancora);
+    ancora.click();
+    ancora.remove();
+    setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
+    return "ok";
+  } catch {
+    return "falhou";
+  }
 }

@@ -22,18 +22,35 @@ public static class RelatoriosPermissions
 
     /// <summary>See what things cost: the cost of goods sold, profit and margin, and the value of a loss. Without it the server sends none of those figures (F4-0229).</summary>
     public const string VerCustos = "relatorio:ver-custos";
+
+    /// <summary>Export a report as CSV (F4-0228). It does not replace the permission to SEE the report: both are needed, and every export is audited.</summary>
+    public const string Exportar = "relatorio:exportar";
 }
 
 [AuditCatalog]
 public static class RelatoriosAuditActions
 {
     public const string Reconstruir = "relatorio:reconstruir";
+
+    public const string Exportar = "relatorio:exportar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so this module reads no profile.</summary>
 public interface IPermissaoDeRelatorios
 {
     Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: the product ids of a menu category and of the categories under it, so a report filters by category without this module reading the menu. Null when the category does not exist. Runs inside a unit of work.</summary>
+public interface ICategoriasDoRelatorio
+{
+    Task<IReadOnlyList<Guid>?> ProdutosDaCategoriaAsync(OrganizationContext organization, Guid categoriaId, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: the display names of the accounts of the organization (waiters), for the CSV an accountant reads. Runs inside a unit of work.</summary>
+public interface INomesDeContas
+{
+    Task<IReadOnlyDictionary<Guid, string>> ListarAsync(OrganizationContext organization, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the operating day of a unit at an instant (the unit's time zone and rollover), adapted by the host so this module reads no setting.</summary>
@@ -69,6 +86,9 @@ public enum ResultadoDoRelatorio
     Ok,
 
     Invalido,
+
+    /// <summary>The caller may not see the report it asked to export (the export permission alone is not enough).</summary>
+    Negado,
 }
 
 public sealed record RespostaDeVendas(ResultadoDoRelatorio Resultado, VendasDoDia? Vendas = null);
@@ -136,6 +156,15 @@ public interface IRelatoriosStore
 
     /// <summary>The products sold at their price (courtesies and gifts apart) in the period, most revenue first.</summary>
     Task<IReadOnlyList<LinhaDeCmv>> CmvAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken);
+
+    /// <summary>Per waiter of the closed comandas of the period, the biggest bill first.</summary>
+    Task<IReadOnlyList<LinhaDeGarcom>> VendasPorGarcomAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken);
+
+    /// <summary>The products sold at their price (courtesies and gifts apart), most revenue first; every product, the caller cuts the list.</summary>
+    Task<IReadOnlyList<LinhaDeProduto>> VendasPorProdutoAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken);
+
+    /// <summary>Closed comandas by weekday and hour.</summary>
+    Task<IReadOnlyList<LinhaDePico>> PicoAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: replays every event of the organization into the read model, in the unit of work in progress (implemented where the outbox lives).</summary>
@@ -143,3 +172,53 @@ public interface IReconstrutorDeRelatorios
 {
     Task<ResultadoDaReconstrucao> ReconstruirAsync(OrganizationContext organization, CancellationToken cancellationToken);
 }
+
+/// <summary>What a sales report is asked: the period (today when none), the waiter of the comanda, a payment method key and a menu category. The unit is never here: it is the session's.</summary>
+public sealed record ConsultaDeVendas(DateOnly? De, DateOnly? Ate, Guid? GarcomId, string? Metodo, Guid? CategoriaId);
+
+/// <summary>The filter the store runs: <c>ProdutoIds</c> is the product set of the category (null: no category filter; empty: a category without products, so nothing matches).</summary>
+public sealed record FiltroDeVendasDoPeriodo(DateOnly De, DateOnly Ate, Guid UnidadeId, Guid? GarcomId, string? Metodo, IReadOnlyList<Guid>? ProdutoIds);
+
+/// <summary>What the read model keeps per waiter of closed comandas: the comandas and what they billed, and the lines sold on them (courtesies and gifts apart).</summary>
+public sealed record LinhaDeGarcom(Guid? GarcomId, int Comandas, long TotalCentavos, long Itens, long ReceitaDosItensCentavos);
+
+public sealed record LinhaDeProduto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos);
+
+/// <summary>Closed comandas of one weekday of the operating day and hour of the unit's wall clock at the closing; <c>Hora</c> is null for a comanda closed before the hour was recorded (a rebuild fills it).</summary>
+public sealed record LinhaDePico(int DiaDaSemana, int? Hora, int Comandas, long TotalCentavos);
+
+/// <summary>A waiter in the period. <c>TotalCentavos</c> is what the closed comandas billed; <c>Itens</c> and <c>ReceitaDosItensCentavos</c> are the lines sold (with a category filter only that category's, and then only the comandas that sold something of it count).</summary>
+public sealed record VendaDoGarcom(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos);
+
+/// <summary>The period of the same length right before. <c>Variacao*PontosBase</c>: how much the current period moved (2500 = +25%); null when the previous one had nothing.</summary>
+public sealed record AnteriorPorGarcom(DateOnly De, DateOnly Ate, int Comandas, long TotalCentavos, long Itens, long ReceitaDosItensCentavos, long? VariacaoDoTotalPontosBase, long? VariacaoDosItensPontosBase);
+
+public sealed record VendasPorGarcom(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcom Anterior, IReadOnlyList<VendaDoGarcom> Garcons);
+
+/// <summary>A product sold. <c>ParticipacaoPontosBase</c> is its share of the revenue of the period (null when the period earned nothing).</summary>
+public sealed record VendaDoProduto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long? ParticipacaoPontosBase);
+
+public sealed record AnteriorPorProduto(DateOnly De, DateOnly Ate, long Quantidade, long ReceitaCentavos, long? VariacaoDaQuantidadePontosBase, long? VariacaoDaReceitaPontosBase);
+
+/// <summary><c>Produtos</c> are the first <c>limite</c> by <c>Ordem</c> (quantidade or receita); <c>TotalDeProdutos</c>, <c>Quantidade</c> and <c>ReceitaCentavos</c> cover every product sold in the period.</summary>
+public sealed record VendasPorProduto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProduto Anterior, IReadOnlyList<VendaDoProduto> Produtos);
+
+public sealed record CelulaDePico(int DiaDaSemana, int Hora, int Comandas, long TotalCentavos);
+
+public sealed record PicoPorHora(int Hora, int Comandas, long TotalCentavos);
+
+public sealed record PicoPorDiaDaSemana(int DiaDaSemana, int Comandas, long TotalCentavos);
+
+/// <summary>Where the house sells most. Weekday 0 is Sunday (the weekday of the operating day), hour 0-23 the unit's wall clock when the comanda closed. <c>Pico</c> is the busiest cell (most comandas, then the largest total).</summary>
+public sealed record PicoDeVendas(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, CelulaDePico? Pico, IReadOnlyList<CelulaDePico> Celulas, IReadOnlyList<PicoPorHora> PorHora, IReadOnlyList<PicoPorDiaDaSemana> PorDiaDaSemana);
+
+public sealed record RespostaDeVendasPorGarcom(ResultadoDoRelatorio Resultado, VendasPorGarcom? Relatorio = null);
+
+public sealed record RespostaDeVendasPorProduto(ResultadoDoRelatorio Resultado, VendasPorProduto? Relatorio = null);
+
+public sealed record RespostaDePico(ResultadoDoRelatorio Resultado, PicoDeVendas? Relatorio = null);
+
+/// <summary>The CSV of an export, ready to send: <c>Nome</c> is the file name.</summary>
+public sealed record ArquivoCsv(string Nome, string Conteudo);
+
+public sealed record RespostaDeExportacao(ResultadoDoRelatorio Resultado, ArquivoCsv? Arquivo = null);

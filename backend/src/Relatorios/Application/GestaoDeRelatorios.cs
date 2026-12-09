@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Flow4Tech.Kernel;
 using Flow4Tech.Estoque.Application;
@@ -10,7 +11,7 @@ namespace Flow4Tech.Relatorios.Application;
 /// The reports of the organization (F4-0227). The route has already asked the engine for the permission; the unit is always the session's ACTIVE one (never a client value). Reads answer from the
 /// read model only (pre-aggregated by day and unit, fed by events), so a heavy query never touches the tables the salão writes to; the rebuild is one unit of work with its audit record.
 /// </summary>
-public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, IAuditLog audit, IClock clock)
+public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IAuditLog audit, IClock clock)
 {
     /// <summary>The sales of one operating day (the current one when <paramref name="dia"/> is null) of the active unit.</summary>
     public Task<RespostaDeVendas> VendasDoDiaAsync(IRequestContext request, DateOnly? dia, Guid? operadorId, string? metodo, CancellationToken cancellationToken = default)
@@ -149,6 +150,201 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             cancellationToken);
     }
 
+    /// <summary>The sales per waiter of a period with the same-length period before it, for the comparison.</summary>
+    public Task<RespostaDeVendasPorGarcom> VendasPorGarcomAsync(IRequestContext request, ConsultaDeVendas consulta, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => await FiltroDeVendasAsync(request, consulta, ct) is { } filtro
+                ? new RespostaDeVendasPorGarcom(ResultadoDoRelatorio.Ok, await PorGarcomAsync(request, filtro, ct))
+                : new RespostaDeVendasPorGarcom(ResultadoDoRelatorio.Invalido),
+            cancellationToken);
+    }
+
+    /// <summary>The products sold in a period, ranked by quantity or by revenue, with the same-length period before it.</summary>
+    public Task<RespostaDeVendasPorProduto> VendasPorProdutoAsync(IRequestContext request, ConsultaDeVendas consulta, string? ordem, int? limite, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => (ordem is null || RegrasDeRelatorio.OrdemDeProdutoValida(ordem)) && await FiltroDeVendasAsync(request, consulta, ct) is { } filtro
+                ? new RespostaDeVendasPorProduto(ResultadoDoRelatorio.Ok, await PorProdutoAsync(request, filtro, ordem ?? RegrasDeRelatorio.OrdemPorQuantidade, RegrasDeRelatorio.Limite(limite), ct))
+                : new RespostaDeVendasPorProduto(ResultadoDoRelatorio.Invalido),
+            cancellationToken);
+    }
+
+    /// <summary>The comandas closed by weekday and hour, and the busiest slot.</summary>
+    public Task<RespostaDePico> PicoDeVendasAsync(IRequestContext request, ConsultaDeVendas consulta, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => await FiltroDeVendasAsync(request, consulta, ct) is { } filtro
+                ? new RespostaDePico(ResultadoDoRelatorio.Ok, await PicoAsync(request, filtro, ct))
+                : new RespostaDePico(ResultadoDoRelatorio.Invalido),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// A sales report as CSV. Needs <c>relatorio:exportar</c> (the route) AND the permission to see the report (here). The audit record is written FIRST, in the same unit of work: the reads that follow put the
+    /// transaction in read-only mode, so nothing could be written after them; if a read fails the record rolls back with the rest, so only an export that was delivered is on the trail.
+    /// </summary>
+    public Task<RespostaDeExportacao> ExportarAsync(IRequestContext request, string? relatorio, ConsultaDeVendas consulta, string? ordem, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (relatorio is not (RelatoriosExportaveis.VendasPorGarcom or RelatoriosExportaveis.VendasPorProduto or RelatoriosExportaveis.PicoDeVendas) || (ordem is not null && !RegrasDeRelatorio.OrdemDeProdutoValida(ordem)))
+                {
+                    return new RespostaDeExportacao(ResultadoDoRelatorio.Invalido);
+                }
+
+                if (!await permissoes.PodeAsync(request, RelatoriosPermissions.VerVendas, ct))
+                {
+                    return new RespostaDeExportacao(ResultadoDoRelatorio.Negado);
+                }
+
+                if (await FiltroDeVendasAsync(request, consulta, ct) is not { } filtro)
+                {
+                    return new RespostaDeExportacao(ResultadoDoRelatorio.Invalido);
+                }
+
+                var depois = new JsonObject { ["relatorio"] = relatorio, ["de"] = filtro.De.ToString("O", CultureInfo.InvariantCulture), ["ate"] = filtro.Ate.ToString("O", CultureInfo.InvariantCulture), ["unidadeId"] = filtro.UnidadeId.ToString("D") };
+                if (filtro.GarcomId is { } garcom)
+                {
+                    depois["garcomId"] = garcom.ToString("D");
+                }
+
+                if (filtro.Metodo is { } metodo)
+                {
+                    depois["metodo"] = metodo;
+                }
+
+                if (consulta.CategoriaId is { } categoria)
+                {
+                    depois["categoriaId"] = categoria.ToString("D");
+                }
+
+                await audit.RecordAsync(request, new AuditEntry { Action = RelatoriosAuditActions.Exportar, ObjectType = "relatorio", ObjectId = request.Organization.OrganizationId.ToString("D"), After = depois }, ct);
+                var contas = await nomes.ListarAsync(request.Organization, ct);
+                var csv = relatorio switch
+                {
+                    RelatoriosExportaveis.VendasPorGarcom => CsvDeGarcons(await PorGarcomAsync(request, filtro, ct), contas),
+                    RelatoriosExportaveis.VendasPorProduto => CsvDeProdutos(await PorProdutoAsync(request, filtro, ordem ?? RegrasDeRelatorio.OrdemPorQuantidade, int.MaxValue, ct)),
+                    _ => CsvDePico(await PicoAsync(request, filtro, ct)),
+                };
+                return new RespostaDeExportacao(ResultadoDoRelatorio.Ok, new ArquivoCsv(string.Create(CultureInfo.InvariantCulture, $"{relatorio}_{filtro.De:yyyy-MM-dd}_{filtro.Ate:yyyy-MM-dd}.csv"), csv));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The filter of a sales report in the active unit, or null when it is not valid (a method that is not a key, a period out of bounds, a category that does not exist).</summary>
+    private async Task<FiltroDeVendasDoPeriodo?> FiltroDeVendasAsync(IRequestContext request, ConsultaDeVendas consulta, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        if (consulta.Metodo is not null && !RegrasDeRelatorio.MetodoValido(consulta.Metodo))
+        {
+            return null;
+        }
+
+        var periodo = await PeriodoAsync(request, consulta.De, consulta.Ate, consulta.GarcomId, ct);
+        if (periodo is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<Guid>? produtos = null;
+        if (consulta.CategoriaId is { } categoria)
+        {
+            produtos = await categorias.ProdutosDaCategoriaAsync(request.Organization, categoria, ct);
+            if (produtos is null)
+            {
+                return null;
+            }
+        }
+
+        return new FiltroDeVendasDoPeriodo(periodo.De, periodo.Ate, periodo.UnidadeId, consulta.GarcomId, consulta.Metodo, produtos);
+    }
+
+    private static FiltroDeVendasDoPeriodo Anterior(FiltroDeVendasDoPeriodo filtro)
+    {
+        var (de, ate) = RegrasDeRelatorio.PeriodoAnterior(filtro.De, filtro.Ate);
+        return filtro with { De = de, Ate = ate };
+    }
+
+    private async Task<VendasPorGarcom> PorGarcomAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
+    {
+        var org = request.Organization.OrganizationId;
+        var atuais = await store.VendasPorGarcomAsync(org, filtro, ct);
+        var anteriorFiltro = Anterior(filtro);
+        var anteriores = await store.VendasPorGarcomAsync(org, anteriorFiltro, ct);
+        var (comandas, total, itens, receita) = (atuais.Sum(l => l.Comandas), atuais.Sum(l => l.TotalCentavos), atuais.Sum(l => l.Itens), atuais.Sum(l => l.ReceitaDosItensCentavos));
+        var (comandasAntes, totalAntes, itensAntes, receitaAntes) = (anteriores.Sum(l => l.Comandas), anteriores.Sum(l => l.TotalCentavos), anteriores.Sum(l => l.Itens), anteriores.Sum(l => l.ReceitaDosItensCentavos));
+        var anterior = new AnteriorPorGarcom(anteriorFiltro.De, anteriorFiltro.Ate, comandasAntes, totalAntes, itensAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(total, totalAntes), RegrasDeRelatorio.VariacaoEmPontosBase(itens, itensAntes));
+        var garcons = atuais.Select(l => new VendaDoGarcom(l.GarcomId, l.Comandas, l.TotalCentavos, RegrasDeRelatorio.TicketMedio(l.TotalCentavos, l.Comandas), l.Itens, l.ReceitaDosItensCentavos)).ToList();
+        return new VendasPorGarcom(filtro.De, filtro.Ate, filtro.UnidadeId, comandas, total, RegrasDeRelatorio.TicketMedio(total, comandas), itens, receita, anterior, garcons);
+    }
+
+    private async Task<VendasPorProduto> PorProdutoAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, string ordem, int limite, CancellationToken ct)
+    {
+        var org = request.Organization.OrganizationId;
+        var atuais = await store.VendasPorProdutoAsync(org, filtro, ct);
+        var anteriorFiltro = Anterior(filtro);
+        var anteriores = await store.VendasPorProdutoAsync(org, anteriorFiltro, ct);
+        var (quantidade, receita) = (atuais.Sum(l => l.Quantidade), atuais.Sum(l => l.ReceitaCentavos));
+        var (quantidadeAntes, receitaAntes) = (anteriores.Sum(l => l.Quantidade), anteriores.Sum(l => l.ReceitaCentavos));
+        var anterior = new AnteriorPorProduto(anteriorFiltro.De, anteriorFiltro.Ate, quantidadeAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(quantidade, quantidadeAntes), RegrasDeRelatorio.VariacaoEmPontosBase(receita, receitaAntes));
+        var ordenados = ordem == RegrasDeRelatorio.OrdemPorReceita
+            ? atuais.OrderByDescending(l => l.ReceitaCentavos).ThenByDescending(l => l.Quantidade)
+            : atuais.OrderByDescending(l => l.Quantidade).ThenByDescending(l => l.ReceitaCentavos);
+        var produtos = ordenados
+            .ThenBy(l => l.ProdutoNome, StringComparer.Ordinal)
+            .ThenBy(l => l.ProdutoId)
+            .Take(limite)
+            .Select(l => new VendaDoProduto(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.ReceitaCentavos, RegrasDeRelatorio.ParticipacaoEmPontosBase(l.ReceitaCentavos, receita)))
+            .ToList();
+        return new VendasPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, ordem, atuais.Count, quantidade, receita, anterior, produtos);
+    }
+
+    private async Task<PicoDeVendas> PicoAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
+    {
+        var linhas = await store.PicoAsync(request.Organization.OrganizationId, filtro, ct);
+        var comHora = linhas.Where(l => l.Hora is not null).ToList();
+        var celulas = comHora.Select(l => new CelulaDePico(l.DiaDaSemana, l.Hora!.Value, l.Comandas, l.TotalCentavos)).OrderBy(c => c.DiaDaSemana).ThenBy(c => c.Hora).ToList();
+        var porHora = Enumerable.Range(0, 24).Select(h => new PicoPorHora(h, celulas.Where(c => c.Hora == h).Sum(c => c.Comandas), celulas.Where(c => c.Hora == h).Sum(c => c.TotalCentavos))).ToList();
+        var porDia = Enumerable.Range(0, 7).Select(d => new PicoPorDiaDaSemana(d, celulas.Where(c => c.DiaDaSemana == d).Sum(c => c.Comandas), celulas.Where(c => c.DiaDaSemana == d).Sum(c => c.TotalCentavos))).ToList();
+        var pico = celulas.OrderByDescending(c => c.Comandas).ThenByDescending(c => c.TotalCentavos).ThenBy(c => c.DiaDaSemana).ThenBy(c => c.Hora).FirstOrDefault();
+        return new PicoDeVendas(filtro.De, filtro.Ate, filtro.UnidadeId, linhas.Sum(l => l.Comandas), linhas.Where(l => l.Hora is null).Sum(l => l.Comandas), pico, celulas, porHora, porDia);
+    }
+
+    private static readonly string[] DiasDaSemana = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
+
+    private static string CsvDeGarcons(VendasPorGarcom r, IReadOnlyDictionary<Guid, string> contas)
+    {
+        List<IReadOnlyList<string>> linhas = [["Garcom", "Comandas", "Total", "Ticket medio", "Itens", "Receita dos itens"]];
+        linhas.AddRange(r.Garcons.Select(g => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(g.GarcomId is { } id ? contas.GetValueOrDefault(id, "") : ""), CsvDeRelatorio.Numero(g.Comandas), CsvDeRelatorio.Dinheiro(g.TotalCentavos), g.TicketMedioCentavos is { } t ? CsvDeRelatorio.Dinheiro(t) : "", CsvDeRelatorio.Numero(g.Itens), CsvDeRelatorio.Dinheiro(g.ReceitaDosItensCentavos)]));
+        linhas.Add([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Comandas), CsvDeRelatorio.Dinheiro(r.TotalCentavos), r.TicketMedioCentavos is { } m ? CsvDeRelatorio.Dinheiro(m) : "", CsvDeRelatorio.Numero(r.Itens), CsvDeRelatorio.Dinheiro(r.ReceitaDosItensCentavos)]);
+        return CsvDeRelatorio.Documento(linhas);
+    }
+
+    private static string CsvDeProdutos(VendasPorProduto r)
+    {
+        List<IReadOnlyList<string>> linhas = [["Produto", "Quantidade", "Receita", "Participacao (%)"]];
+        linhas.AddRange(r.Produtos.Select(p => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(p.ProdutoNome), CsvDeRelatorio.Numero(p.Quantidade), CsvDeRelatorio.Dinheiro(p.ReceitaCentavos), p.ParticipacaoPontosBase is { } x ? CsvDeRelatorio.Percentual(x) : ""]));
+        linhas.Add([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Quantidade), CsvDeRelatorio.Dinheiro(r.ReceitaCentavos), ""]);
+        return CsvDeRelatorio.Documento(linhas);
+    }
+
+    private static string CsvDePico(PicoDeVendas r)
+    {
+        List<IReadOnlyList<string>> linhas = [["Dia da semana", "Hora", "Comandas", "Total"]];
+        linhas.AddRange(r.Celulas.Select(c => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(DiasDaSemana[c.DiaDaSemana]), CsvDeRelatorio.Numero(c.Hora), CsvDeRelatorio.Numero(c.Comandas), CsvDeRelatorio.Dinheiro(c.TotalCentavos)]));
+        return CsvDeRelatorio.Documento(linhas);
+    }
+
     /// <summary>The period of a query (today when none is given) in the active unit, or null when it is not valid.</summary>
     private async Task<FiltroDePeriodo?> PeriodoAsync(IRequestContext request, DateOnly? de, DateOnly? ate, Guid? pessoaId, CancellationToken ct)
     {
@@ -173,4 +369,14 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             cancellationToken);
     }
 
+}
+
+/// <summary>The report names the export accepts (the same as the route segments of the reports).</summary>
+public static class RelatoriosExportaveis
+{
+    public const string VendasPorGarcom = "vendas-por-garcom";
+
+    public const string VendasPorProduto = "vendas-por-produto";
+
+    public const string PicoDeVendas = "pico-de-vendas";
 }
