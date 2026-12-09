@@ -1572,6 +1572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/dre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/reconstruir": {
         parameters: {
             query?: never;
@@ -4325,6 +4341,15 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        DespesaDoDreDto: {
+            /** Format: uuid */
+            categoriaId: string;
+            categoria: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int32 */
+            pagamentos: number | string;
+        };
         DetalheDaContaAPagarDto: {
             conta: components["schemas"]["ContaAPagarDto"];
             pagamentos: components["schemas"]["PagamentoDaContaDto"][];
@@ -4374,6 +4399,14 @@ export interface components {
             codigo: string;
             /** Format: int32 */
             versaoAtual?: null | number | string;
+        };
+        DreDto: {
+            /** Format: uuid */
+            unidadeId: string;
+            regimeDaReceita: string;
+            regimeDasDespesas: string;
+            atual: components["schemas"]["PeriodoDoDreDto"];
+            anterior: components["schemas"]["PeriodoDoDreDto"];
         };
         EditarClienteRequest: {
             nome: null | string;
@@ -5500,6 +5533,30 @@ export interface components {
         PerfisDaPessoaResponse: {
             perfis: components["schemas"]["PerfilDto"][];
             overrides: components["schemas"]["RegraDto"][];
+        };
+        PeriodoDoDreDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: int64 */
+            receitaBrutaCentavos: number | string;
+            /** Format: int64 */
+            estornosCentavos: number | string;
+            /** Format: int64 */
+            receitaLiquidaCentavos: number | string;
+            /** Format: int32 */
+            comandasFechadas: number | string;
+            /** Format: int64 */
+            cmvCentavos: null | number | string;
+            custoCompleto: null | boolean;
+            /** Format: int64 */
+            lucroBrutoCentavos: null | number | string;
+            /** Format: int64 */
+            despesasCentavos: number | string;
+            despesas: components["schemas"]["DespesaDoDreDto"][];
+            /** Format: int64 */
+            resultadoCentavos: null | number | string;
         };
         PermissoesDoUsuarioResponse: {
             permissoes: string[];
@@ -12105,6 +12162,52 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDre: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DreDto"];
                 };
             };
             /** @description Bad Request */

@@ -84,6 +84,7 @@ fiado:receber
 fiado:vender
 fiado:ver
 financeiro:categoria-gerenciar
+financeiro:ver-dre
 fornecedor:gerenciar
 fornecedor:ver
 insumo:criar

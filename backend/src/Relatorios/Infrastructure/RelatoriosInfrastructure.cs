@@ -152,6 +152,15 @@ internal sealed class TotalDeLinhas
     public long Valor { get; set; }
 }
 
+internal sealed class LinhaDeReceita
+{
+    public long Bruta { get; set; }
+
+    public int Comandas { get; set; }
+
+    public long Estornos { get; set; }
+}
+
 internal sealed class LinhaDeProdutoVendido
 {
     public Guid ProdutoId { get; set; }
@@ -423,6 +432,20 @@ public sealed class PostgresRelatoriosStore : IRelatoriosStore
             ORDER BY 1, 2
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(l => new LinhaDePico(l.DiaDaSemana, l.Hora, l.Comandas, l.Total))];
+    }
+
+    public async Task<ReceitaDoPeriodo> ReceitaAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        await using var context = await SomenteLeituraAsync(organizationId, cancellationToken);
+        var (unidade, de, ate) = (filtro.UnidadeId, filtro.De, filtro.Ate);
+        var linha = await context.Database.SqlQuery<LinhaDeReceita>(
+            $"""
+            SELECT (SELECT COALESCE(SUM(total_centavos), 0) FROM relatorio_comandas WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND estado = 'fechada')::bigint AS "Bruta",
+                   (SELECT COUNT(*) FROM relatorio_comandas WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND estado = 'fechada')::int AS "Comandas",
+                   (SELECT COALESCE(SUM(estornado_centavos), 0) FROM relatorio_vendas_dia WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate})::bigint AS "Estornos"
+            """).SingleAsync(cancellationToken);
+        return new ReceitaDoPeriodo(linha.Bruta, linha.Comandas, linha.Estornos);
     }
 
     private static async Task<RelatoriosDbContext> SomenteLeituraAsync(Guid organizationId, CancellationToken cancellationToken)

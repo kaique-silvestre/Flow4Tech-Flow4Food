@@ -290,3 +290,23 @@ export async function exportarRelatorio(
     return "falhou";
   }
 }
+
+/** The DRE of the period against the one before it. Cost fields are absent without the right to see costs (or with incomplete cost). */
+export function useDre(i: Intervalo, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "dre", i.de ?? "hoje", i.ate ?? "hoje"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/dre", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("dre");
+      }
+
+      return data;
+    },
+  });
+}

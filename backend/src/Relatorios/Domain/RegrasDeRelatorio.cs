@@ -38,6 +38,13 @@ public static class RegrasDeRelatorio
     /// <summary>Revenue minus cost, but only when every unit sold had its cost frozen in full: with a partial cost the "margin" would be a lie, so none is shown.</summary>
     public static long? MargemCentavos(long receitaCentavos, long custoCentavos, bool custoCompleto) => custoCompleto ? receitaCentavos - custoCentavos : null;
 
+    /// <summary>Net revenue: what the closed comandas charged minus what refunds took back in the period.</summary>
+    public static long ReceitaLiquida(long receitaBrutaCentavos, long estornosCentavos) => receitaBrutaCentavos - estornosCentavos;
+
+    /// <summary>The result of the period: net revenue minus cost of goods sold minus expenses paid. Null while the cost is incomplete (it would be a lie, as the margin of the CMV report).</summary>
+    public static long? Resultado(long receitaLiquidaCentavos, long cmvCentavos, bool custoCompleto, long despesasCentavos) =>
+        custoCompleto ? receitaLiquidaCentavos - cmvCentavos - despesasCentavos : null;
+
     public static bool EstadoDeComandaValido(string? estado) => estado is "aberta" or "fechada" or "cancelada";
 
     public const string OrdemPorQuantidade = "quantidade";

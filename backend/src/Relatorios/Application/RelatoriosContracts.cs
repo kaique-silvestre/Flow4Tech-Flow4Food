@@ -136,6 +136,20 @@ public sealed record TotaisDeCortesias(int Linhas, long ValorDeTabelaCentavos);
 
 public sealed record TotaisDePerdas(int Linhas, long ValorCentavos);
 
+/// <summary>Revenue of a period from the read model: <c>BrutaCentavos</c> is the total of the comandas closed on those days (accrual), <c>EstornosCentavos</c> what the refunds that HAPPENED on those days took back.</summary>
+public sealed record ReceitaDoPeriodo(long BrutaCentavos, int ComandasFechadas, long EstornosCentavos);
+
+/// <summary>One category of expense paid. Expenses are on a CASH basis.</summary>
+public sealed record DespesaDoDre(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
+
+/// <summary>One period of the DRE. <c>CmvCentavos</c>, <c>LucroBrutoCentavos</c> and <c>ResultadoCentavos</c> are costs-derived and null without <c>relatorio:ver-custos</c>; the last two are also null while the cost is incomplete.</summary>
+public sealed record PeriodoDoDre(DateOnly De, DateOnly Ate, long ReceitaBrutaCentavos, long EstornosCentavos, long ReceitaLiquidaCentavos, int ComandasFechadas, long? CmvCentavos, bool? CustoCompleto, long? LucroBrutoCentavos, long DespesasCentavos, IReadOnlyList<DespesaDoDre> Despesas, long? ResultadoCentavos);
+
+/// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c> (comandas closed in the period, CMV at the cost frozen at the sale), <c>RegimeDasDespesas</c> is <c>caixa</c> (paid in the period). <c>Anterior</c> is the period of the same length just before.</summary>
+public sealed record DreGerencial(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDre Atual, PeriodoDoDre Anterior);
+
+public sealed record RespostaDoDre(ResultadoDoRelatorio Resultado, DreGerencial? Dre = null);
+
 /// <summary>Port: the read model of the current organization. Runs inside a unit of work; RLS filters, nothing here names the organization. Reads touch ONLY the read-model tables.</summary>
 public interface IRelatoriosStore
 {
@@ -165,6 +179,9 @@ public interface IRelatoriosStore
 
     /// <summary>Closed comandas by weekday and hour.</summary>
     Task<IReadOnlyList<LinhaDePico>> PicoAsync(Guid organizationId, FiltroDeVendasDoPeriodo filtro, CancellationToken cancellationToken);
+
+    /// <summary>Revenue of the period (F4-0230): closed comandas by the day they closed, refunds by the day they happened.</summary>
+    Task<ReceitaDoPeriodo> ReceitaAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: replays every event of the organization into the read model, in the unit of work in progress (implemented where the outbox lives).</summary>

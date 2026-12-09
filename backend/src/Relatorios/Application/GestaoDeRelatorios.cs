@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Flow4Tech.Kernel;
 using Flow4Tech.Estoque.Application;
+using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Relatorios.Domain;
 
@@ -11,7 +12,7 @@ namespace Flow4Tech.Relatorios.Application;
 /// The reports of the organization (F4-0227). The route has already asked the engine for the permission; the unit is always the session's ACTIVE one (never a client value). Reads answer from the
 /// read model only (pre-aggregated by day and unit, fed by events), so a heavy query never touches the tables the salão writes to; the rebuild is one unit of work with its audit record.
 /// </summary>
-public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IAuditLog audit, IClock clock)
+public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IDespesasPagasStore despesas, IAuditLog audit, IClock clock)
 {
     /// <summary>The sales of one operating day (the current one when <paramref name="dia"/> is null) of the active unit.</summary>
     public Task<RespostaDeVendas> VendasDoDiaAsync(IRequestContext request, DateOnly? dia, Guid? operadorId, string? metodo, CancellationToken cancellationToken = default)
@@ -241,6 +242,33 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             cancellationToken);
     }
 
+
+    /// <summary>
+    /// The management income statement of a period (default today) of the active unit, with the period just before it (F4-0230). Revenue is accrual (closed comandas by closing day, less the refunds of the
+    /// period), CMV the frozen cost of the CMV report, expenses CASH (paid in the period, reversed payments out). The route asked for <c>financeiro:ver-dre</c>; CMV, gross profit and result also need <c>relatorio:ver-custos</c>.
+    /// </summary>
+    public Task<RespostaDoDre> DreAsync(IRequestContext request, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await PeriodoAsync(request, de, ate, null, ct) is not { } filtro)
+                {
+                    return new RespostaDoDre(ResultadoDoRelatorio.Invalido);
+                }
+
+                var custos = await permissoes.PodeAsync(request, RelatoriosPermissions.VerCustos, ct);
+                var (deAnt, ateAnt) = RegrasDeRelatorio.PeriodoAnterior(filtro.De, filtro.Ate);
+                var atual = await PeriodoDoDreAsync(request, filtro, custos, ct);
+                var anterior = await PeriodoDoDreAsync(request, filtro with { De = deAnt, Ate = ateAnt }, custos, ct);
+                return new RespostaDoDre(ResultadoDoRelatorio.Ok, new DreGerencial(filtro.UnidadeId, "competencia", "caixa", atual, anterior));
+            },
+            cancellationToken);
+    }
+
+
     /// <summary>The filter of a sales report in the active unit, or null when it is not valid (a method that is not a key, a period out of bounds, a category that does not exist).</summary>
     private async Task<FiltroDeVendasDoPeriodo?> FiltroDeVendasAsync(IRequestContext request, ConsultaDeVendas consulta, CancellationToken ct)
     {
@@ -343,6 +371,25 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
         List<IReadOnlyList<string>> linhas = [["Dia da semana", "Hora", "Comandas", "Total"]];
         linhas.AddRange(r.Celulas.Select(c => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(DiasDaSemana[c.DiaDaSemana]), CsvDeRelatorio.Numero(c.Hora), CsvDeRelatorio.Numero(c.Comandas), CsvDeRelatorio.Dinheiro(c.TotalCentavos)]));
         return CsvDeRelatorio.Documento(linhas);
+    }
+
+    private async Task<PeriodoDoDre> PeriodoDoDreAsync(IRequestContext request, FiltroDePeriodo filtro, bool custos, CancellationToken ct)
+    {
+        var org = request.Organization.OrganizationId;
+        var receita = await store.ReceitaAsync(org, filtro, ct);
+        var liquida = RegrasDeRelatorio.ReceitaLiquida(receita.BrutaCentavos, receita.EstornosCentavos);
+        var pagas = await despesas.PorCategoriaAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, ct);
+        var totalDespesas = pagas.Sum(d => d.TotalCentavos);
+        var lista = pagas.Select(d => new DespesaDoDre(d.CategoriaId, d.Categoria, d.TotalCentavos, d.Pagamentos)).ToList();
+        if (!custos)
+        {
+            return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, null, null, null, totalDespesas, lista, null);
+        }
+
+        var linhas = await store.CmvAsync(org, filtro, ct);
+        var cmv = linhas.Sum(l => l.CustoCentavos);
+        var completo = linhas.All(l => l.CustoCompleto);
+        return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, cmv, completo, completo ? liquida - cmv : null, totalDespesas, lista, RegrasDeRelatorio.Resultado(liquida, cmv, completo, totalDespesas));
     }
 
     /// <summary>The period of a query (today when none is given) in the active unit, or null when it is not valid.</summary>

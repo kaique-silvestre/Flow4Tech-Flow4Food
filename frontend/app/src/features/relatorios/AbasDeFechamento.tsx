@@ -97,6 +97,7 @@ export function Consulta<T>({
   carregando,
   falha,
   forma = { cartoes: 4, quadros: 2 },
+  esqueleto,
   children,
 }: {
   consulta: UseQueryResult<T>;
@@ -104,6 +105,8 @@ export function Consulta<T>({
   falha: string;
   /** The shape of the loaded page, so the skeleton and the page are the same height. */
   forma?: FormaDoEsqueleto;
+  /** The neutral shape of the loaded screen, when it is not the cards-and-two-blocks default. */
+  esqueleto?: ReactNode;
   children: (dados: T) => ReactNode;
 }) {
   if (consulta.error instanceof Recusado) {
@@ -126,6 +129,14 @@ export function Consulta<T>({
   }
 
   if (consulta.data === undefined) {
+    if (esqueleto) {
+      return (
+        <div className="relatorios-esqueleto" role="status" aria-label={carregando} aria-busy="true">
+          {esqueleto}
+        </div>
+      );
+    }
+
     return <EsqueletoDaAba carregando={carregando} forma={forma} />;
   }
 

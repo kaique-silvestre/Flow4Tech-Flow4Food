@@ -24,6 +24,9 @@ public static class FinanceiroPermissions
     public const string CancelarConta = "conta-pagar:cancelar";
 
     public const string GerenciarCategorias = "financeiro:categoria-gerenciar";
+
+    /// <summary>See the management income statement (DRE) of a period and unit. The cost lines of it ask for <c>relatorio:ver-custos</c> besides (F4-0230).</summary>
+    public const string VerDre = "financeiro:ver-dre";
 }
 
 [AuditCatalog]
@@ -110,6 +113,15 @@ public interface IContaPagarStore
     Task InserirAnexoAsync(Guid organizationId, AnexoDaConta anexo, byte[] conteudo, Guid usuarioId, CancellationToken cancellationToken);
 
     Task<byte[]?> LerAnexoAsync(Guid organizationId, Guid contaId, Guid anexoId, CancellationToken cancellationToken);
+}
+
+/// <summary>What was paid, net of reversals, on one category in a period (the expense side of the DRE).</summary>
+public sealed record DespesaPaga(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
+
+/// <summary>Read contract for the DRE (F4-0230): the expenses PAID in a unit and period, by category. Cash basis: a payment counts on the day it was paid (<c>pago_em</c>); a reversed payment does not count at all. Runs inside a unit of work.</summary>
+public interface IDespesasPagasStore
+{
+    Task<IReadOnlyList<DespesaPaga>> PorCategoriaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the expense categories of the organization.</summary>

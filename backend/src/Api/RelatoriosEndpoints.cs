@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Relatorios.Application;
 using Flow4Tech.Relatorios.Domain;
 
@@ -70,6 +71,30 @@ internal sealed record CmvPorProdutoDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MargemCentavos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? CmvPontosBase,
     List<CmvDoProdutoDto> Produtos);
+
+/// <summary>An expense category paid in the period (cash basis).</summary>
+internal sealed record DespesaDoDreDto(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
+
+/// <summary>
+/// One period of the DRE, in cents. <c>ReceitaLiquidaCentavos = ReceitaBrutaCentavos - EstornosCentavos</c> (refunds count on the day they HAPPEN). Without <c>relatorio:ver-custos</c> <c>CmvCentavos</c>, <c>CustoCompleto</c>,
+/// <c>LucroBrutoCentavos</c> and <c>ResultadoCentavos</c> are ABSENT; with it, gross profit and result are still absent while the cost is incomplete (<c>CustoCompleto</c> false).
+/// </summary>
+internal sealed record PeriodoDoDreDto(
+    DateOnly De,
+    DateOnly Ate,
+    long ReceitaBrutaCentavos,
+    long EstornosCentavos,
+    long ReceitaLiquidaCentavos,
+    int ComandasFechadas,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? CmvCentavos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CustoCompleto,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? LucroBrutoCentavos,
+    long DespesasCentavos,
+    List<DespesaDoDreDto> Despesas,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ResultadoCentavos);
+
+/// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c>, <c>RegimeDasDespesas</c> is <c>caixa</c>; the screen must say so. <c>Anterior</c> is the period of the same length right before <c>Atual</c>.</summary>
+internal sealed record DreDto(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDreDto Atual, PeriodoDoDreDto Anterior);
 
 /// <summary>Code: <c>invalido</c> (400: a method, a state, a period of more than 366 days or an offset that is not valid).</summary>
 internal sealed record RelatorioErro(string Codigo);
@@ -275,6 +300,24 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+
+        app.MapGet("/relatorios/dre", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.DreAsync(request, de, ate, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Dre!)),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getDre")
+            .RequireSession()
+            .RequirePermission(FinanceiroPermissions.VerDre)
+            .Produces<DreDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         app.MapPost("/relatorios/reconstruir", async (RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
                 Results.Ok(await Reconstrucao(gestao, request, cancellationToken)))
             .WithName("reconstruirRelatorios")
@@ -314,6 +357,11 @@ internal static class RelatoriosEndpoints
             p.ValorDasPerdasCentavos,
             [.. p.Cortesias.Select(c => new CortesiaDto(c.ItemId, c.ComandaId, c.Dia, c.Tipo, c.ProdutoNome, c.Quantidade, c.ValorDeTabelaCentavos, c.Motivo, c.ResponsavelId))],
             [.. p.Perdas.Select(l => new PerdaDto(l.MovimentoId, l.Dia, l.InsumoId, l.InsumoNome, l.UnidadeBase, l.Quantidade, l.ValorCentavos, l.Motivo, l.ResponsavelId))]);
+
+    private static DreDto Dto(DreGerencial d) => new(d.UnidadeId, d.RegimeDaReceita, d.RegimeDasDespesas, Dto(d.Atual), Dto(d.Anterior));
+
+    private static PeriodoDoDreDto Dto(PeriodoDoDre p) =>
+        new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos);
 
     private static CmvPorProdutoDto Dto(CmvPorProduto c) =>
         new(c.De, c.Ate, c.UnidadeId, c.ReceitaCentavos, c.CustoCentavos, c.MargemCentavos, c.CmvPontosBase, [.. c.Produtos.Select(p => new CmvDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.CmvPontosBase, p.CustoCompleto))]);

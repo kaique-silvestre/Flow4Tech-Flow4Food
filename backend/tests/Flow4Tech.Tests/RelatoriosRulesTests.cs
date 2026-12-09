@@ -114,6 +114,8 @@ public sealed class RelatoriosRulesTests
         Assert.Equal((new DateOnly(2026, 3, 8), new DateOnly(2026, 3, 9)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 11)));
         Assert.Equal((new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 9)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 10), new DateOnly(2026, 3, 10)));
         Assert.Equal((new DateOnly(2025, 12, 25), new DateOnly(2025, 12, 31)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 7)));
+        Assert.Equal((new DateOnly(2026, 2, 28), new DateOnly(2026, 2, 28)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 1)));
+        Assert.Equal((new DateOnly(2026, 1, 29), new DateOnly(2026, 2, 28)), RegrasDeRelatorio.PeriodoAnterior(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)));
     }
 
     [Theory]
@@ -174,4 +176,19 @@ public sealed class RelatoriosRulesTests
     [Fact]
     public void The_document_starts_with_a_byte_order_mark_and_ends_every_line_with_crlf() =>
         Assert.Equal("\uFEFFa;b\r\n1;2\r\n", CsvDeRelatorio.Documento([["a", "b"], ["1", "2"]]));
+
+    [Theory]
+    [InlineData(6600L, 1000L, 2700L, 2900L)]
+    [InlineData(5600L, 0L, 0L, 5600L)]
+    [InlineData(100L, 0L, 500L, -400L)]
+    public void The_result_is_net_revenue_minus_cost_minus_expenses(long liquida, long cmv, long despesas, long esperado) =>
+        Assert.Equal(esperado, RegrasDeRelatorio.Resultado(liquida, cmv, true, despesas));
+
+    [Fact]
+    public void The_net_revenue_takes_the_refunds_back() =>
+        Assert.Equal(5600L, RegrasDeRelatorio.ReceitaLiquida(6600, 1000));
+
+    [Fact]
+    public void There_is_no_result_while_the_cost_is_incomplete() =>
+        Assert.Null(RegrasDeRelatorio.Resultado(5000, 100, false, 0));
 }

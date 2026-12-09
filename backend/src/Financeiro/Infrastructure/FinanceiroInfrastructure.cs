@@ -547,6 +547,37 @@ internal sealed class ContaDaCompraEstornada(ContasDeCompras contas) : IOutboxCo
     }
 }
 
+internal sealed class DespesaPagaRow
+{
+    public Guid CategoriaId { get; set; }
+
+    public string Categoria { get; set; } = "";
+
+    public long Total { get; set; }
+
+    public int Pagamentos { get; set; }
+}
+
+/// <summary>The expenses paid, by category, for the DRE. Joins the caller's unit of work; RLS scopes the organization.</summary>
+public sealed class PostgresDespesasPagasStore : IDespesasPagasStore
+{
+    public async Task<IReadOnlyList<DespesaPaga>> PorCategoriaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.SqlQuery<DespesaPagaRow>(
+            $"""
+            SELECT k.id AS "CategoriaId", k.nome AS "Categoria", SUM(p.valor_centavos)::bigint AS "Total", COUNT(*)::int AS "Pagamentos"
+            FROM contas_pagar_pagamentos p
+            JOIN contas_pagar c ON c.organizacao_id = p.organizacao_id AND c.id = p.conta_id
+            JOIN categorias_despesa k ON k.organizacao_id = c.organizacao_id AND k.id = c.categoria_id
+            WHERE c.unidade_id = {unitId} AND p.pago_em BETWEEN {de} AND {ate}
+              AND NOT EXISTS (SELECT 1 FROM contas_pagar_estornos e WHERE e.organizacao_id = p.organizacao_id AND e.pagamento_id = p.id)
+            GROUP BY k.id, k.nome ORDER BY SUM(p.valor_centavos) DESC, k.nome, k.id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new DespesaPaga(l.CategoriaId, l.Categoria, l.Total, l.Pagamentos))];
+    }
+}
+
 public static class FinanceiroServiceCollectionExtensions
 {
     /// <summary>The module's stores and services. The host registers <see cref="IDecisaoDePagamento"/> (it needs the engine).</summary>
@@ -554,6 +585,7 @@ public static class FinanceiroServiceCollectionExtensions
     {
         services.AddSingleton<IContaPagarStore, PostgresContaPagarStore>();
         services.AddSingleton<ICategoriaDeDespesaStore, PostgresCategoriaDeDespesaStore>();
+        services.AddSingleton<IDespesasPagasStore, PostgresDespesasPagasStore>();
         services.AddSingleton<GestaoDeContasAPagar>();
         services.AddSingleton<GestaoDeCategoriasDeDespesa>();
         services.AddSingleton<ContasDeCompras>();

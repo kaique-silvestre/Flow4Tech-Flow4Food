@@ -74,6 +74,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "cardapio:ficha-editar": "Editar ficha técnica",
   "cardapio:custo-ver": "Ver custo e margem",
   "financeiro:categoria-gerenciar": "Gerenciar categorias de despesa",
+  "financeiro:ver-dre": "Ver o DRE (resultado do período)",
   "fornecedor:ver": "Ver fornecedores e compras",
   "fornecedor:gerenciar": "Criar e editar fornecedores",
   "compra:cancelar": "Cancelar e estornar compra",

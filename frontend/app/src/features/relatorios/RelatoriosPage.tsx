@@ -32,12 +32,14 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { AbaDre } from "./AbaDre";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
 import {
   Recusado,
   useCategoriasDoFiltro,
   useCmvPorProduto,
+  useDre,
   useFechamentoDeCaixa,
   useHistorico,
   useNomesDasContas,
@@ -69,7 +71,7 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
-type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv";
+type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "dre";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
@@ -82,6 +84,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   caixa: "Caixa",
   perdas: "Perdas e cortesias",
   cmv: "CMV por produto",
+  dre: "DRE",
 };
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
@@ -260,6 +263,7 @@ export function RelatoriosPage() {
   const podeCaixa = permissoes.carregado && permissoes.pode("relatorio:ver-caixa");
   const podePerdas = permissoes.carregado && permissoes.pode("relatorio:ver-perdas");
   const podeCustos = permissoes.pode("relatorio:ver-custos");
+  const podeDre = permissoes.carregado && permissoes.pode("financeiro:ver-dre");
   const abas = (
     [
       podeVer && "vendas",
@@ -269,6 +273,7 @@ export function RelatoriosPage() {
       podeCaixa && "caixa",
       podePerdas && "perdas",
       podeVer && "cmv",
+      podeDre && "dre",
     ] as const
   ).filter((a): a is Aba => a !== false);
   const [abaEscolhida, setAbaEscolhida] = useState<Aba>("vendas");
@@ -293,6 +298,7 @@ export function RelatoriosPage() {
   const caixa = useFechamentoDeCaixa(intervalo, podeCaixa && aba === "caixa");
   const perdas = usePerdasECortesias(intervalo, podePerdas && aba === "perdas");
   const cmv = useCmvPorProduto(intervalo, podeVer && aba === "cmv");
+  const dre = useDre(intervalo, podeDre && aba === "dre");
   const contas = useNomesDasContas(abas.length > 0);
   const nomes = contas.data ?? new Map<string, string>();
   const porGarcom = useVendasPorGarcom(intervalo, filtrosDeVendas, podeVer && aba === "garcom");
@@ -373,6 +379,7 @@ export function RelatoriosPage() {
             caixa: "Fechamento de caixa",
             perdas: "Perdas e cortesias",
             cmv: "CMV por produto",
+            dre: "DRE gerencial",
           }[aba],
         );
   const barraDeVendas = (relatorio: "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas") => (
@@ -627,6 +634,11 @@ export function RelatoriosPage() {
         <TabPanel value="cmv" className="relatorios-painel">
           {barraDePeriodo}
           <AbaCmv consulta={cmv} lista={faixa !== "computador"} verCustos={podeCustos} />
+        </TabPanel>
+
+        <TabPanel value="dre" className="relatorios-painel">
+          {barraDePeriodo}
+          <AbaDre consulta={dre} lista={faixa !== "computador"} />
         </TabPanel>
       </Tabs>
 

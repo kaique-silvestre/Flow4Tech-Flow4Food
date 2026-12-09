@@ -293,3 +293,53 @@
   align-items: center;
   gap: var(--f4-space-2);
 }
+
+/* DRE tab: the cards fill their row (2 or 4, never a lone card on an empty grid), the statement indents its items, and an absent figure is a word. */
+.relatorios-dre-cartoes[data-quantidade="2"] > .f4-statgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.relatorios-recuo {
+  display: inline-block;
+  padding-inline-start: var(--f4-space-4);
+  color: var(--f4-ink-muted);
+}
+
+.relatorios-ausente {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  white-space: nowrap;
+}
+
+/* Phones: one row of tabs that scrolls sideways, with a fade at the edge that says there is more. */
+@container (max-width: 719px) {
+  .relatorios-abas > .f4-tablist {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-inline-end: 28px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .relatorios-abas > .f4-tablist > * {
+    flex: none;
+  }
+}
+
+/* DRE loading: the loaded screen with placeholder figures, blurred; it takes the room of the real one (the flex gap of the wrapper is the panel's 24px). */
+.relatorios-dre-esqueleto {
+  display: contents;
+}
+
+.relatorios-dre-esqueleto > * {
+  opacity: 0.5;
+  filter: blur(8px);
+  user-select: none;
+  animation: relatorios-pulso 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relatorios-dre-esqueleto > * {
+    animation: none;
+  }
+}

@@ -6094,6 +6094,61 @@
         "x-permission": "relatorio:exportar"
       }
     },
+    "/relatorios/dre": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getDre",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DreDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "financeiro:ver-dre"
+      }
+    },
     "/relatorios/reconstruir": {
       "post": {
         "tags": [
@@ -18188,6 +18243,40 @@
           }
         }
       },
+      "DespesaDoDreDto": {
+        "required": [
+          "categoriaId",
+          "categoria",
+          "totalCentavos",
+          "pagamentos"
+        ],
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DetalheDaContaAPagarDto": {
         "required": [
           "conta",
@@ -18385,6 +18474,34 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DreDto": {
+        "required": [
+          "unidadeId",
+          "regimeDaReceita",
+          "regimeDasDespesas",
+          "atual",
+          "anterior"
+        ],
+        "type": "object",
+        "properties": {
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "regimeDaReceita": {
+            "type": "string"
+          },
+          "regimeDasDespesas": {
+            "type": "string"
+          },
+          "atual": {
+            "$ref": "#/components/schemas/PeriodoDoDreDto"
+          },
+          "anterior": {
+            "$ref": "#/components/schemas/PeriodoDoDreDto"
           }
         }
       },
@@ -23011,6 +23128,112 @@
             "items": {
               "$ref": "#/components/schemas/RegraDto"
             }
+          }
+        }
+      },
+      "PeriodoDoDreDto": {
+        "required": [
+          "de",
+          "ate",
+          "receitaBrutaCentavos",
+          "estornosCentavos",
+          "receitaLiquidaCentavos",
+          "comandasFechadas",
+          "cmvCentavos",
+          "custoCompleto",
+          "lucroBrutoCentavos",
+          "despesasCentavos",
+          "despesas",
+          "resultadoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "receitaBrutaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornosCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaLiquidaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comandasFechadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cmvCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCompleto": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "lucroBrutoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "despesasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "despesas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DespesaDoDreDto"
+            }
+          },
+          "resultadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
