@@ -1,5 +1,13 @@
 /** The screens the phone reaches through "Mais" (owner decision, F4-0175 section 8 item 7); the side menu of the other bands lists them like any other. */
 export const telasDoMais = {
+  aoVivo: {
+    to: "/gestao/ao-vivo",
+    label: "Painel ao vivo",
+    icone: "menu-comandas",
+    iconeNoCelular: "clock",
+    permissao: "painel-ao-vivo:ver",
+    semCelular: true,
+  },
   cardapio: {
     to: "/salao/cardapio",
     label: "Cardápio",

@@ -104,6 +104,8 @@ pagamento:estornar
 pagamento:registrar
 pagamento:registrar-gorjeta
 pagamento:ver
+painel-ao-vivo:ver
+painel-ao-vivo:ver-consolidado
 perfil:gerir
 perfil:ver
 permissao:atribuir

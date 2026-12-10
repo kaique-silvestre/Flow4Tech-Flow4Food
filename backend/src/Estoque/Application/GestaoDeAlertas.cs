@@ -52,6 +52,9 @@ public sealed record EstoqueAbaixoDoMinimo(Guid EventId, Guid UnidadeId, Guid In
 /// <summary>A standing warning. <paramref name="Desde"/> is when the stock fell.</summary>
 public sealed record Aviso(Guid InsumoId, string Nome, string UnidadeBase, decimal Disponivel, decimal Limite, DateTimeOffset Desde);
 
+/// <summary>A warning and the unit it stands in.</summary>
+public sealed record AvisoDaUnidade(Guid UnidadeId, Aviso Aviso);
+
 public sealed record VersaoDaRegra(int Versao, RegraDeAlerta Regra, Guid UsuarioId, DateTimeOffset CriadoEm);
 
 /// <summary><paramref name="Historico"/> newest first; its first entry is the rule in force.</summary>
@@ -82,6 +85,9 @@ public interface IAlertaStore
 
     /// <summary>Not silenced, of active items under stock control, oldest first.</summary>
     Task<IReadOnlyList<Aviso>> AvisosAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    /// <summary>The same warnings of every unit of the organization, one per (unit, item) and each with its unit (the consolidated live panel, F4-0237), oldest first.</summary>
+    Task<IReadOnlyList<AvisoDaUnidade>> AvisosDaOrganizacaoAsync(Guid organizationId, CancellationToken cancellationToken);
 }
 
 public enum ResultadoDoAlerta

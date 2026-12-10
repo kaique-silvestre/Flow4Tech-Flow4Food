@@ -843,6 +843,9 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<GestaoDeRelatorios>();
         services.AddSingleton<IDashboardStore, PostgresDashboardStore>();
         services.AddSingleton<GestaoDoDashboard>();
+        services.AddSingleton<IPainelAoVivoStore, PostgresPainelAoVivoStore>();
+        services.TryAddSingleton(new PainelAoVivoOptions());
+        services.AddSingleton<GestaoDoPainelAoVivo>();
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));

@@ -1,0 +1,149 @@
+/* Painel ao vivo (/gestao/ao-vivo). Cards, figures and badges are the design system's; only the layout is here. */
+.av {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  min-width: 0;
+}
+
+.av :is(.f4-notice, .f4-empty, .f4-section, .f4-statgrid),
+.av p,
+.av ul,
+.av dl {
+  margin: 0;
+}
+
+/* A figure, a label and a badge never break in the middle. */
+.av :is(.f4-num, .f4-stat-value, .f4-stat-label, .f4-badge, .av-valor, .f4-seg button, .av-ir) {
+  white-space: nowrap;
+}
+
+.av-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.av-ir {
+  text-decoration: none;
+}
+
+/* Connection state and the choice of view: text first, the badge repeats it. */
+.av-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+}
+
+.av-conexao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2) var(--f4-space-3);
+}
+
+.av-cartoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--f4-space-4);
+  align-items: start;
+}
+
+@container (min-width: 760px) {
+  .av-cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.av .f4-statgrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.av-pares {
+  display: flex;
+  flex-direction: column;
+}
+
+.av-pares div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-2) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.av-pares dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.av-linhas {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.av-linhas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-1) var(--f4-space-3);
+  min-height: 44px;
+  padding: var(--f4-space-3) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.av-linha-nome {
+  flex: 1 1 10ch;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.av-linha-detalhe {
+  flex: 1 0 100%;
+}
+
+.av-em-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.av-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.av-esqueleto .f4-skeleton {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.av-esq-bloco {
+  height: 160px;
+}
+
+/* Full width for the figures; the title block takes the line and the action goes under it when there is no room, the same in every card. */
+.av-cartoes > .f4-section:first-child {
+  grid-column: 1 / -1;
+}
+
+.av .f4-section-head > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.av .f4-notice-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}

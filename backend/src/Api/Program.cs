@@ -270,6 +270,7 @@ app.MapEquipe();
 app.MapComissoes();
 app.MapRelatorios();
 app.MapDashboard();
+app.MapPainelAoVivo();
 app.MapFinanceiro();
 app.MapCalendario();
 app.MapImportacaoDeEstoque();

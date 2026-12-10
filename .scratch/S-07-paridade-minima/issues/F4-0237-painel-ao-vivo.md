@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Atualiza em até 5 s após uma venda
 - [ ] Somente leitura, com atalho só para quem pode agir

@@ -291,6 +291,14 @@ const dashboardRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/dashboard/DashboardPage"), "DashboardPage"),
 });
 
+/** How the house is right now, read only; the phone reaches it through "Mais". */
+const aoVivoRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/ao-vivo",
+  staticData: { titulo: "Painel ao vivo", grupo: "Operação" },
+  component: lazyRouteComponent(() => import("./features/ao-vivo/AoVivoPage"), "AoVivoPage"),
+});
+
 /** Which widgets each profile sees. */
 const dashboardConfigurarRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -361,6 +369,7 @@ const routeTree = rootRoute.addChildren([
     perfisRoute,
     relatoriosRoute,
     dashboardRoute,
+    aoVivoRoute,
     dashboardConfigurarRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),

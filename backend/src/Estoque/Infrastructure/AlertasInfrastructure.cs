@@ -188,6 +188,18 @@ public sealed class PostgresAlertaStore(AvaliacaoDeAlertas avaliacao) : IAlertaS
             .ToListAsync(cancellationToken);
         return [.. rows.Select(x => new Aviso(x.a.InsumoId, x.Nome, x.UnidadeBase, x.a.Disponivel, x.a.Limite, x.a.AbaixoDesde!.Value))];
     }
+
+    public async Task<IReadOnlyList<AvisoDaUnidade>> AvisosDaOrganizacaoAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Alertas.AsNoTracking()
+            .Where(a => a.AbaixoDesde != null && !a.Silenciado)
+            .Join(context.Insumos.Where(i => i.Ativo && i.ControlaEstoque), a => a.InsumoId, i => i.Id, (a, i) => new { a, i.Nome, i.UnidadeBase })
+            .OrderBy(x => x.a.AbaixoDesde)
+            .ThenBy(x => x.Nome)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(x => new AvisoDaUnidade(x.a.UnidadeId, new Aviso(x.a.InsumoId, x.Nome, x.UnidadeBase, x.a.Disponivel, x.a.Limite, x.a.AbaixoDesde!.Value)))];
+    }
 }
 
 /// <summary>Reevaluates the warning of each movement. Idempotent by construction (see <see cref="AvaliacaoDeAlertas"/>), so it needs no inbox.</summary>

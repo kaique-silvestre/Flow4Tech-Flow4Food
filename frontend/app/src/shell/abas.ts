@@ -59,6 +59,7 @@ export const abas: readonly TabItem[] = [
     permissao: "dashboard:ver",
     semCelular: true,
   },
+  { ...telasDoMais.aoVivo, grupo: "Operação" },
   comandas,
   mesas,
   { ...telasDoMais.cardapio, grupo: "Operação" },

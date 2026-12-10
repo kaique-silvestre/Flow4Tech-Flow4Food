@@ -1652,6 +1652,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/ao-vivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPainelAoVivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/ao-vivo/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamPainelAoVivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeiro/categorias": {
         parameters: {
             query?: never;
@@ -3868,6 +3900,15 @@ export interface components {
             /** Format: int32 */
             revertidos: number | string;
         };
+        CaixaDoPainel: {
+            /** Format: int32 */
+            abertos: number | string;
+            /** Format: int32 */
+            divergenciasPendentes: number | string;
+            /** Format: date-time */
+            abertoDesde: null | string;
+            atalho: null | string;
+        };
         CaixaErro: {
             codigo: string;
         };
@@ -4056,6 +4097,18 @@ export interface components {
             encerradaEm: null | string;
             metodos: string[];
         };
+        ComandaDoPainel: {
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: uuid */
+            garcomId: null | string;
+            /** Format: date-time */
+            abertaEm: string;
+            /** Format: int32 */
+            minutosAberta: number | string;
+        };
         ComandaDto: {
             /** Format: uuid */
             id: string;
@@ -4106,6 +4159,16 @@ export interface components {
             /** Format: int32 */
             fechadasHoje: number | string;
             maisAntigas: components["schemas"]["ComandaAbertaDoDashboard"][];
+        };
+        ComandasDoPainel: {
+            /** Format: int32 */
+            abertas: number | string;
+            /** Format: int32 */
+            paradas: number | string;
+            /** Format: int32 */
+            fechadasHoje: number | string;
+            maisAntigas: components["schemas"]["ComandaDoPainel"][];
+            atalho: null | string;
         };
         ComissaoDto: {
             vigente: components["schemas"]["RegraDeComissaoDto"];
@@ -4806,6 +4869,12 @@ export interface components {
             fecha: null | string;
             motivo: null | string;
         };
+        EstoqueCriticoDoPainel: {
+            /** Format: int32 */
+            total: number | string;
+            itens: components["schemas"]["ItemCriticoDoPainel"][];
+            atalho: null | string;
+        };
         EstoqueEmAtencao: {
             /** Format: int32 */
             total: number | string;
@@ -4918,6 +4987,23 @@ export interface components {
             movimentos: components["schemas"]["MovimentoDeEstoqueDto"][];
             /** Format: int64 */
             proxima: null | number | string;
+        };
+        FaturamentoDoPainel: {
+            /** Format: int64 */
+            diaCentavos: number | string;
+            /** Format: int64 */
+            horaCentavos: number | string;
+            /** Format: int32 */
+            comandasDaHora: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+            /** Format: int64 */
+            lucroEstimadoCentavos: null | number | string;
+            custoCompleto: null | boolean;
         };
         FechadasPorHora: {
             /** Format: int32 */
@@ -5166,6 +5252,18 @@ export interface components {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
             comandaVersao: number | string;
+        };
+        ItemCriticoDoPainel: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            limite: number | string;
         };
         ItemDaCompraDto: {
             /** Format: int32 */
@@ -5826,6 +5924,19 @@ export interface components {
             metodo?: null | string;
             /** Format: date */
             pagoEm?: null | string;
+        };
+        PainelAoVivo: {
+            /** Format: date-time */
+            geradoEm: string;
+            /** Format: date */
+            hoje: string;
+            consolidado: boolean;
+            /** Format: uuid */
+            unidadeId: null | string;
+            faturamento: null | components["schemas"]["FaturamentoDoPainel"];
+            comandas: null | components["schemas"]["ComandasDoPainel"];
+            caixa: null | components["schemas"]["CaixaDoPainel"];
+            estoque: null | components["schemas"]["EstoqueCriticoDoPainel"];
         };
         ParteDaDivisaoDto: {
             /** Format: int32 */
@@ -12837,6 +12948,82 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    getPainelAoVivo: {
+        parameters: {
+            query?: {
+                consolidado?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelAoVivo"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    streamPainelAoVivo: {
+        parameters: {
+            query?: {
+                consolidado?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

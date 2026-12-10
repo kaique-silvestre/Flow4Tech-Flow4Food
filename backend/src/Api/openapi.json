@@ -6337,6 +6337,92 @@
         "x-permission": "dashboard:configurar"
       }
     },
+    "/relatorios/ao-vivo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getPainelAoVivo",
+        "parameters": [
+          {
+            "name": "consolidado",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelAoVivo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-permission": "painel-ao-vivo:ver"
+      }
+    },
+    "/relatorios/ao-vivo/fluxo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "streamPainelAoVivo",
+        "parameters": [
+          {
+            "name": "consolidado",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-permission": "painel-ao-vivo:ver"
+      }
+    },
     "/financeiro/categorias": {
       "get": {
         "tags": [
@@ -15904,6 +15990,46 @@
           }
         }
       },
+      "CaixaDoPainel": {
+        "required": [
+          "abertos",
+          "divergenciasPendentes",
+          "abertoDesde",
+          "atalho"
+        ],
+        "type": "object",
+        "properties": {
+          "abertos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "divergenciasPendentes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "abertoDesde": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "atalho": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CaixaErro": {
         "required": [
           "codigo"
@@ -16673,6 +16799,49 @@
           }
         }
       },
+      "ComandaDoPainel": {
+        "required": [
+          "comandaId",
+          "numero",
+          "garcomId",
+          "abertaEm",
+          "minutosAberta"
+        ],
+        "type": "object",
+        "properties": {
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "garcomId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "abertaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutosAberta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ComandaDto": {
         "required": [
           "id",
@@ -16885,6 +17054,54 @@
             "items": {
               "$ref": "#/components/schemas/ComandaAbertaDoDashboard"
             }
+          }
+        }
+      },
+      "ComandasDoPainel": {
+        "required": [
+          "abertas",
+          "paradas",
+          "fechadasHoje",
+          "maisAntigas",
+          "atalho"
+        ],
+        "type": "object",
+        "properties": {
+          "abertas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "paradas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fechadasHoje": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maisAntigas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComandaDoPainel"
+            }
+          },
+          "atalho": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -19912,6 +20129,36 @@
           }
         }
       },
+      "EstoqueCriticoDoPainel": {
+        "required": [
+          "total",
+          "itens",
+          "atalho"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemCriticoDoPainel"
+            }
+          },
+          "atalho": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EstoqueEmAtencao": {
         "required": [
           "total",
@@ -20330,6 +20577,87 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "FaturamentoDoPainel": {
+        "required": [
+          "diaCentavos",
+          "horaCentavos",
+          "comandasDaHora",
+          "ticketMedioCentavos",
+          "custoCentavos",
+          "cmvPontosBase",
+          "lucroEstimadoCentavos",
+          "custoCompleto"
+        ],
+        "type": "object",
+        "properties": {
+          "diaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "horaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comandasDaHora": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "lucroEstimadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCompleto": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -21362,6 +21690,49 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ItemCriticoDoPainel": {
+        "required": [
+          "unidadeId",
+          "insumoId",
+          "nome",
+          "unidadeBase",
+          "disponivel",
+          "limite"
+        ],
+        "type": "object",
+        "properties": {
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": "string"
+          },
+          "disponivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "limite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -24057,6 +24428,79 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "PainelAoVivo": {
+        "required": [
+          "geradoEm",
+          "hoje",
+          "consolidado",
+          "unidadeId",
+          "faturamento",
+          "comandas",
+          "caixa",
+          "estoque"
+        ],
+        "type": "object",
+        "properties": {
+          "geradoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hoje": {
+            "type": "string",
+            "format": "date"
+          },
+          "consolidado": {
+            "type": "boolean"
+          },
+          "unidadeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "faturamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FaturamentoDoPainel"
+              }
+            ]
+          },
+          "comandas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComandasDoPainel"
+              }
+            ]
+          },
+          "caixa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaixaDoPainel"
+              }
+            ]
+          },
+          "estoque": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstoqueCriticoDoPainel"
+              }
+            ]
           }
         }
       },
