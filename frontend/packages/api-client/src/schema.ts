@@ -1684,6 +1684,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/resumo-do-dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getResumoDoDia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/resumo-do-dia/destinatarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDestinatariosDoResumoDoDia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/resumo-do-dia/destinatarios/{contaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirDestinatarioDoResumoDoDia"];
+        post?: never;
+        delete: operations["removerDestinatarioDoResumoDoDia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeiro/categorias": {
         parameters: {
             query?: never;
@@ -3909,6 +3957,18 @@ export interface components {
             abertoDesde: null | string;
             atalho: null | string;
         };
+        CaixaDoResumo: {
+            /** Format: int32 */
+            turnos: number | string;
+            /** Format: int64 */
+            esperadoCentavos: number | string;
+            /** Format: int64 */
+            contadoCentavos: number | string;
+            /** Format: int64 */
+            diferencaCentavos: number | string;
+            /** Format: int32 */
+            diferencasAAprovar: number | string;
+        };
         CaixaErro: {
             codigo: string;
         };
@@ -4013,6 +4073,15 @@ export interface components {
             /** Format: int64 */
             cmvPontosBase: null | number | string;
             custoCompleto: null | boolean;
+        };
+        CmvDoResumo: {
+            /** Format: int64 */
+            custoCentavos: number | string;
+            custoCompleto: boolean;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+            /** Format: int64 */
+            cmvDaSemanaAnteriorPontosBase: null | number | string;
         };
         CmvPorProdutoDto: {
             /** Format: date */
@@ -4191,6 +4260,16 @@ export interface components {
         };
         ComissoesErro: {
             codigo: string;
+        };
+        ComparativoDoResumo: {
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            /** Format: int64 */
+            variacaoDoLiquidoPontosBase: null | number | string;
         };
         CompraAgendada: {
             /** Format: uuid */
@@ -4685,6 +4764,10 @@ export interface components {
         DefinirBloqueioRequest: {
             bloqueado: null | boolean;
         };
+        DefinirDestinatarioDoResumoRequest: {
+            secoes: string[];
+            porEmail: boolean;
+        };
         DefinirGruposDoProdutoRequest: {
             grupoIds: null | string[];
         };
@@ -4740,6 +4823,27 @@ export interface components {
             totalCentavos: number | string;
             /** Format: int32 */
             pagamentos: number | string;
+        };
+        DestinatarioComNome: {
+            /** Format: uuid */
+            contaId: string;
+            nome: null | string;
+            secoes: string[];
+            porEmail: boolean;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        DestinatarioDoResumo: {
+            /** Format: uuid */
+            contaId: string;
+            secoes: string[];
+            porEmail: boolean;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        DestinatariosDoResumo: {
+            secoes: string[];
+            destinatarios: components["schemas"]["DestinatarioComNome"][];
         };
         DetalheDaContaAPagarDto: {
             conta: components["schemas"]["ContaAPagarDto"];
@@ -4874,6 +4978,11 @@ export interface components {
             total: number | string;
             itens: components["schemas"]["ItemCriticoDoPainel"][];
             atalho: null | string;
+        };
+        EstoqueDoResumo: {
+            /** Format: int32 */
+            total: number | string;
+            itens: components["schemas"]["ItemCriticoDoResumo"][];
         };
         EstoqueEmAtencao: {
             /** Format: int32 */
@@ -5085,6 +5194,13 @@ export interface components {
         FinanceiroErro: {
             codigo: string;
         };
+        FormaDoResumo: {
+            metodo: string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int32 */
+            pagamentos: number | string;
+        };
         FornecedorDto: {
             /** Format: uuid */
             id: string;
@@ -5258,6 +5374,14 @@ export interface components {
             unidadeId: string;
             /** Format: uuid */
             insumoId: string;
+            nome: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            limite: number | string;
+        };
+        ItemCriticoDoResumo: {
             nome: string;
             unidadeBase: string;
             /** Format: double */
@@ -6491,6 +6615,23 @@ export interface components {
             /** Format: int64 */
             totalCentavos: number | string;
         };
+        ResumoDoDia: {
+            /** Format: date */
+            dia: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: date-time */
+            geradoEm: string;
+            vendas: null | components["schemas"]["VendasDoResumo"];
+            formasDePagamento: null | components["schemas"]["FormaDoResumo"][];
+            cmv: null | components["schemas"]["CmvDoResumo"];
+            caixa: null | components["schemas"]["CaixaDoResumo"];
+            estoque: null | components["schemas"]["EstoqueDoResumo"];
+        };
+        ResumoDoDiaLido: {
+            dias: string[];
+            resumo: null | components["schemas"]["ResumoDoDia"];
+        };
         ResumoDoGarcomDto: {
             /** Format: uuid */
             garcomId: string;
@@ -6859,6 +7000,16 @@ export interface components {
             totais: components["schemas"]["TotaisDeVendasDto"];
             porMetodo: components["schemas"]["VendasPorMetodoDto"][];
             porOperador: components["schemas"]["VendasPorOperadorDto"][];
+        };
+        VendasDoResumo: {
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            semanaAnterior: components["schemas"]["ComparativoDoResumo"];
+            mediaDeQuatroSemanas: components["schemas"]["ComparativoDoResumo"];
         };
         VendasPorGarcomDto: {
             /** Format: date */
@@ -13024,6 +13175,186 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    getResumoDoDia: {
+        parameters: {
+            query?: {
+                dia?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoDoDiaLido"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    getDestinatariosDoResumoDoDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinatariosDoResumo"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirDestinatarioDoResumoDoDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirDestinatarioDoResumoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinatarioDoResumo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    removerDestinatarioDoResumoDoDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -6423,6 +6423,187 @@
         "x-permission": "painel-ao-vivo:ver"
       }
     },
+    "/relatorios/resumo-do-dia": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getResumoDoDia",
+        "parameters": [
+          {
+            "name": "dia",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDoDiaLido"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-resumo-do-dia"
+      }
+    },
+    "/relatorios/resumo-do-dia/destinatarios": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getDestinatariosDoResumoDoDia",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinatariosDoResumo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:configurar-resumo-do-dia"
+      }
+    },
+    "/relatorios/resumo-do-dia/destinatarios/{contaId}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirDestinatarioDoResumoDoDia",
+        "parameters": [
+          {
+            "name": "contaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirDestinatarioDoResumoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinatarioDoResumo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:configurar-resumo-do-dia"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "removerDestinatarioDoResumoDoDia",
+        "parameters": [
+          {
+            "name": "contaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:configurar-resumo-do-dia"
+      }
+    },
     "/financeiro/categorias": {
       "get": {
         "tags": [
@@ -16030,6 +16211,58 @@
           }
         }
       },
+      "CaixaDoResumo": {
+        "required": [
+          "turnos",
+          "esperadoCentavos",
+          "contadoCentavos",
+          "diferencaCentavos",
+          "diferencasAAprovar"
+        ],
+        "type": "object",
+        "properties": {
+          "turnos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "esperadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diferencaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diferencasAAprovar": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "CaixaErro": {
         "required": [
           "codigo"
@@ -16462,6 +16695,46 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "CmvDoResumo": {
+        "required": [
+          "custoCentavos",
+          "custoCompleto",
+          "cmvPontosBase",
+          "cmvDaSemanaAnteriorPontosBase"
+        ],
+        "type": "object",
+        "properties": {
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCompleto": {
+            "type": "boolean"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvDaSemanaAnteriorPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -17190,6 +17463,51 @@
         "properties": {
           "codigo": {
             "type": "string"
+          }
+        }
+      },
+      "ComparativoDoResumo": {
+        "required": [
+          "liquidoCentavos",
+          "comandas",
+          "ticketMedioCentavos",
+          "variacaoDoLiquidoPontosBase"
+        ],
+        "type": "object",
+        "properties": {
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comandas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "variacaoDoLiquidoPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -19376,6 +19694,24 @@
           }
         }
       },
+      "DefinirDestinatarioDoResumoRequest": {
+        "required": [
+          "secoes",
+          "porEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "secoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "porEmail": {
+            "type": "boolean"
+          }
+        }
+      },
       "DefinirGruposDoProdutoRequest": {
         "required": [
           "grupoIds"
@@ -19598,6 +19934,90 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DestinatarioComNome": {
+        "required": [
+          "contaId",
+          "nome",
+          "secoes",
+          "porEmail",
+          "atualizadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "porEmail": {
+            "type": "boolean"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DestinatarioDoResumo": {
+        "required": [
+          "contaId",
+          "secoes",
+          "porEmail",
+          "atualizadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "secoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "porEmail": {
+            "type": "boolean"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DestinatariosDoResumo": {
+        "required": [
+          "secoes",
+          "destinatarios"
+        ],
+        "type": "object",
+        "properties": {
+          "secoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destinatarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DestinatarioComNome"
+            }
           }
         }
       },
@@ -20156,6 +20576,29 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "EstoqueDoResumo": {
+        "required": [
+          "total",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemCriticoDoResumo"
+            }
           }
         }
       },
@@ -20988,6 +21431,35 @@
           }
         }
       },
+      "FormaDoResumo": {
+        "required": [
+          "metodo",
+          "liquidoCentavos",
+          "pagamentos"
+        ],
+        "type": "object",
+        "properties": {
+          "metodo": {
+            "type": "string"
+          },
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "FornecedorDto": {
         "required": [
           "id",
@@ -21712,6 +22184,39 @@
             "type": "string",
             "format": "uuid"
           },
+          "nome": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": "string"
+          },
+          "disponivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "limite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ItemCriticoDoResumo": {
+        "required": [
+          "nome",
+          "unidadeBase",
+          "disponivel",
+          "limite"
+        ],
+        "type": "object",
+        "properties": {
           "nome": {
             "type": "string"
           },
@@ -26841,6 +27346,108 @@
           }
         }
       },
+      "ResumoDoDia": {
+        "required": [
+          "dia",
+          "unidadeId",
+          "geradoEm",
+          "vendas",
+          "formasDePagamento",
+          "cmv",
+          "caixa",
+          "estoque"
+        ],
+        "type": "object",
+        "properties": {
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "geradoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vendas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VendasDoResumo"
+              }
+            ]
+          },
+          "formasDePagamento": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FormaDoResumo"
+            }
+          },
+          "cmv": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CmvDoResumo"
+              }
+            ]
+          },
+          "caixa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CaixaDoResumo"
+              }
+            ]
+          },
+          "estoque": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstoqueDoResumo"
+              }
+            ]
+          }
+        }
+      },
+      "ResumoDoDiaLido": {
+        "required": [
+          "dias",
+          "resumo"
+        ],
+        "type": "object",
+        "properties": {
+          "dias": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "resumo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResumoDoDia"
+              }
+            ]
+          }
+        }
+      },
       "ResumoDoGarcomDto": {
         "required": [
           "garcomId",
@@ -28376,6 +28983,49 @@
             "items": {
               "$ref": "#/components/schemas/VendasPorOperadorDto"
             }
+          }
+        }
+      },
+      "VendasDoResumo": {
+        "required": [
+          "liquidoCentavos",
+          "comandas",
+          "ticketMedioCentavos",
+          "semanaAnterior",
+          "mediaDeQuatroSemanas"
+        ],
+        "type": "object",
+        "properties": {
+          "liquidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comandas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ticketMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "semanaAnterior": {
+            "$ref": "#/components/schemas/ComparativoDoResumo"
+          },
+          "mediaDeQuatroSemanas": {
+            "$ref": "#/components/schemas/ComparativoDoResumo"
           }
         }
       },

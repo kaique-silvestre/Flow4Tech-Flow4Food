@@ -144,6 +144,8 @@ promocao:alterar
 promocao:criar
 relatorio:exportar
 relatorio:reconstruir
+relatorio:resumo-destinatario-definir
+relatorio:resumo-destinatario-remover
 reserva:cancelar
 reserva:chegou
 reserva:criar

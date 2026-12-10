@@ -105,7 +105,14 @@ builder.Services.AddEstoque(provider =>
 });
 builder.Services.AddCompras();
 builder.Services.AddEquipe();
-builder.Services.AddRelatorios();
+// Daily summary (F4-0236): the round that generates the summary of the day that ended and sends the e-mails runs every Flow4Tech:Relatorios:ResumoDoDiaSegundos seconds (default 300; 0 turns it off).
+builder.Services.AddRelatorios(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Relatorios:ResumoDoDiaSegundos", 300);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
+builder.Services.AddSingleton<IEntregaDoResumo, EntregaDoResumoPorEmail>();
 builder.Services.AddSingleton<IDiaDoRelatorio, DiaOperacionalDaUnidade>();
 builder.Services.AddSingleton<ConsultasDosRelatorios>();
 builder.Services.AddSingleton<ICategoriasDoRelatorio>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
@@ -271,6 +278,7 @@ app.MapComissoes();
 app.MapRelatorios();
 app.MapDashboard();
 app.MapPainelAoVivo();
+app.MapResumoDoDia();
 app.MapFinanceiro();
 app.MapCalendario();
 app.MapImportacaoDeEstoque();

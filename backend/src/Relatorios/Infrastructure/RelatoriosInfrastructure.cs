@@ -833,7 +833,8 @@ public static class RelatoriosServiceCollectionExtensions
     /// Registers the reports module (read model, consumers, service). Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>AddOutboxWorker</c>, <c>IClock</c>, and an
     /// <see cref="IDiaDoRelatorio"/> (adapted in the host).
     /// </summary>
-    public static IServiceCollection AddRelatorios(this IServiceCollection services)
+    /// <summary><paramref name="resumoDoDia"/> is read when the host starts: how often the daily summary round runs; null leaves it off (F4-0236).</summary>
+    public static IServiceCollection AddRelatorios(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? resumoDoDia = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IProcessedEventStore, DatabaseProcessedEventStore>();
@@ -846,6 +847,15 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<IPainelAoVivoStore, PostgresPainelAoVivoStore>();
         services.TryAddSingleton(new PainelAoVivoOptions());
         services.AddSingleton<GestaoDoPainelAoVivo>();
+        services.AddSingleton<IResumoDoDiaStore, PostgresResumoDoDiaStore>();
+        services.TryAddSingleton<SalesUnitsDatabase>();
+        services.AddSingleton<IUnidadesDoResumo, UnidadesDoResumoDoDia>();
+        services.AddSingleton<GestaoDoResumoDoDia>();
+        services.AddSingleton<GeradorDoResumoDoDia>();
+        services.AddHostedService(provider => new RodadaDoResumoDoDia(
+            provider.GetRequiredService<GeradorDoResumoDoDia>,
+            provider.GetRequiredService<ITechnicalLog>(),
+            () => resumoDoDia?.Invoke(provider)));
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));

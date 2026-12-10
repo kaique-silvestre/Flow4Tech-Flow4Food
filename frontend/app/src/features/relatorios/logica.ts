@@ -206,22 +206,33 @@ export function variacaoEmPontos(atual: number, anterior: number): number | null
   return anterior > 0 ? Math.round(((atual - anterior) / anterior) * 10_000) : null;
 }
 
-/** The change against the previous period said in words ("12,5% a mais que 02/12 a 08/12"), so it never rests on color or sign alone. */
+/**
+ * A change in basis points said in words, so it never rests on color or sign alone. Each caller gives its own wording of the three cases:
+ * what follows "Sem vendas" when there is nothing to compare, what follows "Igual" when it did not move, and what follows "a mais/a menos que".
+ */
+export function mudancaEmPalavras(
+  pontosBase: number | string | null | undefined,
+  frases: { semBase: string; igual: string; que: string },
+): string {
+  if (pontosBase === null || pontosBase === undefined) {
+    return `Sem vendas ${frases.semBase} para comparar.`;
+  }
+
+  const pontos = Number(pontosBase);
+  if (pontos === 0) {
+    return `Igual ${frases.igual}.`;
+  }
+
+  return `${pontosEmPorcento(Math.abs(pontos))} a ${pontos > 0 ? "mais" : "menos"} que ${frases.que}.`;
+}
+
+/** The change against the previous period said in words ("12,5% a mais que 02/12 a 08/12"). */
 export function variacaoEmPalavras(
   pontosBase: number | string | null | undefined,
   anterior: { de: string; ate: string },
 ): string {
   const quando = periodoEmPalavras(anterior.de, anterior.ate);
-  if (pontosBase === null || pontosBase === undefined) {
-    return `Sem vendas em ${quando} para comparar.`;
-  }
-
-  const pontos = Number(pontosBase);
-  if (pontos === 0) {
-    return `Igual a ${quando}.`;
-  }
-
-  return `${pontosEmPorcento(Math.abs(pontos))} a ${pontos > 0 ? "mais" : "menos"} que ${quando}.`;
+  return mudancaEmPalavras(pontosBase, { semBase: `em ${quando}`, igual: `a ${quando}`, que: quando });
 }
 
 export function pluralizar(n: number, singular: string, plural: string): string {

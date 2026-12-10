@@ -84,6 +84,14 @@ export const abas: readonly TabItem[] = [
   { ...telasDoMais.financeiro, grupo: "Gestão" },
   caixa,
   {
+    to: "/gestao/resumo-do-dia",
+    label: "Resumo do dia",
+    icone: "menu-caixa",
+    grupo: "Gestão",
+    permissao: "relatorio:ver-resumo-do-dia",
+    semCelular: true,
+  },
+  {
     to: "/gestao/relatorios",
     label: "Relatórios",
     icone: "menu-caixa",

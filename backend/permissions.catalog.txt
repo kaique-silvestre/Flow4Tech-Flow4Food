@@ -115,11 +115,13 @@ promocao:gerenciar
 promocao:ver
 recuperacao:redefinir
 recuperacao:solicitar
+relatorio:configurar-resumo-do-dia
 relatorio:exportar
 relatorio:reconstruir
 relatorio:ver-caixa
 relatorio:ver-custos
 relatorio:ver-perdas
+relatorio:ver-resumo-do-dia
 relatorio:ver-vendas
 reserva:chegou
 reserva:gerenciar

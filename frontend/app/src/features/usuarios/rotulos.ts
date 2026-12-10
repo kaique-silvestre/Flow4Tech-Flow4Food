@@ -91,6 +91,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "organizacao:configurar": "Configurar a organização",
   "organizacao:trocar-unidade": "Trocar de unidade",
   "organizacao:ver-unidades": "Ver unidades",
+  "relatorio:ver-resumo-do-dia": "Ver o resumo do dia",
+  "relatorio:configurar-resumo-do-dia": "Escolher quem recebe o resumo do dia",
   "relatorio:ver-vendas": "Ver relatórios de vendas",
   "relatorio:ver-caixa": "Ver o fechamento de caixa nos relatórios",
   "relatorio:ver-perdas": "Ver perdas e cortesias nos relatórios",

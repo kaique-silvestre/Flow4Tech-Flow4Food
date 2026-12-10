@@ -311,6 +311,26 @@ const dashboardConfigurarRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/dashboard/ConfigurarPage"), "ConfigurarPage"),
 });
 
+/** The summary the job made when the operating day closed. Not /relatorios: that first segment belongs to the API. */
+const resumoDoDiaRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/resumo-do-dia",
+  staticData: { titulo: "Resumo do dia", grupo: "Gestão" },
+  component: lazyRouteComponent(() => import("./features/central/ResumoDoDiaPage"), "ResumoDoDiaPage"),
+});
+
+/** Who receives the day summary and what each one gets (the owner). */
+const resumoDestinatariosRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/resumo-do-dia/destinatarios",
+  staticData: {
+    titulo: "Quem recebe o resumo do dia",
+    grupo: "Gestão",
+    pai: { titulo: "Resumo do dia", to: "/gestao/resumo-do-dia" },
+  },
+  component: lazyRouteComponent(() => import("./features/central/DestinatariosPage"), "DestinatariosPage"),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -371,6 +391,8 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     aoVivoRoute,
     dashboardConfigurarRoute,
+    resumoDoDiaRoute,
+    resumoDestinatariosRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

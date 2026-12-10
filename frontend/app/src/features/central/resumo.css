@@ -1,0 +1,275 @@
+/* Resumo do dia (/gestao/resumo-do-dia) and who receives it. Cards, figures and fields are the design system's; only the layout is here. */
+.res {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  min-width: 0;
+}
+
+.res :is(.f4-notice, .f4-empty, .f4-section, .f4-statgrid),
+.res p,
+.res h4,
+.res ul,
+.res dl,
+.res fieldset {
+  margin: 0;
+}
+
+.res :is(.f4-num, .f4-stat-value, .f4-badge) {
+  white-space: nowrap;
+}
+
+.res .f4-section {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.res-nota {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.res-ir {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.res-ir:hover {
+  text-decoration: none;
+}
+
+.res-dia {
+  max-width: 420px;
+}
+
+.res-secoes {
+  display: grid;
+  gap: var(--f4-space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 900px) {
+  .res-secoes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .res-secoes > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.res-comparacoes {
+  display: grid;
+  gap: var(--f4-space-4) var(--f4-space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  margin-top: var(--f4-space-4);
+}
+
+.res-comparacao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+  min-width: 0;
+  padding-top: var(--f4-space-4);
+  border-top: 1px solid var(--f4-border);
+}
+
+.res .res-sub {
+  font-size: var(--f4-text-secondary);
+  font-weight: 600;
+}
+
+.res-pares > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-2) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.res-pares > div:first-child {
+  border-top: 0;
+}
+
+.res-pares dt {
+  min-width: 0;
+  color: var(--f4-ink-muted);
+}
+
+.res-pares dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+}
+
+.res-diferenca {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.res-barras,
+.res-lista {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.res-barras {
+  gap: var(--f4-space-3);
+}
+
+.res-barra-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-2);
+}
+
+.res-barra-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.res-barra {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: var(--f4-border);
+}
+
+.res-barra > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--f4-accent);
+}
+
+.res-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-2) var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.res-lista li:first-child {
+  border-top: 0;
+}
+
+.res-lista-texto {
+  display: flex;
+  flex: 1 1 14ch;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--f4-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.res-acoes-linha,
+.res-confirma,
+.res-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.res-em-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+}
+
+.res-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  max-width: 720px;
+}
+
+.res-form .f4-field {
+  max-width: 360px;
+}
+
+.res-secoes-escolha {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.res-secoes-escolha legend {
+  padding: 0;
+  margin-bottom: var(--f4-space-3);
+  font-weight: 600;
+}
+
+.res-secoes-escolha ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.res-motivo {
+  margin-top: calc(var(--f4-space-3) * -1);
+  min-height: 1lh;
+}
+
+.res-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.res-esqueleto .f4-skeleton {
+  display: block;
+  margin: 0;
+  width: 100%;
+}
+
+.res-esq-faixa {
+  height: 110px;
+}
+
+.res-esq-bloco {
+  height: 200px;
+}
+
+/* The three figures of the sales never share a row narrower than the widest amount ("R$ 25.000,00"): they wrap to the next row instead of being cut. */
+.res .f4-statgrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+/* No permission: the banner takes the border of the danger token, like the error one. */
+.res-recusa .f4-notice {
+  border-color: color-mix(in oklch, var(--f4-error) 55%, var(--f4-border));
+}
+
+/* An empty state inside a screen of cards is no louder than the card titles. */
+.res .f4-empty h2 {
+  font-size: 1rem;
+}
+
+.res .f4-empty {
+  padding-block: var(--f4-space-8, 32px);
+}
+
+/* No permission: the banner takes the border of the danger token, like the error one. */
+.res-recusa .f4-notice {
+  border-color: color-mix(in oklch, var(--f4-error) 55%, var(--f4-border));
+}
+
+/* An empty state inside a screen of cards is no louder than the card titles. */
+.res .f4-empty h2 {
+  font-size: 1rem;
+}
