@@ -48,9 +48,12 @@ public sealed partial class InsumosEndpointsTests
             contas.AddRange(await CriarContaAsync(client, t.Dono, new { descricao = "Despesa do dia", categoriaId = categoria, valorCentavos = valor, venceEm = Futuro }));
         }
 
+        // The sale falls on the OPERATING day of the unit, the payment of a bill on a civil date: between midnight and the rollover they differ.
+        // Paying on the date the DRE itself calls today keeps the test the same at any hour.
+        var diaDoDre = DateOnly.Parse((await RcmAsync<DreLido>(client, t.Dono, Dre)).Atual.De, System.Globalization.CultureInfo.InvariantCulture);
         foreach (var conta in contas)
         {
-            using var paga = await PagarAsync(client, t.Dono, conta.Id, conta.ValorCentavos);
+            using var paga = await PagarAsync(client, t.Dono, conta.Id, conta.ValorCentavos, pagoEm: diaDoDre);
             Assert.Equal(HttpStatusCode.OK, paga.StatusCode);
         }
 

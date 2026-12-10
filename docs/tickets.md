@@ -264,3 +264,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0241 | Raise the bundle budget after the phase 4 screens: JS entry and largest 160 kB, JS total 440 kB, CSS 30 kB (owner approval) | governanca | - | - | `dev-v2` | - | done |
 | F4-0242 | The browser tests job hit its 30 min limit after the phase 4 screens: raise it to 60 min | governanca | - | - | `dev-v2` | - | done |
 | F4-0243 | Browser tests failed in CI: the simulated API let the reports, accounts and customers routes reach the real API, which refused the fake token and ended the session (found in the first phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
+| F4-0244 | DRE integration test failed at night: bills were paid on the civil date, the sale sits on the operating day before the rollover (found in the third phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
