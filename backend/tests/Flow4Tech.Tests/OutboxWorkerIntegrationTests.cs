@@ -40,7 +40,8 @@ public sealed class OutboxWorkerIntegrationTests : IAsyncLifetime
 
         Assert.Equal(4L, await CountAsync(admin, "SELECT count(*) FROM outbox_eventos WHERE processado_em IS NOT NULL AND falhou_em IS NULL AND tentativas = 0"));
         Assert.Equal(4L, await CountAsync(admin, "SELECT count(*) FROM outbox_eventos"));
-        Assert.Equal(2L, await CountAsync(admin, "SELECT count(*) FROM outbox_consumos"));
+        // One e-mail consumer on the alert and one read-model projection on 'comanda.aberta', per organization.
+        Assert.Equal(4L, await CountAsync(admin, "SELECT count(*) FROM outbox_consumos"));
         Assert.Equal(["a@bar-a.test", "b@bar-b.test"], sent.Enviadas.Select(m => m.Para).Order(StringComparer.Ordinal));
     }
 

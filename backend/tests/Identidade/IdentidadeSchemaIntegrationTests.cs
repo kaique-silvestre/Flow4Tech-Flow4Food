@@ -180,7 +180,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task The_only_security_definer_functions_are_the_three_identity_ones_and_the_three_outbox_registry_ones_with_a_fixed_search_path_and_no_public_execute()
+    public async Task The_only_security_definer_functions_are_the_identity_outbox_stock_and_daily_summary_ones_with_a_fixed_search_path_and_no_public_execute()
     {
         var db = await postgres.CreateDatabaseAsync();
         await using var owner = NpgsqlDataSource.Create(db.OwnerConnectionString);
@@ -215,6 +215,8 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "outbox_encerrar_pendencia",
                 "outbox_organizacoes_pendentes",
                 TriggerFunction,
+                "resumo_do_dia_registrar_unidade",
+                "resumo_do_dia_unidades_com_vendas",
             ],
             functions.Select(f => f.Name));
         foreach (var f in functions)
@@ -222,7 +224,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
             Assert.Contains("search_path=pg_catalog, pg_temp", f.Config ?? [], StringComparer.Ordinal);
             Assert.False(f.PublicExecute, $"{f.Name} is executable by PUBLIC");
             // The outbox trigger function (ticket 07) fires with the owner's rights on insert into outbox_eventos; nobody calls it, so the application role has no EXECUTE.
-            Assert.Equal(f.Name != TriggerFunction && f.Name != "estoque_registrar_organizacao_com_alerta", f.AppExecute);
+            Assert.Equal(f.Name != TriggerFunction && f.Name != "estoque_registrar_organizacao_com_alerta" && f.Name != "resumo_do_dia_registrar_unidade", f.AppExecute);
             Assert.False(f.OwnerSuper, $"{f.Name} is owned by a superuser");
             Assert.False(f.OwnerBypass, $"{f.Name} is owned by a role that bypasses RLS");
         }

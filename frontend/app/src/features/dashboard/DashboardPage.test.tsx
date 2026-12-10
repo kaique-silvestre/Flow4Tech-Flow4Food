@@ -352,3 +352,113 @@ describe("configurar o dashboard", () => {
     expect(chamadas.some((c) => c.path.startsWith("/relatorios/dashboard/widgets"))).toBe(false);
   });
 });
+
+describe("dashboard with every section", () => {
+  it("draws each section with the figures and the words of the server, and keeps the blocks it has no data for out", async () => {
+    stubRede(
+      base({
+        "GET /contas": json([
+          { id: GARCOM, nome: "Marina Lopes", usuario: null, dono: false, ativa: true, unidadeIds: [], perfilIds: [] },
+        ]),
+        "GET /relatorios/dashboard": resposta(
+          painel({
+            widgets: ["placar"],
+            placar: { hojeCentavos: 50000, ontemCentavos: 0, mesCentavos: 700000, mesAnteriorCentavos: 700000 },
+            saudeDoDia: {
+              liquidoCentavos: 50000,
+              comandasFechadas: 4,
+              ticketMedioCentavos: 12500,
+              custoCentavos: 15000,
+              cmvPontosBase: 3000,
+              lucroEstimadoCentavos: 35000,
+              custoCompleto: false,
+            },
+            comandas: { abertas: 0, fechadasHoje: 0, maisAntigas: [] },
+            porHora: [
+              { hora: 12, comandas: 2, totalCentavos: 20000 },
+              { hora: 13, comandas: 2, totalCentavos: 30000 },
+            ],
+            mapaDeCalor: [
+              { diaDaSemana: 5, hora: 20, comandas: 6, totalCentavos: 90000 },
+              { diaDaSemana: 6, hora: 21, comandas: 2, totalCentavos: 30000 },
+            ],
+            formasDePagamento: [
+              {
+                metodo: "pix",
+                pagamentos: 3,
+                estornos: 1,
+                aplicadoCentavos: 40000,
+                estornadoCentavos: 5000,
+                gorjetaCentavos: 2000,
+                liquidoCentavos: 35000,
+              },
+            ],
+            garcons: {
+              doDia: [{ garcomId: GARCOM, comandas: 3, totalCentavos: 30000 }],
+              topDoMes: [{ garcomId: GARCOM, comandas: 40, totalCentavos: 400000 }],
+            },
+            topProdutos: [
+              { produtoId: "p1", nome: "Chopp 300 ml", quantidade: 30, receitaCentavos: 24000, cmvPontosBase: 2500 },
+              { produtoId: "p2", nome: "Porção de fritas", quantidade: 5, receitaCentavos: 10000, cmvPontosBase: null },
+            ],
+            estoqueEmAtencao: {
+              total: 3,
+              itens: [{ insumoId: "i1", nome: "Limão", unidadeBase: "kg", disponivel: 0, limite: 4 }],
+            },
+            comprasAgendadas: {
+              total: 2,
+              proximas: [
+                { compraId: "k1", numero: 7, fornecedorId: "f1", previstoPara: "2026-12-12T12:00:00Z" },
+                { compraId: "k2", numero: 8, fornecedorId: "f1", previstoPara: null },
+              ],
+            },
+            cortesiasEPerdas: {
+              cortesias: 2,
+              valorDeTabelaDasCortesiasCentavos: 4000,
+              perdas: 1,
+              valorDasPerdasCentavos: null,
+            },
+            comissoes: { abertaCentavos: 12345, garcons: 2 },
+            historicoDiario: [
+              { dia: "2026-12-08", liquidoCentavos: 80000 },
+              { dia: "2026-12-09", liquidoCentavos: 50000 },
+            ],
+            resumoAnual: [
+              { mes: 11, liquidoCentavos: 1500000 },
+              { mes: 12, liquidoCentavos: 700000 },
+            ],
+          }),
+        ),
+      }),
+    );
+    await renderEm("/gestao/dashboard");
+
+    expect(await screen.findByRole("region", { name: "Faturamento" })).toBeVisible();
+    for (const titulo of [
+      "Saúde do dia",
+      "Comandas abertas",
+      "Faturamento por hora",
+      "Mapa de calor",
+      "Formas de pagamento",
+      "Garçons",
+      "Mais vendidos hoje",
+      "Estoque em atenção",
+      "Compras agendadas",
+      "Cortesias e perdas do mês",
+      "Comissões em aberto",
+      "Últimos dias",
+      "Resumo do ano",
+    ]) {
+      expect(await screen.findByRole("region", { name: titulo })).toBeVisible();
+    }
+
+    expect(within(screen.getByRole("region", { name: "Mais vendidos hoje" })).getByText("Chopp 300 ml")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Estoque em atenção" })).getByText("Limão")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Comissões em aberto" })).getByText("R$ 123,45")).toBeVisible();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("region", { name: "Garçons" })).getAllByText("Marina Lopes").length,
+      ).toBeGreaterThan(0),
+    );
+  });
+});

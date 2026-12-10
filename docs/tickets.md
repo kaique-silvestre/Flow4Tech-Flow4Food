@@ -260,3 +260,5 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0237 | Painel ao vivo | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0237-painel-ao-vivo.md` | `feat/F4-0237-painel-ao-vivo` | - | done |
 | F4-0238 | Conferência com o legado e fechamento da fase | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0238-conferencia-e-fechamento.md` | - | - | ready-for-agent |
 | F4-0239 | Stylesheets of equipe, importacao and relatorios used design tokens that do not exist (design-system token test failed at push) | governanca | - | - | `dev-v2` | - | done |
+| F4-0240 | CI fixes after the phase 4 push: security-definer list, outbox consumer count, painel-ao-vivo permission pattern, dashboard widget coverage | governanca | - | - | `dev-v2` | - | done |
+| F4-0241 | Raise the bundle budget after the phase 4 screens: JS entry and largest 160 kB, JS total 440 kB, CSS 30 kB (owner approval) | governanca | - | - | `dev-v2` | - | done |
