@@ -128,7 +128,7 @@
 }
 
 .eq-valor--menos {
-  color: var(--f4-alert-ink, var(--f4-ink));
+  color: var(--f4-warning-ink);
 }
 
 .eq-quem {

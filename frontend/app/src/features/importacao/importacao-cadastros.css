@@ -13,7 +13,7 @@
   border: 1px solid var(--f4-border);
   border-radius: var(--f4-radius-lg);
   background: var(--f4-surface);
-  font-family: var(--f4-font-mono, ui-monospace, monospace);
+  font-family: ui-monospace, monospace;
   font-size: var(--f4-text-label, 0.8125rem);
   overflow-wrap: anywhere;
 }
