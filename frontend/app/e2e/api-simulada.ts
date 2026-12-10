@@ -101,10 +101,13 @@ const respostas: Record<string, unknown> = {
   "GET /cardapio/produtos/favoritos": [],
   // What the kitchen can still make, read by the item picker of every comanda; empty means nothing is held back.
   "GET /estoque/producao": [],
+  // The names of the waiters on the reports and the dashboard; empty means the id is shown by its number.
+  "GET /contas": [],
 };
+// F4-0243: the accounts, customers, reports, finance, team and calendar screens read their own routes; one the spec does not answer gets a 404 here instead of reaching a real API that refuses the fake token and ends the session.
 // "unidades" is read by the frame of the app: left to the proxy, the fake token would be refused by a real API and end the session.
 const rotasDaApi =
-  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos)(\/|$)/;
+  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos|contas|clientes|relatorios|financeiro|equipe|calendario)(\/|$)/;
 
 export async function simularApi(page: Page) {
   await page.route(
