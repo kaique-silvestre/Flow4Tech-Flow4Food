@@ -265,3 +265,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0242 | The browser tests job hit its 30 min limit after the phase 4 screens: raise it to 60 min | governanca | - | - | `dev-v2` | - | done |
 | F4-0243 | Browser tests failed in CI: the simulated API let the reports, accounts and customers routes reach the real API, which refused the fake token and ended the session (found in the first phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
 | F4-0244 | DRE integration test failed at night: bills were paid on the civil date, the sale sits on the operating day before the rollover (found in the third phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
+| F4-0245 | Trivy failed on the .NET runtime 10.0.15 (CVE-2026-133298, -136568, -128145, -133285, fixed in 10.0.16): bump the SDK and runtime image digests (found in the fifth phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
