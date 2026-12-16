@@ -158,9 +158,14 @@ jobs:
 
   # Browser tests (ticket 08): Playwright at 390x844 and 360x740 against the REAL API in docker compose, with the documented seed; screenshots are kept as an artifact.
   frontend-e2e:
-    name: browser tests (playwright, real API)
+    name: browser tests (playwright, real API) ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    # F4-0246: three machines, each with its own database and API; Playwright deals the spec files between them.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
@@ -182,19 +187,19 @@ jobs:
         env:
           E2E_API: "1"
           API_URL: http://127.0.0.1:8080
-        run: pnpm --filter @flow4tech/app e2e
+        run: pnpm --filter @flow4tech/app e2e --shard=${{ matrix.shard }}/3
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ matrix.shard }}
           path: frontend/app/e2e-results/screenshots
           if-no-files-found: ignore
       - name: Keep the accessibility report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-axe
+          name: e2e-axe-${{ matrix.shard }}
           path: frontend/app/e2e-results/axe
           if-no-files-found: ignore
       - name: Stop the stack
@@ -223,22 +228,34 @@ jobs:
           if-no-files-found: ignore
 
   integration-tests:
-    name: integration tests (real PostgreSQL)
+    name: integration tests (real PostgreSQL) ${{ matrix.shard }}/3
     runs-on: ubuntu-latest # Docker preinstalled: Testcontainers starts postgres:17-alpine
-    timeout-minutes: 45
+    timeout-minutes: 30
+    # F4-0246: every test starts its own database, so the list is dealt between three machines by
+    # .github/scripts/shard-test-classes.py (deterministic, balanced by rows; it refuses a suspiciously short list).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - run: dotnet build backend/tests/Flow4Tech.Tests/Flow4Tech.Tests.csproj -c Release
+      - name: Pick this shard's tests
+        run: |
+          dotnet test backend/tests/Flow4Tech.Tests/Flow4Tech.Tests.csproj -c Release --no-build --list-tests \
+            --filter "FullyQualifiedName~Endpoints|FullyQualifiedName~Integration" > tests.list
+          python3 .github/scripts/shard-test-classes.py ${{ matrix.shard }} 3 < tests.list > shard.filter
       - run: >
-          dotnet test backend/tests/Flow4Tech.Tests/Flow4Tech.Tests.csproj -c Release --collect:"XPlat Code Coverage" --results-directory coverage-out
-          --filter "FullyQualifiedName~Endpoints|FullyQualifiedName~Integration"
+          dotnet test backend/tests/Flow4Tech.Tests/Flow4Tech.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage-out
+          --filter "$(cat shard.filter)"
       - name: Keep the coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-back-integration-tests
+          name: coverage-back-integration-tests-${{ matrix.shard }}
           path: coverage-out/**/coverage.cobertura.xml
           if-no-files-found: ignore
 
