@@ -41,7 +41,19 @@ const resumo = (extra: Partial<Resumo> = {}): Resumo => ({
 });
 
 const lido = (r: Resumo | null, dias = ["2026-12-08", "2026-12-07"]) =>
-  jsonDoContrato("get", "/relatorios/resumo-do-dia", 200, { dias, resumo: r });
+  jsonDoContrato("get", "/relatorios/resumo-do-dia", 200, {
+    dias,
+    resumo: r,
+    origem: {
+      origem: "novo",
+      diasImportados: 0,
+      incluiLegado: false,
+      completo: true,
+      motivo: null,
+      motivos: [],
+      diasEmConflito: [],
+    },
+  });
 
 const base = (extra: Parameters<typeof stubRede>[0] = {}, permissoes = ["relatorio:ver-resumo-do-dia"]) => ({
   "POST /refresh": json(sessaoJson()),

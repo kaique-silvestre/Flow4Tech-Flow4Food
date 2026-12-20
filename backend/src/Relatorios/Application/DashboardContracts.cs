@@ -119,7 +119,7 @@ public sealed record MesDoResumo(int Mes, long LiquidoCentavos);
 /// <summary>One thing to do. <c>Tipo</c> names it, <c>Rota</c> is the screen where it is solved. Only what the caller may solve is listed.</summary>
 public sealed record Pendencia(string Tipo, int Quantidade, long? ValorCentavos, string Rota, DateTimeOffset? Desde);
 
-/// <summary>Everything is optional but <c>Widgets</c> and <c>Pendencias</c>: a section is present only when its widget is on for the caller AND the caller holds the permission of what it shows.</summary>
+/// <summary><c>Origem</c> covers the window the series of the dashboard read (previous month, year, last 30 days): imported days of the old system are not in its figures (F4-0254), so a window that holds any says incomplete instead of showing them as zero sales. Everything is optional but <c>Widgets</c>, <c>Pendencias</c> and <c>Origem</c>: a section is present only when its widget is on for the caller AND the caller holds the permission of what it shows.</summary>
 public sealed record Dashboard(
     DateOnly Hoje,
     Guid UnidadeId,
@@ -138,7 +138,8 @@ public sealed record Dashboard(
     ComissoesDoDashboard? Comissoes,
     IReadOnlyList<LiquidoDoDia>? HistoricoDiario,
     IReadOnlyList<MesDoResumo>? ResumoAnual,
-    IReadOnlyList<Pendencia> Pendencias);
+    IReadOnlyList<Pendencia> Pendencias,
+    OrigemDoPeriodo Origem);
 
 public sealed record WidgetDoCatalogo(string Id, string Permissao);
 

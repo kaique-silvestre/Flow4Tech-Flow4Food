@@ -1,11 +1,12 @@
 import type { components } from "@flow4tech/api-client";
+import type { QueryClient } from "@tanstack/react-query";
 import { type Arquivo, type ErroDeLinha, type Falha, mensagemDoCodigo, SEM_PERMISSAO } from "../cardapio/importacao";
 import { api } from "../sessao/sessao";
 
 type Esquemas = components["schemas"];
 
-/** The four register sheets that share one flow: customers, open commissions, open bills and product recipes (fichas técnicas). */
-export type TipoDeCadastro = "clientes" | "comissoes" | "contas" | "fichas";
+/** The sheets that share one flow: customers, open commissions, open bills, product recipes (fichas técnicas) and the summarized sales history of the old system. */
+export type TipoDeCadastro = "clientes" | "comissoes" | "contas" | "fichas" | "historico";
 
 export interface ResumoDeCadastro {
   criados: number;
@@ -34,6 +35,18 @@ export interface ModeloDeCadastro {
   linhasMaximas: number;
 }
 
+/** After a register import (or its undo) every screen that reads what it changed starts again: the reports, the panel and the day summary read the imported history too. */
+export async function atualizarNumeros(queryClient: QueryClient, consulta: string): Promise<void> {
+  await Promise.all(
+    [consulta, "relatorios", "dashboard", "resumo-do-dia"].map((chave) =>
+      queryClient.invalidateQueries({ queryKey: [chave] }),
+    ),
+  );
+}
+
+/** The code of a refusal that says the import is already undone: the screen shows it as undone, not as a failure. */
+export const JA_DESFEITA = "importacao-ja-desfeita";
+
 const SEM_CONEXAO = "Sem conexão. Seu arquivo continua aqui; tente de novo quando a internet voltar.";
 const n = (v: number | string): number => Number(v);
 
@@ -52,6 +65,7 @@ const MENSAGEM_DO_CODIGO: Record<string, string> = {
     "Não dá para desfazer: alguma ficha desta importação foi editada depois. Desfazer apagaria essa edição; ajuste a ficha direto no produto.",
   "importacao-ja-desfeita": "Esta importação já foi desfeita.",
   "importacao-nao-recente": "Só a importação mais recente pode ser desfeita, e em até 24 horas depois de feita.",
+  invalido: "Não foi possível ler as linhas deste arquivo. Baixe o modelo, confira as colunas e envie de novo.",
   "importacao-nao-encontrada": "Não encontramos esta importação. Ela pode já ter sido desfeita.",
 };
 
@@ -106,6 +120,15 @@ const ROTAS: Record<TipoDeCadastro, Rotas> = {
     desfazer: (importacaoId) =>
       api.POST("/estoque/fichas/importacao/{importacaoId}/desfazer", { params: { path: { importacaoId } } }),
   },
+  historico: {
+    modelo: () => api.GET("/relatorios/historico-legado/importacao/modelo"),
+    previa: (body) => api.POST("/relatorios/historico-legado/importacao/previa", { body }),
+    aplicar: (body) => api.POST("/relatorios/historico-legado/importacao", { body }),
+    desfazer: (importacaoId) =>
+      api.POST("/relatorios/historico-legado/importacao/{importacaoId}/desfazer", {
+        params: { path: { importacaoId } },
+      }),
+  },
 };
 
 function paraResumo(r: Esquemas["ResumoDeCadastroDto"]): ResumoDeCadastro {
@@ -129,6 +152,72 @@ function paraPrevia(p: Esquemas["PreviaDeCadastroDto"]): PreviaDeCadastro {
 /** Nothing would be written: a repeated sheet, or one equal to what is stored. */
 export function semEscrita(r: ResumoDeCadastro): boolean {
   return r.criados === 0 && r.atualizados === 0;
+}
+
+/** The days a history sheet creates, as ISO dates in order. The preview names a day line by the date alone ("15/11/2025") and the others add " · name". */
+export function diasDaPrevia(itens: readonly ItemDaPrevia[]): string[] {
+  return itens
+    .filter((i) => i.acao === "criar" && !i.chave.includes(" · "))
+    .map((i) => i.chave.split("/").reverse().join("-"))
+    .sort();
+}
+
+export function diasNovosDaPrevia(itens: readonly ItemDaPrevia[]): number {
+  return diasDaPrevia(itens).length;
+}
+
+const dataBr = (iso: string) => iso.split("-").reverse().join("/");
+
+/** "3 dias, de 15/11/2025 a 17/11/2025" (or "1 dia, 15/11/2025"): which days leave the reports when an import is undone. */
+export function diasEmPalavras(quantos: number, primeiro: string, ultimo: string): string {
+  if (quantos === 0) {
+    return "nenhum dia";
+  }
+
+  if (quantos === 1 || primeiro === ultimo) {
+    return `1 dia, ${dataBr(primeiro)}`;
+  }
+
+  return `${quantos} dias, de ${dataBr(primeiro)} a ${dataBr(ultimo)}`;
+}
+
+export interface ImportacaoDoHistorico {
+  id: string;
+  criadoEm: string;
+  criadoPorNome: string | null;
+  /** The unit the import was made in: its undo removes the days of THAT unit. */
+  unidadeNome: string | null;
+  primeiroDia: string;
+  ultimoDia: string;
+  dias: number;
+  totalCentavos: number;
+  desfeita: boolean;
+  desfeitaEm: string | null;
+}
+
+/** The imports of the history, newest first, undone ones too. `null` means the list could not be read (the screen says so; the import itself still works). */
+export async function listarImportacoesDoHistorico(): Promise<ImportacaoDoHistorico[] | "sem-permissao"> {
+  const { data, response } = await api.GET("/relatorios/historico-legado/importacoes");
+  if (response.status === 403) {
+    return "sem-permissao";
+  }
+
+  if (!data) {
+    throw new Error("importacoes");
+  }
+
+  return data.importacoes.map((i) => ({
+    id: i.id,
+    criadoEm: i.criadoEm,
+    criadoPorNome: i.criadoPorNome,
+    unidadeNome: i.unidadeNome,
+    primeiroDia: i.primeiroDia,
+    ultimoDia: i.ultimoDia,
+    dias: n(i.dias),
+    totalCentavos: n(i.totalCentavos),
+    desfeita: i.desfeita,
+    desfeitaEm: i.desfeitaEm,
+  }));
 }
 
 export function rotuloDaAcao(
@@ -231,7 +320,10 @@ export async function aplicarCadastro(tipo: TipoDeCadastro, a: Arquivo): Promise
   }
 }
 
-export type Desfazer = { tipo: "desfeita"; revertidos: number } | { tipo: "recusada"; mensagem: string } | Falha;
+export type Desfazer =
+  | { tipo: "desfeita"; revertidos: number }
+  | { tipo: "recusada"; mensagem: string; codigo: string }
+  | Falha;
 
 export async function desfazerCadastro(tipo: TipoDeCadastro, importacaoId: string): Promise<Desfazer> {
   try {
@@ -245,7 +337,7 @@ export async function desfazerCadastro(tipo: TipoDeCadastro, importacaoId: strin
     }
 
     if (response.status === 404 || response.status === 409) {
-      return { tipo: "recusada", mensagem: mensagemDeCadastro(codigoDe(error)) };
+      return { tipo: "recusada", mensagem: mensagemDeCadastro(codigoDe(error)), codigo: codigoDe(error) };
     }
 
     return { tipo: "falha", mensagem: "Não foi possível desfazer. Tente de novo." };

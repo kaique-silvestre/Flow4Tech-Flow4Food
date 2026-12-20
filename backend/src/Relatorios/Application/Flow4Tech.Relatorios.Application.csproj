@@ -8,5 +8,6 @@
     <ProjectReference Include="../../Compras/Application/Flow4Tech.Compras.Application.csproj" />
     <ProjectReference Include="../../Financeiro/Application/Flow4Tech.Financeiro.Application.csproj" />
     <ProjectReference Include="../../Equipe/Application/Flow4Tech.Equipe.Application.csproj" />
+    <ProjectReference Include="../../Cardapio/Application/Flow4Tech.Cardapio.Application.csproj" />
   </ItemGroup>
 </Project>

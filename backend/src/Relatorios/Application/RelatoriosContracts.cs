@@ -25,6 +25,9 @@ public static class RelatoriosPermissions
 
     /// <summary>Export a report as CSV (F4-0228). It does not replace the permission to SEE the report: both are needed, and every export is audited.</summary>
     public const string Exportar = "relatorio:exportar";
+
+    /// <summary>Import the summarized sales history of the old system (daily totals with the breakdowns, F4-0254): it puts figures in the owner's reports, so it is its own permission and not a model profile's.</summary>
+    public const string ImportarHistorico = "relatorio:importar-historico";
 }
 
 [AuditCatalog]
@@ -33,6 +36,10 @@ public static class RelatoriosAuditActions
     public const string Reconstruir = "relatorio:reconstruir";
 
     public const string Exportar = "relatorio:exportar";
+
+    public const string ImportarHistorico = "relatorio:importar-historico";
+
+    public const string DesfazerImportacaoDoHistorico = "relatorio:desfazer-importacao-historico";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so this module reads no profile.</summary>
@@ -72,14 +79,15 @@ public sealed record VendasPorOperador(Guid OperadorId, int Pagamentos, int Esto
 }
 
 /// <summary>The sales of one operating day of one unit. <c>Fechado</c>: the day is past, so its figures no longer move.</summary>
-public sealed record VendasDoDia(DateOnly Dia, Guid UnidadeId, bool Fechado, TotaisDeVendas Totais, IReadOnlyList<VendasPorMetodo> PorMetodo, IReadOnlyList<VendasPorOperador> PorOperador);
+/// <remarks><c>Origem</c> tells where the day comes from (F4-0254); for an imported day <c>Totais</c> carries the day total and <c>Legado</c> the breakdowns the old system gave (separate views of that total).</remarks>
+public sealed record VendasDoDia(DateOnly Dia, Guid UnidadeId, bool Fechado, TotaisDeVendas Totais, IReadOnlyList<VendasPorMetodo> PorMetodo, IReadOnlyList<VendasPorOperador> PorOperador, OrigemDoPeriodo Origem, VendasLegadasDoDia? Legado);
 
 public sealed record FiltroDeHistorico(DateOnly De, DateOnly Ate, Guid UnidadeId, Guid? OperadorId, string? Metodo, string? Estado, int Limite, int Deslocamento);
 
 /// <summary>One comanda of the history. <c>Dia</c> is the operating day it opened on while open, the day it closed or was cancelled on afterwards.</summary>
 public sealed record ComandaDoHistorico(Guid ComandaId, Guid UnidadeId, int Numero, string Estado, DateOnly Dia, Guid? GarcomId, Guid? EncerradaPor, long? TotalCentavos, DateTimeOffset? AbertaEm, DateTimeOffset? EncerradaEm, IReadOnlyList<string> Metodos);
 
-public sealed record PaginaDoHistorico(IReadOnlyList<ComandaDoHistorico> Comandas, int Total);
+public sealed record PaginaDoHistorico(IReadOnlyList<ComandaDoHistorico> Comandas, int Total, OrigemDoPeriodo Origem);
 
 public enum ResultadoDoRelatorio
 {
@@ -106,7 +114,7 @@ public sealed record TurnoDeCaixa(Guid TurnoId, Guid OperadorId, DateOnly Dia, D
 
 public sealed record CaixaPorOperador(Guid OperadorId, int Turnos, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos);
 
-public sealed record FechamentoDeCaixa(DateOnly De, DateOnly Ate, Guid UnidadeId, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos, IReadOnlyList<CaixaPorOperador> PorOperador, IReadOnlyList<TurnoDeCaixa> Turnos);
+public sealed record FechamentoDeCaixa(DateOnly De, DateOnly Ate, Guid UnidadeId, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos, IReadOnlyList<CaixaPorOperador> PorOperador, IReadOnlyList<TurnoDeCaixa> Turnos, OrigemDoPeriodo Origem);
 
 /// <summary>A courtesy or a gift given on a comanda that was not cancelled. <c>ValorDeTabelaCentavos</c> is what the line would have charged; it is the table price, not a cost.</summary>
 public sealed record CortesiaDoRelatorio(Guid ItemId, Guid ComandaId, DateOnly Dia, string Tipo, string ProdutoNome, int Quantidade, long ValorDeTabelaCentavos, string Motivo, Guid ResponsavelId);
@@ -114,12 +122,12 @@ public sealed record CortesiaDoRelatorio(Guid ItemId, Guid ComandaId, DateOnly D
 /// <summary>A loss written off the stock and not reversed. <c>ValorCentavos</c> is the cost of what was lost, so it is null without <c>relatorio:ver-custos</c>.</summary>
 public sealed record PerdaDoRelatorio(Guid MovimentoId, DateOnly Dia, Guid InsumoId, string InsumoNome, string? UnidadeBase, decimal Quantidade, long? ValorCentavos, string Motivo, Guid ResponsavelId);
 
-public sealed record PerdasECortesias(DateOnly De, DateOnly Ate, Guid UnidadeId, int TotalDeCortesias, long ValorDeTabelaDasCortesiasCentavos, int TotalDePerdas, long? ValorDasPerdasCentavos, IReadOnlyList<CortesiaDoRelatorio> Cortesias, IReadOnlyList<PerdaDoRelatorio> Perdas);
+public sealed record PerdasECortesias(DateOnly De, DateOnly Ate, Guid UnidadeId, int TotalDeCortesias, long ValorDeTabelaDasCortesiasCentavos, int TotalDePerdas, long? ValorDasPerdasCentavos, IReadOnlyList<CortesiaDoRelatorio> Cortesias, IReadOnlyList<PerdaDoRelatorio> Perdas, OrigemDoPeriodo Origem);
 
 /// <summary>One product of the CMV report. The three cost figures are null without <c>relatorio:ver-custos</c>; <c>CmvPontosBase</c> and <c>MargemCentavos</c> are also null while the cost is incomplete (a unit sold without a recipe or with a missing price).</summary>
 public sealed record CmvDoProduto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long? CustoCentavos, long? MargemCentavos, long? CmvPontosBase, bool? CustoCompleto);
 
-public sealed record CmvPorProduto(DateOnly De, DateOnly Ate, Guid UnidadeId, long ReceitaCentavos, long? CustoCentavos, long? MargemCentavos, long? CmvPontosBase, IReadOnlyList<CmvDoProduto> Produtos);
+public sealed record CmvPorProduto(DateOnly De, DateOnly Ate, Guid UnidadeId, long ReceitaCentavos, long? CustoCentavos, long? MargemCentavos, long? CmvPontosBase, IReadOnlyList<CmvDoProduto> Produtos, OrigemDoPeriodo Origem);
 
 public sealed record RespostaDeCaixa(ResultadoDoRelatorio Resultado, FechamentoDeCaixa? Fechamento = null);
 
@@ -143,7 +151,7 @@ public sealed record ReceitaDoPeriodo(long BrutaCentavos, int ComandasFechadas, 
 public sealed record DespesaDoDre(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
 
 /// <summary>One period of the DRE. <c>CmvCentavos</c>, <c>LucroBrutoCentavos</c> and <c>ResultadoCentavos</c> are costs-derived and null without <c>relatorio:ver-custos</c>; the last two are also null while the cost is incomplete.</summary>
-public sealed record PeriodoDoDre(DateOnly De, DateOnly Ate, long ReceitaBrutaCentavos, long EstornosCentavos, long ReceitaLiquidaCentavos, int ComandasFechadas, long? CmvCentavos, bool? CustoCompleto, long? LucroBrutoCentavos, long DespesasCentavos, IReadOnlyList<DespesaDoDre> Despesas, long? ResultadoCentavos);
+public sealed record PeriodoDoDre(DateOnly De, DateOnly Ate, long ReceitaBrutaCentavos, long EstornosCentavos, long ReceitaLiquidaCentavos, int ComandasFechadas, long? CmvCentavos, bool? CustoCompleto, long? LucroBrutoCentavos, long DespesasCentavos, IReadOnlyList<DespesaDoDre> Despesas, long? ResultadoCentavos, OrigemDoPeriodo Origem);
 
 /// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c> (comandas closed in the period, CMV at the cost frozen at the sale), <c>RegimeDasDespesas</c> is <c>caixa</c> (paid in the period). <c>Anterior</c> is the period of the same length just before.</summary>
 public sealed record DreGerencial(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDre Atual, PeriodoDoDre Anterior);
@@ -205,20 +213,20 @@ public sealed record LinhaDeProduto(Guid ProdutoId, string ProdutoNome, long Qua
 public sealed record LinhaDePico(int DiaDaSemana, int? Hora, int Comandas, long TotalCentavos);
 
 /// <summary>A waiter in the period. <c>TotalCentavos</c> is what the closed comandas billed; <c>Itens</c> and <c>ReceitaDosItensCentavos</c> are the lines sold (with a category filter only that category's, and then only the comandas that sold something of it count).</summary>
-public sealed record VendaDoGarcom(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos);
+public sealed record VendaDoGarcom(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, string Origem, string? Nome, int ComandasLegado, long TotalLegadoCentavos);
 
 /// <summary>The period of the same length right before. <c>Variacao*PontosBase</c>: how much the current period moved (2500 = +25%); null when the previous one had nothing.</summary>
-public sealed record AnteriorPorGarcom(DateOnly De, DateOnly Ate, int Comandas, long TotalCentavos, long Itens, long ReceitaDosItensCentavos, long? VariacaoDoTotalPontosBase, long? VariacaoDosItensPontosBase);
+public sealed record AnteriorPorGarcom(DateOnly De, DateOnly Ate, int Comandas, long TotalCentavos, long Itens, long ReceitaDosItensCentavos, long? VariacaoDoTotalPontosBase, long? VariacaoDosItensPontosBase, OrigemDoPeriodo Origem);
 
-public sealed record VendasPorGarcom(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcom Anterior, IReadOnlyList<VendaDoGarcom> Garcons);
+public sealed record VendasPorGarcom(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcom Anterior, IReadOnlyList<VendaDoGarcom> Garcons, OrigemDoPeriodo Origem);
 
 /// <summary>A product sold. <c>ParticipacaoPontosBase</c> is its share of the revenue of the period (null when the period earned nothing).</summary>
-public sealed record VendaDoProduto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long? ParticipacaoPontosBase);
+public sealed record VendaDoProduto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long? ParticipacaoPontosBase, string Origem, long QuantidadeLegado, long ReceitaLegadoCentavos);
 
-public sealed record AnteriorPorProduto(DateOnly De, DateOnly Ate, long Quantidade, long ReceitaCentavos, long? VariacaoDaQuantidadePontosBase, long? VariacaoDaReceitaPontosBase);
+public sealed record AnteriorPorProduto(DateOnly De, DateOnly Ate, long Quantidade, long ReceitaCentavos, long? VariacaoDaQuantidadePontosBase, long? VariacaoDaReceitaPontosBase, OrigemDoPeriodo Origem);
 
 /// <summary><c>Produtos</c> are the first <c>limite</c> by <c>Ordem</c> (quantidade or receita); <c>TotalDeProdutos</c>, <c>Quantidade</c> and <c>ReceitaCentavos</c> cover every product sold in the period.</summary>
-public sealed record VendasPorProduto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProduto Anterior, IReadOnlyList<VendaDoProduto> Produtos);
+public sealed record VendasPorProduto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProduto Anterior, IReadOnlyList<VendaDoProduto> Produtos, OrigemDoPeriodo Origem);
 
 public sealed record CelulaDePico(int DiaDaSemana, int Hora, int Comandas, long TotalCentavos);
 
@@ -227,7 +235,7 @@ public sealed record PicoPorHora(int Hora, int Comandas, long TotalCentavos);
 public sealed record PicoPorDiaDaSemana(int DiaDaSemana, int Comandas, long TotalCentavos);
 
 /// <summary>Where the house sells most. Weekday 0 is Sunday (the weekday of the operating day), hour 0-23 the unit's wall clock when the comanda closed. <c>Pico</c> is the busiest cell (most comandas, then the largest total).</summary>
-public sealed record PicoDeVendas(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, CelulaDePico? Pico, IReadOnlyList<CelulaDePico> Celulas, IReadOnlyList<PicoPorHora> PorHora, IReadOnlyList<PicoPorDiaDaSemana> PorDiaDaSemana);
+public sealed record PicoDeVendas(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, CelulaDePico? Pico, IReadOnlyList<CelulaDePico> Celulas, IReadOnlyList<PicoPorHora> PorHora, IReadOnlyList<PicoPorDiaDaSemana> PorDiaDaSemana, OrigemDoPeriodo Origem);
 
 public sealed record RespostaDeVendasPorGarcom(ResultadoDoRelatorio Resultado, VendasPorGarcom? Relatorio = null);
 

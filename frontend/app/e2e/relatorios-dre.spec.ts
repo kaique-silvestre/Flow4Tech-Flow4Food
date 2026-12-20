@@ -25,6 +25,7 @@ if (pasta) {
 const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) => ({
   de,
   ate,
+  origem: { origem: "novo", diasImportados: 0, incluiLegado: false, completo: true, motivo: null },
   receitaBrutaCentavos: 1_284_000,
   estornosCentavos: 18_000,
   receitaLiquidaCentavos: 1_266_000,

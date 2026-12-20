@@ -1,12 +1,12 @@
 namespace Flow4Tech.Relatorios.Domain;
 
 /// <summary>The totals of a sales day. Money is integer cents; the net sale is what was applied to the bills minus what was refunded.</summary>
-public sealed record TotaisDeVendas(long AplicadoCentavos, long EstornadoCentavos, long GorjetaCentavos, int Pagamentos, int Estornos, int ComandasFechadas, int ComandasCanceladas)
+public sealed record TotaisDeVendas(long AplicadoCentavos, long EstornadoCentavos, long GorjetaCentavos, int Pagamentos, int Estornos, int ComandasFechadas, int ComandasCanceladas, bool TicketIndisponivel = false)
 {
     public long LiquidoCentavos => AplicadoCentavos - EstornadoCentavos;
 
-    /// <summary>Net sale per closed comanda, rounded to the nearest cent (halves away from zero); null when no comanda closed.</summary>
-    public long? TicketMedioCentavos => RegrasDeRelatorio.TicketMedio(LiquidoCentavos, ComandasFechadas);
+    /// <summary>Net sale per closed comanda, rounded to the nearest cent (halves away from zero); null when no comanda closed, or when imported money has no number of comandas (<see cref="TicketIndisponivel"/>).</summary>
+    public long? TicketMedioCentavos => TicketIndisponivel ? null : RegrasDeRelatorio.TicketMedio(LiquidoCentavos, ComandasFechadas);
 }
 
 public static class RegrasDeRelatorio

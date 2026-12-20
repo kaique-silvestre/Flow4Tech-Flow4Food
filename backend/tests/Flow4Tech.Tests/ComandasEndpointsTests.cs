@@ -50,6 +50,7 @@ public sealed partial class ComandasEndpointsTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
     private string _appConnection = "";
+    private string _ownerConnection = "";
 
     public async Task InitializeAsync()
     {
@@ -57,6 +58,7 @@ public sealed partial class ComandasEndpointsTests : IAsyncLifetime
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
         _appConnection = app.ConnectionString;
+        _ownerConnection = owner.ConnectionString;
         using var output = new StringWriter();
         var env = new Dictionary<string, string?>
         {

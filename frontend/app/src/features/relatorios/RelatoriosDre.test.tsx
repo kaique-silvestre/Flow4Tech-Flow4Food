@@ -11,6 +11,15 @@ afterEach(() => {
 type Dre = components["schemas"]["DreDto"];
 
 const UNIDADE = "0197e2e0-0000-7000-8000-0000000000a1";
+const ORIGEM_NOVA = {
+  origem: "novo",
+  diasImportados: 0,
+  incluiLegado: false,
+  completo: true,
+  motivo: null,
+  motivos: [],
+  diasEmConflito: [],
+};
 const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) => ({
   de,
   ate,
@@ -27,6 +36,7 @@ const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) =
     { categoriaId: "c2", categoria: "Energia", totalCentavos: 700, pagamentos: 1 },
   ],
   resultadoCentavos: 2900,
+  origem: ORIGEM_NOVA,
   ...extra,
 });
 

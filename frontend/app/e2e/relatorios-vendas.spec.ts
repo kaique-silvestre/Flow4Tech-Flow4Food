@@ -15,6 +15,7 @@ const CARLOS = "0197e2e0-0000-7000-8000-0000000000b2";
 const MARINA = "0197e2e0-0000-7000-8000-0000000000b1";
 const periodo = { de: "2026-12-09", ate: "2026-12-09", unidadeId: "u1" };
 const anterior = { de: "2026-12-08", ate: "2026-12-08" };
+const ORIGEM_NOVA = { origem: "novo", diasImportados: 0, incluiLegado: false, completo: true, motivo: null };
 const tamanhos = [
   { w: 1440, h: 900 },
   { w: 820, h: 1180 },
@@ -28,6 +29,7 @@ if (pasta) {
 
 const garcons = {
   ...periodo,
+  origem: ORIGEM_NOVA,
   comandas: 18,
   totalCentavos: 1_284_550,
   ticketMedioCentavos: 71_364,
@@ -35,6 +37,7 @@ const garcons = {
   receitaDosItensCentavos: 1_284_550,
   anterior: {
     ...anterior,
+    origem: ORIGEM_NOVA,
     comandas: 20,
     totalCentavos: 1_100_000,
     itens: 110,
@@ -71,12 +74,14 @@ const garcons = {
 };
 const produtos = {
   ...periodo,
+  origem: ORIGEM_NOVA,
   ordem: "quantidade",
   totalDeProdutos: 3,
   quantidade: 96,
   receitaCentavos: 1_284_550,
   anterior: {
     ...anterior,
+    origem: ORIGEM_NOVA,
     quantidade: 110,
     receitaCentavos: 1_100_000,
     variacaoDaQuantidadePontosBase: -1273,
@@ -108,6 +113,7 @@ const produtos = {
 };
 const pico = {
   ...periodo,
+  origem: ORIGEM_NOVA,
   comandas: 18,
   comandasSemHorario: 2,
   pico: { diaDaSemana: 5, hora: 21, comandas: 7, totalCentavos: 520_000 },

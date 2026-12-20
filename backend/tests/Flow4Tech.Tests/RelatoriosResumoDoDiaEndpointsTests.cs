@@ -31,6 +31,10 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record ResumoLido(List<string> Dias, ResumoDia? Resumo);
 
+    private sealed record ResumoOrigem(string Origem, int DiasImportados, bool IncluiLegado, bool Completo, string? Motivo);
+
+    private sealed record ResumoComOrigem(ResumoOrigem Origem);
+
     private sealed record ResumoDestinatario(Guid ContaId, string? Nome, List<string> Secoes, bool PorEmail);
 
     private sealed record ResumoDestinatarios(List<string> Secoes, List<ResumoDestinatario> Destinatarios);
@@ -127,6 +131,25 @@ public sealed partial class InsumosEndpointsTests
         }
 
         Assert.Equal(Dia(ontem), (await RcmAsync<ResumoLido>(client, t.Dono, $"{Resumo}?dia={Dia(ontem)}")).Resumo!.Dia);
+    }
+
+    [Fact]
+    public async Task The_summary_declares_its_origin_when_an_imported_day_of_the_old_system_falls_in_its_comparisons()
+    {
+        await using var api = new Api(_appConnection, "1");
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var ontem = await VendaDeOntemAsync(client, t.Dono, semanasAnteriores: false);
+        Assert.True(await api.Services.GetRequiredService<GeradorDoResumoDoDia>().GerarAsync(UnidadeA, ontem));
+
+        // Nothing imported: the numbers are the whole story and the answer says so.
+        var limpa = (await RcmAsync<ResumoComOrigem>(client, t.Dono, Resumo)).Origem;
+        Assert.Equal(("novo", 0, false, true, (string?)null), (limpa.Origem, limpa.DiasImportados, limpa.IncluiLegado, limpa.Completo, limpa.Motivo));
+
+        // The same weekday a week before was imported from the old system: the comparison would read it as no sales, so the summary declares itself incomplete.
+        await AsOwnerAsync(OrgA, UnitA, async tx => await Exec(tx, "INSERT INTO relatorio_legado_dias (organizacao_id, unidade_id, dia, total_centavos, comandas, importado_por, importado_em) VALUES (@o, @u, @d, 5000, 4, @p, now())", ("o", OrgA), ("u", UnitA), ("d", ontem.AddDays(-7)), ("p", DonoA)));
+        var origem = (await RcmAsync<ResumoComOrigem>(client, t.Dono, Resumo)).Origem;
+        Assert.Equal((false, 1, "legado-sem-dados"), (origem.Completo, origem.DiasImportados, origem.Motivo));
     }
 
     [Fact]

@@ -6,6 +6,19 @@ using Flow4Tech.Relatorios.Domain;
 
 namespace Flow4Tech.Api;
 
+/// <summary>
+/// Where the numbers of a report come from (F4-0254). <c>Origem</c>: <c>novo</c>, <c>legado</c> (the summary imported from the old system) or <c>misto</c>. <c>DiasImportados</c>: days of the period that came from the old system.
+/// <c>IncluiLegado</c>: those days are inside this report's figures. <c>Completo</c> false: imported days exist that this report does NOT cover (its figures undercount the period). <c>Motivo</c> (absent when complete or included):
+/// <c>filtro</c> (a waiter, method, operator or category filter cannot cut the daily totals) or <c>legado-sem-dados</c> (cash shifts, cost and expenses are not in the old system's summary).
+/// </summary>
+internal sealed record OrigemDoPeriodoDto(string Origem, int DiasImportados, bool IncluiLegado, bool Completo, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Motivo, List<string> Motivos, List<DateOnly> DiasEmConflito);
+
+/// <summary>One line of an imported breakdown. <c>ReferenciaId</c> is the current product, method or account the name matched (absent: the name is only text); <c>Metodo</c> the key of the matched payment method. <c>Quantidade</c> is units, payments or comandas.</summary>
+internal sealed record LinhaLegadaDto(string Nome, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ReferenciaId, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Metodo, long Quantidade, long ValorCentavos);
+
+/// <summary>The breakdowns the old system gave for an imported day. Each is a SEPARATE view of <c>TotalCentavos</c>: never add them together or to it.</summary>
+internal sealed record VendasLegadasDoDiaDto(long TotalCentavos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Comandas, List<LinhaLegadaDto> PorProduto, List<LinhaLegadaDto> PorMetodo, List<LinhaLegadaDto> PorGarcom, List<string> SemAbertura);
+
 /// <summary>Money in integer cents. <c>LiquidoCentavos</c> is what was applied to the bills minus what was refunded; <c>TicketMedioCentavos</c> is the net sale per closed comanda (null with none).</summary>
 internal sealed record TotaisDeVendasDto(long AplicadoCentavos, long EstornadoCentavos, long LiquidoCentavos, long GorjetaCentavos, int Pagamentos, int Estornos, int ComandasFechadas, int ComandasCanceladas, long? TicketMedioCentavos);
 
@@ -19,13 +32,14 @@ internal sealed record VendasPorOperadorDto(Guid OperadorId, int Pagamentos, int
 /// The sales of one operating day of one unit, read from the pre-aggregated read model. <c>Fechado</c> is true once the operating day moved past <c>Dia</c>: a closed day never changes (a refund of its
 /// payments appears on the day it happens).
 /// </summary>
-internal sealed record VendasDoDiaDto(DateOnly Dia, Guid UnidadeId, bool Fechado, TotaisDeVendasDto Totais, List<VendasPorMetodoDto> PorMetodo, List<VendasPorOperadorDto> PorOperador);
+/// <remarks>For a day imported from the old system (<c>Origem.IncluiLegado</c>) <c>Totais</c> carries the day total and <c>Legado</c> the breakdowns; <c>PorMetodo</c> and <c>PorOperador</c> are the new system's only.</remarks>
+internal sealed record VendasDoDiaDto(DateOnly Dia, Guid UnidadeId, bool Fechado, TotaisDeVendasDto Totais, List<VendasPorMetodoDto> PorMetodo, List<VendasPorOperadorDto> PorOperador, OrigemDoPeriodoDto Origem, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VendasLegadasDoDiaDto? Legado);
 
 /// <summary><c>Estado</c>: aberta, fechada or cancelada. <c>Dia</c> is the operating day it opened on while open, the day it closed or was cancelled on afterwards. <c>Metodos</c> are the payment method keys used.</summary>
 internal sealed record ComandaDoHistoricoDto(Guid ComandaId, Guid UnidadeId, int Numero, string Estado, DateOnly Dia, Guid? GarcomId, Guid? EncerradaPor, long? TotalCentavos, DateTimeOffset? AbertaEm, DateTimeOffset? EncerradaEm, List<string> Metodos);
 
 /// <summary>Newest first. <c>Total</c> counts every comanda that matches the filters, not only this page.</summary>
-internal sealed record HistoricoDeComandasDto(List<ComandaDoHistoricoDto> Comandas, int Total);
+internal sealed record HistoricoDeComandasDto(List<ComandaDoHistoricoDto> Comandas, int Total, OrigemDoPeriodoDto Origem);
 
 /// <summary><c>Eventos</c> is how many events the rebuild applied; <c>Ignorados</c> how many orphan refunds (no payment event) it skipped and logged.</summary>
 internal sealed record ReconstrucaoDto(int Eventos, int Ignorados);
@@ -36,7 +50,8 @@ internal sealed record TurnoDeCaixaDto(Guid TurnoId, Guid OperadorId, DateOnly D
 internal sealed record CaixaPorOperadorDto(Guid OperadorId, int Turnos, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos);
 
 /// <summary>The shifts closed in the period, by the day they closed, with the totals and the totals per operator.</summary>
-internal sealed record FechamentoDeCaixaDto(DateOnly De, DateOnly Ate, Guid UnidadeId, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos, List<CaixaPorOperadorDto> PorOperador, List<TurnoDeCaixaDto> Turnos);
+/// <remarks><c>Origem.Completo</c> false: the period has days imported from the old system, whose summary carries no cash shifts, so this closing does not cover them.</remarks>
+internal sealed record FechamentoDeCaixaDto(DateOnly De, DateOnly Ate, Guid UnidadeId, long EsperadoCentavos, long ContadoCentavos, long DiferencaCentavos, List<CaixaPorOperadorDto> PorOperador, List<TurnoDeCaixaDto> Turnos, OrigemDoPeriodoDto Origem);
 
 /// <summary><c>Tipo</c>: cortesia or brinde. <c>ValorDeTabelaCentavos</c> is the price the line would have charged (not a cost).</summary>
 internal sealed record CortesiaDto(Guid ItemId, Guid ComandaId, DateOnly Dia, string Tipo, string ProdutoNome, int Quantidade, long ValorDeTabelaCentavos, string Motivo, Guid ResponsavelId);
@@ -45,7 +60,7 @@ internal sealed record CortesiaDto(Guid ItemId, Guid ComandaId, DateOnly Dia, st
 internal sealed record PerdaDto(Guid MovimentoId, DateOnly Dia, Guid InsumoId, string InsumoNome, string? UnidadeBase, decimal Quantidade, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ValorCentavos, string Motivo, Guid ResponsavelId);
 
 /// <summary>The lists hold at most 1000 lines; the totals always cover the whole period. <c>ValorDasPerdasCentavos</c> is absent without <c>relatorio:ver-custos</c>.</summary>
-internal sealed record PerdasECortesiasDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int TotalDeCortesias, long ValorDeTabelaDasCortesiasCentavos, int TotalDePerdas, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ValorDasPerdasCentavos, List<CortesiaDto> Cortesias, List<PerdaDto> Perdas);
+internal sealed record PerdasECortesiasDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int TotalDeCortesias, long ValorDeTabelaDasCortesiasCentavos, int TotalDePerdas, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ValorDasPerdasCentavos, List<CortesiaDto> Cortesias, List<PerdaDto> Perdas, OrigemDoPeriodoDto Origem);
 
 /// <summary>
 /// One product of the CMV report. Without <c>relatorio:ver-custos</c> the cost, margin and CMV fields are ABSENT from the answer (not zero). <c>CmvPontosBase</c> is cost over revenue in basis points (3000 = 30%);
@@ -70,7 +85,8 @@ internal sealed record CmvPorProdutoDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? CustoCentavos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MargemCentavos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? CmvPontosBase,
-    List<CmvDoProdutoDto> Produtos);
+    List<CmvDoProdutoDto> Produtos,
+    OrigemDoPeriodoDto Origem);
 
 /// <summary>An expense category paid in the period (cash basis).</summary>
 internal sealed record DespesaDoDreDto(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
@@ -91,7 +107,8 @@ internal sealed record PeriodoDoDreDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? LucroBrutoCentavos,
     long DespesasCentavos,
     List<DespesaDoDreDto> Despesas,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ResultadoCentavos);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ResultadoCentavos,
+    OrigemDoPeriodoDto Origem);
 
 /// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c>, <c>RegimeDasDespesas</c> is <c>caixa</c>; the screen must say so. <c>Anterior</c> is the period of the same length right before <c>Atual</c>.</summary>
 internal sealed record DreDto(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDreDto Atual, PeriodoDoDreDto Anterior);
@@ -100,7 +117,8 @@ internal sealed record DreDto(Guid UnidadeId, string RegimeDaReceita, string Reg
 internal sealed record RelatorioErro(string Codigo);
 
 /// <summary>A waiter in the period. <c>GarcomId</c> is null for comandas without one; the name is the screen's to resolve. <c>TotalCentavos</c> is what the closed comandas billed; <c>Itens</c> and <c>ReceitaDosItensCentavos</c> the lines sold (courtesies and gifts apart).</summary>
-internal sealed record VendaDoGarcomDto(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos);
+/// <remarks><c>Origem</c> of the line (novo, legado or misto); <c>ComandasLegado</c> and <c>TotalLegadoCentavos</c> are the part of <c>Comandas</c> and <c>TotalCentavos</c> that came from the old system; <c>Nome</c> is the name as imported, present only on a line that exists only in the old system (<c>GarcomId</c> is absent when the name matched no account; the screen resolves the name of a matched <c>GarcomId</c> from the accounts as always).</remarks>
+internal sealed record VendaDoGarcomDto(Guid? GarcomId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, string Origem, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome, int ComandasLegado, long TotalLegadoCentavos);
 
 /// <summary>The period of the same length right before; <c>Variacao*PontosBase</c> is how much the current period moved (2500 = +25%), absent when the previous one had nothing.</summary>
 internal sealed record AnteriorPorGarcomDto(
@@ -111,12 +129,14 @@ internal sealed record AnteriorPorGarcomDto(
     long Itens,
     long ReceitaDosItensCentavos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDoTotalPontosBase,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDosItensPontosBase);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDosItensPontosBase,
+    OrigemDoPeriodoDto Origem);
 
-internal sealed record VendasPorGarcomDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcomDto Anterior, List<VendaDoGarcomDto> Garcons);
+internal sealed record VendasPorGarcomDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, long TotalCentavos, long? TicketMedioCentavos, long Itens, long ReceitaDosItensCentavos, AnteriorPorGarcomDto Anterior, List<VendaDoGarcomDto> Garcons, OrigemDoPeriodoDto Origem);
 
 /// <summary><c>ParticipacaoPontosBase</c> is the share of the period's revenue in basis points (1000 = 10%), absent when the period earned nothing.</summary>
-internal sealed record VendaDoProdutoDto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ParticipacaoPontosBase);
+/// <remarks><c>ProdutoId</c> is the empty id (all zeros) for a product of the old system whose name matched no current product: the line is identified by <c>ProdutoNome</c> only. <c>Origem</c> of the line (novo, legado or misto); <c>QuantidadeLegado</c> and <c>ReceitaLegadoCentavos</c> are the part of <c>Quantidade</c> and <c>ReceitaCentavos</c> that came from the old system.</remarks>
+internal sealed record VendaDoProdutoDto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ParticipacaoPontosBase, string Origem, long QuantidadeLegado, long ReceitaLegadoCentavos);
 
 internal sealed record AnteriorPorProdutoDto(
     DateOnly De,
@@ -124,10 +144,11 @@ internal sealed record AnteriorPorProdutoDto(
     long Quantidade,
     long ReceitaCentavos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDaQuantidadePontosBase,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDaReceitaPontosBase);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VariacaoDaReceitaPontosBase,
+    OrigemDoPeriodoDto Origem);
 
 /// <summary><c>Produtos</c> are the first <c>limite</c> by <c>Ordem</c> (quantidade or receita, the bestsellers); <c>TotalDeProdutos</c>, <c>Quantidade</c> and <c>ReceitaCentavos</c> cover every product sold in the period.</summary>
-internal sealed record VendasPorProdutoDto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProdutoDto Anterior, List<VendaDoProdutoDto> Produtos);
+internal sealed record VendasPorProdutoDto(DateOnly De, DateOnly Ate, Guid UnidadeId, string Ordem, int TotalDeProdutos, long Quantidade, long ReceitaCentavos, AnteriorPorProdutoDto Anterior, List<VendaDoProdutoDto> Produtos, OrigemDoPeriodoDto Origem);
 
 /// <summary><c>DiaDaSemana</c> 0 is Sunday (the weekday of the operating day); <c>Hora</c> 0-23 is the unit's wall clock when the comanda closed.</summary>
 internal sealed record CelulaDePicoDto(int DiaDaSemana, int Hora, int Comandas, long TotalCentavos);
@@ -137,7 +158,7 @@ internal sealed record PicoPorHoraDto(int Hora, int Comandas, long TotalCentavos
 internal sealed record PicoPorDiaDaSemanaDto(int DiaDaSemana, int Comandas, long TotalCentavos);
 
 /// <summary><c>Celulas</c> only holds the slots with sales; <c>PorHora</c> has the 24 hours and <c>PorDiaDaSemana</c> the 7 days. <c>Pico</c> is the busiest slot (absent without sales); <c>ComandasSemHorario</c> were closed before the hour was recorded (a rebuild fills it).</summary>
-internal sealed record PicoDeVendasDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CelulaDePicoDto? Pico, List<CelulaDePicoDto> Celulas, List<PicoPorHoraDto> PorHora, List<PicoPorDiaDaSemanaDto> PorDiaDaSemana);
+internal sealed record PicoDeVendasDto(DateOnly De, DateOnly Ate, Guid UnidadeId, int Comandas, int ComandasSemHorario, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CelulaDePicoDto? Pico, List<CelulaDePicoDto> Celulas, List<PicoPorHoraDto> PorHora, List<PicoPorDiaDaSemanaDto> PorDiaDaSemana, OrigemDoPeriodoDto Origem);
 
 internal static class RelatoriosEndpoints
 {
@@ -344,7 +365,12 @@ internal static class RelatoriosEndpoints
             f.ContadoCentavos,
             f.DiferencaCentavos,
             [.. f.PorOperador.Select(o => new CaixaPorOperadorDto(o.OperadorId, o.Turnos, o.EsperadoCentavos, o.ContadoCentavos, o.DiferencaCentavos))],
-            [.. f.Turnos.Select(t => new TurnoDeCaixaDto(t.TurnoId, t.OperadorId, t.Dia, t.AbertoEm, t.FechadoEm, t.FundoCentavos, t.EsperadoCentavos, t.ContadoCentavos, t.DiferencaCentavos, t.Situacao, t.AprovadoPor, t.MotivoDaAprovacao))]);
+            [.. f.Turnos.Select(t => new TurnoDeCaixaDto(t.TurnoId, t.OperadorId, t.Dia, t.AbertoEm, t.FechadoEm, t.FundoCentavos, t.EsperadoCentavos, t.ContadoCentavos, t.DiferencaCentavos, t.Situacao, t.AprovadoPor, t.MotivoDaAprovacao))],
+            Dto(f.Origem));
+
+    internal static OrigemDoPeriodoDto Dto(OrigemDoPeriodo o) => new(o.Origem, o.DiasImportados, o.IncluiLegado, o.Completo, o.Motivo, [.. o.Motivos], [.. o.DiasEmConflito]);
+
+    private static LinhaLegadaDto Dto(LinhaLegada l) => new(l.Nome, l.ReferenciaId, l.MetodoChave, l.Quantidade, l.ValorCentavos);
 
     private static PerdasECortesiasDto Dto(PerdasECortesias p) =>
         new(
@@ -356,15 +382,16 @@ internal static class RelatoriosEndpoints
             p.TotalDePerdas,
             p.ValorDasPerdasCentavos,
             [.. p.Cortesias.Select(c => new CortesiaDto(c.ItemId, c.ComandaId, c.Dia, c.Tipo, c.ProdutoNome, c.Quantidade, c.ValorDeTabelaCentavos, c.Motivo, c.ResponsavelId))],
-            [.. p.Perdas.Select(l => new PerdaDto(l.MovimentoId, l.Dia, l.InsumoId, l.InsumoNome, l.UnidadeBase, l.Quantidade, l.ValorCentavos, l.Motivo, l.ResponsavelId))]);
+            [.. p.Perdas.Select(l => new PerdaDto(l.MovimentoId, l.Dia, l.InsumoId, l.InsumoNome, l.UnidadeBase, l.Quantidade, l.ValorCentavos, l.Motivo, l.ResponsavelId))],
+            Dto(p.Origem));
 
     private static DreDto Dto(DreGerencial d) => new(d.UnidadeId, d.RegimeDaReceita, d.RegimeDasDespesas, Dto(d.Atual), Dto(d.Anterior));
 
     private static PeriodoDoDreDto Dto(PeriodoDoDre p) =>
-        new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos);
+        new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos, Dto(p.Origem));
 
     private static CmvPorProdutoDto Dto(CmvPorProduto c) =>
-        new(c.De, c.Ate, c.UnidadeId, c.ReceitaCentavos, c.CustoCentavos, c.MargemCentavos, c.CmvPontosBase, [.. c.Produtos.Select(p => new CmvDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.CmvPontosBase, p.CustoCompleto))]);
+        new(c.De, c.Ate, c.UnidadeId, c.ReceitaCentavos, c.CustoCentavos, c.MargemCentavos, c.CmvPontosBase, [.. c.Produtos.Select(p => new CmvDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.CmvPontosBase, p.CustoCompleto))], Dto(c.Origem));
 
     private static VendasPorGarcomDto Dto(VendasPorGarcom v) =>
         new(
@@ -376,8 +403,9 @@ internal static class RelatoriosEndpoints
             v.TicketMedioCentavos,
             v.Itens,
             v.ReceitaDosItensCentavos,
-            new AnteriorPorGarcomDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Comandas, v.Anterior.TotalCentavos, v.Anterior.Itens, v.Anterior.ReceitaDosItensCentavos, v.Anterior.VariacaoDoTotalPontosBase, v.Anterior.VariacaoDosItensPontosBase),
-            [.. v.Garcons.Select(g => new VendaDoGarcomDto(g.GarcomId, g.Comandas, g.TotalCentavos, g.TicketMedioCentavos, g.Itens, g.ReceitaDosItensCentavos))]);
+            new AnteriorPorGarcomDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Comandas, v.Anterior.TotalCentavos, v.Anterior.Itens, v.Anterior.ReceitaDosItensCentavos, v.Anterior.VariacaoDoTotalPontosBase, v.Anterior.VariacaoDosItensPontosBase, Dto(v.Anterior.Origem)),
+            [.. v.Garcons.Select(g => new VendaDoGarcomDto(g.GarcomId, g.Comandas, g.TotalCentavos, g.TicketMedioCentavos, g.Itens, g.ReceitaDosItensCentavos, g.Origem, g.Nome, g.ComandasLegado, g.TotalLegadoCentavos))],
+            Dto(v.Origem));
 
     private static VendasPorProdutoDto Dto(VendasPorProduto v) =>
         new(
@@ -388,8 +416,9 @@ internal static class RelatoriosEndpoints
             v.TotalDeProdutos,
             v.Quantidade,
             v.ReceitaCentavos,
-            new AnteriorPorProdutoDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Quantidade, v.Anterior.ReceitaCentavos, v.Anterior.VariacaoDaQuantidadePontosBase, v.Anterior.VariacaoDaReceitaPontosBase),
-            [.. v.Produtos.Select(p => new VendaDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.ParticipacaoPontosBase))]);
+            new AnteriorPorProdutoDto(v.Anterior.De, v.Anterior.Ate, v.Anterior.Quantidade, v.Anterior.ReceitaCentavos, v.Anterior.VariacaoDaQuantidadePontosBase, v.Anterior.VariacaoDaReceitaPontosBase, Dto(v.Anterior.Origem)),
+            [.. v.Produtos.Select(p => new VendaDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.ParticipacaoPontosBase, p.Origem, p.QuantidadeLegado, p.ReceitaLegadoCentavos))],
+            Dto(v.Origem));
 
     private static PicoDeVendasDto Dto(PicoDeVendas v) =>
         new(
@@ -401,7 +430,8 @@ internal static class RelatoriosEndpoints
             v.Pico is { } p ? new CelulaDePicoDto(p.DiaDaSemana, p.Hora, p.Comandas, p.TotalCentavos) : null,
             [.. v.Celulas.Select(c => new CelulaDePicoDto(c.DiaDaSemana, c.Hora, c.Comandas, c.TotalCentavos))],
             [.. v.PorHora.Select(h => new PicoPorHoraDto(h.Hora, h.Comandas, h.TotalCentavos))],
-            [.. v.PorDiaDaSemana.Select(d => new PicoPorDiaDaSemanaDto(d.DiaDaSemana, d.Comandas, d.TotalCentavos))]);
+            [.. v.PorDiaDaSemana.Select(d => new PicoPorDiaDaSemanaDto(d.DiaDaSemana, d.Comandas, d.TotalCentavos))],
+            Dto(v.Origem));
 
     private static VendasDoDiaDto Dto(VendasDoDia v) =>
         new(
@@ -410,8 +440,10 @@ internal static class RelatoriosEndpoints
             v.Fechado,
             new TotaisDeVendasDto(v.Totais.AplicadoCentavos, v.Totais.EstornadoCentavos, v.Totais.LiquidoCentavos, v.Totais.GorjetaCentavos, v.Totais.Pagamentos, v.Totais.Estornos, v.Totais.ComandasFechadas, v.Totais.ComandasCanceladas, v.Totais.TicketMedioCentavos),
             [.. v.PorMetodo.Select(m => new VendasPorMetodoDto(m.Metodo, m.Pagamentos, m.Estornos, m.AplicadoCentavos, m.EstornadoCentavos, m.LiquidoCentavos, m.GorjetaCentavos))],
-            [.. v.PorOperador.Select(o => new VendasPorOperadorDto(o.OperadorId, o.Pagamentos, o.Estornos, o.AplicadoCentavos, o.EstornadoCentavos, o.LiquidoCentavos, o.GorjetaCentavos))]);
+            [.. v.PorOperador.Select(o => new VendasPorOperadorDto(o.OperadorId, o.Pagamentos, o.Estornos, o.AplicadoCentavos, o.EstornadoCentavos, o.LiquidoCentavos, o.GorjetaCentavos))],
+            Dto(v.Origem),
+            v.Legado is { } l ? new VendasLegadasDoDiaDto(l.TotalCentavos, l.Comandas, [.. l.PorProduto.Select(Dto)], [.. l.PorMetodo.Select(Dto)], [.. l.PorGarcom.Select(Dto)], [.. l.SemAbertura]) : null);
 
     private static HistoricoDeComandasDto Dto(PaginaDoHistorico p) =>
-        new([.. p.Comandas.Select(c => new ComandaDoHistoricoDto(c.ComandaId, c.UnidadeId, c.Numero, c.Estado, c.Dia, c.GarcomId, c.EncerradaPor, c.TotalCentavos, c.AbertaEm, c.EncerradaEm, [.. c.Metodos]))], p.Total);
+        new([.. p.Comandas.Select(c => new ComandaDoHistoricoDto(c.ComandaId, c.UnidadeId, c.Numero, c.Estado, c.Dia, c.GarcomId, c.EncerradaPor, c.TotalCentavos, c.AbertaEm, c.EncerradaEm, [.. c.Metodos]))], p.Total, Dto(p.Origem));
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  avisoDeOrigem,
   buscaDeRelatorios,
+  chaveDoGarcom,
+  chaveDoProduto,
   cmvEmPorcento,
   consultaDeVendas,
   dataCurta,
@@ -108,5 +111,111 @@ describe("sales reports rules", () => {
     expect(consultaDeVendas({}, SEM_FILTROS)).toEqual({});
     expect(filtrosLigados({ ...SEM_FILTROS, ordem: "receita" })).toBe(0);
     expect(filtrosLigados({ garcomId: "g", metodo: "pix", categoriaId: "", ordem: "quantidade" })).toBe(2);
+  });
+});
+
+describe("origem dos números (F4-0254)", () => {
+  const novo = { origem: "novo", diasImportados: 0, incluiLegado: false, completo: true, motivo: null };
+  const importado = { origem: "legado", diasImportados: 3, incluiLegado: true, completo: true, motivo: null };
+  const incompleto = (motivo: string | null) => ({
+    origem: "misto",
+    diasImportados: 2,
+    incluiLegado: false,
+    completo: false,
+    motivo,
+  });
+
+  it("says nothing when nothing came from the old system", () => {
+    expect(avisoDeOrigem(novo, novo)).toBeNull();
+  });
+
+  it("tells a complete period with imported days, as information", () => {
+    const aviso = avisoDeOrigem(importado);
+    expect(aviso?.tom).toBe("info");
+    expect(aviso?.frases.join(" ")).toMatch(/3 dias importados do sistema antigo/);
+  });
+
+  it("never calls an incomplete number complete, whatever the reason", () => {
+    for (const motivo of [
+      "filtro",
+      "legado-sem-dados",
+      "sem-abertura",
+      "sem-comandas",
+      "dia-em-conflito",
+      "motivo-do-futuro",
+      null,
+    ]) {
+      const aviso = avisoDeOrigem(incompleto(motivo));
+      expect(aviso?.tom).toBe("warning");
+      expect(aviso?.titulo).toMatch(/incompleto/);
+      expect(aviso?.frases.join(" ")).toMatch(/2 dias importados/);
+    }
+  });
+
+  it("words each reason differently and tells the way out of a filter", () => {
+    expect(avisoDeOrigem(incompleto("filtro"))?.frases[1]).toMatch(/tire os filtros/);
+    expect(avisoDeOrigem(incompleto("sem-comandas"))?.frases[1]).toMatch(/ticket médio/);
+    expect(avisoDeOrigem(incompleto("sem-abertura"))?.frases[1]).toMatch(/sem a divisão/);
+    expect(avisoDeOrigem(incompleto("dia-em-conflito"))?.frases[1]).toMatch(/Só as vendas do sistema novo/);
+    expect(avisoDeOrigem(incompleto("legado-sem-dados"))?.frases[1]).toMatch(/não traz este dado/);
+  });
+
+  it("says every reason the server gives, and the days in conflict", () => {
+    const aviso = avisoDeOrigem({
+      ...incompleto("dia-em-conflito"),
+      motivos: ["dia-em-conflito", "sem-comandas", "motivo-do-futuro"],
+      diasEmConflito: ["2025-11-15", "2025-11-16"],
+    });
+    const texto = aviso?.frases.join(" ") ?? "";
+    expect(texto).toMatch(/Os dias 15\/11\/2025, 16\/11\/2025 têm vendas no sistema novo/);
+    expect(texto).toMatch(/ticket médio/);
+    expect(texto).toMatch(/Este relatório não cobre tudo/);
+  });
+
+  it("speaks of the day, not of a count of days, when the report is of one day", () => {
+    const aviso = avisoDeOrigem({ ...incompleto("sem-comandas"), diasImportados: 1 }, undefined, true);
+    const texto = aviso?.frases.join(" ") ?? "";
+    expect(texto).toMatch(/^Este dia veio do sistema antigo\./);
+    expect(texto).not.toMatch(/dias importados|1 dia importado|O período/);
+    expect(avisoDeOrigem({ ...importado, diasImportados: 1 }, undefined, true)?.frases[0]).toMatch(
+      /^Este dia veio do sistema antigo/,
+    );
+  });
+
+  it("never says a day in conflict came from the old system: only the new sales are on screen", () => {
+    const conflito = { ...incompleto("dia-em-conflito"), diasImportados: 1, diasEmConflito: ["2025-11-15"] };
+    const umDia = avisoDeOrigem(conflito, undefined, true)?.frases.join(" ") ?? "";
+    expect(umDia).not.toMatch(/Este dia veio/);
+    expect(umDia).toMatch(
+      /15\/11\/2025 .*total importado do sistema antigo\. Só as vendas do sistema novo aparecem aqui\./,
+    );
+    expect(avisoDeOrigem(conflito)?.frases.join(" ")).toMatch(/foram contadas nesse dia\./);
+  });
+
+  it("says, neutrally, that the origin could not be confirmed when the answer carries none", () => {
+    const aviso = avisoDeOrigem(undefined);
+    expect(aviso?.tom).toBe("info");
+    expect(aviso?.frases.join(" ")).toMatch(/Não foi possível confirmar/);
+  });
+
+  it("says a previous period that is incomplete makes the comparison incomplete", () => {
+    const aviso = avisoDeOrigem(novo, incompleto("filtro"));
+    expect(aviso?.tom).toBe("warning");
+    expect(aviso?.frases[0]).toMatch(/O período anterior/);
+  });
+
+  it("keys a text-only product by its name, with an all-zeros, empty or missing id", () => {
+    const zeros = "00000000-0000-0000-0000-000000000000";
+    expect(chaveDoProduto(zeros, "Chopp antigo")).toBe("nome:Chopp antigo");
+    expect(chaveDoProduto(null, "Porção antiga")).toBe("nome:Porção antiga");
+    expect(chaveDoProduto("", "X")).toBe("nome:X");
+    expect(chaveDoProduto("0197e2e0-0000-7000-8000-0000000000b1", "Chope")).toBe(
+      "0197e2e0-0000-7000-8000-0000000000b1",
+    );
+  });
+
+  it("keys a waiter without account by the name the old system gave", () => {
+    expect(chaveDoGarcom(null, "Zé")).toBe("nome:Zé");
+    expect(chaveDoGarcom("abc", "Zé")).toBe("abc");
   });
 });

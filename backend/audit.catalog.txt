@@ -149,7 +149,9 @@ produto:preco-unidade-definir
 produto:preco-unidade-remover
 promocao:alterar
 promocao:criar
+relatorio:desfazer-importacao-historico
 relatorio:exportar
+relatorio:importar-historico
 relatorio:reconstruir
 relatorio:resumo-destinatario-definir
 relatorio:resumo-destinatario-remover

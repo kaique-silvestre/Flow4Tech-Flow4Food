@@ -2,6 +2,7 @@ import { Button, EmptyState, Notice, useFaixa } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TituloDaTela } from "../pagina/titulo";
+import { OrigemDoNumero } from "../relatorios/OrigemDoNumero";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { Recusado, useDashboard, useNomesDasContas } from "./dados";
@@ -195,6 +196,7 @@ export function DashboardPage() {
 
       {dados && !nada ? (
         <>
+          <OrigemDoNumero atual={dados.origem} />
           <APagar pendencias={pendencias} haWidgets={ligados.size > 0} />
           {dados.placar != null ? <Placar dados={dados.placar} /> : null}
           {cartoes.length > 0 ? (

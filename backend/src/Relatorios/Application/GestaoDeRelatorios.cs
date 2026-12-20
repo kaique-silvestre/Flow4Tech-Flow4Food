@@ -12,7 +12,7 @@ namespace Flow4Tech.Relatorios.Application;
 /// The reports of the organization (F4-0227). The route has already asked the engine for the permission; the unit is always the session's ACTIVE one (never a client value). Reads answer from the
 /// read model only (pre-aggregated by day and unit, fed by events), so a heavy query never touches the tables the salão writes to; the rebuild is one unit of work with its audit record.
 /// </summary>
-public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IDespesasPagasStore despesas, IAuditLog audit, IClock clock)
+public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IDespesasPagasStore despesas, IHistoricoLegadoStore legado, IAuditLog audit, IClock clock)
 {
     /// <summary>The sales of one operating day (the current one when <paramref name="dia"/> is null) of the active unit.</summary>
     public Task<RespostaDeVendas> VendasDoDiaAsync(IRequestContext request, DateOnly? dia, Guid? operadorId, string? metodo, CancellationToken cancellationToken = default)
@@ -34,8 +34,44 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                 var porMetodo = await store.VendasPorMetodoAsync(org, filtro, ct);
                 var porOperador = await store.VendasPorOperadorAsync(org, filtro, ct);
                 var (fechadas, canceladas) = await store.ContarComandasAsync(org, filtro, ct);
-                var totais = new TotaisDeVendas(porMetodo.Sum(m => m.AplicadoCentavos), porMetodo.Sum(m => m.EstornadoCentavos), porMetodo.Sum(m => m.GorjetaCentavos), porMetodo.Sum(m => m.Pagamentos), porMetodo.Sum(m => m.Estornos), fechadas, canceladas);
-                return new RespostaDeVendas(ResultadoDoRelatorio.Ok, new VendasDoDia(filtro.Dia, unidade, RegrasDeRelatorio.Fechado(filtro.Dia, hoje), totais, porMetodo, porOperador));
+
+                // The imported day (F4-0254) is the old system's total of that day; a filter by operator or method cannot cut it, so then it is reported as not covered instead of being dropped silently.
+                var estreito = operadorId is not null || metodo is not null;
+                var diasImportados = await legado.DiasDoPeriodoAsync(org, unidade, filtro.Dia, filtro.Dia, ct);
+                var temNovo = porMetodo.Count > 0 || fechadas + canceladas > 0;
+                DiaLegado? importado = null;
+                OrigemDoPeriodo origem;
+                var ticketIndisponivel = false;
+                if (estreito)
+                {
+                    origem = OrigemDoPeriodo.NaoCobre(diasImportados, MotivosDeLegado.Filtro);
+                }
+                else
+                {
+                    // A day the new system also has sales on counts only those: the imported total stays out and the answer lists the day.
+                    var dia = diasImportados.SingleOrDefault();
+                    var motivos = new List<string>();
+                    if (dia is { EmConflito: false })
+                    {
+                        importado = await legado.DiaAsync(org, unidade, filtro.Dia, ct);
+                        ticketIndisponivel = dia.Comandas is null;
+                        if (ticketIndisponivel)
+                        {
+                            motivos.Add(MotivosDeLegado.SemComandas);
+                        }
+
+                        if (DimensoesDoLegado.Todas.Any(d => !dia.Tem(d)))
+                        {
+                            motivos.Add(MotivosDeLegado.SemAbertura);
+                        }
+                    }
+
+                    origem = OrigemDoPeriodo.Incluido(diasImportados, temNovo, motivos);
+                }
+
+                var totais = new TotaisDeVendas(porMetodo.Sum(m => m.AplicadoCentavos) + (importado?.TotalCentavos ?? 0), porMetodo.Sum(m => m.EstornadoCentavos), porMetodo.Sum(m => m.GorjetaCentavos), porMetodo.Sum(m => m.Pagamentos), porMetodo.Sum(m => m.Estornos), fechadas + (importado?.Comandas ?? 0), canceladas, ticketIndisponivel);
+                var detalhe = importado is null ? null : new VendasLegadasDoDia(importado.TotalCentavos, importado.Comandas, Ordenadas(importado, DimensoesDoLegado.Produto), Ordenadas(importado, DimensoesDoLegado.Metodo), Ordenadas(importado, DimensoesDoLegado.Garcom), [.. DimensoesDoLegado.Todas.Where(d => importado.Linhas.All(l => l.Dimensao != d))]);
+                return new RespostaDeVendas(ResultadoDoRelatorio.Ok, new VendasDoDia(filtro.Dia, unidade, RegrasDeRelatorio.Fechado(filtro.Dia, hoje), totais, porMetodo, porOperador, origem, detalhe));
             },
             cancellationToken);
     }
@@ -63,7 +99,9 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                 }
 
                 var filtro = new FiltroDeHistorico(inicio, fim, unidade, operadorId, metodo, estado, RegrasDeRelatorio.Limite(limite), deslocamento ?? 0);
-                return new RespostaDoHistorico(ResultadoDoRelatorio.Ok, await store.HistoricoAsync(request.Organization.OrganizationId, filtro, ct));
+                var pagina = await store.HistoricoAsync(request.Organization.OrganizationId, filtro, ct);
+                var origem = OrigemDoPeriodo.NaoCobre(await legado.DiasDoPeriodoAsync(request.Organization.OrganizationId, unidade, inicio, fim, ct), MotivosDeLegado.SemDados);
+                return new RespostaDoHistorico(ResultadoDoRelatorio.Ok, pagina with { Origem = origem });
             },
             cancellationToken);
     }
@@ -87,7 +125,8 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                     .Select(g => new CaixaPorOperador(g.Key, g.Count(), g.Sum(t => t.EsperadoCentavos), g.Sum(t => t.ContadoCentavos), g.Sum(t => t.DiferencaCentavos)))
                     .OrderBy(o => o.OperadorId)
                     .ToList();
-                return new RespostaDeCaixa(ResultadoDoRelatorio.Ok, new FechamentoDeCaixa(filtro.De, filtro.Ate, filtro.UnidadeId, turnos.Sum(t => t.EsperadoCentavos), turnos.Sum(t => t.ContadoCentavos), turnos.Sum(t => t.DiferencaCentavos), porOperador, turnos));
+                var origem = await SemDadosLegadosAsync(request, filtro, ct);
+                return new RespostaDeCaixa(ResultadoDoRelatorio.Ok, new FechamentoDeCaixa(filtro.De, filtro.Ate, filtro.UnidadeId, turnos.Sum(t => t.EsperadoCentavos), turnos.Sum(t => t.ContadoCentavos), turnos.Sum(t => t.DiferencaCentavos), porOperador, turnos, origem));
             },
             cancellationToken);
     }
@@ -115,7 +154,7 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                     var insumo = nomes.GetValueOrDefault(p.InsumoId);
                     return new PerdaDoRelatorio(p.MovimentoId, p.Dia, p.InsumoId, insumo?.Nome ?? "", insumo?.UnidadeBase, p.Quantidade, custos ? p.ValorCentavos : null, p.Motivo, p.ResponsavelId);
                 }).ToList();
-                return new RespostaDePerdas(ResultadoDoRelatorio.Ok, new PerdasECortesias(filtro.De, filtro.Ate, filtro.UnidadeId, totaisC.Linhas, totaisC.ValorDeTabelaCentavos, totaisP.Linhas, custos ? totaisP.ValorCentavos : null, cortesias, linhas));
+                return new RespostaDePerdas(ResultadoDoRelatorio.Ok, new PerdasECortesias(filtro.De, filtro.Ate, filtro.UnidadeId, totaisC.Linhas, totaisC.ValorDeTabelaCentavos, totaisP.Linhas, custos ? totaisP.ValorCentavos : null, cortesias, linhas, await SemDadosLegadosAsync(request, filtro, ct)));
             },
             cancellationToken);
     }
@@ -143,9 +182,10 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                 var receita = linhas.Sum(l => l.ReceitaCentavos);
                 var custo = linhas.Sum(l => l.CustoCentavos);
                 var completo = linhas.All(l => l.CustoCompleto);
+                var origem = await SemDadosLegadosAsync(request, filtro, ct);
                 var resumo = custos
-                    ? new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, custo, RegrasDeRelatorio.MargemCentavos(receita, custo, completo), completo ? RegrasDeRelatorio.CmvEmPontosBase(custo, receita) : null, produtos)
-                    : new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, null, null, null, produtos);
+                    ? new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, custo, RegrasDeRelatorio.MargemCentavos(receita, custo, completo), completo ? RegrasDeRelatorio.CmvEmPontosBase(custo, receita) : null, produtos, origem)
+                    : new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, null, null, null, produtos, origem);
                 return new RespostaDeCmv(ResultadoDoRelatorio.Ok, resumo);
             },
             cancellationToken);
@@ -303,28 +343,123 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
         return filtro with { De = de, Ate = ate };
     }
 
+    /// <summary>The report cannot carry the days imported from the old system (cash shifts, frozen cost and paid expenses are not in its summary): says so when the period has any, so the figures are not read as complete.</summary>
+    private async Task<OrigemDoPeriodo> SemDadosLegadosAsync(IRequestContext request, FiltroDePeriodo filtro, CancellationToken ct) =>
+        OrigemDoPeriodo.NaoCobre(await legado.DiasDoPeriodoAsync(request.Organization.OrganizationId, filtro.UnidadeId, filtro.De, filtro.Ate, ct), MotivosDeLegado.SemDados);
+
+    /// <summary>A filter by waiter, method or category cuts the report by something the imported daily totals cannot be cut by.</summary>
+    private static bool Estreita(FiltroDeVendasDoPeriodo filtro) => filtro.GarcomId is not null || filtro.Metodo is not null || filtro.ProdutoIds is not null;
+
+    private static List<LinhaLegada> Ordenadas(DiaLegado dia, string dimensao) => [.. dia.Linhas.Where(l => l.Dimensao == dimensao).OrderByDescending(l => l.ValorCentavos).ThenBy(l => l.NomeChave, StringComparer.Ordinal)];
+
+    private sealed record GarcomMesclado(Guid? GarcomId, string? Nome, int Comandas, long TotalCentavos, long Itens, long ReceitaDosItensCentavos, int ComandasLegado, long TotalLegadoCentavos, bool TemNovo, bool TemLegado);
+
+    private sealed record ProdutoMesclado(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long QuantidadeLegado, long ReceitaLegadoCentavos, bool TemNovo, bool TemLegado);
+
+    /// <summary>The waiters of a period: the new system's and, when the period has imported days and the filter allows, the old system's (a waiter that both know is ONE line; a name that matched no account stays a text line).</summary>
+    private async Task<(List<GarcomMesclado> Linhas, OrigemDoPeriodo Origem)> GarconsDoPeriodoAsync(Guid org, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
+    {
+        var novos = await store.VendasPorGarcomAsync(org, filtro, ct);
+        var linhas = novos.Select(l => new GarcomMesclado(l.GarcomId, null, l.Comandas, l.TotalCentavos, l.Itens, l.ReceitaDosItensCentavos, 0, 0, true, false)).ToList();
+        var dias = await legado.DiasDoPeriodoAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, ct);
+        if (dias.Count == 0)
+        {
+            return (linhas, OrigemDoPeriodo.Sem);
+        }
+
+        if (Estreita(filtro))
+        {
+            return (linhas, OrigemDoPeriodo.NaoCobre(dias, MotivosDeLegado.Filtro));
+        }
+
+        var incluidos = dias.Where(d => !d.EmConflito).ToList();
+        var motivos = new List<string>();
+        if (incluidos.Any(d => !d.TemGarcons))
+        {
+            motivos.Add(MotivosDeLegado.SemAbertura);
+        }
+
+        // Imported money of a waiter without a number of comandas: neither the line nor the total has an average ticket.
+        var semComandas = incluidos.Any(d => d.GarconsSemComandas);
+        if (semComandas)
+        {
+            motivos.Add(MotivosDeLegado.SemComandas);
+        }
+
+        foreach (var l in await legado.SomaPorDimensaoAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, DimensoesDoLegado.Garcom, ct))
+        {
+            var comandas = checked((int)l.Quantidade);
+            var i = l.ReferenciaId is { } id ? linhas.FindIndex(x => x.GarcomId == id) : -1;
+            if (i >= 0)
+            {
+                var x = linhas[i];
+                linhas[i] = x with { Comandas = x.Comandas + comandas, TotalCentavos = x.TotalCentavos + l.ValorCentavos, ComandasLegado = comandas, TotalLegadoCentavos = l.ValorCentavos, TemLegado = true };
+            }
+            else
+            {
+                linhas.Add(new GarcomMesclado(l.ReferenciaId, l.Nome, comandas, l.ValorCentavos, 0, 0, comandas, l.ValorCentavos, false, true));
+            }
+        }
+
+        return ([.. linhas.OrderByDescending(l => l.TotalCentavos)], OrigemDoPeriodo.Incluido(dias, novos.Count > 0, motivos));
+    }
+
+    private async Task<(List<ProdutoMesclado> Linhas, OrigemDoPeriodo Origem)> ProdutosDoPeriodoAsync(Guid org, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
+    {
+        var novos = await store.VendasPorProdutoAsync(org, filtro, ct);
+        var linhas = novos.Select(l => new ProdutoMesclado(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.ReceitaCentavos, 0, 0, true, false)).ToList();
+        var dias = await legado.DiasDoPeriodoAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, ct);
+        if (dias.Count == 0)
+        {
+            return (linhas, OrigemDoPeriodo.Sem);
+        }
+
+        if (Estreita(filtro))
+        {
+            return (linhas, OrigemDoPeriodo.NaoCobre(dias, MotivosDeLegado.Filtro));
+        }
+
+        var motivos = dias.Any(d => !d.EmConflito && !d.TemProdutos) ? new List<string> { MotivosDeLegado.SemAbertura } : [];
+        foreach (var l in await legado.SomaPorDimensaoAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, DimensoesDoLegado.Produto, ct))
+        {
+            var i = l.ReferenciaId is { } id ? linhas.FindIndex(x => x.ProdutoId == id) : -1;
+            if (i >= 0)
+            {
+                var x = linhas[i];
+                linhas[i] = x with { Quantidade = x.Quantidade + l.Quantidade, ReceitaCentavos = x.ReceitaCentavos + l.ValorCentavos, QuantidadeLegado = l.Quantidade, ReceitaLegadoCentavos = l.ValorCentavos, TemLegado = true };
+            }
+            else
+            {
+                linhas.Add(new ProdutoMesclado(l.ReferenciaId ?? Guid.Empty, l.Nome, l.Quantidade, l.ValorCentavos, l.Quantidade, l.ValorCentavos, false, true));
+            }
+        }
+
+        return (linhas, OrigemDoPeriodo.Incluido(dias, novos.Count > 0, motivos));
+    }
+
     private async Task<VendasPorGarcom> PorGarcomAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
     {
         var org = request.Organization.OrganizationId;
-        var atuais = await store.VendasPorGarcomAsync(org, filtro, ct);
+        var (atuais, origem) = await GarconsDoPeriodoAsync(org, filtro, ct);
         var anteriorFiltro = Anterior(filtro);
-        var anteriores = await store.VendasPorGarcomAsync(org, anteriorFiltro, ct);
+        var (anteriores, origemAnterior) = await GarconsDoPeriodoAsync(org, anteriorFiltro, ct);
         var (comandas, total, itens, receita) = (atuais.Sum(l => l.Comandas), atuais.Sum(l => l.TotalCentavos), atuais.Sum(l => l.Itens), atuais.Sum(l => l.ReceitaDosItensCentavos));
         var (comandasAntes, totalAntes, itensAntes, receitaAntes) = (anteriores.Sum(l => l.Comandas), anteriores.Sum(l => l.TotalCentavos), anteriores.Sum(l => l.Itens), anteriores.Sum(l => l.ReceitaDosItensCentavos));
-        var anterior = new AnteriorPorGarcom(anteriorFiltro.De, anteriorFiltro.Ate, comandasAntes, totalAntes, itensAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(total, totalAntes), RegrasDeRelatorio.VariacaoEmPontosBase(itens, itensAntes));
-        var garcons = atuais.Select(l => new VendaDoGarcom(l.GarcomId, l.Comandas, l.TotalCentavos, RegrasDeRelatorio.TicketMedio(l.TotalCentavos, l.Comandas), l.Itens, l.ReceitaDosItensCentavos)).ToList();
-        return new VendasPorGarcom(filtro.De, filtro.Ate, filtro.UnidadeId, comandas, total, RegrasDeRelatorio.TicketMedio(total, comandas), itens, receita, anterior, garcons);
+        var anterior = new AnteriorPorGarcom(anteriorFiltro.De, anteriorFiltro.Ate, comandasAntes, totalAntes, itensAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(total, totalAntes), RegrasDeRelatorio.VariacaoEmPontosBase(itens, itensAntes), origemAnterior);
+        var semComandas = origem.Motivos.Contains(MotivosDeLegado.SemComandas);
+        var garcons = atuais.Select(l => new VendaDoGarcom(l.GarcomId, l.Comandas, l.TotalCentavos, l.TemLegado && semComandas ? null : RegrasDeRelatorio.TicketMedio(l.TotalCentavos, l.Comandas), l.Itens, l.ReceitaDosItensCentavos, OrigensDeRelatorio.De(l.TemNovo, l.TemLegado), l.Nome, l.ComandasLegado, l.TotalLegadoCentavos)).ToList();
+        return new VendasPorGarcom(filtro.De, filtro.Ate, filtro.UnidadeId, comandas, total, semComandas ? null : RegrasDeRelatorio.TicketMedio(total, comandas), itens, receita, anterior, garcons, origem);
     }
 
     private async Task<VendasPorProduto> PorProdutoAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, string ordem, int limite, CancellationToken ct)
     {
         var org = request.Organization.OrganizationId;
-        var atuais = await store.VendasPorProdutoAsync(org, filtro, ct);
+        var (atuais, origem) = await ProdutosDoPeriodoAsync(org, filtro, ct);
         var anteriorFiltro = Anterior(filtro);
-        var anteriores = await store.VendasPorProdutoAsync(org, anteriorFiltro, ct);
+        var (anteriores, origemAnterior) = await ProdutosDoPeriodoAsync(org, anteriorFiltro, ct);
         var (quantidade, receita) = (atuais.Sum(l => l.Quantidade), atuais.Sum(l => l.ReceitaCentavos));
         var (quantidadeAntes, receitaAntes) = (anteriores.Sum(l => l.Quantidade), anteriores.Sum(l => l.ReceitaCentavos));
-        var anterior = new AnteriorPorProduto(anteriorFiltro.De, anteriorFiltro.Ate, quantidadeAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(quantidade, quantidadeAntes), RegrasDeRelatorio.VariacaoEmPontosBase(receita, receitaAntes));
+        var anterior = new AnteriorPorProduto(anteriorFiltro.De, anteriorFiltro.Ate, quantidadeAntes, receitaAntes, RegrasDeRelatorio.VariacaoEmPontosBase(quantidade, quantidadeAntes), RegrasDeRelatorio.VariacaoEmPontosBase(receita, receitaAntes), origemAnterior);
         var ordenados = ordem == RegrasDeRelatorio.OrdemPorReceita
             ? atuais.OrderByDescending(l => l.ReceitaCentavos).ThenByDescending(l => l.Quantidade)
             : atuais.OrderByDescending(l => l.Quantidade).ThenByDescending(l => l.ReceitaCentavos);
@@ -332,9 +467,9 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             .ThenBy(l => l.ProdutoNome, StringComparer.Ordinal)
             .ThenBy(l => l.ProdutoId)
             .Take(limite)
-            .Select(l => new VendaDoProduto(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.ReceitaCentavos, RegrasDeRelatorio.ParticipacaoEmPontosBase(l.ReceitaCentavos, receita)))
+            .Select(l => new VendaDoProduto(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.ReceitaCentavos, RegrasDeRelatorio.ParticipacaoEmPontosBase(l.ReceitaCentavos, receita), OrigensDeRelatorio.De(l.TemNovo, l.TemLegado), l.QuantidadeLegado, l.ReceitaLegadoCentavos))
             .ToList();
-        return new VendasPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, ordem, atuais.Count, quantidade, receita, anterior, produtos);
+        return new VendasPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, ordem, atuais.Count, quantidade, receita, anterior, produtos, origem);
     }
 
     private async Task<PicoDeVendas> PicoAsync(IRequestContext request, FiltroDeVendasDoPeriodo filtro, CancellationToken ct)
@@ -345,33 +480,40 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
         var porHora = Enumerable.Range(0, 24).Select(h => new PicoPorHora(h, celulas.Where(c => c.Hora == h).Sum(c => c.Comandas), celulas.Where(c => c.Hora == h).Sum(c => c.TotalCentavos))).ToList();
         var porDia = Enumerable.Range(0, 7).Select(d => new PicoPorDiaDaSemana(d, celulas.Where(c => c.DiaDaSemana == d).Sum(c => c.Comandas), celulas.Where(c => c.DiaDaSemana == d).Sum(c => c.TotalCentavos))).ToList();
         var pico = celulas.OrderByDescending(c => c.Comandas).ThenByDescending(c => c.TotalCentavos).ThenBy(c => c.DiaDaSemana).ThenBy(c => c.Hora).FirstOrDefault();
-        return new PicoDeVendas(filtro.De, filtro.Ate, filtro.UnidadeId, linhas.Sum(l => l.Comandas), linhas.Where(l => l.Hora is null).Sum(l => l.Comandas), pico, celulas, porHora, porDia);
+        var origem = OrigemDoPeriodo.NaoCobre(await legado.DiasDoPeriodoAsync(request.Organization.OrganizationId, filtro.UnidadeId, filtro.De, filtro.Ate, ct), MotivosDeLegado.SemDados);
+        return new PicoDeVendas(filtro.De, filtro.Ate, filtro.UnidadeId, linhas.Sum(l => l.Comandas), linhas.Where(l => l.Hora is null).Sum(l => l.Comandas), pico, celulas, porHora, porDia, origem);
     }
 
     private static readonly string[] DiasDaSemana = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
 
     private static string CsvDeGarcons(VendasPorGarcom r, IReadOnlyDictionary<Guid, string> contas)
     {
-        List<IReadOnlyList<string>> linhas = [["Garcom", "Comandas", "Total", "Ticket medio", "Itens", "Receita dos itens"]];
-        linhas.AddRange(r.Garcons.Select(g => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(g.GarcomId is { } id ? contas.GetValueOrDefault(id, "") : ""), CsvDeRelatorio.Numero(g.Comandas), CsvDeRelatorio.Dinheiro(g.TotalCentavos), g.TicketMedioCentavos is { } t ? CsvDeRelatorio.Dinheiro(t) : "", CsvDeRelatorio.Numero(g.Itens), CsvDeRelatorio.Dinheiro(g.ReceitaDosItensCentavos)]));
-        linhas.Add([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Comandas), CsvDeRelatorio.Dinheiro(r.TotalCentavos), r.TicketMedioCentavos is { } m ? CsvDeRelatorio.Dinheiro(m) : "", CsvDeRelatorio.Numero(r.Itens), CsvDeRelatorio.Dinheiro(r.ReceitaDosItensCentavos)]);
+        // The Origem column only exists when imported history is in the figures and the Aviso column only when the report is not whole, so a plain report keeps its columns.
+        var (origem, aviso) = (r.Origem.IncluiLegado, r.Origem.Motivo);
+        List<IReadOnlyList<string>> linhas = [Com(["Garcom", "Comandas", "Total", "Ticket medio", "Itens", "Receita dos itens"], origem, "Origem", aviso is not null, "Aviso")];
+        linhas.AddRange(r.Garcons.Select(g => Com([CsvDeRelatorio.Texto(g.GarcomId is { } id && contas.TryGetValue(id, out var nome) ? nome : g.Nome ?? ""), CsvDeRelatorio.Numero(g.Comandas), CsvDeRelatorio.Dinheiro(g.TotalCentavos), g.TicketMedioCentavos is { } t ? CsvDeRelatorio.Dinheiro(t) : "", CsvDeRelatorio.Numero(g.Itens), CsvDeRelatorio.Dinheiro(g.ReceitaDosItensCentavos)], origem, g.Origem, aviso is not null, aviso ?? "")));
+        linhas.Add(Com([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Comandas), CsvDeRelatorio.Dinheiro(r.TotalCentavos), r.TicketMedioCentavos is { } m ? CsvDeRelatorio.Dinheiro(m) : "", CsvDeRelatorio.Numero(r.Itens), CsvDeRelatorio.Dinheiro(r.ReceitaDosItensCentavos)], origem, r.Origem.Origem, aviso is not null, aviso ?? ""));
         return CsvDeRelatorio.Documento(linhas);
     }
 
     private static string CsvDeProdutos(VendasPorProduto r)
     {
-        List<IReadOnlyList<string>> linhas = [["Produto", "Quantidade", "Receita", "Participacao (%)"]];
-        linhas.AddRange(r.Produtos.Select(p => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(p.ProdutoNome), CsvDeRelatorio.Numero(p.Quantidade), CsvDeRelatorio.Dinheiro(p.ReceitaCentavos), p.ParticipacaoPontosBase is { } x ? CsvDeRelatorio.Percentual(x) : ""]));
-        linhas.Add([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Quantidade), CsvDeRelatorio.Dinheiro(r.ReceitaCentavos), ""]);
+        var (origem, aviso) = (r.Origem.IncluiLegado, r.Origem.Motivo);
+        List<IReadOnlyList<string>> linhas = [Com(["Produto", "Quantidade", "Receita", "Participacao (%)"], origem, "Origem", aviso is not null, "Aviso")];
+        linhas.AddRange(r.Produtos.Select(p => Com([CsvDeRelatorio.Texto(p.ProdutoNome), CsvDeRelatorio.Numero(p.Quantidade), CsvDeRelatorio.Dinheiro(p.ReceitaCentavos), p.ParticipacaoPontosBase is { } x ? CsvDeRelatorio.Percentual(x) : ""], origem, p.Origem, aviso is not null, aviso ?? "")));
+        linhas.Add(Com([CsvDeRelatorio.Texto("Total"), CsvDeRelatorio.Numero(r.Quantidade), CsvDeRelatorio.Dinheiro(r.ReceitaCentavos), ""], origem, r.Origem.Origem, aviso is not null, aviso ?? ""));
         return CsvDeRelatorio.Documento(linhas);
     }
 
     private static string CsvDePico(PicoDeVendas r)
     {
-        List<IReadOnlyList<string>> linhas = [["Dia da semana", "Hora", "Comandas", "Total"]];
-        linhas.AddRange(r.Celulas.Select(c => (IReadOnlyList<string>)[CsvDeRelatorio.Texto(DiasDaSemana[c.DiaDaSemana]), CsvDeRelatorio.Numero(c.Hora), CsvDeRelatorio.Numero(c.Comandas), CsvDeRelatorio.Dinheiro(c.TotalCentavos)]));
+        var aviso = r.Origem.Motivo;
+        List<IReadOnlyList<string>> linhas = [Com(["Dia da semana", "Hora", "Comandas", "Total"], false, "", aviso is not null, "Aviso")];
+        linhas.AddRange(r.Celulas.Select(c => Com([CsvDeRelatorio.Texto(DiasDaSemana[c.DiaDaSemana]), CsvDeRelatorio.Numero(c.Hora), CsvDeRelatorio.Numero(c.Comandas), CsvDeRelatorio.Dinheiro(c.TotalCentavos)], false, "", aviso is not null, aviso ?? "")));
         return CsvDeRelatorio.Documento(linhas);
     }
+
+    private static string[] Com(string[] celulas, bool comOrigem, string origem, bool comAviso, string aviso) => [.. celulas, .. comOrigem ? (string[])[origem] : [], .. comAviso ? (string[])[aviso] : []];
 
     private async Task<PeriodoDoDre> PeriodoDoDreAsync(IRequestContext request, FiltroDePeriodo filtro, bool custos, CancellationToken ct)
     {
@@ -381,15 +523,16 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
         var pagas = await despesas.PorCategoriaAsync(org, filtro.UnidadeId, filtro.De, filtro.Ate, ct);
         var totalDespesas = pagas.Sum(d => d.TotalCentavos);
         var lista = pagas.Select(d => new DespesaDoDre(d.CategoriaId, d.Categoria, d.TotalCentavos, d.Pagamentos)).ToList();
+        var origem = await SemDadosLegadosAsync(request, filtro, ct);
         if (!custos)
         {
-            return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, null, null, null, totalDespesas, lista, null);
+            return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, null, null, null, totalDespesas, lista, null, origem);
         }
 
         var linhas = await store.CmvAsync(org, filtro, ct);
         var cmv = linhas.Sum(l => l.CustoCentavos);
         var completo = linhas.All(l => l.CustoCompleto);
-        return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, cmv, completo, completo ? liquida - cmv : null, totalDespesas, lista, RegrasDeRelatorio.Resultado(liquida, cmv, completo, totalDespesas));
+        return new PeriodoDoDre(filtro.De, filtro.Ate, receita.BrutaCentavos, receita.EstornosCentavos, liquida, receita.ComandasFechadas, cmv, completo, completo ? liquida - cmv : null, totalDespesas, lista, RegrasDeRelatorio.Resultado(liquida, cmv, completo, totalDespesas), origem);
     }
 
     /// <summary>The period of a query (today when none is given) in the active unit, or null when it is not valid.</summary>

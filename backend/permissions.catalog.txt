@@ -118,6 +118,7 @@ recuperacao:redefinir
 recuperacao:solicitar
 relatorio:configurar-resumo-do-dia
 relatorio:exportar
+relatorio:importar-historico
 relatorio:reconstruir
 relatorio:ver-caixa
 relatorio:ver-custos

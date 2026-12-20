@@ -17,6 +17,8 @@ import { useState } from "react";
 import { Consulta, Quadro } from "./AbasDeFechamento";
 import { exportarRelatorio, type Intervalo, type RelatorioExportavel } from "./dados";
 import {
+  chaveDoGarcom,
+  chaveDoProduto,
   DIAS_DA_SEMANA,
   type FiltrosDeVendas,
   filtrosLigados,
@@ -35,6 +37,7 @@ import {
   variacaoEmPalavras,
   variacaoEmPontos,
 } from "./logica";
+import { OrigemDoNumero, SeloDeOrigem } from "./OrigemDoNumero";
 
 type PorGarcom = components["schemas"]["VendasPorGarcomDto"];
 type VendaDoGarcom = components["schemas"]["VendaDoGarcomDto"];
@@ -233,17 +236,24 @@ export function AbaGarcom({
     >
       {(v) => {
         const comandas = Number(v.comandas);
+        const origem = <OrigemDoNumero atual={v.origem} anterior={v.anterior?.origem} />;
         if (comandas === 0 && v.garcons.length === 0) {
-          return <SemVendas filtrado={filtrado} limpar={limpar} />;
+          return (
+            <>
+              {origem}
+              <SemVendas filtrado={filtrado} limpar={limpar} />
+            </>
+          );
         }
 
         const a = v.anterior;
         const ticketAnterior = Number(a.comandas) > 0 ? Number(a.totalCentavos) / Number(a.comandas) : 0;
         const total = Number(v.totalCentavos);
         const nomeDe = (g: VendaDoGarcom) =>
-          g.garcomId === null ? "Sem garçom registrado" : nomeDoOperador(g.garcomId, nomes);
+          g.garcomId === null ? (g.nome ?? "Sem garçom registrado") : nomeDoOperador(g.garcomId, nomes);
         return (
           <>
+            {origem}
             <StatGrid label="Resumo das vendas por garçom">
               <StatCard
                 label="Vendas"
@@ -276,9 +286,18 @@ export function AbaGarcom({
               descricao={`${periodoEmPalavras(v.de, v.ate)}, do que mais vendeu para o que menos vendeu.`}
               lista={lista}
               linhas={v.garcons}
-              chave={(g) => g.garcomId ?? "sem-garcom"}
+              chave={(g) => chaveDoGarcom(g.garcomId, g.nome)}
               colunas={[
-                { key: "garcom", header: "Garçom", cell: (g) => <b>{nomeDe(g)}</b> },
+                {
+                  key: "garcom",
+                  header: "Garçom",
+                  cell: (g) => (
+                    <span className="relatorios-com-selo">
+                      <b>{nomeDe(g)}</b>
+                      <SeloDeOrigem origem={g.origem} />
+                    </span>
+                  ),
+                },
                 {
                   key: "comandas",
                   header: "Comandas",
@@ -315,7 +334,12 @@ export function AbaGarcom({
                 },
               ]}
               item={(g) => ({
-                titulo: nomeDe(g),
+                titulo: (
+                  <span className="relatorios-com-selo">
+                    {nomeDe(g)}
+                    <SeloDeOrigem origem={g.origem} />
+                  </span>
+                ),
                 detalhe: `${pluralizar(Number(g.comandas), "comanda", "comandas")} · ${pluralizar(Number(g.itens), "item", "itens")} · ${porcento(Number(g.totalCentavos), total)}% do total`,
                 fim: <b className="f4-num">{dinheiro(g.totalCentavos)}</b>,
               })}
@@ -338,8 +362,14 @@ export function AbaProdutos({ consulta, lista, filtrado, limpar }: AbaProps<PorP
       falha="Não foi possível carregar as vendas por produto."
     >
       {(v) => {
+        const origem = <OrigemDoNumero atual={v.origem} anterior={v.anterior?.origem} />;
         if (v.produtos.length === 0) {
-          return <SemVendas filtrado={filtrado} limpar={limpar} />;
+          return (
+            <>
+              {origem}
+              <SemVendas filtrado={filtrado} limpar={limpar} />
+            </>
+          );
         }
 
         const a = v.anterior;
@@ -350,6 +380,7 @@ export function AbaProdutos({ consulta, lista, filtrado, limpar }: AbaProps<PorP
             : undefined;
         return (
           <>
+            {origem}
             <div className="relatorios-tres">
               <StatGrid label="Resumo das vendas por produto">
                 <StatCard
@@ -370,7 +401,7 @@ export function AbaProdutos({ consulta, lista, filtrado, limpar }: AbaProps<PorP
               descricao={`Do que mais vendeu para o que menos vendeu, por ${v.ordem === "receita" ? "receita" : "quantidade"}.`}
               lista={lista}
               linhas={v.produtos}
-              chave={(p) => p.produtoId}
+              chave={(p) => chaveDoProduto(p.produtoId, p.produtoNome)}
               aviso={aviso}
               colunas={[
                 {
@@ -378,7 +409,16 @@ export function AbaProdutos({ consulta, lista, filtrado, limpar }: AbaProps<PorP
                   header: "#",
                   cell: (p) => <span className="f4-num">{v.produtos.indexOf(p) + 1}</span>,
                 },
-                { key: "produto", header: "Produto", cell: (p) => <b>{p.produtoNome}</b> },
+                {
+                  key: "produto",
+                  header: "Produto",
+                  cell: (p) => (
+                    <span className="relatorios-com-selo">
+                      <b>{p.produtoNome}</b>
+                      <SeloDeOrigem origem={p.origem} />
+                    </span>
+                  ),
+                },
                 {
                   key: "qtd",
                   header: "Vendidos",
@@ -403,8 +443,13 @@ export function AbaProdutos({ consulta, lista, filtrado, limpar }: AbaProps<PorP
                 },
               ]}
               item={(p) => ({
-                titulo: `${v.produtos.indexOf(p) + 1}. ${p.produtoNome}`,
-                detalhe: `${pluralizar(Number(p.quantidade), "vendido", "vendidos")}${p.participacaoPontosBase === null ? "" : ` · ${pontosEmPorcento(p.participacaoPontosBase)} da receita`}`,
+                titulo: (
+                  <span className="relatorios-com-selo">
+                    {`${v.produtos.indexOf(p) + 1}. ${p.produtoNome}`}
+                    <SeloDeOrigem origem={p.origem} />
+                  </span>
+                ),
+                detalhe: `${pluralizar(Number(p.quantidade), "vendido", "vendidos")}${p.participacaoPontosBase === null ? "" : ` · ${pontosEmPorcento(p.participacaoPontosBase)} da receita`}${p.origem === "misto" && Number(p.quantidadeLegado) > 0 ? ` · ${Number(p.quantidadeLegado)} do sistema antigo` : ""}`,
                 fim: <b className="f4-num">{dinheiro(p.receitaCentavos)}</b>,
               })}
             />
@@ -458,7 +503,12 @@ export function AbaPico({ consulta, filtrado, limpar }: Omit<AbaProps<Pico>, "li
       {(v) => {
         const comandas = Number(v.comandas);
         if (comandas === 0 || v.pico === null) {
-          return <SemVendas filtrado={filtrado} limpar={limpar} />;
+          return (
+            <>
+              <OrigemDoNumero atual={v.origem} />
+              <SemVendas filtrado={filtrado} limpar={limpar} />
+            </>
+          );
         }
 
         const horas = v.porHora.filter((h) => Number(h.comandas) > 0);
@@ -485,6 +535,7 @@ export function AbaPico({ consulta, filtrado, limpar }: Omit<AbaProps<Pico>, "li
         const semHorario = Number(v.comandasSemHorario);
         return (
           <>
+            <OrigemDoNumero atual={v.origem} />
             <StatGrid label="Resumo do pico de vendas">
               <StatCard
                 label="Pico"

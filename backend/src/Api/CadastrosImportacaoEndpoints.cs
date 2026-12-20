@@ -3,6 +3,7 @@ using Flow4Tech.Clientes.Application;
 using Flow4Tech.Equipe.Application;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Financeiro.Application;
+using Flow4Tech.Relatorios.Application;
 
 namespace Flow4Tech.Api;
 
@@ -23,11 +24,16 @@ internal sealed record CadastroAplicadoDto(Guid ImportacaoId, bool JaAplicada, R
 
 internal sealed record CadastroDesfeitoDto(Guid ImportacaoId, int Revertidos);
 
+/// <summary>An import of the summarized sales history, as the screen that undoes one lists it. <c>PrimeiroDia</c> and <c>UltimoDia</c> are the days it created; <c>Desfeita</c> is true once undone.</summary>
+internal sealed record ImportacaoDoHistoricoDto(Guid Id, DateTimeOffset CriadoEm, Guid CriadoPor, string? CriadoPorNome, Guid UnidadeId, string? UnidadeNome, DateOnly PrimeiroDia, DateOnly UltimoDia, int Dias, long TotalCentavos, bool Desfeita, DateTimeOffset? DesfeitaEm);
+
+internal sealed record ImportacoesDoHistoricoDto(List<ImportacaoDoHistoricoDto> Importacoes);
+
 /// <summary>
 /// Preview, apply and undo of the registers imported by sheet (F4-0235): customers, open commissions, open bills and recipes (F4-0253) share one shape, one engine and the file limits of the other imports. Error codes:
 /// <c>formato-invalido</c>, <c>arquivo-invalido</c>, <c>arquivo-grande</c>, <c>linhas-demais</c>, <c>arquivo-com-macro</c>, <c>arquivo-com-formula</c> (with <c>Linha</c>), <c>invalido</c> (400);
 /// <c>importacao-nao-encontrada</c> (404); <c>importacao-id-reutilizado</c>, <c>cadastro-desatualizado</c>, <c>importacao-ja-desfeita</c>, <c>importacao-nao-recente</c> and, when an undo is blocked, the reason
-/// (<c>cliente-com-fiado</c>, <c>comissao-ja-paga</c>, <c>conta-com-pagamento</c>, <c>ficha-alterada-depois</c>, <c>ficha-ja-usada-em-venda</c>), and <c>fichas-ocupadas</c> when sales in flight keep the recipes lock busy for about a second (apply and undo, nothing written: try again) (409).
+/// (<c>cliente-com-fiado</c>, <c>comissao-ja-paga</c>, <c>conta-com-pagamento</c>, <c>ficha-alterada-depois</c>, <c>ficha-ja-usada-em-venda</c>), and <c>fichas-ocupadas</c> when sales in flight keep the recipes lock busy for about a second (apply and undo, nothing written: try again) (409). The summarized sales history (F4-0254) shares the shape under <c>/relatorios/historico-legado/importacao</c> (its undo is never blocked).
 /// </summary>
 internal static class CadastrosImportacaoEndpoints
 {
@@ -41,6 +47,17 @@ internal static class CadastrosImportacaoEndpoints
         Mapear<ImportadorDeComissoes>(app, "/equipe/comissoes/importacao", "DeComissoes", EquipePermissions.ImportarComissoes, ModeloDaImportacaoDeComissoes.Colunas, ModeloDaImportacaoDeComissoes.ExemploCsv);
         Mapear<ImportadorDeContasAPagar>(app, "/financeiro/contas-a-pagar/importacao", "DeContasAPagar", FinanceiroPermissions.ImportarContas, ModeloDaImportacaoDeContas.Colunas, ModeloDaImportacaoDeContas.ExemploCsv);
         Mapear<ImportadorDeFichas>(app, "/estoque/fichas/importacao", "DeFichas", FichaPermissions.Importar, ModeloDaImportacaoDeFichas.Colunas, ModeloDaImportacaoDeFichas.ExemploCsv);
+        Mapear<ImportadorDoHistoricoLegado>(app, "/relatorios/historico-legado/importacao", "DoHistoricoLegado", RelatoriosPermissions.ImportarHistorico, ModeloDoHistoricoLegado.Colunas, ModeloDoHistoricoLegado.ExemploCsv);
+
+        // The imports of the history, newest first, undone ones included: any of them can be undone at any time, so the screen needs to find the old ones.
+        app.MapGet("/relatorios/historico-legado/importacoes", async (RequestContextAccessor request, ConsultaDasImportacoesDoHistorico consulta, CancellationToken cancellationToken) =>
+                Results.Ok(new ImportacoesDoHistoricoDto([.. (await consulta.ListarAsync(request, cancellationToken)).Select(i => new ImportacaoDoHistoricoDto(i.Id, i.CriadoEm, i.CriadoPor, i.CriadoPorNome, i.UnidadeId, i.UnidadeNome, i.PrimeiroDia, i.UltimoDia, i.Dias, i.TotalCentavos, i.Desfeita, i.DesfeitaEm))])))
+            .WithName("listarImportacoesDoHistoricoLegado")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.ImportarHistorico)
+            .Produces<ImportacoesDoHistoricoDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
 
     private static void Mapear<T>(IEndpointRouteBuilder app, string rota, string nome, string permissao, IReadOnlyList<string> colunas, string exemplo)

@@ -438,7 +438,6 @@ describe("undo refusals are said in plain Portuguese", () => {
     [1, "comissao-ja-paga", /já foi paga/],
     [2, "conta-com-pagamento", /já tem pagamento/],
     [0, "importacao-nao-recente", /Só a importação mais recente pode ser desfeita/],
-    [0, "importacao-ja-desfeita", /já foi desfeita/],
   ] as const)("case %i: %s", async (i, codigo, texto) => {
     const c = CASOS[i] as Caso;
     const id = "0197e2e0-0000-7000-8000-000000000042";
@@ -457,6 +456,30 @@ describe("undo refusals are said in plain Portuguese", () => {
     const alerta = await screen.findByRole("alert");
     expect(alerta).toHaveTextContent(texto);
     expect(alerta.textContent).not.toContain(codigo);
+  });
+});
+
+describe("an import that was already undone", () => {
+  it("is shown as undone, not as a failure with the red button still there", async () => {
+    const c = CASOS[0] as Caso;
+    const id = "0197e2e0-0000-7000-8000-000000000042";
+    stubRede(
+      base(c, {
+        [`POST ${c.rota}/previa`]: json(valida),
+        [`POST ${c.rota}`]: json(aplicada({ importacaoId: id }), { status: 201 }),
+        [`POST ${c.rota}/${id}/desfazer`]: json({ codigo: "importacao-ja-desfeita" }, { status: 409 }),
+      }),
+    );
+    await renderEm(c.tela);
+    await escolher();
+    await userEvent.click(await screen.findByRole("button", { name: "Confirmar importação" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer esta importação" }));
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer importação" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Importação desfeita" })).toBeInTheDocument();
+    expect(screen.getAllByText(/já tinha sido desfeita/)).toHaveLength(1);
+    expect(screen.getByText("Nada foi alterado agora.", { selector: "p[role=status]" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desfazer importação" })).toBeNull();
+    expect(screen.queryByText("As mudanças já estão valendo.")).toBeNull();
   });
 });
 

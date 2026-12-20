@@ -16,11 +16,21 @@ const MARINA = "0197e2e0-0000-7000-8000-0000000000b1";
 const UNIDADE = "0197e2e0-0000-7000-8000-0000000000a1";
 const periodo = { de: "2026-12-09", ate: "2026-12-09", unidadeId: UNIDADE };
 
+const ORIGEM_NOVA = {
+  origem: "novo",
+  diasImportados: 0,
+  incluiLegado: false,
+  completo: true,
+  motivo: null,
+  motivos: [],
+  diasEmConflito: [],
+};
 const fechamento: Fechamento = {
   ...periodo,
   esperadoCentavos: 30_000,
   contadoCentavos: 29_900,
   diferencaCentavos: -100,
+  origem: ORIGEM_NOVA,
   porOperador: [
     {
       operadorId: MARINA,
@@ -54,6 +64,7 @@ const ausente = <T,>(corpo: object) => corpo as unknown as T;
 const perdas = (comCusto: boolean): Perdas =>
   ausente<Perdas>({
     ...periodo,
+    origem: ORIGEM_NOVA,
     totalDeCortesias: 1,
     valorDeTabelaDasCortesiasCentavos: 2500,
     totalDePerdas: 1,
@@ -90,6 +101,7 @@ const cmv = (comCusto: boolean): Cmv =>
   ausente<Cmv>({
     ...periodo,
     receitaCentavos: 10_000,
+    origem: ORIGEM_NOVA,
     ...(comCusto ? { custoCentavos: 3000, margemCentavos: 7000, cmvPontosBase: 3000 } : {}),
     produtos: [
       {

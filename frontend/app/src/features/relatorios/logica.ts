@@ -253,3 +253,135 @@ export const DIAS_DA_SEMANA = [
 export function horaEmPalavras(hora: number | string): string {
   return `${Number(hora)}h`;
 }
+
+/** Where the figures of a period come from, as the report answers it (`origem` of each report). */
+export interface OrigemDoPeriodo {
+  origem: string;
+  diasImportados: number | string;
+  incluiLegado: boolean;
+  completo: boolean;
+  motivo: string | null | undefined;
+  /** Every reason, the most serious first; older answers carry only `motivo`. */
+  motivos?: readonly string[] | null | undefined;
+  /** The imported days left out because the new system also has sales on them. */
+  diasEmConflito?: readonly string[] | null | undefined;
+}
+
+export interface AvisoDeOrigem {
+  /** `warning`: the number on screen is NOT the whole period. `info`: it is whole, and says part of it is imported. */
+  tom: "info" | "warning";
+  titulo: string;
+  /** One sentence each; the screen draws them as one paragraph. */
+  frases: string[];
+}
+
+const diasEmPalavras = (n: number) =>
+  pluralizar(n, "dia importado do sistema antigo", "dias importados do sistema antigo");
+
+function quemTem(dias: readonly string[]): string {
+  if (dias.length === 0) {
+    return "Algum desses dias tem";
+  }
+
+  return dias.length === 1 ? `O dia ${dataCurta(dias[0] ?? "")} tem` : `Os dias ${dias.map(dataCurta).join(", ")} têm`;
+}
+
+/** The sentence for one reason a number is not the whole period. An unknown reason (a newer server) gets a safe generic sentence. */
+function fraseDoMotivo(motivo: string | null | undefined, conflitos: readonly string[], umDia = false): string {
+  const esse = umDia ? "Este dia" : "Alguns desses dias";
+  switch (motivo) {
+    case "filtro":
+      return "O filtro deixa esses dias de fora. O número mostrado não é o total do período: tire os filtros para incluí-los.";
+    case "legado-sem-dados":
+      return `O histórico antigo não traz este dado: o número mostrado vem só do sistema novo e não é o total ${umDia ? "do dia" : "do período"}.`;
+    case "sem-abertura":
+      return `${esse} foi importado só com o total, sem a divisão por produto, forma de pagamento ou garçom. Esta divisão não mostra o total ${umDia ? "do dia" : "do período"}.`;
+    case "sem-comandas":
+      return `O histórico antigo não diz quantas comandas houve, então o ticket médio e a contagem de comandas não valem para ${umDia ? "o dia" : "o período inteiro"}.`;
+    case "dia-em-conflito":
+      return `${quemTem(conflitos)} vendas no sistema novo e também um total importado do sistema antigo. ${umDia ? "Só as vendas do sistema novo aparecem aqui." : `Só as vendas do sistema novo foram contadas ${conflitos.length === 1 ? "nesse dia" : "nesses dias"}.`}`;
+    default:
+      return "Este relatório não cobre tudo o que veio dele. O número mostrado está incompleto.";
+  }
+}
+
+/** What the period says about its own completeness; null when nothing came from the old system and nothing is missing. */
+function frasesDoPeriodo(
+  o: OrigemDoPeriodo,
+  quem: "periodo" | "anterior",
+  umDia: boolean,
+): { incompleto: boolean; frases: string[] } | null {
+  const dias = Number(o.diasImportados);
+  const sujeito = quem === "periodo" ? "O período" : "O período anterior";
+  // One day on screen: the notice speaks of that day, never of how many days the period has.
+  const esteDia = umDia && quem === "periodo";
+  if (!o.incluiLegado && o.completo && dias === 0) {
+    return null;
+  }
+
+  if (o.completo) {
+    return {
+      incompleto: false,
+      frases: [
+        esteDia
+          ? "Este dia veio do sistema antigo, com totais resumidos: sem comandas, sem horário e sem pagamentos individuais."
+          : `${sujeito} inclui ${diasEmPalavras(dias)}, com totais resumidos: sem comandas, sem horário e sem pagamentos individuais.`,
+      ],
+    };
+  }
+
+  const motivos = o.motivos && o.motivos.length > 0 ? o.motivos : [o.motivo];
+  return {
+    incompleto: true,
+    frases: [
+      // A day in conflict shows only the new system's sales: saying it "came from the old system" would contradict the numbers below.
+      ...(esteDia
+        ? motivos.includes("dia-em-conflito")
+          ? []
+          : ["Este dia veio do sistema antigo."]
+        : [`${sujeito} tem ${diasEmPalavras(dias)}.`]),
+      ...[...new Set(motivos)].map((m) => fraseDoMotivo(m, o.diasEmConflito ?? [], esteDia)),
+    ],
+  };
+}
+
+/** The notice for a report: why a number may be partial and which days came from the old system. Never says "complete" for a number the server called incomplete. */
+// An answer without `origem` (the schema says it is required; an API one version behind the front, during a deploy) does not break the screen: it says, neutrally, that the origin could not be confirmed.
+export function avisoDeOrigem(
+  atual: OrigemDoPeriodo | undefined,
+  anterior?: OrigemDoPeriodo,
+  umDia = false,
+): AvisoDeOrigem | null {
+  if (!atual) {
+    return {
+      tom: "info",
+      titulo: "Origem do número não confirmada",
+      frases: ["Não foi possível confirmar se há dias do sistema antigo neste relatório."],
+    };
+  }
+
+  const a = frasesDoPeriodo(atual, "periodo", umDia);
+  const b = anterior ? frasesDoPeriodo(anterior, "anterior", false) : null;
+  if (!a && !b) {
+    return null;
+  }
+
+  const incompleto = (a?.incompleto ?? false) || (b?.incompleto ?? false);
+  return {
+    tom: incompleto ? "warning" : "info",
+    titulo: incompleto ? "Número incompleto: há dias do sistema antigo" : "Inclui dias do sistema antigo",
+    frases: [...(a?.frases ?? []), ...(b?.frases ?? [])],
+  };
+}
+
+/** The key of a product row: the all-zeros id of a text-only product (it has no registered product) is no identity, so its name is. */
+export function chaveDoProduto(produtoId: string | null | undefined, nome: string): string {
+  return !produtoId || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(produtoId) ? `nome:${nome}` : produtoId;
+}
+
+/** The key of a waiter row: the account, or the name the old system gave when no account matched. */
+export function chaveDoGarcom(garcomId: string | null, nome: string | null | undefined): string {
+  return garcomId ?? `nome:${nome ?? "sem-garcom"}`;
+}
+
+export const ROTULO_DA_ORIGEM: Readonly<Record<string, string>> = { legado: "Sistema antigo", misto: "Novo e antigo" };

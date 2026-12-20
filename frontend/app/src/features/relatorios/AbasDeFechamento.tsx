@@ -17,6 +17,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Recusado } from "./dados";
 import {
+  chaveDoProduto,
   cmvEmPorcento,
   nomeDoOperador,
   periodoEmPalavras,
@@ -25,6 +26,7 @@ import {
   rotuloDoTipoDeCortesia,
   veredictoDaDiferenca,
 } from "./logica";
+import { OrigemDoNumero } from "./OrigemDoNumero";
 
 type Turno = components["schemas"]["TurnoDeCaixaDto"];
 type CaixaDoOperador = components["schemas"]["CaixaPorOperadorDto"];
@@ -209,11 +211,15 @@ export function AbaCaixa({
     >
       {(f) =>
         f.turnos.length === 0 ? (
-          <EmptyState title="Nenhum turno fechado neste período.">
-            Os turnos aparecem aqui depois do fechamento do caixa. Mude o período para ver outros dias.
-          </EmptyState>
+          <>
+            <OrigemDoNumero atual={f.origem} />
+            <EmptyState title="Nenhum turno fechado neste período.">
+              Os turnos aparecem aqui depois do fechamento do caixa. Mude o período para ver outros dias.
+            </EmptyState>
+          </>
         ) : (
           <>
+            <OrigemDoNumero atual={f.origem} />
             <StatGrid label="Resumo do caixa">
               <StatCard label="Esperado" value={dinheiro(f.esperadoCentavos)} note="Dinheiro que o sistema previa." />
               <StatCard label="Informado" value={dinheiro(f.contadoCentavos)} note="Dinheiro contado no fechamento." />
@@ -347,14 +353,18 @@ export function AbaPerdas({
           Number(p.totalDeCortesias) === 0;
         if (vazio) {
           return (
-            <EmptyState title="Nenhuma perda nem cortesia neste período.">
-              Cortesias, brindes e baixas por perda aparecem aqui com o motivo e quem respondeu por elas.
-            </EmptyState>
+            <>
+              <OrigemDoNumero atual={p.origem} />
+              <EmptyState title="Nenhuma perda nem cortesia neste período.">
+                Cortesias, brindes e baixas por perda aparecem aqui com o motivo e quem respondeu por elas.
+              </EmptyState>
+            </>
           );
         }
 
         return (
           <>
+            <OrigemDoNumero atual={p.origem} />
             <StatGrid label="Resumo de perdas e cortesias">
               <StatCard
                 label="Cortesias e brindes"
@@ -514,15 +524,19 @@ export function AbaCmv({
       {(c) => {
         if (c.produtos.length === 0) {
           return (
-            <EmptyState title="Nenhum produto vendido neste período.">
-              O CMV aparece quando há comandas fechadas com produtos do cardápio no período.
-            </EmptyState>
+            <>
+              <OrigemDoNumero atual={c.origem} />
+              <EmptyState title="Nenhum produto vendido neste período.">
+                O CMV aparece quando há comandas fechadas com produtos do cardápio no período.
+              </EmptyState>
+            </>
           );
         }
 
         const custos = verCustos && c.custoCentavos != null;
         return (
           <>
+            <OrigemDoNumero atual={c.origem} />
             <StatGrid label="Resumo do CMV">
               <StatCard
                 label="Receita dos produtos"
@@ -557,7 +571,7 @@ export function AbaCmv({
               descricao={custos ? "Do que mais custa para o que menos custa." : "Quanto cada produto vendeu e faturou."}
               lista={lista}
               linhas={c.produtos}
-              chave={(p) => p.produtoId}
+              chave={(p) => chaveDoProduto(p.produtoId, p.produtoNome)}
               colunas={[
                 { key: "produto", header: "Produto", cell: (p) => <b>{p.produtoNome}</b> },
                 {

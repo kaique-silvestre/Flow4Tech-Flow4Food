@@ -76,6 +76,9 @@ public interface IImportadorDeCadastro
 
     string TipoDeObjeto { get; }
 
+    /// <summary>True when ANY import of the kind can be undone at any time, not only the newest within a day (the summarized sales history, whose undo removes exactly the days it created and nothing else moves on).</summary>
+    bool DesfazQualquerImportacao => false;
+
     Task<EscritaPlanejada> PlanejarAsync(IRequestContext request, IReadOnlyList<LinhaDeCadastro> linhas, CancellationToken cancellationToken);
 
     /// <summary>Checks first and writes only when nothing blocks it.</summary>
@@ -89,6 +92,9 @@ public sealed record ImportacaoDeCadastro(Guid Id, string Tipo, string Hash, Res
 public interface IImportacoesDeCadastroStore
 {
     Task<ImportacaoDeCadastro?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Every import of the kind, newest first, undone or not.</summary>
+    Task<IReadOnlyList<ImportacaoDeCadastro>> ListarAsync(Guid organizationId, string tipo, CancellationToken cancellationToken);
 
     /// <summary>The newest import of the kind that is not undone.</summary>
     Task<ImportacaoDeCadastro?> UltimaAsync(Guid organizationId, string tipo, CancellationToken cancellationToken);
@@ -253,7 +259,7 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                         throw new CadastroDesatualizadoException("The import id was taken meanwhile.");
                     }
 
-                    var contagens = Contagens(resumo);
+                    var contagens = ComUnidade(Contagens(resumo), desfazer);
                     if (importador.AtestaODesfazer)
                     {
                         contagens["desfazerSha256"] = await store.ImpressaoDoDesfazerAsync(org, importacaoId, ct);
@@ -297,7 +303,7 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                     }
 
                     var agora = clock.UtcNow;
-                    if (await store.UltimaAsync(org, importador.Tipo, ct) is not { } ultima || ultima.Id != importacaoId || agora - registro.CriadoEm > JanelaParaDesfazer)
+                    if (!importador.DesfazQualquerImportacao && (await store.UltimaAsync(org, importador.Tipo, ct) is not { } ultima || ultima.Id != importacaoId || agora - registro.CriadoEm > JanelaParaDesfazer))
                     {
                         return new RespostaDoCadastro(ResultadoDoCadastro.NaoRecente);
                     }
@@ -313,7 +319,7 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                         throw new CadastroDesatualizadoException("Already undone.");
                     }
 
-                    await audit.RecordAsync(request, new AuditEntry { Action = importador.AcaoDeDesfazer, ObjectType = importador.TipoDeObjeto, ObjectId = importacaoId.ToString("D"), After = new JsonObject { ["revertidos"] = feito.Revertidos } }, ct);
+                    await audit.RecordAsync(request, new AuditEntry { Action = importador.AcaoDeDesfazer, ObjectType = importador.TipoDeObjeto, ObjectId = importacaoId.ToString("D"), After = ComUnidade(new JsonObject { ["revertidos"] = feito.Revertidos }, registro.Desfazer) }, ct);
                     return new RespostaDoCadastro(ResultadoDoCadastro.Ok, registro.Resumo, Revertidos: feito.Revertidos);
                 },
                 cancellationToken);
@@ -326,6 +332,17 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
 
     // The reader's rows are plain text: only their number and cells cross to the importers.
     private static List<LinhaDeCadastro> Linhas(LeituraDaPlanilha leitura) => [.. leitura.Linhas.Select(l => new LinhaDeCadastro(l.Numero, l.Celulas))];
+
+    /// <summary>An import that is made in one unit (its undo record says which, as <c>unidadeId</c>) audits that unit too: the undo acts on the unit of the record, not on the one of the session.</summary>
+    private static JsonObject ComUnidade(JsonObject detalhes, JsonObject desfazer)
+    {
+        if (desfazer["unidadeId"] is JsonValue unidade && unidade.TryGetValue<string>(out var id))
+        {
+            detalhes["unidadeId"] = id;
+        }
+
+        return detalhes;
+    }
 
     private static JsonObject Contagens(ResumoDeCadastro r) => new()
     {

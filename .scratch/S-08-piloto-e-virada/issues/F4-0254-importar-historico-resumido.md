@@ -10,10 +10,10 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Agregado importado não cria comanda, pagamento nem evento de venda
-- [ ] Reconstruir a base de leitura não apaga o histórico importado
-- [ ] Dia que já tem venda no sistema novo é recusado, sem somar em dobro
-- [ ] O relatório identifica a origem do número
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela no padrão existente, com axe
+- [x] Agregado importado não cria comanda, pagamento nem evento de venda
+- [x] Reconstruir a base de leitura não apaga o histórico importado
+- [x] Dia que já tem venda no sistema novo é recusado, sem somar em dobro
+- [x] O relatório identifica a origem do número
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela no padrão existente, com axe

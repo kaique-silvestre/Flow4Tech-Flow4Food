@@ -298,7 +298,8 @@ public sealed class PostgresRelatoriosStore : IRelatoriosStore
             """).ToListAsync(cancellationToken);
         return new PaginaDoHistorico(
             [.. linhas.Select(l => new ComandaDoHistorico(l.ComandaId, l.UnidadeId, l.Numero, l.Estado, l.Dia, l.GarcomId, l.EncerradaPor, l.Total, l.AbertaEm, l.EncerradaEm, l.Metodos.Length == 0 ? [] : l.Metodos.Split(',')))],
-            total);
+            total,
+            OrigemDoPeriodo.Sem);
     }
 
     public async Task<IReadOnlyList<TurnoDeCaixa>> TurnosFechadosAsync(Guid organizationId, FiltroDePeriodo filtro, CancellationToken cancellationToken)
@@ -839,6 +840,9 @@ public static class RelatoriosServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IProcessedEventStore, DatabaseProcessedEventStore>();
         services.AddSingleton<IRelatoriosStore, PostgresRelatoriosStore>();
+        services.AddSingleton<IHistoricoLegadoStore, PostgresHistoricoLegadoStore>();
+        services.AddSingleton<ImportadorDoHistoricoLegado>();
+        services.AddSingleton<ConsultaDasImportacoesDoHistorico>();
         services.AddSingleton<ProjetorDeRelatorios>();
         services.AddSingleton<IReconstrutorDeRelatorios, ReconstrutorDeRelatorios>();
         services.AddSingleton<GestaoDeRelatorios>();

@@ -26,7 +26,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
@@ -67,6 +67,8 @@ import {
   TAMANHO_DA_PAGINA,
   TOM_DO_ESTADO,
 } from "./logica";
+import { OrigemDoNumero } from "./OrigemDoNumero";
+import { VendasDoSistemaAntigo } from "./VendasDoSistemaAntigo";
 import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
@@ -143,7 +145,11 @@ function FormasDePagamento({ vendas }: { vendas: Vendas }) {
   return (
     <SectionCard title="Formas de pagamento" description="Valor líquido de cada forma no dia.">
       {vendas.porMetodo.length === 0 ? (
-        <p className="relatorios-nota">Nenhum pagamento neste dia.</p>
+        <p className="relatorios-nota">
+          {vendas.legado
+            ? "Este dia veio do sistema antigo, sem pagamentos individuais. As formas de pagamento estão no quadro do dia importado."
+            : "Nenhum pagamento neste dia."}
+        </p>
       ) : (
         <ul className="relatorios-metodos">
           {vendas.porMetodo.map((m) => (
@@ -173,7 +179,11 @@ function PorOperador({ vendas, nomes }: { vendas: Vendas; nomes: ReadonlyMap<str
   return (
     <SectionCard title="Por operador" description="Quem registrou os pagamentos e os estornos.">
       {vendas.porOperador.length === 0 ? (
-        <p className="relatorios-nota">Nenhum operador registrou pagamentos neste dia.</p>
+        <p className="relatorios-nota">
+          {vendas.legado
+            ? "Este dia veio do sistema antigo, sem pagamentos individuais nem operadores."
+            : "Nenhum operador registrou pagamentos neste dia."}
+        </p>
       ) : (
         <LogList label="Vendas por operador">
           {vendas.porOperador.map((o) => (
@@ -283,6 +293,7 @@ export function RelatoriosPage() {
   const [periodo, setPeriodo] = useState<Periodo>("hoje");
   const intervalo = intervaloDoPeriodo(periodo, new Date());
   const podeReconstruir = permissoes.pode("relatorio:reconstruir");
+  const podeImportar = permissoes.pode("relatorio:importar-historico");
   const [digitado, setDigitado] = useState(dia ?? "");
   const [operadorId, setOperadorId] = useState("");
   const [metodo, setMetodo] = useState("");
@@ -356,6 +367,8 @@ export function RelatoriosPage() {
   const semMovimento =
     vendas.data !== undefined &&
     diaSemMovimento(vendas.data) &&
+    vendas.data.legado === null &&
+    !vendas.data.origem?.incluiLegado &&
     !filtrado &&
     historico.data !== undefined &&
     total === 0;
@@ -417,16 +430,25 @@ export function RelatoriosPage() {
         title="Relatórios"
         subtitle={subtitulo}
         actions={
-          podeReconstruir ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setFalha(null);
-                setConfirmando(true);
-              }}
-            >
-              Refazer números
-            </Button>
+          podeReconstruir || (podeImportar && !celular) ? (
+            <>
+              {podeImportar && !celular ? (
+                <Link to="/gestao/relatorios/importar-historico" className="f4-btn" data-variant="secondary">
+                  Importar histórico
+                </Link>
+              ) : null}
+              {podeReconstruir ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setFalha(null);
+                    setConfirmando(true);
+                  }}
+                >
+                  Refazer números
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
       />
@@ -500,7 +522,9 @@ export function RelatoriosPage() {
                       Dia fechado: estes números não mudam mais. Um estorno aparece no dia em que acontece.
                     </Notice>
                   ) : null}
+                  <OrigemDoNumero atual={vendas.data.origem} umDia />
                   <Indicadores vendas={vendas.data} />
+                  {vendas.data.legado ? <VendasDoSistemaAntigo legado={vendas.data.legado} /> : null}
                   <div className="relatorios-duas">
                     <FormasDePagamento vendas={vendas.data} />
                     <PorOperador vendas={vendas.data} nomes={nomes} />
@@ -534,6 +558,7 @@ export function RelatoriosPage() {
                       </Select>
                     </div>
 
+                    {historico.data ? <OrigemDoNumero atual={historico.data.origem} umDia /> : null}
                     {historico.isPending ? <Skeleton rows={3} label="Carregando as comandas" /> : null}
                     {historico.isError ? (
                       <Notice
@@ -641,6 +666,12 @@ export function RelatoriosPage() {
           <AbaDre consulta={dre} lista={faixa !== "computador"} />
         </TabPanel>
       </Tabs>
+
+      {podeImportar && celular ? (
+        <p className="relatorios-importar">
+          <Link to="/gestao/relatorios/importar-historico">Importar histórico</Link>
+        </p>
+      ) : null}
 
       <BottomSheet
         open={confirmando}

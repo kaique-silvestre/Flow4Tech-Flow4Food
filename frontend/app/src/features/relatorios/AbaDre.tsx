@@ -15,6 +15,7 @@ import {
   variacao,
 } from "./dre";
 import { periodoEmPalavras } from "./logica";
+import { OrigemDoNumero } from "./OrigemDoNumero";
 
 const dinheiro = (centavos: number) => formatBRL(centavos);
 
@@ -37,6 +38,15 @@ const periodoDoEsqueleto = (anterior: boolean): PeriodoDoDre => ({
     pagamentos: 1,
   })),
   resultadoCentavos: 111_100,
+  origem: {
+    origem: "novo",
+    diasImportados: 0,
+    incluiLegado: false,
+    completo: true,
+    motivo: null,
+    motivos: [],
+    diasEmConflito: [],
+  },
 });
 // Obviously fake figures (11.111,00, 3.333,00, 1.111,00) as wide as a real month's, with revenue up and expenses down as in a typical month, so the rows wrap as the loaded ones do.
 const DRE_DO_ESQUELETO: Dre = {
@@ -195,16 +205,21 @@ function Resumo({ dre }: { dre: Dre }) {
 
 function Conteudo({ dre, lista }: { dre: Dre; lista: boolean }) {
   const estado = estadoDoDre(dre);
+  const origem = <OrigemDoNumero atual={dre.atual.origem} anterior={dre.anterior?.origem} />;
   if (estado === "vazio") {
     return (
-      <EmptyState title="Nenhuma venda nem despesa paga neste período.">
-        O DRE aparece quando há comandas fechadas ou contas pagas no período. Mude o período para ver outros dias.
-      </EmptyState>
+      <>
+        {origem}
+        <EmptyState title="Nenhuma venda nem despesa paga neste período.">
+          O DRE aparece quando há comandas fechadas ou contas pagas no período. Mude o período para ver outros dias.
+        </EmptyState>
+      </>
     );
   }
 
   return (
     <>
+      {origem}
       <Notice tone="info" title="Como os números são contados">
         Receita por competência: entra no dia em que a comanda fecha, e um estorno sai no dia em que acontece. Despesas
         por caixa: contam no dia em que a conta é paga.

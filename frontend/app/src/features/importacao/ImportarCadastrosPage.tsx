@@ -5,11 +5,17 @@ import { useRef, useState } from "react";
 import { type Arquivo, agruparPorLinha, type Falha, lerArquivo, SEM_PERMISSAO } from "../cardapio/importacao";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
+import { HistoricoDeImportacoes } from "./HistoricoDeImportacoes";
 import {
   aplicarCadastro,
+  atualizarNumeros,
   carregarModeloDeCadastro,
   desfazerCadastro,
+  diasDaPrevia,
+  diasEmPalavras,
+  diasNovosDaPrevia,
   type ItemDaPrevia,
+  JA_DESFEITA,
   type PreviaDeCadastro,
   pedirPreviaDeCadastro,
   type ResumoDeCadastro,
@@ -28,30 +34,52 @@ type Desfazendo =
   | { passo: "desfazendo" }
   | { passo: "recusada"; mensagem: string }
   | { passo: "falhou"; falha: Falha }
-  | { passo: "desfeita"; revertidos: number };
+  | { passo: "desfeita"; revertidos: number; jaEstava: boolean };
 
 type Passo =
   | { passo: "escolher" }
   | { passo: "conferindo"; arquivo: Arquivo }
   | { passo: "previa"; arquivo: Arquivo; previa: PreviaDeCadastro }
   | { passo: "aplicando"; arquivo: Arquivo; previa: PreviaDeCadastro }
-  | { passo: "feito"; resumo: ResumoDeCadastro; importacaoId: string | null; desfazer: Desfazendo };
+  | {
+      passo: "feito";
+      resumo: ResumoDeCadastro;
+      dias: number;
+      quais: string | null;
+      importacaoId: string | null;
+      desfazer: Desfazendo;
+    };
 
 const LIMITE_DA_LISTA = 30;
 
-function Contagens({ resumo, config }: { resumo: ResumoDeCadastro; config: Configuracao }) {
+function quaisDias(itens: ItemDaPrevia[]): string | null {
+  const dias = diasDaPrevia(itens);
+  const primeiro = dias[0];
+  const ultimo = dias.at(-1);
+  return primeiro && ultimo ? diasEmPalavras(dias.length, primeiro, ultimo) : null;
+}
+
+function Contagens({ resumo, dias, config }: { resumo: ResumoDeCadastro; dias: number; config: Configuracao }) {
   return (
     <ul className="imp-cartao" aria-label="O que a planilha faz">
+      {config.contaDias ? (
+        <li className="imp-contagem">
+          <span>{dias === 1 ? "Dia novo" : "Dias novos"}</span>
+          <span className="f4-num">{dias}</span>
+        </li>
+      ) : null}
       <li className="imp-contagem">
-        <span>{config.vocabulario?.novos ?? "Novos"}</span>
+        <span>{config.contagens.criados}</span>
         <span className="f4-num">{resumo.criados}</span>
       </li>
+      {config.contagens.atualizados ? (
+        <li className="imp-contagem">
+          <span>{config.contagens.atualizados}</span>
+          <span className="f4-num">{resumo.atualizados}</span>
+        </li>
+      ) : null}
       <li className="imp-contagem">
-        <span>{config.vocabulario?.atualizados ?? "Atualizados"}</span>
-        <span className="f4-num">{resumo.atualizados}</span>
-      </li>
-      <li className="imp-contagem">
-        <span>Já estavam iguais</span>
+        <span>{config.contagens.semMudanca}</span>
         <span className="f4-num">{resumo.semMudanca}</span>
       </li>
       {config.rotuloDoTotal && resumo.totalCentavos > 0 ? (
@@ -75,7 +103,7 @@ function Itens({ itens, celular, config }: { itens: ItemDaPrevia[]; celular: boo
       {celular ? (
         <ol className="imp-cartao imc-itens">
           {mostrados.map((i) => {
-            const r = rotuloDaAcao(i.acao, config.vocabulario?.atualiza);
+            const r = rotuloDaAcao(i.acao, config.atualiza);
             return (
               <li key={i.linha}>
                 <div className="imc-cabeca">
@@ -94,12 +122,12 @@ function Itens({ itens, celular, config }: { itens: ItemDaPrevia[]; celular: boo
           rowKey={(i) => String(i.linha)}
           columns={[
             { key: "linha", header: "Linha", cell: (i) => <strong className="f4-num">{i.linha}</strong> },
-            { key: "registro", header: "Registro", cell: (i) => i.chave },
+            { key: "registro", header: config.registro, cell: (i) => i.chave },
             {
               key: "acao",
               header: "O que acontece",
               cell: (i) => {
-                const r = rotuloDaAcao(i.acao, config.vocabulario?.atualiza);
+                const r = rotuloDaAcao(i.acao, config.atualiza);
                 return <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>;
               },
             },
@@ -157,11 +185,14 @@ function Erros({ previa, celular }: { previa: PreviaDeCadastro; celular: boolean
 
 function Desfazer({
   config,
+  quais,
   estado,
   onMudar,
   onConfirmar,
 }: {
   config: Configuracao;
+  /** Which days leave the reports, when the import is of days. */
+  quais: string | null;
   estado: Desfazendo;
   onMudar: (d: Desfazendo) => void;
   onConfirmar: () => void;
@@ -169,9 +200,11 @@ function Desfazer({
   if (estado.passo === "desfeita") {
     return (
       <Notice tone="info" title="Importação desfeita">
-        {estado.revertidos === 1
-          ? `1 ${config.substantivo.um} voltou ao que era.`
-          : `${estado.revertidos} ${config.substantivo.varios} voltaram ao que eram.`}
+        {estado.jaEstava
+          ? "Esta importação já tinha sido desfeita antes. Nada mais foi alterado."
+          : estado.revertidos === 1
+            ? `1 ${config.substantivo.um} voltou ao que era.`
+            : `${estado.revertidos} ${config.substantivo.varios} voltaram ao que eram.`}
       </Notice>
     );
   }
@@ -191,8 +224,13 @@ function Desfazer({
       <h3 id="imc-desfazer-titulo" className="imp-subtitulo">
         Desfazer esta importação?
       </h3>
+      {quais ? (
+        <p>
+          Saem dos relatórios: <strong>{quais}</strong>.
+        </p>
+      ) : null}
       <p>{config.efeitoDoDesfazer}</p>
-      <p className="imp-lead">Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.</p>
+      <p className="imp-lead">{config.limiteDoDesfazer}</p>
       {estado.passo === "recusada" ? (
         <p role="alert" className="f4-field-error">
           {estado.mensagem}
@@ -315,12 +353,14 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
     setEstado({ passo: "aplicando", arquivo, previa });
     const r = await aplicarCadastro(tipo, arquivo);
     if (r.tipo === "aplicada") {
-      await queryClient.invalidateQueries({ queryKey: [config.consulta] });
+      await atualizarNumeros(queryClient, config.consulta);
       // Only a 201 gives something to undo: a 200 wrote nothing (or is the answer to a repeat).
       const desfazivel = r.escreveu || (r.jaAplicada && !semEscrita(r.resumo));
       setEstado({
         passo: "feito",
         resumo: r.resumo,
+        dias: diasNovosDaPrevia(previa.itens),
+        quais: config.contaDias ? quaisDias(previa.itens) : null,
         importacaoId: desfazivel ? r.importacaoId : null,
         desfazer: { passo: "ocioso" },
       });
@@ -344,8 +384,19 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
     setEstado({ ...atual, desfazer: { passo: "desfazendo" } });
     const r = await desfazerCadastro(tipo, atual.importacaoId);
     if (r.tipo === "desfeita") {
-      await queryClient.invalidateQueries({ queryKey: [config.consulta] });
-      setEstado({ ...atual, importacaoId: null, desfazer: { passo: "desfeita", revertidos: r.revertidos } });
+      await atualizarNumeros(queryClient, config.consulta);
+      setEstado({
+        ...atual,
+        importacaoId: null,
+        desfazer: { passo: "desfeita", revertidos: r.revertidos, jaEstava: false },
+      });
+      return;
+    }
+
+    // Already undone (another tab, another person, a lost answer): the import is undone, so say so instead of offering the button again.
+    if (r.tipo === "recusada" && r.codigo === JA_DESFEITA) {
+      await atualizarNumeros(queryClient, config.consulta);
+      setEstado({ ...atual, importacaoId: null, desfazer: { passo: "desfeita", revertidos: 0, jaEstava: true } });
       return;
     }
 
@@ -381,15 +432,18 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
         />
         <p className="imp-lead" role="status">
           {desfeita
-            ? "Tudo voltou ao que era antes desta planilha."
+            ? estado.desfazer.passo === "desfeita" && estado.desfazer.jaEstava
+              ? "Nada foi alterado agora."
+              : "Tudo voltou ao que era antes desta planilha."
             : nada
               ? "Esta planilha já estava cadastrada. Nada foi alterado."
               : "As mudanças já estão valendo."}
         </p>
-        {nada || desfeita ? null : <Contagens resumo={estado.resumo} config={config} />}
+        {nada || desfeita ? null : <Contagens resumo={estado.resumo} dias={estado.dias} config={config} />}
         {estado.importacaoId || desfeita ? (
           <Desfazer
             config={config}
+            quais={estado.quais}
             estado={estado.desfazer}
             onMudar={(d) => setEstado({ ...atual, desfazer: d })}
             onConfirmar={() => void desfazer(atual)}
@@ -445,6 +499,16 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
             <li key={c}>{c}</li>
           ))}
         </ul>
+        {config.regras ? (
+          <details className="imc-regras">
+            <summary>Ver regras da planilha</summary>
+            <ul className="imc-avisos">
+              {config.regras.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </details>
       <input
         ref={entrada}
@@ -466,6 +530,8 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
           {recusa}
         </p>
       ) : null}
+
+      {config.listaDeImportacoes && estado.passo === "escolher" ? <HistoricoDeImportacoes /> : null}
 
       {estado.passo === "conferindo" && !falha ? (
         <p role="status" className="imp-progresso">
@@ -501,7 +567,11 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
               {semEscrita(estado.previa.resumo) ? (
                 <p className="imp-lead">Nada para mudar: o que está na planilha já está cadastrado.</p>
               ) : (
-                <Contagens resumo={estado.previa.resumo} config={config} />
+                <Contagens
+                  resumo={estado.previa.resumo}
+                  dias={diasNovosDaPrevia(estado.previa.itens)}
+                  config={config}
+                />
               )}
               <Itens itens={estado.previa.itens} celular={celular} config={config} />
               {config.avisoDeSubstituicao && estado.previa.itens.some((i) => i.acao === "atualizar") ? (
@@ -532,3 +602,4 @@ export const ImportarClientesPage = () => <ImportarCadastrosPage tipo="clientes"
 export const ImportarComissoesPage = () => <ImportarCadastrosPage tipo="comissoes" />;
 export const ImportarFichasPage = () => <ImportarCadastrosPage tipo="fichas" />;
 export const ImportarContasPage = () => <ImportarCadastrosPage tipo="contas" />;
+export const ImportarHistoricoPage = () => <ImportarCadastrosPage tipo="historico" />;

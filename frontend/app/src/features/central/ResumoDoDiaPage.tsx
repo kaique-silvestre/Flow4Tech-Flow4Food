@@ -16,6 +16,7 @@ import { num } from "../dashboard/logica";
 import { useOnline } from "../fila/conexao";
 import { TituloDaTela } from "../pagina/titulo";
 import { cmvEmPorcento, mudancaEmPalavras, rotuloDoMetodo, veredictoDaDiferenca } from "../relatorios/logica";
+import { OrigemDoNumero } from "../relatorios/OrigemDoNumero";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { Recusado, useResumoDoDia } from "./resumoDados";
@@ -369,6 +370,8 @@ export function ResumoDoDiaPage() {
               </Select>
             </div>
           ) : null}
+
+          {dados.semResumo ? null : <OrigemDoNumero atual={dados.origem} />}
 
           {presentes.length === 0 ? (
             <EmptyState title="Este resumo não tem nenhuma seção para você.">

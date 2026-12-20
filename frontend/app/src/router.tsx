@@ -201,6 +201,18 @@ const importarContasRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarContasPage"),
 });
 
+/** Import of the summarized sales history of the old system (F4-0254). */
+const importarHistoricoRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/relatorios/importar-historico",
+  staticData: {
+    titulo: "Importar histórico de vendas",
+    grupo: "Gestão",
+    pai: { titulo: "Relatórios", to: "/gestao/relatorios" },
+  },
+  component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarHistoricoPage"),
+});
+
 /** The stock items of the organization, desk work. */
 const estoqueRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -392,6 +404,7 @@ const routeTree = rootRoute.addChildren([
     importarClientesRoute,
     importarComissoesRoute,
     importarContasRoute,
+    importarHistoricoRoute,
     inventarioRoute,
     comprasRoute,
     financeiroRoute,

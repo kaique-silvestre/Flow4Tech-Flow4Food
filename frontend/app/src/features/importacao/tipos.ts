@@ -9,9 +9,11 @@ export interface Configuracao {
   descricao: string;
   /** Extra warnings the person must read before building the file. */
   avisos: string[];
+  /** The long rules, behind a closed "Ver regras" (the history only). */
+  regras?: string[];
   nomeDoModelo: string;
   voltar: {
-    to: "/gestao/clientes" | "/gestao/equipe" | "/gestao/financeiro" | "/salao/cardapio";
+    to: "/gestao/clientes" | "/gestao/equipe" | "/gestao/financeiro" | "/gestao/relatorios" | "/salao/cardapio";
     rotulo: string;
     verRotulo: string;
   };
@@ -20,11 +22,23 @@ export interface Configuracao {
   rotuloDoTotal: string | null;
   substantivo: { um: string; varios: string };
   efeitoDoDesfazer: string;
-  /** Names of the three counts and the "update" badge when the sheet's own words are not "Novos / Atualizados". */
-  vocabulario?: { novos: string; atualizados: string; atualiza: string };
+  /** The rule of when an import can be undone, said under the effect. */
+  limiteDoDesfazer: string;
+  /** Lists the past imports on the screen, each with its undo (the history only). */
+  listaDeImportacoes?: boolean;
+  /** What the counts of a sheet are called; the history counts lines (a day is several), and never updates. */
+  contagens: { criados: string; atualizados: string | null; semMudanca: string };
+  /** The header of the column that names each row of the preview. */
+  registro: string;
+  /** Shows how many whole days the sheet brings (the history only). */
+  contaDias?: boolean;
+  /** The badge of a row that overwrites what is stored, when "Atualiza" is not the sheet's own word. */
+  atualiza?: string;
   /** Shown above the line list when at least one row overwrites what is stored. */
   avisoDeSubstituicao?: (substituidos: ItemDaPrevia[]) => string;
 }
+
+const CONTAGENS_DE_CADASTRO = { criados: "Novos", atualizados: "Atualizados", semMudanca: "Já estavam iguais" };
 
 const DINHEIRO =
   "Valores em reais, com vírgula e sem separador de milhar: escreva 1250,00 e não 1.250,00 (o ponto seria lido como decimal). Datas como dd/mm/aaaa.";
@@ -46,6 +60,9 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
     consulta: "clientes",
     rotuloDoTotal: null,
     substantivo: { um: "cliente", varios: "clientes" },
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    contagens: CONTAGENS_DE_CADASTRO,
+    registro: "Registro",
     efeitoDoDesfazer:
       "Os clientes criados ficam anonimizados (um cliente nunca é apagado) e os contatos completados voltam a ficar em branco. Não é possível se algum deles já tem fiado.",
   },
@@ -65,6 +82,9 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
     consulta: "equipe",
     rotuloDoTotal: "Valor das comissões",
     substantivo: { um: "comissão", varios: "comissões" },
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    contagens: CONTAGENS_DE_CADASTRO,
+    registro: "Registro",
     efeitoDoDesfazer:
       "As comissões criadas são excluídas e os valores alterados voltam ao que eram. Não é possível se alguma delas já foi paga.",
   },
@@ -84,6 +104,9 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
     consulta: "financeiro",
     rotuloDoTotal: "Valor das contas",
     substantivo: { um: "conta", varios: "contas" },
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    contagens: CONTAGENS_DE_CADASTRO,
+    registro: "Registro",
     efeitoDoDesfazer:
       "As contas criadas são canceladas e os valores alterados voltam ao que eram. Não é possível se alguma delas já tem pagamento.",
   },
@@ -108,7 +131,10 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
     substantivo: { um: "ficha", varios: "fichas" },
     efeitoDoDesfazer:
       "As fichas criadas são removidas e as fichas substituídas voltam a ser as que eram. Não é possível se algum desses produtos já foi vendido depois da importação ou se a ficha foi editada depois.",
-    vocabulario: { novos: "Fichas novas", atualizados: "Fichas substituídas", atualiza: "Substitui a ficha" },
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    contagens: { criados: "Fichas novas", atualizados: "Fichas substituídas", semMudanca: "Já estavam iguais" },
+    atualiza: "Substitui a ficha",
+    registro: "Registro",
     avisoDeSubstituicao: (itens) => {
       const nomes = itens.map((i) => {
         const corte = i.chave.lastIndexOf(" (substitui");
@@ -120,5 +146,37 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
         ? `1 ficha será substituída: ${mostrados}. A ficha atual do produto deixa de existir.`
         : `${nomes.length} fichas serão substituídas: ${mostrados}${resto}. As fichas atuais desses produtos deixam de existir.`;
     },
+  },
+  historico: {
+    tipo: "historico",
+    permissao: "relatorio:importar-historico",
+    titulo: "Importar histórico de vendas",
+    tituloDoResultado: "Histórico importado",
+    descricao:
+      "Traga os totais de vendas do sistema antigo, dia a dia. Você confere tudo antes de valer, e os números aparecem nos relatórios marcados como sistema antigo.",
+    avisos: [
+      "Cada dia precisa de uma linha com tipo “dia” e o total vendido nele. As linhas de produto, forma de pagamento e garçom são opcionais.",
+      "Cada divisão que você incluir tem de somar exatamente o total do dia, ao centavo. Nada é ajustado por nós.",
+      "Só entram dias anteriores a hoje e sem vendas no sistema novo, na unidade que está ativa agora.",
+    ],
+    regras: [
+      "Produto, forma de pagamento (metodo) e garçom são três visões do mesmo total do dia: uma não se soma à outra.",
+      "Dia já importado com os mesmos números é ignorado; com outros números, desfaça a importação anterior antes de trocar.",
+      "Troque de unidade antes de importar o histórico de outra.",
+      "O histórico não cria comandas nem pagamentos. Ele aparece nos relatórios de vendas, identificado como sistema antigo, e não entra no painel, no pico de vendas, nas perdas, no histórico de comandas nem no resumo do dia.",
+      DINHEIRO,
+    ],
+    nomeDoModelo: "modelo-historico-de-vendas.csv",
+    voltar: { to: "/gestao/relatorios", rotulo: "Relatórios", verRotulo: "Ver os relatórios" },
+    consulta: "relatorios",
+    rotuloDoTotal: "Vendas dos dias novos",
+    substantivo: { um: "dia", varios: "dias" },
+    efeitoDoDesfazer:
+      "Os dias importados saem dos relatórios e o total de cada um deixa de aparecer. Nada do sistema novo é alterado.",
+    limiteDoDesfazer: "Pode ser desfeita a qualquer momento, mesmo depois de outras importações. É tudo ou nada.",
+    listaDeImportacoes: true,
+    contagens: { criados: "Linhas novas", atualizados: null, semMudanca: "Linhas que já estavam importadas" },
+    registro: "Dia e item",
+    contaDias: true,
   },
 };

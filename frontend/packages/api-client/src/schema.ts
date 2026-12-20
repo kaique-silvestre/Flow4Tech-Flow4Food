@@ -2260,6 +2260,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/historico-legado/importacao/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modeloDaImportacaoDoHistoricoLegado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/historico-legado/importacao/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaDaImportacaoDoHistoricoLegado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/historico-legado/importacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importarDoHistoricoLegado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/historico-legado/importacao/{importacaoId}/desfazer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["desfazerImportacaoDoHistoricoLegado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/historico-legado/importacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listarImportacoesDoHistoricoLegado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/nfe/leitura": {
         parameters: {
             query?: never;
@@ -3876,6 +3956,7 @@ export interface components {
             variacaoDoTotalPontosBase: null | number | string;
             /** Format: int64 */
             variacaoDosItensPontosBase: null | number | string;
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         AnteriorPorProdutoDto: {
             /** Format: date */
@@ -3890,6 +3971,7 @@ export interface components {
             variacaoDaQuantidadePontosBase: null | number | string;
             /** Format: int64 */
             variacaoDaReceitaPontosBase: null | number | string;
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         AplicarDescontoRequest: {
             /** Format: int32 */
@@ -4163,6 +4245,7 @@ export interface components {
             /** Format: int64 */
             cmvPontosBase: null | number | string;
             produtos: components["schemas"]["CmvDoProdutoDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         ColaboradorDto: {
             /** Format: uuid */
@@ -4804,6 +4887,7 @@ export interface components {
             historicoDiario: null | components["schemas"]["LiquidoDoDia"][];
             resumoAnual: null | components["schemas"]["MesDoResumo"][];
             pendencias: components["schemas"]["Pendencia"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         DecidirContagemRequest: {
             motivo: null | string;
@@ -5203,6 +5287,7 @@ export interface components {
             diferencaCentavos: number | string;
             porOperador: components["schemas"]["CaixaPorOperadorDto"][];
             turnos: components["schemas"]["TurnoDeCaixaDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         FecharTurnoRequest: {
             /** Format: int64 */
@@ -5320,6 +5405,7 @@ export interface components {
             comandas: components["schemas"]["ComandaDoHistoricoDto"][];
             /** Format: int32 */
             total: number | string;
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         ImportacaoAplicadaDto: {
             /** Format: uuid */
@@ -5330,10 +5416,36 @@ export interface components {
         ImportacaoDeEstoqueAplicadaDto: {
             resumo: components["schemas"]["ResumoDaImportacaoDeEstoqueDto"];
         };
+        ImportacaoDoHistoricoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: uuid */
+            criadoPor: string;
+            criadoPorNome: null | string;
+            /** Format: uuid */
+            unidadeId: string;
+            unidadeNome: null | string;
+            /** Format: date */
+            primeiroDia: string;
+            /** Format: date */
+            ultimoDia: string;
+            /** Format: int32 */
+            dias: number | string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            desfeita: boolean;
+            /** Format: date-time */
+            desfeitaEm: null | string;
+        };
         ImportacaoErro: {
             codigo: string;
             /** Format: int32 */
             linha?: null | number | string;
+        };
+        ImportacoesDoHistoricoDto: {
+            importacoes: components["schemas"]["ImportacaoDoHistoricoDto"][];
         };
         ImportarNotaRequest: {
             /** Format: byte */
@@ -5788,6 +5900,16 @@ export interface components {
             /** Format: uuid */
             voucherId?: null | string;
         };
+        LinhaLegadaDto: {
+            nome: string;
+            /** Format: uuid */
+            referenciaId: null | string;
+            metodo: null | string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+        };
         LiquidoDoDia: {
             /** Format: date */
             dia: string;
@@ -6053,6 +6175,26 @@ export interface components {
             /** @default true */
             ativa: boolean;
         };
+        OrigemDoPeriodo: {
+            origem: string;
+            /** Format: int32 */
+            diasImportados: number | string;
+            incluiLegado: boolean;
+            completo: boolean;
+            motivo: null | string;
+            motivos: string[];
+            diasEmConflito: string[];
+        };
+        OrigemDoPeriodoDto: {
+            origem: string;
+            /** Format: int32 */
+            diasImportados: number | string;
+            incluiLegado: boolean;
+            completo: boolean;
+            motivo: null | string;
+            motivos: string[];
+            diasEmConflito: string[];
+        };
         PagamentoDaContaDto: {
             /** Format: uuid */
             id: string;
@@ -6204,6 +6346,7 @@ export interface components {
             valorDasPerdasCentavos: null | number | string;
             cortesias: components["schemas"]["CortesiaDto"][];
             perdas: components["schemas"]["PerdaDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         PerfilDto: {
             /** Format: uuid */
@@ -6246,6 +6389,7 @@ export interface components {
             despesas: components["schemas"]["DespesaDoDreDto"][];
             /** Format: int64 */
             resultadoCentavos: null | number | string;
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         PermissoesDoUsuarioResponse: {
             permissoes: string[];
@@ -6265,6 +6409,7 @@ export interface components {
             celulas: components["schemas"]["CelulaDePicoDto"][];
             porHora: components["schemas"]["PicoPorHoraDto"][];
             porDiaDaSemana: components["schemas"]["PicoPorDiaDaSemanaDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         PicoPorDiaDaSemanaDto: {
             /** Format: int32 */
@@ -6695,6 +6840,7 @@ export interface components {
         ResumoDoDiaLido: {
             dias: string[];
             resumo: null | components["schemas"]["ResumoDoDia"];
+            origem: components["schemas"]["OrigemDoPeriodo"];
         };
         ResumoDoGarcomDto: {
             /** Format: uuid */
@@ -7043,6 +7189,12 @@ export interface components {
             itens: number | string;
             /** Format: int64 */
             receitaDosItensCentavos: number | string;
+            origem: string;
+            nome: null | string;
+            /** Format: int32 */
+            comandasLegado: number | string;
+            /** Format: int64 */
+            totalLegadoCentavos: number | string;
         };
         VendaDoProdutoDto: {
             /** Format: uuid */
@@ -7054,6 +7206,11 @@ export interface components {
             receitaCentavos: number | string;
             /** Format: int64 */
             participacaoPontosBase: null | number | string;
+            origem: string;
+            /** Format: int64 */
+            quantidadeLegado: number | string;
+            /** Format: int64 */
+            receitaLegadoCentavos: number | string;
         };
         VendasDoDiaDto: {
             /** Format: date */
@@ -7064,6 +7221,8 @@ export interface components {
             totais: components["schemas"]["TotaisDeVendasDto"];
             porMetodo: components["schemas"]["VendasPorMetodoDto"][];
             porOperador: components["schemas"]["VendasPorOperadorDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
+            legado: null | components["schemas"]["VendasLegadasDoDiaDto"];
         };
         VendasDoResumo: {
             /** Format: int64 */
@@ -7074,6 +7233,16 @@ export interface components {
             ticketMedioCentavos: null | number | string;
             semanaAnterior: components["schemas"]["ComparativoDoResumo"];
             mediaDeQuatroSemanas: components["schemas"]["ComparativoDoResumo"];
+        };
+        VendasLegadasDoDiaDto: {
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int32 */
+            comandas: null | number | string;
+            porProduto: components["schemas"]["LinhaLegadaDto"][];
+            porMetodo: components["schemas"]["LinhaLegadaDto"][];
+            porGarcom: components["schemas"]["LinhaLegadaDto"][];
+            semAbertura: string[];
         };
         VendasPorGarcomDto: {
             /** Format: date */
@@ -7094,6 +7263,7 @@ export interface components {
             receitaDosItensCentavos: number | string;
             anterior: components["schemas"]["AnteriorPorGarcomDto"];
             garcons: components["schemas"]["VendaDoGarcomDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         VendasPorMetodo: {
             metodo: string;
@@ -7157,6 +7327,7 @@ export interface components {
             receitaCentavos: number | string;
             anterior: components["schemas"]["AnteriorPorProdutoDto"];
             produtos: components["schemas"]["VendaDoProdutoDto"][];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
         VersaoDaConfiguracao: {
             /** Format: int32 */
@@ -15441,6 +15612,249 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportacaoErro"];
                 };
+            };
+        };
+    };
+    modeloDaImportacaoDoHistoricoLegado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloDaImportacaoDeCadastroDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previaDaImportacaoDoHistoricoLegado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviaDaImportacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDeCadastroDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    importarDoHistoricoLegado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarImportacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroAplicadoDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroAplicadoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDeCadastroDto"];
+                };
+            };
+        };
+    };
+    desfazerImportacaoDoHistoricoLegado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroDesfeitoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    listarImportacoesDoHistoricoLegado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacoesDoHistoricoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

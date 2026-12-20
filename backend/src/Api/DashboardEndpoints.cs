@@ -44,7 +44,8 @@ internal sealed record DashboardDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ComissoesDoDashboard? Comissoes,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<LiquidoDoDia>? HistoricoDiario,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<MesDoResumo>? ResumoAnual,
-    List<Pendencia> Pendencias);
+    List<Pendencia> Pendencias,
+    OrigemDoPeriodoDto Origem);
 
 /// <summary>The widget keys the profile sees; any key outside the catalog is refused (400). An empty list shows none.</summary>
 internal sealed record DefinirWidgetsRequest([property: JsonRequired] List<string> Widgets);
@@ -125,7 +126,8 @@ internal static class DashboardEndpoints
             d.Comissoes,
             d.HistoricoDiario is null ? null : [.. d.HistoricoDiario],
             d.ResumoAnual is null ? null : [.. d.ResumoAnual],
-            [.. d.Pendencias]);
+            [.. d.Pendencias],
+            RelatoriosEndpoints.Dto(d.Origem));
 }
 
 /// <summary>Adapts the profile store (Permissoes) to the port the dashboard declares, so Relatorios references no profile code.</summary>

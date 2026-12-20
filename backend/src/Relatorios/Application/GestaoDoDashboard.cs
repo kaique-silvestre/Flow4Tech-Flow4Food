@@ -27,6 +27,7 @@ public sealed class GestaoDoDashboard(
     IContaPagarStore contas,
     ICompraStore compras,
     IComissoesStore comissoes,
+    IHistoricoLegadoStore legado,
     IAuditLog audit,
     IClock clock)
 {
@@ -157,6 +158,10 @@ public sealed class GestaoDoDashboard(
             var inicio = new[] { janelas.MesAnteriorDe, new DateOnly(hoje.Year, 1, 1), hoje.AddDays(-29) }.Min();
             diario = await store.LiquidoPorDiaAsync(org, unidade, inicio, hoje, ct);
         }
+
+        // The series read the new system only: an imported day of the old system inside their window is not a day of zero sales, it is a day they do not cover.
+        var janelaDasSeries = new[] { janelas.MesAnteriorDe, new DateOnly(hoje.Year, 1, 1), hoje.AddDays(-29) }.Min();
+        var origem = OrigemDoPeriodo.NaoCobre(await legado.DiasDoPeriodoAsync(org, unidade, janelaDasSeries, hoje, ct), MotivosDeLegado.SemDados);
 
         long Soma(DateOnly de, DateOnly ate) => diario.Where(d => d.Dia >= de && d.Dia <= ate).Sum(d => d.LiquidoCentavos);
 
@@ -331,6 +336,6 @@ public sealed class GestaoDoDashboard(
             pendencias.Add(new Pendencia("comissoes-a-pagar", abertas.Count, abertas.Sum(r => r.AbertaCentavos), "/gestao/equipe", null));
         }
 
-        return new Dashboard(hoje, unidade, ligados, placar, saude, comandas, porHora, mapa, formas, garcons, produtos, estoque, agendadas, cortesiasEPerdas, comissoesDoMes, historico, anual, pendencias);
+        return new Dashboard(hoje, unidade, ligados, placar, saude, comandas, porHora, mapa, formas, garcons, produtos, estoque, agendadas, cortesiasEPerdas, comissoesDoMes, historico, anual, pendencias, origem);
     }
 }

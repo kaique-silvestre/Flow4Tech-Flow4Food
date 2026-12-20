@@ -127,6 +127,7 @@ recuperacao:redefinir                 -                  -                  -   
 recuperacao:solicitar                 -                  -                  -                  -                  -                  A                  -
 relatorio:configurar-resumo-do-dia    -                  -                  -                  -                  -                  A                  -
 relatorio:exportar                    -                  -                  A                  -                  A                  A                  -
+relatorio:importar-historico          -                  -                  -                  -                  -                  A                  -
 relatorio:reconstruir                 -                  -                  -                  -                  -                  A                  -
 relatorio:ver-caixa                   -                  -                  A                  -                  A                  A                  -
 relatorio:ver-custos                  -                  -                  -                  -                  -                  A                  -

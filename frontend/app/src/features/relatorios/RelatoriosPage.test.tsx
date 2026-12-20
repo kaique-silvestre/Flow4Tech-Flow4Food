@@ -15,6 +15,15 @@ const MARINA = "0197e2e0-0000-7000-8000-0000000000b1";
 const BETO = "0197e2e0-0000-7000-8000-0000000000b2";
 const UNIDADE = "0197e2e0-0000-7000-8000-0000000000a1";
 
+const ORIGEM_NOVA = {
+  origem: "novo",
+  diasImportados: 0,
+  incluiLegado: false,
+  completo: true,
+  motivo: null,
+  motivos: [],
+  diasEmConflito: [],
+};
 const vendas = (extra: Partial<Vendas> = {}): Vendas => ({
   dia: "2026-12-09",
   unidadeId: UNIDADE,
@@ -70,6 +79,8 @@ const vendas = (extra: Partial<Vendas> = {}): Vendas => ({
       gorjetaCentavos: 500,
     },
   ],
+  origem: ORIGEM_NOVA,
+  legado: null,
   ...extra,
 });
 const comanda = (extra: Partial<Comanda> = {}): Comanda => ({
@@ -99,6 +110,7 @@ const base = (permissoes = ["relatorio:ver-vendas"], v = vendas(), comandas = [c
   "GET /relatorios/historico-de-comandas": jsonDoContrato("get", "/relatorios/historico-de-comandas", 200, {
     comandas,
     total: comandas.length,
+    origem: ORIGEM_NOVA,
   }),
 });
 

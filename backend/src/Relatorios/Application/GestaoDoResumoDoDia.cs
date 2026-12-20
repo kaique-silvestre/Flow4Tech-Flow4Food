@@ -9,7 +9,7 @@ namespace Flow4Tech.Relatorios.Application;
 /// The daily summary as the person reads it (the central) and who receives it (F4-0236). Reading shows the summaries of the ACTIVE unit of the session, cut to the sections the reader chose and may see.
 /// Choosing recipients changes state, so each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDoResumoDoDia(IUnitOfWork unitOfWork, IResumoDoDiaStore store, IPermissaoDeRelatorios permissoes, INomesDeContas nomes, IAuditLog audit, IClock clock)
+public sealed class GestaoDoResumoDoDia(IUnitOfWork unitOfWork, IResumoDoDiaStore store, IPermissaoDeRelatorios permissoes, INomesDeContas nomes, IHistoricoLegadoStore legado, IAuditLog audit, IClock clock)
 {
     private const int DiasNaCentral = 60;
 
@@ -26,7 +26,7 @@ public sealed class GestaoDoResumoDoDia(IUnitOfWork unitOfWork, IResumoDoDiaStor
                 var alvo = dia ?? dias.Cast<DateOnly?>().FirstOrDefault();
                 if (alvo is null)
                 {
-                    return new RespostaDoResumo(ResultadoDoResumo.Ok, new ResumoDoDiaLido(dias, null));
+                    return new RespostaDoResumo(ResultadoDoResumo.Ok, new ResumoDoDiaLido(dias, null, OrigemDoPeriodo.Sem));
                 }
 
                 var cheio = await store.ObterAsync(org, unidade, alvo.Value, ct);
@@ -37,7 +37,9 @@ public sealed class GestaoDoResumoDoDia(IUnitOfWork unitOfWork, IResumoDoDiaStor
 
                 var escolha = await store.DestinatarioAsync(org, unidade, request.UserId, ct);
                 var visto = await VisaoDoResumo.AplicarAsync(permissoes, request, cheio, escolha?.Secoes, ct);
-                return new RespostaDoResumo(ResultadoDoResumo.Ok, new ResumoDoDiaLido(dias, visto));
+                // The comparisons of the summary look at the same weekday of the four weeks before: an imported day there reads as no sales at all.
+                var origem = OrigemDoPeriodo.NaoCobre(await legado.DiasDoPeriodoAsync(org, unidade, alvo.Value.AddDays(-28), alvo.Value, ct), MotivosDeLegado.SemDados);
+                return new RespostaDoResumo(ResultadoDoResumo.Ok, new ResumoDoDiaLido(dias, visto, origem));
             },
             cancellationToken);
     }

@@ -64,7 +64,8 @@ public sealed record ResumoDoDia(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EstoqueDoResumo? Estoque);
 
 /// <summary>The days that have a summary, newest first, and the summary of the day asked (the newest by default); the summary is absent when there is none.</summary>
-public sealed record ResumoDoDiaLido(IReadOnlyList<DateOnly> Dias, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResumoDoDia? Resumo);
+/// <summary><c>Origem</c>: the comparisons of the summary (same weekday of the 4 weeks before) fall on imported days of the old system, whose sales are not in it and would read as zero, so such a period is declared incomplete.</summary>
+public sealed record ResumoDoDiaLido(IReadOnlyList<DateOnly> Dias, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResumoDoDia? Resumo, OrigemDoPeriodo Origem);
 
 /// <summary>Someone who receives the summary of the unit: the sections they chose and whether it also goes by e-mail. The central shows it to anyone who may see it.</summary>
 public sealed record DestinatarioDoResumo(Guid ContaId, IReadOnlyList<string> Secoes, bool PorEmail, DateTimeOffset AtualizadoEm);

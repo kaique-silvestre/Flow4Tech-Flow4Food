@@ -17,6 +17,15 @@ const UNIDADE = "0197e2e0-0000-7000-8000-0000000000a1";
 const periodo = { de: "2026-12-09", ate: "2026-12-09", unidadeId: UNIDADE };
 const anterior = { de: "2026-12-08", ate: "2026-12-08" };
 
+const ORIGEM_NOVA = {
+  origem: "novo",
+  diasImportados: 0,
+  incluiLegado: false,
+  completo: true,
+  motivo: null,
+  motivos: [],
+  diasEmConflito: [],
+};
 const garcons: PorGarcom = {
   ...periodo,
   comandas: 4,
@@ -24,7 +33,9 @@ const garcons: PorGarcom = {
   ticketMedioCentavos: 10_000,
   itens: 12,
   receitaDosItensCentavos: 40_000,
+  origem: ORIGEM_NOVA,
   anterior: {
+    origem: ORIGEM_NOVA,
     ...anterior,
     comandas: 2,
     totalCentavos: 32_000,
@@ -41,6 +52,10 @@ const garcons: PorGarcom = {
       ticketMedioCentavos: 10_000,
       itens: 9,
       receitaDosItensCentavos: 30_000,
+      origem: "novo",
+      nome: null,
+      comandasLegado: 0,
+      totalLegadoCentavos: 0,
     },
     {
       garcomId: null,
@@ -49,6 +64,10 @@ const garcons: PorGarcom = {
       ticketMedioCentavos: 10_000,
       itens: 3,
       receitaDosItensCentavos: 10_000,
+      origem: "novo",
+      nome: null,
+      comandasLegado: 0,
+      totalLegadoCentavos: 0,
     },
   ],
 };
@@ -59,7 +78,9 @@ const produtos: PorProduto = {
   totalDeProdutos: 2,
   quantidade: 15,
   receitaCentavos: 40_000,
+  origem: ORIGEM_NOVA,
   anterior: {
+    origem: ORIGEM_NOVA,
     ...anterior,
     quantidade: 0,
     receitaCentavos: 0,
@@ -73,6 +94,9 @@ const produtos: PorProduto = {
       quantidade: 10,
       receitaCentavos: 25_000,
       participacaoPontosBase: 6250,
+      origem: "novo",
+      quantidadeLegado: 0,
+      receitaLegadoCentavos: 0,
     },
     {
       produtoId: "p2",
@@ -80,12 +104,16 @@ const produtos: PorProduto = {
       quantidade: 5,
       receitaCentavos: 15_000,
       participacaoPontosBase: 3750,
+      origem: "novo",
+      quantidadeLegado: 0,
+      receitaLegadoCentavos: 0,
     },
   ],
 };
 
 const pico: Pico = {
   ...periodo,
+  origem: ORIGEM_NOVA,
   comandas: 4,
   comandasSemHorario: 1,
   pico: { diaDaSemana: 3, hora: 21, comandas: 2, totalCentavos: 22_000 },

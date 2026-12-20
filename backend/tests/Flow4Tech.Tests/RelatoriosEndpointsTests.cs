@@ -67,10 +67,11 @@ public sealed partial class ComandasEndpointsTests
     private Task<long> ReadModelRowsAsync() => CountAsync("relatorio_vendas_dia");
 
     /// <summary>Writes a delivered event straight into the outbox (as if it had happened at <paramref name="quando"/>): the rebuild reads it, the live consumers never see it.</summary>
-    private async Task WriteEventAsync(IDomainEventLike evento, DateTimeOffset quando)
+    private async Task WriteEventAsync(IDomainEventLike evento, DateTimeOffset quando, bool aindaNaoEntregue = false)
     {
         var payload = JsonSerializer.Serialize(evento.Body, evento.Body.GetType());
-        await RunAsync($"INSERT INTO outbox_eventos (id, organizacao_id, tipo, payload, ocorrido_em, processado_em) VALUES ('{Guid.NewGuid():D}', '{OrgA:D}', '{evento.Type}', $j${payload}$j$::jsonb, '{quando:O}', '{quando:O}')");
+        var entregue = aindaNaoEntregue ? "NULL" : $"'{quando:O}'";
+        await RunAsync($"INSERT INTO outbox_eventos (id, organizacao_id, tipo, payload, ocorrido_em, processado_em) VALUES ('{Guid.NewGuid():D}', '{OrgA:D}', '{evento.Type}', $j${payload}$j$::jsonb, '{quando:O}', {entregue})");
     }
 
     private sealed record IDomainEventLike(string Type, object Body);

@@ -767,6 +767,15 @@ public sealed class PostgresImportacoesDeCadastroStore : IImportacoesDeCadastroS
         return r is null ? null : Para(r);
     }
 
+    public async Task<IReadOnlyList<ImportacaoDeCadastro>> ListarAsync(Guid organizationId, string tipo, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database
+            .SqlQuery<ImportacaoDeCadastroRow>($"SELECT id AS \"Id\", tipo AS \"Tipo\", conteudo_sha256 AS \"Hash\", criados AS \"Criados\", atualizados AS \"Atualizados\", sem_mudanca AS \"SemMudanca\", total_centavos AS \"TotalCentavos\", desfazer::text AS \"Desfazer\", criado_por AS \"CriadoPor\", criado_em AS \"CriadoEm\", desfeita_em AS \"DesfeitaEm\" FROM importacoes_cadastros WHERE tipo = {tipo} ORDER BY criado_em DESC, id DESC")
+            .ToListAsync(cancellationToken);
+        return [.. linhas.Select(Para)];
+    }
+
     public async Task<ImportacaoDeCadastro?> UltimaAsync(Guid organizationId, string tipo, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
