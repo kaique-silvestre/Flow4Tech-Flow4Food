@@ -16,7 +16,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
-| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0261, F4-0098 |
+| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0262, F4-0098 |
 
 ## Tickets
 
@@ -278,8 +278,9 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0254 | Importação do histórico resumido | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0254-importar-historico-resumido.md` | - | - | ready-for-agent |
 | F4-0255 | Extrator do legado e conferência | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0255-extrator-do-legado.md` | - | - | ready-for-agent |
 | F4-0256 | Roteiro de virada e reversão | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0256-roteiro-de-virada.md` | - | - | ready-for-agent |
-| F4-0257 | Guias por perfil | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0257-guias-por-perfil.md` | - | - | ready-for-agent |
+| F4-0257 | Guias por perfil | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0257-guias-por-perfil.md` | `docs/F4-0257-guias-por-perfil` | - | done |
 | F4-0258 | Subir o sistema fora do Railway a partir de um backup | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0258-ensaio-em-outra-nuvem.md` | - | - | ready-for-agent |
 | F4-0259 | Portão de segurança S18 | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0259-portao-de-seguranca.md` | - | - | ready-for-agent |
 | F4-0260 | Ensaio da migração com dados reais anonimizados | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0260-ensaio-da-migracao.md` | - | - | blocked |
 | F4-0261 | Piloto, desligamento do antigo e fechamento da fase | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0261-piloto-e-fechamento.md` | - | - | blocked |
+| F4-0262 | Lacunas do app achadas ao escrever os guias (menu de comissões, estorno do caixa, menu do celular, offline, fiado) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0262-lacunas-achadas-nos-guias.md` | - | - | pendente |
