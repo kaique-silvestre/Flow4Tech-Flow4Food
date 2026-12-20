@@ -11,8 +11,13 @@ public static class AppRole
     public const string Name = "flow4tech_app";
 
     /// <summary>Idempotent: sets LOGIN and the password. Runs with the OWNER credential (CREATEROLE, admin on the role it created).</summary>
-    public static async Task SetLoginAsync(string ownerConnectionString, string password, CancellationToken cancellationToken = default)
+    public static Task SetLoginAsync(string ownerConnectionString, string password, CancellationToken cancellationToken = default) =>
+        SetLoginAsync(ownerConnectionString, Name, password, cancellationToken);
+
+    /// <summary>Same, for another role created NOLOGIN by a migration (the console role, <see cref="OperatorRole"/>). The name is quoted by the server (<c>%I</c>).</summary>
+    internal static async Task SetLoginAsync(string ownerConnectionString, string role, string password, CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrEmpty(role);
         ArgumentException.ThrowIfNullOrEmpty(password);
         await using var connection = new NpgsqlConnection(ownerConnectionString);
         await connection.OpenAsync(cancellationToken);
@@ -25,8 +30,14 @@ public static class AppRole
             await stash.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        await using (var stashRole = new NpgsqlCommand("SELECT set_config('flow4tech.provision_role', @role, true)", connection, transaction))
+        {
+            stashRole.Parameters.AddWithValue("role", role);
+            await stashRole.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await using (var alter = new NpgsqlCommand(
-            "DO $$ BEGIN EXECUTE format('ALTER ROLE flow4tech_app LOGIN PASSWORD %L', current_setting('flow4tech.provision_password')); END $$",
+            "DO $$ BEGIN EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L', current_setting('flow4tech.provision_role'), current_setting('flow4tech.provision_password')); END $$",
             connection,
             transaction))
         {
@@ -82,6 +93,46 @@ public static class AppRole
             await transaction.RollbackAsync(CancellationToken.None);
         }
 
+        return problems;
+    }
+
+    /// <summary>
+    /// The same fitness check, by role NAME (null when the role does not exist) and from the catalog (works for a role without login, which cannot connect): superuser, BYPASSRLS, CREATEROLE/CREATEDB, owning tables, member of the role that owns
+    /// tables or the database or of a broad built-in, CREATE on schema public. Runs on a connection that can read the catalog (the owner's).
+    /// </summary>
+    public static async Task<IReadOnlyList<string>?> FindProblemsOfRoleAsync(string connectionString, string role, CancellationToken cancellationToken = default)
+    {
+        var problems = new List<string>();
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT r.rolsuper, r.rolbypassrls, r.rolcreaterole, r.rolcreatedb, " +
+            "(SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner = r.rolname), " +
+            "EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tableowner <> r.rolname AND pg_has_role(r.rolname, tableowner, 'MEMBER')), " +
+            "pg_has_role(r.rolname, (SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database()), 'MEMBER'), " +
+            "has_schema_privilege(r.rolname, 'public', 'CREATE'), " +
+            "NOT pg_has_role(r.rolname, 'flow4tech_app', 'MEMBER') AND r.rolname = 'flow4tech_operador', " +
+            "pg_has_role(r.rolname, 'pg_write_all_data', 'MEMBER') OR pg_has_role(r.rolname, 'pg_read_all_data', 'MEMBER') OR pg_has_role(r.rolname, 'pg_execute_server_program', 'MEMBER') " +
+            "OR pg_has_role(r.rolname, 'pg_write_server_files', 'MEMBER') OR pg_has_role(r.rolname, 'pg_read_server_files', 'MEMBER') " +
+            "FROM pg_roles r WHERE r.rolname = @role",
+            connection);
+        command.Parameters.AddWithValue("role", role);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null; // the role does not exist (a database migrated without the migration that creates it)
+        }
+
+        AddIf(problems, reader.GetBoolean(0), $"role {role} is a superuser");
+        AddIf(problems, reader.GetBoolean(1), $"role {role} has BYPASSRLS");
+        AddIf(problems, reader.GetBoolean(2), $"role {role} has CREATEROLE");
+        AddIf(problems, reader.GetBoolean(3), $"role {role} has CREATEDB");
+        AddIf(problems, reader.GetInt64(4) > 0, $"role {role} owns tables in schema public");
+        AddIf(problems, reader.GetBoolean(5), $"role {role} is a member of the role that owns tables in schema public");
+        AddIf(problems, reader.GetBoolean(6), $"role {role} is a member of the role that owns the database");
+        AddIf(problems, reader.GetBoolean(7), $"role {role} has the CREATE privilege on schema public");
+        AddIf(problems, reader.GetBoolean(8), $"role {role} is not a member of flow4tech_app (a restore does not carry memberships; run the migrator)");
+        AddIf(problems, reader.GetBoolean(9), $"role {role} is a member of a broad built-in role (pg_*_all_data, server files or program)");
         return problems;
     }
 

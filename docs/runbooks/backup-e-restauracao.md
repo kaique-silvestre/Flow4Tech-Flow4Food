@@ -48,9 +48,10 @@ Project `flow4tech-v2`. The database lives on ONE volume per environment. A volu
 pg_dump --format=custom --no-owner --file=flow4tech.dump "$MIGRATION_DATABASE_URL"
 createdb flow4tech_restore
 psql flow4tech_restore -c "CREATE ROLE flow4tech_app NOLOGIN"     # BEFORE pg_restore: the dump has grants to it but carries no roles
+psql flow4tech_restore -c "CREATE ROLE flow4tech_operador NOLOGIN" # same for the operator console role (F4-0250)
 pg_restore --no-owner --exit-on-error --dbname=flow4tech_restore flow4tech.dump
 ```
-Both `pg_dump` and `pg_restore` must run as a superuser or a role with BYPASSRLS (Railway's `postgres`): the tables are `FORCE ROW LEVEL SECURITY`, so a plain owner role fails or silently skips rows. `--exit-on-error` makes any problem stop the restore instead of leaving a half database. After it, run the migrator (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD`: it recreates the login of `flow4tech_app` and verifies the credential is restricted; it also fills in any checksum missing from the journal, so compare the journal with the source BEFORE running it when you have one (the restore test does). `scripts/backup/restore-test.sh` runs this same procedure. (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD` to recreate the login and verify the app credential is restricted.
+Both `pg_dump` and `pg_restore` must run as a superuser or a role with BYPASSRLS (Railway's `postgres`): the tables are `FORCE ROW LEVEL SECURITY`, so a plain owner role fails or silently skips rows. `--exit-on-error` makes any problem stop the restore instead of leaving a half database. After it, run the migrator (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD`: it recreates the login of `flow4tech_app` and verifies the credential is restricted, and it re-grants `flow4tech_app` to `flow4tech_operador` (a dump carries no role memberships, so a restored operator console would otherwise fail on every table; the migrator does it on every run, nobody has to remember it); it also fills in any checksum missing from the journal, so compare the journal with the source BEFORE running it when you have one (the restore test does). `scripts/backup/restore-test.sh` runs this same procedure.
 
 ## Checks after ANY restore
 1. `GET /health/ready` is green and `commit` is the expected one.
@@ -89,6 +90,7 @@ Both `pg_dump` and `pg_restore` must run as a superuser or a role with BYPASSRLS
 age -d -i flow4tech-backup.key -o flow4tech.dump flow4tech-<stamp>.dump.age     # owner machine, key offline
 createdb flow4tech_restore
 psql flow4tech_restore -c "CREATE ROLE flow4tech_app NOLOGIN"                   # the dump has no roles
+psql flow4tech_restore -c "CREATE ROLE flow4tech_operador NOLOGIN"              # the dump also has GRANTs to the console role (F4-0250); its membership in flow4tech_app is NOT in the dump: the migrator below restores it
 pg_restore --no-owner --exit-on-error --dbname flow4tech_restore flow4tech.dump # as a superuser/BYPASSRLS role
 ```
 Then run the migrator against it and the "Checks after ANY restore" below; `scripts/backup/restore-test.sh` shows the same steps. Never restore over production. Record date, copy, who and elapsed time at the top of this file; delete the decrypted dump afterwards.

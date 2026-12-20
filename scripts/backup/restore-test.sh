@@ -36,6 +36,7 @@ trap cleanup EXIT
 
 PASSWORD="$(openssl rand -hex 16)"
 APP_PASSWORD="$(openssl rand -hex 16)"
+OPERATOR_PASSWORD="$(openssl rand -hex 16)"
 
 start_server() { # name -> sets <name>_PORT
   local name="$1"
@@ -53,6 +54,7 @@ psql_in() { docker exec -e PGPASSWORD="$PASSWORD" "$1" psql -X -q -v ON_ERROR_ST
 echo "build: compiling the migrator and the check console"
 BIN="$WORK/bin"
 dotnet build "$ROOT/backend/src/Infrastructure/Migrator/Flow4Tech.Infrastructure.Migrator.csproj" -c Release -o "$BIN/migrator" -m:2 -v q --nologo >/dev/null
+dotnet publish "$ROOT/backend/src/Api/Flow4Tech.Api.csproj" -c Release -o "$BIN/api" -m:2 -v q --nologo >/dev/null
 dotnet build "$ROOT/backend/tests/RestoreCheck/Flow4Tech.RestoreCheck.csproj" -c Release -o "$BIN/check" -m:2 -v q --nologo >/dev/null
 build_age_image
 docker run --rm "$AGE_TAG" -c 'age-keygen' >"$WORK/identity.txt" 2>/dev/null
@@ -77,7 +79,7 @@ run_case() {
 
   step "prepare source (migrate, seed)"
   psql_in "$RUN_ID-src" postgres "CREATE DATABASE $db"
-  MIGRATION_DATABASE_URL="$src_owner" DATABASE_URL="$src_app" APP_DB_PASSWORD="$APP_PASSWORD" dotnet "$BIN/migrator/Flow4Tech.Migrator.dll" >"$dir/migrate-src.log"
+  MIGRATION_DATABASE_URL="$src_owner" DATABASE_URL="$src_app" APP_DB_PASSWORD="$APP_PASSWORD" OPERATOR_DB_PASSWORD="$OPERATOR_PASSWORD" dotnet "$BIN/migrator/Flow4Tech.Migrator.dll" >"$dir/migrate-src.log"
   RESTORE_SEED_OWNER_URL="$src_owner" RESTORE_SEED_APP_URL="$src_app" dotnet "$BIN/check/Flow4Tech.RestoreCheck.dll" seed
   if [ "$fault" = tamper-audit ]; then
     psql_in "$RUN_ID-src" "$db" "UPDATE auditoria_registros SET resultado = 'falha' WHERE sequencia = 3 AND organizacao_id = '0197c000-0000-7000-8000-00000000000a'"
@@ -108,8 +110,8 @@ run_case() {
   step "restore into a fresh server"
   local t_restore; t_restore="$(now)"
   psql_in "$RUN_ID-dst" postgres "CREATE DATABASE $db"
-  # The dump has no roles: the role the grants point at is created first (migration 0001 would do it on a database that is migrated, not restored).
-  psql_in "$RUN_ID-dst" "$db" "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'flow4tech_app') THEN CREATE ROLE flow4tech_app NOLOGIN; END IF; END \$\$"
+  # The dump has no roles: the roles the grants point at (application and operator console, F4-0250) are created first (migration 0001 would do it on a database that is migrated, not restored).
+  psql_in "$RUN_ID-dst" "$db" "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'flow4tech_app') THEN CREATE ROLE flow4tech_app NOLOGIN; END IF; IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'flow4tech_operador') THEN CREATE ROLE flow4tech_operador NOLOGIN; END IF; END \$\$"
   PG_NETWORK_ARGS=(--network "container:$RUN_ID-dst")
   DST_URL="postgres://postgres:$PASSWORD@127.0.0.1:5432/$db"
   # shellcheck disable=SC2016 # the variable must expand inside the container, from its environment
@@ -125,7 +127,12 @@ run_case() {
   RESTORE_SOURCE_OWNER_URL="$src_owner" RESTORE_TARGET_OWNER_URL="$dst_owner" dotnet "$BIN/check/Flow4Tech.RestoreCheck.dll" journal
 
   step "migrator run on the copy"
-  MIGRATION_DATABASE_URL="$dst_owner" DATABASE_URL="$dst_app" APP_DB_PASSWORD="$APP_PASSWORD" dotnet "$BIN/migrator/Flow4Tech.Migrator.dll"
+  MIGRATION_DATABASE_URL="$dst_owner" DATABASE_URL="$dst_app" APP_DB_PASSWORD="$APP_PASSWORD" OPERATOR_DB_PASSWORD="$OPERATOR_PASSWORD" dotnet "$BIN/migrator/Flow4Tech.Migrator.dll"
+
+  # The dump carries no role memberships: the console works on the copy only if the migrator gave flow4tech_operador back its membership in flow4tech_app (F4-0250).
+  step "operator console on the copy"
+  OPERATOR_DATABASE_URL="postgres://flow4tech_operador:$OPERATOR_PASSWORD@127.0.0.1:$DST_PORT/$db" ASPNETCORE_ENVIRONMENT=Testing Flow4Tech__Tokens__AppKey="$APP_PASSWORD$APP_PASSWORD" \
+    dotnet "$BIN/api/Flow4Tech.Api.dll" operar reativar-organizacao --operador restore.test --organizacao 0197c000-0000-7000-8000-00000000000a
 
   step "verify (migrations, RLS, audit chain, row counts)"
   RESTORE_SOURCE_OWNER_URL="$src_owner" RESTORE_TARGET_OWNER_URL="$dst_owner" RESTORE_TARGET_APP_URL="$dst_app" dotnet "$BIN/check/Flow4Tech.RestoreCheck.dll" verify

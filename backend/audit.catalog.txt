@@ -81,6 +81,7 @@ conta:desativar
 conta:desvincular-google
 conta:recuperar-acesso
 conta:redefinir-acesso
+conta:reemitir-credencial
 conta:solicitar-recuperacao
 conta:trocar-senha
 conta:vincular-google
@@ -121,6 +122,9 @@ mesa:criar
 mesa:definir-area
 metodo-pagamento:alterar
 metodo-pagamento:criar
+operacao:criar-organizacao
+operacao:reativar-organizacao
+operacao:suspender-organizacao
 pagamento:estornar
 pagamento:registrar
 perfil:ativar
@@ -154,5 +158,6 @@ sessao:encerrar
 sessao:iniciar
 sessao:refresh-reutilizado
 sessao:revogar
+sessao:revogar-por-operador
 sessao:trocar-unidade
 voucher:emitir

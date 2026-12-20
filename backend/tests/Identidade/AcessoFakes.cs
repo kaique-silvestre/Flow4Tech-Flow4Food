@@ -72,6 +72,10 @@ internal sealed class FakeContas : IContaStore
     public Task<int> TravarOrganizacaoEContarContasAsync(Guid organizacaoId, CancellationToken cancellationToken) => Task.FromResult(Linhas.Count);
 
     public Task<int> TravarDonosAtivosAsync(Guid organizacaoId, CancellationToken cancellationToken) => Task.FromResult(Linhas.Values.Count(l => l.Conta.Dono && l.Conta.Ativa));
+
+    public Task<bool> OrganizacaoSuspensaAsync(Guid organizacaoId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task<bool> ReemitirCredencialInicialAsync(Guid organizacaoId, Guid contaId, string novoHash, DateTimeOffset expiraEm, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 internal sealed class FakeConvites : IConvitesStore

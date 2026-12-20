@@ -154,9 +154,19 @@ internal sealed class IdentidadeExternaRow
     public DateTimeOffset CriadaEm { get; set; }
 }
 
+/// <summary>The organization row as the session check sees it: only whether it is suspended (F4-0250). RLS shows the caller's own row.</summary>
+internal sealed class OrganizacaoRow
+{
+    public Guid Id { get; set; }
+
+    public DateTimeOffset? SuspensaEm { get; set; }
+}
+
 /// <summary>EF mapping of accounts and credentials (schema owned by <c>0007_identidade.sql</c>). One instance per unit of work, from a tenant transaction. The global e-mail table is NOT mapped: only the SECURITY DEFINER functions touch it.</summary>
 internal sealed class IdentidadeDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
+    public DbSet<OrganizacaoRow> Organizacoes => Set<OrganizacaoRow>();
+
     public DbSet<ContaRow> Contas => Set<ContaRow>();
 
     public DbSet<CredencialRow> Credenciais => Set<CredencialRow>();
@@ -174,6 +184,13 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.Entity<OrganizacaoRow>(e =>
+        {
+            e.ToTable("organizacoes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.SuspensaEm).HasColumnName("suspensa_em");
+        });
         modelBuilder.Entity<ContaRow>(e =>
         {
             e.ToTable("contas");

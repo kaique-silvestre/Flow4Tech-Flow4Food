@@ -21,6 +21,7 @@ public static class TenantDataServices
         services.AddSingleton<TenantDatabase>();
         services.AddSingleton<PreAuthDatabase>();
         services.AddSingleton<PendingOrganizationsDatabase>();
+        services.AddSingleton<PlatformRegistryDatabase>();
         services.AddSingleton<IUnitOfWork, TenantUnitOfWork>();
         return services;
     }

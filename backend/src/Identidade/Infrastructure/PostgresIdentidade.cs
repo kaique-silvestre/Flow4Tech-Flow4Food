@@ -121,6 +121,27 @@ public sealed class PostgresContaStore(IClock clock) : IContaStore
         return true;
     }
 
+    public async Task<bool> ReemitirCredencialInicialAsync(Guid organizacaoId, Guid contaId, string novoHash, DateTimeOffset expiraEm, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var now = clock.UtcNow;
+        var rows = await context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE credenciais SET senha_hash = {novoHash}, temporaria_expira_em = {expiraEm}, atualizada_em = {now}
+             WHERE conta_id = {contaId} AND deve_trocar_senha
+               AND EXISTS (SELECT 1 FROM contas c WHERE c.id = credenciais.conta_id AND c.ativa)
+               AND NOT EXISTS (SELECT 1 FROM sessoes s WHERE s.conta_id = credenciais.conta_id)
+            """,
+            cancellationToken);
+        if (rows != 1)
+        {
+            return false;
+        }
+
+        await context.Database.ExecuteSqlAsync($"UPDATE contas SET versao_credencial = versao_credencial + 1 WHERE id = {contaId}", cancellationToken);
+        return true;
+    }
+
     public async Task<bool> RehashAsync(Guid organizacaoId, Guid contaId, string hashAnterior, string novoHash, CancellationToken cancellationToken)
     {
         await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
@@ -146,6 +167,12 @@ public sealed class PostgresContaStore(IClock clock) : IContaStore
         // AND ativa: the caller read the account as active, but another unit may have deactivated it since; never leave an inactive owner.
         var rows = await context.Database.ExecuteSqlAsync($"UPDATE contas SET dono = {dono}, versao_credencial = versao_credencial + 1 WHERE id = {contaId} AND ativa", cancellationToken);
         return rows == 1;
+    }
+
+    public async Task<bool> OrganizacaoSuspensaAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Organizacoes.AsNoTracking().AnyAsync(o => o.Id == organizacaoId && o.SuspensaEm != null, cancellationToken);
     }
 
     public async Task<int> TravarOrganizacaoEContarContasAsync(Guid organizacaoId, CancellationToken cancellationToken)

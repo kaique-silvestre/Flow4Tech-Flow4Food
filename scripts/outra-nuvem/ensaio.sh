@@ -39,7 +39,7 @@ SEED_IMAGE=flow4tech-ensaio-seed:local
 EDGE_IMAGE='caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0'
 # Roles the dump does NOT carry (pg_dump --no-owner, no globals): created before pg_restore so the GRANTs in the copy have a target. A new database role of the
 # system (F4-0250 adds flow4tech_operador) is ONE more word in this list; its LOGIN, if it has one, is given by the migrator, not here.
-ROLES=(flow4tech_app)
+ROLES=(flow4tech_app flow4tech_operador)
 export PG_IMAGE API_IMAGE FRONT_IMAGE EDGE_IMAGE
 
 WORK="$(mktemp -d)"

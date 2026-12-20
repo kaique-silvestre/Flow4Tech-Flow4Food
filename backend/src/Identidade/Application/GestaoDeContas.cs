@@ -91,6 +91,48 @@ public sealed class GestaoDeContas(
     }
 
     /// <summary>
+    /// The founding owner made by the OPERATOR console (F4-0250): e-mail account with a generated temporary credential, returned ONCE, that expires and forces the password change at
+    /// the first login (so the operator never knows the person's password). Same founder rule as <see cref="CriarDonoAsync"/>: only in an organization with no accounts at all, otherwise
+    /// <see cref="StatusCriacao.OrganizacaoJaIniciada"/> (which is what makes repeating a creation harmless). The operator's name goes into the audit record, never a secret.
+    /// </summary>
+    public async Task<ResultadoCriacaoOperacional> CriarDonoComCredencialTemporariaAsync(Guid organizationId, string email, string nome, string operador, Func<Guid, CancellationToken, Task>? naMesmaUnidadeDeTrabalho = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        if (!EmailDeConta.TryNormalize(email, out var emailNormalizado) || !NomeValido(nome))
+        {
+            return new ResultadoCriacaoOperacional(StatusCriacao.IdentificadorInvalido, null, null);
+        }
+
+        var credencial = temporary.Generate();
+        var hash = await hasher.HashAsync(PoliticaDeSenha.Normalizar(credencial), cancellationToken);
+        var id = EntityId.New().Value;
+        var created = await CriarAsync(
+            OrganizationContext.WithoutUnit(organizationId),
+            actorId: null,
+            new NovaConta(id, TipoConta.Email, nome.Trim(), emailNormalizado, null, true, clock.UtcNow),
+            hash,
+            deveTrocarSenha: true,
+            temporariaExpiraEm: clock.UtcNow + validade.Valor,
+            fundador: true,
+            new AuditEntry
+            {
+                Action = IdentidadeAuditActions.ContaCriar,
+                ObjectType = "conta",
+                ObjectId = id.ToString("D"),
+                After = new JsonObject { ["tipo"] = "email", ["email"] = emailNormalizado, ["dono"] = true, ["operador"] = operador },
+            },
+            cancellationToken,
+            naMesmaUnidadeDeTrabalho);
+
+        return created switch
+        {
+            CriarResultado.Criada => new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial)),
+            CriarResultado.OrganizacaoJaIniciada => new ResultadoCriacaoOperacional(StatusCriacao.OrganizacaoJaIniciada, null, null),
+            _ => new ResultadoCriacaoOperacional(StatusCriacao.Indisponivel, null, null),
+        };
+    }
+
+    /// <summary>
     /// An operational account (waiter, cashier): user name + generated temporary credential, returned ONCE in the result and never stored or recoverable. The first
     /// login can only change the password (<see cref="Autenticacao"/>).
     /// </summary>
@@ -267,6 +309,48 @@ public sealed class GestaoDeContas(
         return await FinishAsync(request, IdentidadeAuditActions.ContaDefinirDono, contaId, refusal, new JsonObject { ["dono"] = dono, ["motivo"] = refusal?.ToString() }, cancellationToken);
     }
 
+    /// <summary>
+    /// Operator console (F4-0250): a NEW temporary credential for an account that must still change its temporary one and has never had a session (the person never got or lost the
+    /// credential shown at creation). Returned ONCE, the previous one stops working, the audit record names the operator. Refused (<see cref="StatusRedefinicao.Negada"/>) for any other
+    /// account, so it can never become a way to take over someone who is already using the system.
+    /// </summary>
+    public async Task<ResultadoRedefinicao> ReemitirCredencialInicialAsync(Guid organizationId, Guid contaId, string operador, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        var credencial = temporary.Generate();
+        var hash = await hasher.HashAsync(PoliticaDeSenha.Normalizar(credencial), cancellationToken);
+        var expiraEm = clock.UtcNow + validade.Valor;
+        var context = OrganizationContext.WithoutUnit(organizationId);
+        var status = await unitOfWork.ExecuteAsync(
+            context,
+            async ct =>
+            {
+                if (await contas.ObterAsync(organizationId, contaId, ct) is null)
+                {
+                    return StatusRedefinicao.NaoEncontrada;
+                }
+
+                if (!await contas.ReemitirCredencialInicialAsync(organizationId, contaId, hash, expiraEm, ct))
+                {
+                    return StatusRedefinicao.Negada;
+                }
+
+                await audit.RecordAsync(context, Entry(IdentidadeAuditActions.ContaReemitirCredencial, AuditResult.Sucesso, contaId, null, new JsonObject { ["operador"] = operador }), ct);
+                return StatusRedefinicao.Redefinida;
+            },
+            cancellationToken);
+
+        return status == StatusRedefinicao.Redefinida
+            ? new ResultadoRedefinicao(status, new CredencialTemporaria(credencial), expiraEm)
+            : new ResultadoRedefinicao(status, null, null);
+    }
+
+    /// <summary>Whether <paramref name="email"/> would be accepted as the e-mail of an account (the same normalization the creation uses).</summary>
+    public static bool MesmoEmail(string? guardado, string? informado) =>
+        EmailDeConta.TryNormalize(guardado, out var a) && EmailDeConta.TryNormalize(informado, out var b) && a == b;
+
+    public static bool EmailEhValido(string? email) => EmailDeConta.TryNormalize(email, out _);
+
     private static bool NomeValido(string? nome) => !string.IsNullOrWhiteSpace(nome) && nome.Trim().Length <= MaximoNome;
 
     private static AuditEntry Entry(string action, AuditResult result, Guid contaId, JsonObject? before, JsonObject? after) => new()
@@ -295,7 +379,7 @@ public sealed class GestaoDeContas(
     private async Task<bool> MustChangePasswordAsync(Guid organizationId, Guid actorId, CancellationToken cancellationToken) =>
         (await contas.ObterComCredencialAsync(organizationId, actorId, cancellationToken)) is { DeveTrocarSenha: true };
 
-    private async Task<CriarResultado> CriarAsync(OrganizationContext context, Guid? actorId, NovaConta conta, string hash, bool deveTrocarSenha, DateTimeOffset? temporariaExpiraEm, bool fundador, AuditEntry entry, CancellationToken cancellationToken)
+    private async Task<CriarResultado> CriarAsync(OrganizationContext context, Guid? actorId, NovaConta conta, string hash, bool deveTrocarSenha, DateTimeOffset? temporariaExpiraEm, bool fundador, AuditEntry entry, CancellationToken cancellationToken, Func<Guid, CancellationToken, Task>? depoisDeInserir = null)
     {
         var organizationId = context.OrganizationId;
         try
@@ -322,6 +406,11 @@ public sealed class GestaoDeContas(
                     if (conta.Email is not null && !await contas.RegistrarEmailAsync(organizationId, conta.Id, conta.Email, ct))
                     {
                         throw new ContaIndisponivelException(); // a return value would not roll back the rows already written
+                    }
+
+                    if (depoisDeInserir is not null)
+                    {
+                        await depoisDeInserir(conta.Id, ct); // the caller's own step (the link to the first unit) commits or rolls back WITH the account
                     }
 
                     await audit.RecordAsync(context, entry, ct);

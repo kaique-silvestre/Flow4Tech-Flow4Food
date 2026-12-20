@@ -18,6 +18,9 @@ public static class IdentidadeAuditActions
     public const string ContaRedefinirAcesso = "conta:redefinir-acesso";
 
     /// <summary>Someone asked to recover access to an account with e-mail (known accounts only; the answer to the requester is identical either way).</summary>
+    /// <summary>The operator console re-issued the temporary credential of an account that never signed in (F4-0250). The record carries the operator, never the credential.</summary>
+    public const string ContaReemitirCredencial = "conta:reemitir-credencial";
+
     public const string ContaSolicitarRecuperacao = "conta:solicitar-recuperacao";
 
     /// <summary>Access was recovered by e-mail: new password, every session ended.</summary>
@@ -49,4 +52,7 @@ public static class IdentidadeAuditActions
 
     /// <summary>A refresh token that had already been used was presented again: the whole session was revoked (spec 5.3.2).</summary>
     public const string SessaoRefreshReutilizado = "sessao:refresh-reutilizado";
+
+    /// <summary>The operator console revoked live sessions (of one account or of a whole organization), F4-0250. The audit record carries the operator and the count, never a token.</summary>
+    public const string SessaoRevogarPorOperador = "sessao:revogar-por-operador";
 }

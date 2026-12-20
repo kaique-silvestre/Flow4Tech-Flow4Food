@@ -31,6 +31,8 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["estoque_alerta_organizacoes"] = "registry of organizations with stock warning rules; no privilege for the application role, reached only through SECURITY DEFINER functions",
         // F4-0236: ids of the units that ever sold, for the daily summary job; same shape of exception.
         ["resumo_do_dia_unidades"] = "registry of units with sales for the daily summary job; no privilege for the application role, reached only through SECURITY DEFINER functions",
+        // F4-0250: ids of every organization and the operator-chosen idempotency key of its creation, for the operator console; the application role has no privilege, only the console role reads it.
+        ["operacao_organizacoes"] = "registry of organizations and creation keys for the operator console; no privilege for the application role, the console role reads it",
     };
 
     [Fact]

@@ -23,6 +23,7 @@ The new system lives in its own Railway project, `flow4tech-v2` (the old system 
 4. Pre-deploy command `dotnet Flow4Tech.Migrator.dll` (owner credential, private network):
    - applies `backend/migrations` (checksummed, advisory-locked; an edited applied file fails the deploy);
    - sets LOGIN and password of `flow4tech_app` from `APP_DB_PASSWORD` (idempotent);
+   - when `OPERATOR_DB_PASSWORD` is set, the same for the operator console role `flow4tech_operador` (F4-0250; see [console-de-operacao](console-de-operacao.md));
    - connects with the application credential (`DATABASE_URL`) and fails the deploy if it is a superuser, has BYPASSRLS, CREATEROLE/CREATEDB, owns tables, is a member of the owner or database-owner role or of pg_write_all_data/pg_read_all_data/pg_execute_server_program/pg_write_server_files/pg_read_server_files, has CREATE on schema public, or can create objects. This is the automatic check that the app runs restricted, on every deploy.
 5. Railway starts the container and waits for `GET /health/ready` (200 only if the database answers with the app credential, 60 s). If it fails, the previous deployment keeps serving.
 6. Check it: `curl https://<domain>/health/ready` returns `{"status":"ready","commit":"<sha>"}`; `commit` must equal the SHA you expect (`RAILWAY_GIT_COMMIT_SHA`).

@@ -161,7 +161,10 @@ public sealed class Autenticacao(
         // A temporary credential past its deadline is refused like a wrong password (after the same hashing work). It never works again by itself: only a new
         // reset (ticket 09) sets a new deadline. Rows without a deadline (accounts from before migration 0008) do not expire.
         var expired = conta.DeveTrocarSenha && conta.TemporariaExpiraEm is { } deadline && deadline <= clock.UtcNow;
-        if (!correct || !conta.Ativa || expired)
+        // F4-0250: a suspended organization cannot sign in. Read from the row on every login, after the same hashing work, and answered with the same generic failure.
+        var suspended = correct && conta.Ativa && !expired
+            && await unitOfWork.ExecuteAsync(OrganizationContext.WithoutUnit(conta.OrganizacaoId), ct => contas.OrganizacaoSuspensaAsync(conta.OrganizacaoId, ct), cancellationToken);
+        if (!correct || !conta.Ativa || expired || suspended)
         {
             await audit.RecordDetachedAsync(
                 OrganizationContext.WithoutUnit(conta.OrganizacaoId),
@@ -171,7 +174,7 @@ public sealed class Autenticacao(
                     Result = AuditResult.Negado,
                     ObjectType = "conta",
                     ObjectId = conta.ContaId.ToString("D"),
-                    After = new JsonObject { ["motivo"] = !correct ? "senha-invalida" : !conta.Ativa ? "conta-desativada" : "credencial-temporaria-vencida" },
+                    After = new JsonObject { ["motivo"] = !correct ? "senha-invalida" : !conta.Ativa ? "conta-desativada" : expired ? "credencial-temporaria-vencida" : "organizacao-suspensa" },
                 },
                 cancellationToken);
             return (new FalhaDeAutenticacao(), conta);

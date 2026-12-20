@@ -90,11 +90,12 @@ public sealed record SessaoParaRequisicao(
     DateTimeOffset UltimaAtividadeEm,
     DateTimeOffset ExpiraInatividadeEm,
     DateTimeOffset ExpiraEm,
-    DateTimeOffset? RevogadaEm)
+    DateTimeOffset? RevogadaEm,
+    bool OrganizacaoSuspensa = false)
 {
-    /// <summary>Not revoked, inside both clocks, the account active and its credential version still the one the session was started with.</summary>
+    /// <summary>Not revoked, inside both clocks, the account active, its credential version still the one the session was started with and the organization not suspended (F4-0250; read from the row on every call, so a suspension made by another process holds at once).</summary>
     public bool EstaViva(DateTimeOffset agora) =>
-        RevogadaEm is null && agora < ExpiraInatividadeEm && agora < ExpiraEm && ContaAtiva && VersaoCredencialDaSessao == VersaoCredencialDaConta;
+        RevogadaEm is null && agora < ExpiraInatividadeEm && agora < ExpiraEm && ContaAtiva && VersaoCredencialDaSessao == VersaoCredencialDaConta && !OrganizacaoSuspensa;
 }
 
 public sealed record NovaSessao(
@@ -134,6 +135,12 @@ public interface ISessaoStore
     Task<bool> RevogarAsync(Guid organizacaoId, Guid sessaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
 
     Task RevogarOutrasDaContaAsync(Guid organizacaoId, Guid contaId, Guid exceto, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every LIVE session of the account and returns how many (F4-0250, operator console).</summary>
+    Task<int> RevogarVivasDaContaAsync(Guid organizacaoId, Guid contaId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every LIVE session of the organization and returns how many (F4-0250, operator console).</summary>
+    Task<int> RevogarVivasDaOrganizacaoAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
 
     Task DefinirUnidadeAtivaAsync(Guid organizacaoId, Guid sessaoId, Guid unidadeId, CancellationToken cancellationToken);
 

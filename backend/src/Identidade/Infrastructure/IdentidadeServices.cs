@@ -138,6 +138,11 @@ public static class IdentidadeServices
         services.AddSingleton<ISeloDeTransacao>(provider => new SeloDeTransacaoHmac(options.Tokens.AppKey, provider.GetRequiredService<IClock>()));
         services.AddSingleton<IEventosDeSeguranca, OutboxEventosDeSeguranca>();
         services.AddSingleton<Sessoes>();
+        services.AddSingleton<OperacaoDeSessoes>();
+        // Operator console (F4-0250): the platform commands live here because the suspension gates login and sessions, which this module owns.
+        services.AddSingleton<IOrganizacoesDaPlataforma, PostgresOrganizacoesDaPlataforma>();
+        services.AddSingleton<IRegistroDePlataforma, PostgresRegistroDePlataforma>();
+        services.AddSingleton<OperacaoDePlataforma>();
         services.AddSingleton<GestaoDeContas>();
         services.AddSingleton<TrocaDeSenha>();
         services.AddSingleton<Autenticacao>();

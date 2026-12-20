@@ -48,7 +48,8 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
         var row = await (from s in context.Sessoes.AsNoTracking()
                          where s.Id == sessaoId
                          join c in context.Contas.AsNoTracking() on s.ContaId equals c.Id
-                         select new { Session = s, c.Ativa, c.VersaoCredencial })
+                         join o in context.Organizacoes.AsNoTracking() on s.OrganizacaoId equals o.Id
+                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
             ? null
@@ -63,7 +64,8 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                 row.Session.UltimaAtividadeEm,
                 row.Session.ExpiraInatividadeEm,
                 row.Session.ExpiraEm,
-                row.Session.RevogadaEm);
+                row.Session.RevogadaEm,
+                row.Suspensa);
     }
 
     public async Task<RefreshEncontrado?> ObterRefreshTravadoAsync(Guid organizacaoId, byte[] hash, CancellationToken cancellationToken)
@@ -110,6 +112,22 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
         await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
         await context.Database.ExecuteSqlAsync(
             $"UPDATE sessoes SET revogada_em = {agora}, revogada_motivo = {motivo} WHERE conta_id = {contaId} AND id <> {exceto} AND revogada_em IS NULL",
+            cancellationToken);
+    }
+
+    public async Task<int> RevogarVivasDaContaAsync(Guid organizacaoId, Guid contaId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE sessoes SET revogada_em = {agora}, revogada_motivo = {motivo} WHERE conta_id = {contaId} AND revogada_em IS NULL",
+            cancellationToken);
+    }
+
+    public async Task<int> RevogarVivasDaOrganizacaoAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE sessoes SET revogada_em = {agora}, revogada_motivo = {motivo} WHERE revogada_em IS NULL",
             cancellationToken);
     }
 

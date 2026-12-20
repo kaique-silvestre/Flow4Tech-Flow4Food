@@ -124,6 +124,15 @@ public interface IContaStore
 
     /// <summary>Locks the active owners of the organization until the unit of work ends and returns how many there are (serializes the "always one owner" rule).</summary>
     Task<int> TravarDonosAtivosAsync(Guid organizacaoId, CancellationToken cancellationToken);
+
+    /// <summary>True while the organization is suspended by the operator (F4-0250). Read from the row on every call, never cached.</summary>
+    Task<bool> OrganizacaoSuspensaAsync(Guid organizacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The operator re-issues the temporary credential of an account that STILL must change it and has NEVER had a session (F4-0250): new hash and deadline, credential version bumped (the old one stops working).
+    /// The guard is in the statement. False (nothing written) for any other account: active people cannot be taken over this way.
+    /// </summary>
+    Task<bool> ReemitirCredencialInicialAsync(Guid organizacaoId, Guid contaId, string novoHash, DateTimeOffset expiraEm, CancellationToken cancellationToken);
 }
 
 /// <summary>

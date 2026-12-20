@@ -52,6 +52,21 @@ if (listenUrl is not null)
     builder.WebHost.UseUrls(listenUrl);
 }
 
+// Operator console (F4-0250): `dotnet Flow4Tech.Api.dll operar <command> ...` runs a command and exits; it never listens. It connects with its OWN credential (OPERATOR_DATABASE_URL), never the application one.
+var operatorConsole = args is ["operar", ..];
+if (operatorConsole)
+{
+    var operatorConnection = ConsoleDeOperacao.ConexaoDoOperador(builder.Configuration.GetConnectionString("Operator"), builder.Configuration["OPERATOR_DATABASE_URL"]);
+    if (operatorConnection is null)
+    {
+        await Console.Out.WriteLineAsync("operar: no console credential: set OPERATOR_DATABASE_URL (postgres://...) or ConnectionStrings__Operator; the application credential is never used here.");
+        return 2;
+    }
+
+    builder.Configuration["DATABASE_URL"] = null;
+    builder.Configuration["ConnectionStrings:Default"] = operatorConnection;
+}
+
 var databaseConnection = DatabaseUrl.Resolve(builder.Configuration.GetConnectionString("Default"), builder.Configuration["DATABASE_URL"]);
 if (databaseConnection is not null)
 {
@@ -211,6 +226,11 @@ builder.Services.AddScoped<ISessionSource, BearerSessionSource>();
 var app = builder.Build();
 // Fail fast: outside Development/Testing the host does not start without the token signing key (Flow4Tech:Tokens:AppKey). The build-time OpenAPI generator
 // (`-p:GenerateContract=true`) loads the host only to read its routes, serves nothing and has no secrets, so the check is skipped for it.
+if (operatorConsole)
+{
+    return await ConsoleDeOperacao.RunAsync(app.Services, args[1..], Console.Out, !Console.IsOutputRedirected, CancellationToken.None);
+}
+
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
     _ = app.Services.GetRequiredService<IEmissorDeTokens>();
@@ -303,7 +323,8 @@ RoutePermissions.EnsureValid(
     ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints),
     moduleCatalog.ToHashSet(StringComparer.Ordinal));
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 internal sealed record VersionInfo(string Version);
 

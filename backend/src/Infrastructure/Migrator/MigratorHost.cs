@@ -7,6 +7,7 @@ namespace Flow4Tech.Infrastructure.Migrator;
 /// <list type="bullet">
 /// <item><c>MIGRATION_DATABASE_URL</c> or <c>ConnectionStrings__Migration</c> (required): OWNER credential.</item>
 /// <item><c>APP_DB_PASSWORD</c> (optional): gives <c>flow4tech_app</c> LOGIN + this password (idempotent).</item>
+/// <item><c>OPERATOR_DB_PASSWORD</c> (optional): gives <c>flow4tech_operador</c> (the operator console role, F4-0250) LOGIN + this password (idempotent). The console connects with it through <c>OPERATOR_DATABASE_URL</c>.</item>
 /// <item><c>DATABASE_URL</c> or <c>ConnectionStrings__Default</c> (required unless SKIP_APP_CHECK=1): the APPLICATION credential, verified to be restricted.</item>
 /// <item><c>SKIP_APP_CHECK</c> (<c>1</c>): explicit opt-out for a migrate-only run. Without it a missing application credential FAILS the run (the check is required by default).</item>
 /// <item><c>MIGRATIONS_DIR</c> (optional): defaults to <c>migrations</c> next to the binaries.</item>
@@ -15,6 +16,8 @@ namespace Flow4Tech.Infrastructure.Migrator;
 /// </summary>
 internal static class MigratorHost
 {
+    public const int MinimumOperatorPasswordLength = 24;
+
     public static async Task<int> RunAsync(Func<string, string?> environment, TextWriter output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(environment);
@@ -29,6 +32,11 @@ internal static class MigratorHost
                 ?? throw new InvalidOperationException("No migration (owner) credential: set MIGRATION_DATABASE_URL (postgres://...) or ConnectionStrings__Migration.");
             app = DatabaseUrl.Resolve(environment("ConnectionStrings__Default"), environment("DATABASE_URL"));
             directory = environment("MIGRATIONS_DIR") is { Length: > 0 } configured ? configured : Path.Combine(AppContext.BaseDirectory, "migrations");
+            if (environment("OPERATOR_DB_PASSWORD") is { Length: > 0 and < MinimumOperatorPasswordLength })
+            {
+                throw new InvalidOperationException($"OPERATOR_DB_PASSWORD is too short: the console role has database-wide reach, use at least {MinimumOperatorPasswordLength} characters.");
+            }
+
             if (!Directory.Exists(directory))
             {
                 throw new InvalidOperationException($"Migrations directory not found (MIGRATIONS_DIR): {directory}");
@@ -53,6 +61,33 @@ internal static class MigratorHost
             else
             {
                 await output.WriteLineAsync("migrate: APP_DB_PASSWORD not set, role provisioning skipped");
+            }
+
+            if (environment("OPERATOR_DB_PASSWORD") is { Length: > 0 } operatorPassword)
+            {
+                await OperatorRole.SetLoginAsync(owner, operatorPassword, cancellationToken);
+                await output.WriteLineAsync($"migrate: role {OperatorRole.Name} has LOGIN and the configured password");
+            }
+
+            else
+            {
+                await output.WriteLineAsync($"migrate: OPERATOR_DB_PASSWORD not set: role {OperatorRole.Name} stays WITHOUT login, so the operator console cannot connect");
+            }
+
+            // The console role's membership in the application role is not carried by a dump: ensured on every run, before the check below reports it.
+            await OperatorRole.EnsureMembershipAsync(owner, cancellationToken);
+
+            // The console role must be restricted whether or not it has a login (checked from the catalog, with the owner connection).
+            var operatorProblems = await AppRole.FindProblemsOfRoleAsync(owner, OperatorRole.Name, cancellationToken);
+            if (operatorProblems is { Count: > 0 })
+            {
+                await output.WriteLineAsync($"migrate: the operator console role is not restricted: {string.Join("; ", operatorProblems)}");
+                return 1;
+            }
+
+            if (operatorProblems is not null)
+            {
+                await output.WriteLineAsync($"migrate: role {OperatorRole.Name} verified (no superuser, no BYPASSRLS, no table ownership, no CREATE on public)");
             }
 
             if (app is null)

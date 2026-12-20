@@ -25,7 +25,8 @@ COPY --from=build /out .
 COPY backend/migrations/ migrations/
 # Configuration by environment variables only: PORT (injected by the platform; 8080 when absent),
 # DATABASE_URL or ConnectionStrings__Default (application credential), and for the migrator
-# MIGRATION_DATABASE_URL (owner credential) + APP_DB_PASSWORD. See docs/runbooks/deploy.md.
+# MIGRATION_DATABASE_URL (owner credential) + APP_DB_PASSWORD (+ OPERATOR_DB_PASSWORD for the console role). See docs/runbooks/deploy.md.
+# The operator console is the same image: `dotnet Flow4Tech.Api.dll operar <command> ...` with OPERATOR_DATABASE_URL (its own credential), run by a person, never at startup (docs/runbooks/console-de-operacao.md).
 # Documentation only: the host binds to $PORT when the platform injects it, 8080 otherwise.
 EXPOSE 8080
 USER $APP_UID

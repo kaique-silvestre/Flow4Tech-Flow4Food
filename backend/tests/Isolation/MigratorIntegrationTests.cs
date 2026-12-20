@@ -61,6 +61,67 @@ public sealed class MigratorIntegrationTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Says_clearly_when_the_console_role_stays_without_login_and_still_checks_that_it_is_restricted()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+
+        var (code, output) = await Run(Env(
+            ("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)),
+            ("APP_DB_PASSWORD", PostgresFixture.AppPasswordValue),
+            ("DATABASE_URL", AsUrl(db.AppConnectionString)),
+            ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory)));
+
+        Assert.True(code == 0, output);
+        Assert.Contains("OPERATOR_DB_PASSWORD not set", output, StringComparison.Ordinal);
+        Assert.Contains("WITHOUT login", output, StringComparison.Ordinal);
+        Assert.Contains("flow4tech_operador verified", output, StringComparison.Ordinal);
+        await using var owner = new NpgsqlConnection(db.OwnerConnectionString);
+        await owner.OpenAsync();
+        await using var login = new NpgsqlCommand("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'flow4tech_operador'", owner);
+        Assert.False((bool)(await login.ExecuteScalarAsync())!);
+    }
+
+    [Fact]
+    public async Task Refuses_a_short_console_password_before_touching_the_database()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+
+        var (code, output) = await Run(Env(
+            ("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)),
+            ("OPERATOR_DB_PASSWORD", new string('a', 23)),
+            ("SKIP_APP_CHECK", "1"),
+            ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory)));
+
+        Assert.Equal(2, code);
+        Assert.Contains("OPERATOR_DB_PASSWORD is too short", output, StringComparison.Ordinal);
+        await using var owner = new NpgsqlConnection(db.OwnerConnectionString);
+        await owner.OpenAsync();
+        await using var tables = new NpgsqlCommand("SELECT to_regclass('public.schema_migrations') IS NULL", owner);
+        Assert.True((bool)(await tables.ExecuteScalarAsync())!); // nothing was migrated
+    }
+
+    [Fact]
+    public async Task Fails_the_deploy_when_the_console_role_is_not_restricted_even_without_a_login()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+        var first = await Run(Env(("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)), ("SKIP_APP_CHECK", "1"), ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory)));
+        Assert.True(first.Code == 0, first.Output);
+        await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador BYPASSRLS");
+        try
+        {
+            var (code, output) = await Run(Env(("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)), ("SKIP_APP_CHECK", "1"), ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory)));
+
+            Assert.Equal(1, code);
+            Assert.Contains("operator console role is not restricted", output, StringComparison.Ordinal);
+            Assert.Contains("BYPASSRLS", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador NOBYPASSRLS");
+        }
+    }
+
+    [Fact]
     public async Task Running_twice_is_idempotent()
     {
         var db = await postgres.CreateEmptyDatabaseAsync();

@@ -134,7 +134,7 @@ public sealed class AutenticacaoProtegidaTests
             _lookup,
             _hasher,
             new FakeUnitOfWork(),
-            null!, // the account store is only used to rehash, which the fake hasher never asks for
+            new FakeContas(), // used to rehash (the fake hasher never asks) and to ask whether the organization is suspended (never)
             _audit,
             _floor,
             _clock,

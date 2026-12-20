@@ -244,6 +244,23 @@ public sealed class ContasGoogle(
             return new GoogleNeutro();
         }
 
+        if (await unitOfWork.ExecuteAsync(context, ct => contas.OrganizacaoSuspensaAsync(conta.OrganizacaoId, ct), cancellationToken))
+        {
+            // F4-0250: a suspended organization cannot sign in, by any door. Same neutral answer.
+            await audit.RecordDetachedAsync(
+                context,
+                new AuditEntry
+                {
+                    Action = IdentidadeAuditActions.AutenticacaoFalhar,
+                    Result = AuditResult.Negado,
+                    ObjectType = "conta",
+                    ObjectId = conta.ContaId.ToString("D"),
+                    After = new JsonObject { ["motivo"] = "organizacao-suspensa" },
+                },
+                cancellationToken);
+            return new GoogleNeutro();
+        }
+
         limitador.RegistrarSucesso(chave);
         return new GoogleEntrou(new Autenticado(conta.ContaId, conta.OrganizacaoId, conta.Tipo, conta.VersaoCredencial));
     }
