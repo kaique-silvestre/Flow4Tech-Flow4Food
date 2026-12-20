@@ -23,6 +23,7 @@ public static class PlataformaServices
         services.AddSingleton<IAdministradores, PostgresAdministradores>();
         services.AddSingleton<ISessoesDoControl, PostgresSessoesDoControl>();
         services.AddSingleton<IAuditoriaDaPlataforma, PostgresAuditoriaDaPlataforma>();
+        services.AddSingleton<IConsultaDaAuditoria, PostgresConsultaDaAuditoria>();
         services.AddSingleton(provider =>
         {
             var o = provider.GetRequiredService<OpcoesDoControl>();

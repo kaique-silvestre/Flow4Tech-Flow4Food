@@ -18,6 +18,16 @@ describe("vercel.json of the control front", () => {
     }
   });
 
+  it("sends the audit data routes to the API, never the screen (`/control/auditoria` is the SPA's)", () => {
+    const indiceDoCoringa = vercel.rewrites.findIndex((r) => r.destination === "/index.html");
+    const daAuditoria = vercel.rewrites.findIndex((r) => r.source.startsWith("/control/auditoria/"));
+    expect(daAuditoria).toBeGreaterThanOrEqual(0);
+    expect(daAuditoria).toBeLessThan(indiceDoCoringa);
+    expect(vercel.rewrites[daAuditoria]?.source).toContain("registros");
+    expect(vercel.rewrites[daAuditoria]?.source).toContain("verificar");
+    expect(vercel.rewrites.some((r) => r.source === "/control/auditoria")).toBe(false);
+  });
+
   it("keeps the security headers of the app", () => {
     const chaves = vercel.headers.flatMap((h) => h.headers.map((x) => x.key));
     expect(chaves).toEqual(

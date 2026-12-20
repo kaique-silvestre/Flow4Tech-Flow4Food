@@ -292,6 +292,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/auditoria/registros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlAuditoriaListar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/auditoria/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlAuditoriaVerificar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/convites": {
         parameters: {
             query?: never;
@@ -4805,6 +4837,58 @@ export interface components {
             unidade: string;
             usuario: string;
         };
+        ControlAuditoriaItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            sequencia: number | string;
+            /** Format: date-time */
+            em: string;
+            /** Format: uuid */
+            administradorId: null | string;
+            administradorNome: null | string;
+            ip: null | string;
+            acao: string;
+            tipo: string;
+            resultado: string;
+            objetoTipo: null | string;
+            objetoId: null | string;
+            antes: null | string;
+            depois: null | string;
+            hashAnterior: string;
+            hash: string;
+        };
+        ControlAuditoriaPagina: {
+            itens: components["schemas"]["ControlAuditoriaItem"][];
+            /** Format: int64 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+            tipos: components["schemas"]["ControlAuditoriaTipo"][];
+            administradores: components["schemas"]["ControlAuditoriaPessoa"][];
+        };
+        ControlAuditoriaPessoa: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        ControlAuditoriaTipo: {
+            tipo: string;
+            /** Format: int64 */
+            total: number | string;
+        };
+        ControlAuditoriaVerificacao: {
+            integra: boolean;
+            /** Format: int64 */
+            registros: number | string;
+            /** Format: int64 */
+            primeiraSequenciaViolada: null | number | string;
+            tipo: null | string;
+            /** Format: date-time */
+            verificadoEm: string;
+        };
         ControlEuResponse: {
             /** Format: uuid */
             id: string;
@@ -8197,6 +8281,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ControlEuResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlAuditoriaListar: {
+        parameters: {
+            query?: {
+                q?: string;
+                administrador?: string;
+                tipo?: string;
+                de?: string;
+                ate?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAuditoriaPagina"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlAuditoriaVerificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAuditoriaVerificacao"];
                 };
             };
             /** @description Unauthorized */

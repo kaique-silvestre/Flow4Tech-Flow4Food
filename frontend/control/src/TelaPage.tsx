@@ -1,6 +1,8 @@
 import { Button, EmptyState, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import type { ComponentType } from "react";
 import { useAdministrador } from "./administrador";
+import { AuditoriaPage } from "./features/auditoria/AuditoriaPage";
 import { pode, type Tela, telas } from "./menu";
 
 function Permissoes({ de }: { de: Tela }) {
@@ -11,6 +13,9 @@ function Permissoes({ de }: { de: Tela }) {
     </span>
   ));
 }
+
+/** The screens that already exist, by id; each draws its own header. The rest are still empty routes. */
+const corpos: Partial<Record<string, ComponentType>> = { auditoria: AuditoriaPage };
 
 /** What the person's profile lacks to see this screen, named so they know what to ask for (prototype `noAccess`). */
 function SemPermissao({ tela, perfil }: { tela: Tela; perfil: string }) {
@@ -52,6 +57,11 @@ export function TelaPage({ id }: { id: string }) {
 
   if (!pode(administrador.data.permissoes, tela)) {
     return <SemPermissao tela={tela} perfil={administrador.data.perfil} />;
+  }
+
+  const Corpo = corpos[tela.id];
+  if (Corpo) {
+    return <Corpo />;
   }
 
   return (

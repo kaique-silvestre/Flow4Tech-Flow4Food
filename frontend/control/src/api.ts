@@ -1,4 +1,4 @@
-// The ONE file of the control front that knows the HTTP contract of the realm control (F4-0275). The generated client replaces the types and the calls here at integration.
+// The file of the control front that holds the session and the authenticated call (`chamar`; each feature keeps its own routes). It knows the HTTP contract of the realm control (F4-0275). The generated client replaces the types and the calls here at integration.
 import { useSyncExternalStore } from "react";
 
 export interface SessaoControlResponse {
@@ -91,7 +91,7 @@ function pedido(caminho: string, init: RequestInit): Promise<Response> {
 }
 
 /** A request with the bearer token; on a 401 the session is renewed ONCE and the request repeated, and a second 401 ends the session. */
-async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
+export async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
   const resposta = await pedido(caminho, init);
   if (resposta.status !== 401 || PUBLICAS.has(caminho)) {
     return resposta;

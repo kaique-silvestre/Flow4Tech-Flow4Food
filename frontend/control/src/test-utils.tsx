@@ -9,6 +9,8 @@ import { createControlRouter } from "./router";
 interface Chamada {
   method: string;
   path: string;
+  /** The query string, with its `?` (empty when there is none). */
+  search: string;
   headers: Headers;
   body: unknown;
 }
@@ -25,6 +27,7 @@ export function simularApi(rotas: Record<string, Resposta>) {
     const chamada: Chamada = {
       method,
       path: url.pathname,
+      search: url.search,
       headers: new Headers(init?.headers),
       body: texto === undefined ? undefined : JSON.parse(texto),
     };

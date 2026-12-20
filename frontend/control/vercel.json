@@ -10,6 +10,10 @@
       "destination": "https://flow4tech-api-staging.up.railway.app/control/:path"
     },
     {
+      "source": "/control/auditoria/:path(registros|verificar)",
+      "destination": "https://flow4tech-api-staging.up.railway.app/control/auditoria/:path"
+    },
+    {
       "source": "/control/assets/:file*",
       "destination": "/assets/:file*"
     },
