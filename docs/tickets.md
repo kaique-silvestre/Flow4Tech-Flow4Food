@@ -16,6 +16,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
+| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0261, F4-0098 |
 
 ## Tickets
 
@@ -126,7 +127,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0095 | CSP completa do front (connect-src com a origem da API, script/style), depende da hospedagem (F4-0084) | governanca | `docs/runbooks/sast.md` | `.scratch/governanca/pendencias.md` | - | - | pendente |
 | F4-0096 | Rate limit compartilhado e limite geral por IP/rota (adiado por decisao do dono; ver gatilhos no ADR-011) | governanca | `docs/adr/011-protecao-de-login-em-memoria.md` | `.scratch/governanca/pendencias.md` | - | - | pendente |
 | F4-0097 | Backups do Postgres no Railway: levantamento, objetivos de recuperacao e procedimento manual de restauracao | governanca | `docs/runbooks/backup-e-restauracao.md` | - | `dev-v2` (commit direto) | - | feito |
-| F4-0098 | Backup de producao (adiado por decisao do dono, sem Pro e sem dado real; reavaliar nos gatilhos do runbook) e teste de restauracao automatizado no CI | governanca | `docs/runbooks/backup-e-restauracao.md` | `.scratch/governanca/pendencias.md` | - | - | pendente |
+| F4-0098 | Backup de producao (adiado por decisao do dono, sem Pro e sem dado real; reavaliar nos gatilhos do runbook) e teste de restauracao automatizado no CI | governanca | `docs/runbooks/backup-e-restauracao.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0098-backup-e-restauracao.md` | - | - | ready-for-agent |
 | F4-0099 | Biome no front: lint, formatacao e organizacao de imports; hook pre-commit (staged) e pre-push, job `lint-frontend` no CI | governanca | - | - | `dev-v2` (commit direto) | - | feito |
 | F4-0100 | A11y do front: dar papel proprio aos elementos com `aria-label` em `<p>`/`<div>` (4 avisos do Biome) e mover testes unitarios e e2e junto; limpar `!` nao nulos e chaves literais | governanca | - | `.scratch/governanca/pendencias.md` | `fix/F4-0100-a11y-aria-label` | #54 | feito |
 | F4-0173 | Undefined space token left tall windows without a height limit | S-05-gestao-web-e-telas | `.scratch/S-05-gestao-web-e-telas/spec.md` | `.scratch/S-05-gestao-web-e-telas/issues/F4-0173-token-de-espaco-inexistente.md` | `fix/F4-0173-token-inexistente` | - | done |
@@ -258,7 +259,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0235 | Importação de clientes, comissões em aberto e saldos pendentes | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0235-importacao.md` | `feat/F4-0235-importacao` | - | done |
 | F4-0236 | Resumo do dia | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0236-resumo-do-dia.md` | `feat/F4-0236-resumo-do-dia` | - | done |
 | F4-0237 | Painel ao vivo | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0237-painel-ao-vivo.md` | `feat/F4-0237-painel-ao-vivo` | - | done |
-| F4-0238 | Conferência com o legado e fechamento da fase | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0238-conferencia-e-fechamento.md` | - | - | ready-for-agent |
+| F4-0238 | Conferência com o legado e fechamento da fase | S-07-paridade-minima | `.scratch/S-07-paridade-minima/spec.md` | `.scratch/S-07-paridade-minima/issues/F4-0238-conferencia-e-fechamento.md` | - | - | blocked |
 | F4-0239 | Stylesheets of equipe, importacao and relatorios used design tokens that do not exist (design-system token test failed at push) | governanca | - | - | `dev-v2` | - | done |
 | F4-0240 | CI fixes after the phase 4 push: security-definer list, outbox consumer count, painel-ao-vivo permission pattern, dashboard widget coverage | governanca | - | - | `dev-v2` | - | done |
 | F4-0241 | Raise the bundle budget after the phase 4 screens: JS entry and largest 160 kB, JS total 440 kB, CSS 30 kB (owner approval) | governanca | - | - | `dev-v2` | - | done |
@@ -267,3 +268,18 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0244 | DRE integration test failed at night: bills were paid on the civil date, the sale sits on the operating day before the rollover (found in the third phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
 | F4-0245 | Trivy failed on the .NET runtime 10.0.15 (CVE-2026-133298, -136568, -128145, -133285, fixed in 10.0.16): bump the SDK and runtime image digests (found in the fifth phase 4 CI) | governanca | - | - | `dev-v2` | - | done |
 | F4-0246 | CI time: split the browser tests and the integration tests into 3 shards each (browser 42 min and integration 36 min were the whole wall clock) | governanca | - | - | `dev-v2` | - | done |
+| F4-0247 | Spec of Fase 5: pilot and cutover (migration, backup, security gate, load, cutover plan, training) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | - | `dev-v2` | - | done |
+| F4-0248 | Isolamento de 100% das rotas pelo contrato | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0248-isolamento-por-contrato.md` | - | - | ready-for-agent |
+| F4-0249 | Matriz de permissões dos perfis de fábrica | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0249-matriz-de-permissoes.md` | - | - | ready-for-agent |
+| F4-0250 | Console de operação | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0250-console-de-operacao.md` | - | - | ready-for-agent |
+| F4-0251 | Plano de incidentes, segredos e textos jurídicos | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0251-plano-de-incidentes.md` | - | - | ready-for-agent |
+| F4-0252 | Dados de volume e teste de carga | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0252-carga.md` | - | - | ready-for-agent |
+| F4-0253 | Importação de fichas técnicas | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0253-importar-fichas-tecnicas.md` | - | - | ready-for-agent |
+| F4-0254 | Importação do histórico resumido | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0254-importar-historico-resumido.md` | - | - | ready-for-agent |
+| F4-0255 | Extrator do legado e conferência | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0255-extrator-do-legado.md` | - | - | ready-for-agent |
+| F4-0256 | Roteiro de virada e reversão | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0256-roteiro-de-virada.md` | - | - | ready-for-agent |
+| F4-0257 | Guias por perfil | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0257-guias-por-perfil.md` | - | - | ready-for-agent |
+| F4-0258 | Subir o sistema fora do Railway a partir de um backup | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0258-ensaio-em-outra-nuvem.md` | - | - | ready-for-agent |
+| F4-0259 | Portão de segurança S18 | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0259-portao-de-seguranca.md` | - | - | ready-for-agent |
+| F4-0260 | Ensaio da migração com dados reais anonimizados | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0260-ensaio-da-migracao.md` | - | - | blocked |
+| F4-0261 | Piloto, desligamento do antigo e fechamento da fase | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0261-piloto-e-fechamento.md` | - | - | blocked |

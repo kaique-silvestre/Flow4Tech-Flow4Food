@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** blocked (espera a exportação do tenant 4; o dono adiou em 2026-12-19)
 
 - [ ] Diferença aceita é zero; cada diferença vira uma linha com causa
 - [ ] Depende da exportação do tenant 4 entregue pelo dono; sem ela o ticket para em `blocked`
