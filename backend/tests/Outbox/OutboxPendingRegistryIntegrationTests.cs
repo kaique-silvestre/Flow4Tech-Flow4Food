@@ -123,7 +123,7 @@ public sealed class OutboxPendingRegistryIntegrationTests(PostgresFixture postgr
     }
 
     [Fact]
-    public async Task Closing_does_not_remove_an_organization_whose_event_is_still_uncommitted_in_another_transaction()
+    public async Task Writing_an_event_takes_no_registry_lock_until_the_commit_so_a_closing_in_between_never_loses_the_registration()
     {
         await using var env = await Env.CreateAsync(postgres);
         await env.CreateItemAsync(Ctx(OrgA), "seed"); // registered
@@ -133,17 +133,67 @@ public sealed class OutboxPendingRegistryIntegrationTests(PostgresFixture postgr
             await tx.CommitAsync();
         }
 
-        // A writer inserts a new event and has not committed yet; it holds the registry row lock through the trigger.
+        // F4-0265: the registration happens at COMMIT (deferred constraint trigger), so the registry row is not locked while the writer is still working.
         await using var writer = await env.Tenant.BeginAsync(Ctx(OrgA));
         await env.Writer.AddAsync(writer, Ctx(OrgA), new ItemCriado(Guid.NewGuid(), Guid.NewGuid(), "late"));
 
-        var closing = CloseAsync(env, Ctx(OrgA)); // blocks on the row lock until the writer ends
-        await Task.Delay(300);
-        Assert.False(closing.IsCompleted);
-        await writer.CommitAsync();
+        Assert.True(await CloseAsync(env, Ctx(OrgA))); // does not wait: the writer's event is not visible yet, so the row is removed
+        Assert.Empty(await env.PendingIdsAsync());
 
-        Assert.False(await closing); // sees the committed event, keeps the row
+        await writer.CommitAsync(); // the commit registers the organization again, in the same transaction as the event
+
         Assert.Equal([OrgA], await env.PendingIdsAsync());
+        Assert.Equal(1, await env.PendingEventsAsync(Ctx(OrgA)));
+    }
+
+    [Fact]
+    public async Task A_commit_that_meets_a_closing_in_progress_waits_for_it_and_registers_afterwards()
+    {
+        await using var env = await Env.CreateAsync(postgres);
+        await env.CreateItemAsync(Ctx(OrgA), "seed");
+        await using (var tx = await env.Tenant.BeginAsync(Ctx(OrgA)))
+        {
+            await Exec(tx, "UPDATE outbox_eventos SET processado_em = now()");
+            await tx.CommitAsync();
+        }
+
+        await using var writer = await env.Tenant.BeginAsync(Ctx(OrgA));
+        await env.Writer.AddAsync(writer, Ctx(OrgA), new ItemCriado(Guid.NewGuid(), Guid.NewGuid(), "late"));
+
+        // The dispatcher is in the middle of closing: it holds the registry row and has decided to delete it (the writer's event is not committed).
+        await using var closer = await env.Tenant.BeginAsync(Ctx(OrgA));
+        await using (var close = new NpgsqlCommand("SELECT outbox_encerrar_pendencia()", closer.Connection, closer.Transaction))
+        {
+            Assert.True((bool)(await close.ExecuteScalarAsync())!);
+        }
+
+        var committing = writer.CommitAsync();
+        await Task.Delay(300);
+        Assert.False(committing.IsCompleted); // the commit waits for the registry row
+        await closer.CommitAsync();
+        await committing;
+
+        Assert.Equal([OrgA], await env.PendingIdsAsync()); // never an event without its registration
+        Assert.Equal(1, await env.PendingEventsAsync(Ctx(OrgA)));
+    }
+
+    [Fact]
+    public async Task A_failure_of_the_registration_at_commit_fails_the_commit_and_stores_nothing()
+    {
+        await using var env = await Env.CreateAsync(postgres);
+        var writer = await env.Tenant.BeginAsync(Ctx(OrgA));
+        await using (writer)
+        {
+            await env.Writer.AddAsync(writer, Ctx(OrgA), new ItemCriado(Guid.NewGuid(), Guid.NewGuid(), "doomed"));
+            // The context changes before the commit: the trigger, which runs at commit, refuses an event outside the organization context.
+            await Exec(writer, "SELECT set_config('app.organizacao_id', '" + OrgB.ToString("D") + "', true)");
+
+            var ex = await Assert.ThrowsAsync<PostgresException>(() => writer.CommitAsync());
+            Assert.Equal("42501", ex.SqlState);
+        }
+
+        Assert.Equal(0, await env.AllEventsAsync(Ctx(OrgA)));
+        Assert.Empty(await env.PendingIdsAsync());
     }
 
     [Fact]
