@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Legado/Flow4Tech.Legado.csproj" />
+    <!-- The product itself (its real importers behind the real authenticated routes) and the same real-PostgreSQL fixture as the isolation tests, compiled in rather than copied. -->
+    <ProjectReference Include="../../src/Api/Flow4Tech.Api.csproj" />
+    <Compile Include="../../tests/Isolation/PostgresDeTeste.cs" Link="Shared/PostgresDeTeste.cs" />
+    <Compile Include="../../tests/Isolation/PostgresFixture.cs" Link="Shared/PostgresFixture.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

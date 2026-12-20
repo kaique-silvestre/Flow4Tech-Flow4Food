@@ -385,6 +385,18 @@ jobs:
           path: coverage-out/**/coverage.cobertura.xml
           if-no-files-found: ignore
 
+  tools-tests:
+    name: legacy extractor + load tools (real PostgreSQL)
+    runs-on: ubuntu-latest # Docker preinstalled: Testcontainers starts postgres:17-alpine
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet test backend/tools/Legado.Tests/Flow4Tech.Legado.Tests.csproj -c Release
+      - run: dotnet test backend/tools/Carga.Tests/Flow4Tech.Carga.Tests.csproj -c Release
+
   secret-scan:
     name: secret scan (gitleaks, full history)
     runs-on: ubuntu-latest
@@ -723,6 +735,7 @@ jobs:
       - audit-tests
       - identidade-tests
       - authorization-tests
+      - tools-tests
       - coverage-back
       - secret-scan
       - dependency-audit

@@ -10,9 +10,9 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done (provado com banco sintético; a carga real espera a exportação e a decisão sobre a taxa de serviço)
 
-- [ ] Banco antigo sintético, extrator, importadores e conferência fecham com diferença zero, duas vezes, sem duplicar
-- [ ] Divergência plantada aparece com a causa
-- [ ] Nenhuma escrita no banco antigo; outros tenants nunca saem
-- [ ] Saída anonimizada não contém nome, telefone, e-mail nem documento reais
+- [x] Banco antigo sintético, extrator, importadores e conferência fecham com diferença zero, duas vezes, sem duplicar
+- [x] Divergência plantada aparece com a causa
+- [x] Nenhuma escrita no banco antigo; outros tenants nunca saem
+- [x] Saída anonimizada não contém nome, telefone, e-mail nem documento reais

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Flow4Tech.Legado</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <StartupObject>Flow4Tech.Legado.LegadoMain</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flow4Tech.Legado.Tests" />
+  </ItemGroup>
+
+</Project>
