@@ -29,6 +29,9 @@ public static class PlataformaServices
             var o = provider.GetRequiredService<OpcoesDoControl>();
             return new TentativasDeLogin(o.TentativasPorEmail, o.BloqueioDeLogin, TimeSpan.FromMinutes(30));
         });
+        services.AddSingleton<IVersoesDeParametros, PostgresVersoesDeParametros>();
+        services.AddSingleton<ConfiguracaoDaPlataforma>();
+        services.AddSingleton<ILeitorDeParametros>(provider => provider.GetRequiredService<ConfiguracaoDaPlataforma>());
         services.AddSingleton<AcessoDoControl>();
         services.AddSingleton<CriacaoDoSuperAdmin>();
         // The platform engine is registered as itself, NOT as IAuthorizationEngine: the organizations' engine keeps that registration.

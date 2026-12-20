@@ -123,11 +123,8 @@ export function AuditoriaPage() {
 
   return (
     <>
-      <div className="ct-cabeca ct-cabeca-acao">
-        <div>
-          <h1>Auditoria da plataforma</h1>
-          <p className="ct-suave">Todo ato de administrador, imutável. Cada linha carrega o hash da anterior.</p>
-        </div>
+      <div className="ct-cabeca-acao">
+        <p className="ct-suave">Todo ato de administrador, imutável. Cada linha carrega o hash da anterior.</p>
         <Button variant="secondary" loading={verificacao.isPending} onClick={() => verificacao.mutate()}>
           Verificar integridade
         </Button>

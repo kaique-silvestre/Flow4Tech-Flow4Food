@@ -368,10 +368,6 @@ body {
   gap: var(--f4-space-3);
 }
 
-.ct-cabeca-acao h1 {
-  margin-bottom: var(--f4-space-1);
-}
-
 .ct-cabeca-acao p {
   margin: 0 0 var(--f4-space-4);
 }

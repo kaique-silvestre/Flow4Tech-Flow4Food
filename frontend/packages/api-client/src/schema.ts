@@ -324,6 +324,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/parametros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlParametros"];
+        put: operations["controlSalvarParametros"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/parametros/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlHistoricoParametros"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/parametros/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlRestaurarParametros"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/convites": {
         parameters: {
             query?: never;
@@ -4899,9 +4947,51 @@ export interface components {
             ip: null | string;
             ambiente: string;
         };
+        ControlHistoricoDeParametrosItem: {
+            /** Format: int32 */
+            versao: number | string;
+            motivo: string;
+            /** Format: uuid */
+            administradorId: string;
+            administradorNome: string;
+            /** Format: date-time */
+            criadaEm: string;
+            /** Format: int32 */
+            restauraVersao: null | number | string;
+            alterados: string[];
+            parametros: components["schemas"]["ParametrosDaPlataforma"];
+        };
         ControlLoginRequest: {
             email: null | string;
             senha: null | string;
+        };
+        ControlParametrosErro: {
+            codigo: string;
+            problemas: components["schemas"]["ControlProblemaDeParametro"][];
+            /** Format: int32 */
+            versaoAtual: null | number | string;
+        };
+        ControlParametrosResponse: {
+            /** Format: int32 */
+            versao: number | string;
+            parametros: components["schemas"]["ParametrosDaPlataforma"];
+        };
+        ControlProblemaDeParametro: {
+            campo: string;
+            codigo: string;
+        };
+        ControlRestaurarParametrosRequest: {
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: int32 */
+            versaoBase: number | string;
+            motivo: null | string;
+        };
+        ControlSalvarParametrosRequest: {
+            /** Format: int32 */
+            versaoBase: number | string;
+            motivo: null | string;
+            parametros: null | components["schemas"]["ParametrosDaPlataforma"];
         };
         ControlSessaoResponse: {
             token: string;
@@ -5739,6 +5829,10 @@ export interface components {
             /** Format: int64 */
             valorCentavos: null | number | string;
         };
+        IpPermitido: {
+            endereco?: string;
+            descricao?: string;
+        };
         ItemAlteradoDto: {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
@@ -6060,6 +6154,18 @@ export interface components {
         LerNotaRequest: {
             /** Format: byte */
             arquivo: string;
+        };
+        LimitesDosPerfis: {
+            /** Format: int32 */
+            prorrogarTesteFinanceiroDias?: number | string;
+            /** Format: int32 */
+            prorrogarTesteOperacoesDias?: number | string;
+            /** Format: int32 */
+            cortesiaDias?: number | string;
+            /** Format: int32 */
+            excecaoDias?: number | string;
+            /** Format: int32 */
+            ajustePercentual?: number | string;
         };
         LinhaDaFichaDto: {
             /** Format: uuid */
@@ -6471,6 +6577,38 @@ export interface components {
             comandas: null | components["schemas"]["ComandasDoPainel"];
             caixa: null | components["schemas"]["CaixaDoPainel"];
             estoque: null | components["schemas"]["EstoqueCriticoDoPainel"];
+        };
+        ParametrosDaPlataforma: {
+            assinaturas?: components["schemas"]["ParametrosDeAssinatura"];
+            plataforma?: components["schemas"]["ParametrosDaPlataformaGeral"];
+            acesso?: components["schemas"]["ParametrosDeAcesso"];
+        };
+        ParametrosDaPlataformaGeral: {
+            contatoEmail?: string;
+            contatoTelefone?: string;
+            /** Format: int32 */
+            limiteUsuarios?: number | string;
+            /** Format: int32 */
+            limiteUnidades?: number | string;
+            textoSuspensa?: string;
+            textoBloqueada?: string;
+            textoEncerrada?: string;
+        };
+        ParametrosDeAcesso: {
+            ips?: components["schemas"]["IpPermitido"][];
+        };
+        ParametrosDeAssinatura: {
+            /** Format: int32 */
+            testeDias?: number | string;
+            /** Format: int32 */
+            toleranciaDias?: number | string;
+            fimDoTeste?: string;
+            acessoDaSuspensa?: string;
+            /** Format: int32 */
+            janelaDeLeituraDias?: number | string;
+            /** Format: int32 */
+            retencaoMeses?: number | string;
+            limites?: components["schemas"]["LimitesDosPerfis"];
         };
         ParteDaDivisaoDto: {
             /** Format: int32 */
@@ -8375,6 +8513,207 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlSalvarParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlSalvarParametrosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlHistoricoParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlHistoricoDeParametrosItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlRestaurarParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlRestaurarParametrosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

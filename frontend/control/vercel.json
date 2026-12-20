@@ -6,12 +6,16 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/control/:path(login|renovar|sair|trocar-senha|eu)",
+      "source": "/control/:path(login|renovar|sair|trocar-senha|eu|parametros)",
       "destination": "https://flow4tech-api-staging.up.railway.app/control/:path"
     },
     {
       "source": "/control/auditoria/:path(registros|verificar)",
       "destination": "https://flow4tech-api-staging.up.railway.app/control/auditoria/:path"
+    },
+    {
+      "source": "/control/parametros/:sub(historico|restaurar)",
+      "destination": "https://flow4tech-api-staging.up.railway.app/control/parametros/:sub"
     },
     {
       "source": "/control/assets/:file*",
@@ -44,7 +48,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
         }
       ]
     }

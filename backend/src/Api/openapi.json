@@ -713,6 +713,184 @@
         "x-permission": "auditoria_plataforma:ver"
       }
     },
+    "/control/parametros": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlParametros",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "plataforma:ver"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlSalvarParametros",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlSalvarParametrosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosErro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-permission": "configuracao_plataforma:editar"
+      }
+    },
+    "/control/parametros/historico": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlHistoricoParametros",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ControlHistoricoDeParametrosItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "plataforma:ver"
+      }
+    },
+    "/control/parametros/restaurar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlRestaurarParametros",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlRestaurarParametrosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlParametrosErro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-permission": "configuracao_plataforma:editar"
+      }
+    },
     "/convites": {
       "post": {
         "tags": [
@@ -19804,6 +19982,61 @@
           }
         }
       },
+      "ControlHistoricoDeParametrosItem": {
+        "required": [
+          "versao",
+          "motivo",
+          "administradorId",
+          "administradorNome",
+          "criadaEm",
+          "restauraVersao",
+          "alterados",
+          "parametros"
+        ],
+        "type": "object",
+        "properties": {
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "administradorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "administradorNome": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "restauraVersao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alterados": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosDaPlataforma"
+          }
+        }
+      },
       "ControlLoginRequest": {
         "required": [
           "email",
@@ -19821,6 +20054,135 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "ControlParametrosErro": {
+        "required": [
+          "codigo",
+          "problemas",
+          "versaoAtual"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "problemas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlProblemaDeParametro"
+            }
+          },
+          "versaoAtual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ControlParametrosResponse": {
+        "required": [
+          "versao",
+          "parametros"
+        ],
+        "type": "object",
+        "properties": {
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "parametros": {
+            "$ref": "#/components/schemas/ParametrosDaPlataforma"
+          }
+        }
+      },
+      "ControlProblemaDeParametro": {
+        "required": [
+          "campo",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "campo": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "ControlRestaurarParametrosRequest": {
+        "required": [
+          "versao",
+          "versaoBase",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "versaoBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ControlSalvarParametrosRequest": {
+        "required": [
+          "versaoBase",
+          "motivo",
+          "parametros"
+        ],
+        "type": "object",
+        "properties": {
+          "versaoBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parametros": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParametrosDaPlataforma"
+              }
             ]
           }
         }
@@ -23372,6 +23734,17 @@
           }
         }
       },
+      "IpPermitido": {
+        "type": "object",
+        "properties": {
+          "endereco": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        }
+      },
       "ItemAlteradoDto": {
         "required": [
           "item",
@@ -24682,6 +25055,51 @@
           "arquivo": {
             "type": "string",
             "format": "byte"
+          }
+        }
+      },
+      "LimitesDosPerfis": {
+        "type": "object",
+        "properties": {
+          "prorrogarTesteFinanceiroDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "prorrogarTesteOperacoesDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cortesiaDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "excecaoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ajustePercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -26397,6 +26815,113 @@
                 "$ref": "#/components/schemas/EstoqueCriticoDoPainel"
               }
             ]
+          }
+        }
+      },
+      "ParametrosDaPlataforma": {
+        "type": "object",
+        "properties": {
+          "assinaturas": {
+            "$ref": "#/components/schemas/ParametrosDeAssinatura"
+          },
+          "plataforma": {
+            "$ref": "#/components/schemas/ParametrosDaPlataformaGeral"
+          },
+          "acesso": {
+            "$ref": "#/components/schemas/ParametrosDeAcesso"
+          }
+        }
+      },
+      "ParametrosDaPlataformaGeral": {
+        "type": "object",
+        "properties": {
+          "contatoEmail": {
+            "type": "string"
+          },
+          "contatoTelefone": {
+            "type": "string"
+          },
+          "limiteUsuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limiteUnidades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "textoSuspensa": {
+            "type": "string"
+          },
+          "textoBloqueada": {
+            "type": "string"
+          },
+          "textoEncerrada": {
+            "type": "string"
+          }
+        }
+      },
+      "ParametrosDeAcesso": {
+        "type": "object",
+        "properties": {
+          "ips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IpPermitido"
+            }
+          }
+        }
+      },
+      "ParametrosDeAssinatura": {
+        "type": "object",
+        "properties": {
+          "testeDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "toleranciaDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fimDoTeste": {
+            "type": "string"
+          },
+          "acessoDaSuspensa": {
+            "type": "string"
+          },
+          "janelaDeLeituraDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "retencaoMeses": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/LimitesDosPerfis"
           }
         }
       },

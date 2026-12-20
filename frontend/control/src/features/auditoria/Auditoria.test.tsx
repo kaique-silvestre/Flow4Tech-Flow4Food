@@ -59,7 +59,7 @@ describe("auditoria da plataforma", () => {
     });
     renderizarControl("/auditoria");
 
-    expect(await screen.findByRole("heading", { name: "Auditoria da plataforma" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Auditoria" })).toBeInTheDocument();
     const tabela = await screen.findByRole("table", { name: "Registros da auditoria da plataforma" });
     const linhas = within(tabela).getAllByRole("row").slice(1);
     expect(linhas).toHaveLength(2);
