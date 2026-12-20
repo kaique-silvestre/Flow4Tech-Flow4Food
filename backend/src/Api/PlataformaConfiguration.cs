@@ -32,4 +32,19 @@ internal static class PlataformaConfiguration
             Ambiente = configuration["Flow4Tech:Plataforma:Ambiente"] is { Length: > 0 } ambiente ? ambiente : "producao",
         };
     }
+
+    /// <summary>
+    /// A production host with an address list but without <c>Flow4Tech:Rede:ProxyConfiavel</c> sees the PROXY's address for every caller (Railway, or the front's proxy), so the list would refuse every
+    /// administrator or, worse, accept the proxy for everyone. Not a stop (a host exposed directly is valid), a warning at startup.
+    /// </summary>
+    public static void AvisarSeOEnderecoNaoEConfiavel(IConfiguration configuration, IHostEnvironment environment, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(logger);
+        if (environment.IsProduction() && Opcoes(configuration).Ips.Quantidade > 0 && !configuration.GetValue("Flow4Tech:Rede:ProxyConfiavel", false))
+        {
+            logger.LogWarning("Flow4Tech:Plataforma:IpsPermitidos is set but Flow4Tech:Rede:ProxyConfiavel is false: behind a proxy every caller of /control shows the proxy's address, so the list does not tell administrators apart. Set Flow4Tech__Rede__ProxyConfiavel=true when the API is reachable only through the proxy (docs/agents/plataforma.md).");
+        }
+    }
 }

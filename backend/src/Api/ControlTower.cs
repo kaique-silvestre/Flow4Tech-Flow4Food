@@ -74,6 +74,7 @@ internal sealed class ControlMiddleware(RequestDelegate next)
             return;
         }
 
+        var inicio = System.Diagnostics.Stopwatch.GetTimestamp();
         var services = context.RequestServices;
         var log = services.GetRequiredService<ITechnicalLog>();
         if (string.IsNullOrEmpty(services.GetRequiredService<IConfiguration>()["Flow4Tech:Tokens:ControlKey"]))
@@ -85,6 +86,8 @@ internal sealed class ControlMiddleware(RequestDelegate next)
         if (!services.GetRequiredService<OpcoesDoControl>().Ips.Permite(context.Connection.RemoteIpAddress))
         {
             log.Write(LogSeverity.Warning, "control.ip-recusado", new Dictionary<string, object?> { ["rota"] = context.Request.Path.Value });
+            // The same response-time floor as the login: an address refusal must not answer faster than a wrong password.
+            await services.GetRequiredService<Flow4Tech.Identidade.Application.IResponseTimeFloor>().AguardarAsync(inicio, context.RequestAborted);
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
