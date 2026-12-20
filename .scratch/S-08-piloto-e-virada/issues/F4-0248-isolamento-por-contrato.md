@@ -10,10 +10,10 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Relatório mostra rotas cobertas e total; abaixo de 100% a suíte falha
-- [ ] Rota nova sem caso de isolamento nem justificativa de global falha com mensagem clara
-- [ ] Nenhuma resposta de A traz dado de B, inclusive em mensagens de erro
-- [ ] Com a RLS de uma tabela desligada em banco descartável, a suíte fica vermelha (teste de sanidade)
-- [ ] Vazamento real encontrado é corrigido na causa ou relatado, nunca posto em exceção
+- [x] Relatório mostra rotas cobertas e total; abaixo de 100% a suíte falha
+- [x] Rota nova sem caso de isolamento nem justificativa de global falha com mensagem clara
+- [x] Nenhuma resposta de A traz dado de B, inclusive em mensagens de erro
+- [x] Com a RLS de uma tabela desligada em banco descartável, a suíte fica vermelha (teste de sanidade)
+- [x] Vazamento real encontrado é corrigido na causa ou relatado, nunca posto em exceção

@@ -27,8 +27,8 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
 {
     private const string Key = "chave-de-teste-nao-usar-em-producao-0123456789";
     private const string Csrf = "X-F4T-Csrf";
-    private const string DonoSenha = "Senha-do-dono-123";
-    private const string NovaSenha = "senha-longa-da-pessoa-2026";
+    internal const string DonoSenha = "Senha-do-dono-123";
+    internal const string NovaSenha = "senha-longa-da-pessoa-2026";
     private const string Inatividade = "sessao.inatividade-horas";
 
     private readonly DoisTenantsDatabase _db;
@@ -732,9 +732,9 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         Assert.Equal((1L, 1L), (await QueryAsync(a, "SELECT (SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:pedir-conta'), (SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:reimprimir')", r => (r.GetInt64(0), r.GetInt64(1)))).Single());
     }
 
-    private const string PlanilhaDeImportacao = "tipo;codigo;nome;preco;categoria\r\ncategoria;;Importados;;\r\nproduto;IMP01;Importado;12,50;Importados\r\n";
+    internal const string PlanilhaDeImportacao = "tipo;codigo;nome;preco;categoria\r\ncategoria;;Importados;;\r\nproduto;IMP01;Importado;12,50;Importados\r\n";
 
-    private static object PedidoDeImportacao(Guid id, string csv) => new { importacaoId = id, formato = "csv", conteudoBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(csv)) };
+    internal static object PedidoDeImportacao(Guid id, string csv) => new { importacaoId = id, formato = "csv", conteudoBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(csv)) };
 
     [Fact]
     public async Task The_menu_import_runs_in_each_organization_with_the_same_import_id_and_codes_and_one_cannot_see_or_replay_the_others()
@@ -1049,10 +1049,10 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return new Recebido(comanda.Id, versao + 1, Id("dinheiro"), 1_470);
     }
 
-    private sealed record Dividido(Guid ComandaId, int Versao, long Total);
+    internal sealed record Dividido(Guid ComandaId, int Versao, long Total);
 
     /// <summary>One organization as its founder: a comanda with two items on two seats, previewed, recorded by seat, read back, and the recorded split repeated by its client id.</summary>
-    private static async Task<Dividido> RunDivisaoAsync(HttpClient client, Salao salao)
+    internal static async Task<Dividido> RunDivisaoAsync(HttpClient client, Salao salao)
     {
         async Task<System.Text.Json.JsonElement> CallAsync(HttpMethod metodo, string caminho, object? corpo, HttpStatusCode esperado)
         {
@@ -1084,10 +1084,10 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return new Dividido(comanda.Id, versao + 1, total);
     }
 
-    private sealed record Descontado(Guid ComandaId, Guid ItemId, Guid DescontoId, int Versao);
+    internal sealed record Descontado(Guid ComandaId, Guid ItemId, Guid DescontoId, int Versao);
 
     /// <summary>One organization as its founder: a comanda with 2 chopps and 1 more of another launch, 10 percent off the comanda, then the first line as a courtesy.</summary>
-    private static async Task<Descontado> RunDescontoAsync(HttpClient client, Salao salao)
+    internal static async Task<Descontado> RunDescontoAsync(HttpClient client, Salao salao)
     {
         using var aberta = await SendAsync(client, HttpMethod.Post, "/comandas", salao.Token, new { identificacao = "Desconto", mesaId = (Guid?)null, pessoas = (int?)null });
         Assert.Equal(HttpStatusCode.Created, aberta.StatusCode);
@@ -1254,7 +1254,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
 
     internal sealed record Conta(Guid Id, string Usuario);
 
-    private sealed record SessaoDto(string AccessToken, Guid SessaoId, Guid? UnidadeAtivaId);
+    internal sealed record SessaoDto(string AccessToken, Guid SessaoId, Guid? UnidadeAtivaId);
 
     private sealed record UnidadeDto(Guid Id, string Nome);
 
@@ -1277,12 +1277,12 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
 
     private sealed record ProdutoDto(Guid Id, string Nome, long PrecoCentavos);
 
-    private sealed record ComandaCriadaDto(Guid Id, int Versao);
+    internal sealed record ComandaCriadaDto(Guid Id, int Versao);
 
-    private sealed record Salao(string Token, Guid ComandaId, Guid ProdutoId, long EsperadoCentavos, Guid GrupoId, Guid OpcaoId);
+    internal sealed record Salao(string Token, Guid ComandaId, Guid ProdutoId, long EsperadoCentavos, Guid GrupoId, Guid OpcaoId);
 
     /// <summary>The salão flow of one organization through real HTTP as its founder: R$ 100,00 float, 2 x R$ 12,50 (R$ 27,50 with the 10% fee), R$ 30,00 in cash (R$ 2,50 of change), comanda closed, shift counted exactly.</summary>
-    private static async Task<Salao> RunSalaoAsync(HttpClient client, Tenant tenant)
+    internal static async Task<Salao> RunSalaoAsync(HttpClient client, Tenant tenant)
     {
         var token = (await LoginAsync(client, tenant.OwnerEmail, DonoSenha)).AccessToken;
         Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, "/caixa/turnos", token, new { fundoCentavos = 10_000 }));
@@ -1335,7 +1335,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
     /// The complete cash register of one organization as its founder: a new shift of R$ 50,00, a supply of R$ 20,00, a withdrawal of R$ 15,00, closed counting R$ 65,00 against the R$ 55,00 expected
     /// (R$ 10,00 over the tolerance, so it is pending) with a zero Pix count, then the difference approved (self-approval switched on for the organization). Returns the shift id.
     /// </summary>
-    private static async Task<Guid> RunCaixaCompletoAsync(HttpClient client, Salao salao)
+    internal static async Task<Guid> RunCaixaCompletoAsync(HttpClient client, Salao salao)
     {
         Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(client, HttpMethod.Put, "/configuracoes/caixa.permitir-autoaprovacao", salao.Token, new { camada = "organizacao", valor = "true" }));
         Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, "/caixa/turnos", salao.Token, new { fundoCentavos = 5_000 }));
@@ -1354,17 +1354,17 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return turno;
     }
 
-    private ApiFactory Api() => new(_db.AppConnection);
+    internal ApiFactory Api() => new(_db.AppConnection);
 
     /// <summary>A new organization with one unit, its founder (e-mail account, own password) and one operational account (temporary credential already replaced), both linked to the unit.</summary>
-    private async Task<Tenant> NewTenantAsync(ApiFactory api)
+    internal async Task<Tenant> NewTenantAsync(ApiFactory api)
     {
         var org = Guid.CreateVersion7();
         var unit = Guid.CreateVersion7();
         await using (var ownerSource = NpgsqlDataSource.Create(_db.OwnerConnection))
         {
             await using var tx = await new TenantDatabase(ownerSource).BeginAsync(new OrganizationContext(org, unit));
-            await ExecAsync(tx, "INSERT INTO organizacoes (id, nome) VALUES (@o, @n)", ("o", org), ("n", "Bar " + org.ToString("N")[..8]));
+            await ExecAsync(tx, "INSERT INTO organizacoes (id, nome) VALUES (@o, @n)", ("o", org), ("n", "Bar " + org.ToString("N")[^8..]));
             await ExecAsync(tx, "INSERT INTO unidades (id, organizacao_id, nome) VALUES (@u, @o, 'Centro')", ("u", unit), ("o", org));
             await tx.CommitAsync();
         }
@@ -1391,8 +1391,36 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return new Tenant(org, unit, owner, email, new Conta(criada.ContaId.Value, usuario));
     }
 
+    /// <summary>One more operational account of the tenant (own password, linked to the unit): for a route that changes the password of the session, so the accounts the suite logs in with keep theirs.</summary>
+    internal async Task<Conta> NewOperationalAsync(ApiFactory api, Tenant tenant)
+    {
+        var request = new FakeRequest(tenant.Owner, Guid.NewGuid(), new OrganizationContext(tenant.Id, tenant.Unit));
+        var usuario = "t" + Guid.NewGuid().ToString("N")[..10];
+        var criada = await api.Services.GetRequiredService<GestaoDeContas>().CriarOperacionalAsync(request, usuario, "Pessoa " + usuario);
+        Assert.Equal(StatusCriacao.Criada, criada.Status);
+        var troca = await api.Services.GetRequiredService<TrocaDeSenha>().TrocarAsync(tenant.Id, criada.ContaId!.Value, criada.Credencial!.Valor, NovaSenha);
+        Assert.Equal(StatusTrocaDeSenha.Trocada, troca.Status);
+        await using var source = NpgsqlDataSource.Create(_db.AppConnection);
+        await using var link = await new TenantDatabase(source).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
+        await ExecAsync(link, "INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES (@o, @c, @u)", ("o", tenant.Id), ("c", criada.ContaId.Value), ("u", tenant.Unit));
+        await link.CommitAsync();
+        return new Conta(criada.ContaId.Value, usuario);
+    }
+
+    /// <summary>A second unit of the tenant, open to its owner (the destination of a stock transfer).</summary>
+    internal async Task<Guid> NewUnitAsync(Tenant tenant, string nome)
+    {
+        var unit = Guid.CreateVersion7();
+        await using var ownerSource = NpgsqlDataSource.Create(_db.OwnerConnection);
+        await using var tx = await new TenantDatabase(ownerSource).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
+        await ExecAsync(tx, "INSERT INTO unidades (id, organizacao_id, nome) VALUES (@u, @o, @n)", ("u", unit), ("o", tenant.Id), ("n", nome));
+        await ExecAsync(tx, "INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES (@o, @c, @u)", ("o", tenant.Id), ("c", tenant.Owner), ("u", unit));
+        await tx.CommitAsync();
+        return unit;
+    }
+
     /// <summary>An operational account of the tenant (temporary credential already replaced, linked to the unit), created by its owner; the profile is the caller's to assign.</summary>
-    private async Task<Conta> NewStaffAsync(ApiFactory api, Tenant tenant, string modelo)
+    internal async Task<Conta> NewStaffAsync(ApiFactory api, Tenant tenant, string modelo)
     {
         var usuario = modelo + tenant.Id.ToString("N")[..8];
         var criada = await api.Services.GetRequiredService<GestaoDeContas>().CriarOperacionalAsync(tenant.RequestOfOwner(), usuario, "Pessoa " + usuario);
@@ -1418,7 +1446,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
     }
 
     /// <summary>Reads as the application credential inside the tenant's own context (what the app does), never as the owner.</summary>
-    private async Task<List<T>> QueryAsync<T>(Tenant tenant, string sql, Func<NpgsqlDataReader, T> map, params (string Name, object Value)[] args)
+    internal async Task<List<T>> QueryAsync<T>(Tenant tenant, string sql, Func<NpgsqlDataReader, T> map, params (string Name, object Value)[] args)
     {
         await using var source = NpgsqlDataSource.Create(_db.AppConnection);
         await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
@@ -1455,7 +1483,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
 
     // ---- HTTP helpers -----------------------------------------------------------------------------------------------------------------------------
 
-    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, string? token, object? body = null, bool csrf = false)
+    internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path, string? token, object? body = null, bool csrf = false)
     {
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
         if (body is not null)
@@ -1476,20 +1504,20 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return await client.SendAsync(request);
     }
 
-    private static async Task<HttpStatusCode> StatusAsync(HttpClient client, HttpMethod method, string path, string? token, object? body = null, bool csrf = false)
+    internal static async Task<HttpStatusCode> StatusAsync(HttpClient client, HttpMethod method, string path, string? token, object? body = null, bool csrf = false)
     {
         using var response = await SendAsync(client, method, path, token, body, csrf);
         return response.StatusCode;
     }
 
-    private static async Task<SessaoDto> LoginAsync(HttpClient client, string email, string senha)
+    internal static async Task<SessaoDto> LoginAsync(HttpClient client, string email, string senha)
     {
         using var response = await SendAsync(client, HttpMethod.Post, "/login", null, new { email, senha }, csrf: true);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<SessaoDto>())!;
     }
 
-    private static async Task<SessaoDto> LoginOperationalAsync(HttpClient client, Tenant tenant, Conta conta)
+    internal static async Task<SessaoDto> LoginOperationalAsync(HttpClient client, Tenant tenant, Conta conta)
     {
         using var response = await SendAsync(client, HttpMethod.Post, "/login", null, new { organizacaoDoLogin = tenant.Id, usuario = conta.Usuario, senha = NovaSenha }, csrf: true);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -1524,7 +1552,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return (await response.Content.ReadFromJsonAsync<List<VersaoDto>>())!;
     }
 
-    private sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+    internal sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
