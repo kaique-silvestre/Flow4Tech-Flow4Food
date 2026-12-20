@@ -163,6 +163,9 @@ public interface IMovimentoStore
 public interface IEventosDoEstoque
 {
     Task PublicarAsync(OrganizationContext organization, IDomainEvent evento, CancellationToken cancellationToken);
+
+    /// <summary>The same as publishing them one by one, in this order, in one command.</summary>
+    Task PublicarVariosAsync(OrganizationContext organization, IReadOnlyList<IDomainEvent> eventos, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -289,10 +292,7 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
 
                 var novos = feitos.Where(f => !f.Repetido).Select(f => f.Movimento).ToList();
                 await store.GravarAsync(org, novos, ct);
-                foreach (var m in novos)
-                {
-                    await eventos.PublicarAsync(request.Organization, new EstoqueMovimentado(EntityId.New().Value, m.UnidadeId, m.InsumoId, m.Id, m.Tipo, m.Quantidade, m.ValorCentavos, m.Motivo, m.UsuarioId, m.EstornaId), ct);
-                }
+                await eventos.PublicarVariosAsync(request.Organization, [.. novos.Select(m => new EstoqueMovimentado(EntityId.New().Value, m.UnidadeId, m.InsumoId, m.Id, m.Tipo, m.Quantidade, m.ValorCentavos, m.Motivo, m.UsuarioId, m.EstornaId))], ct);
 
                 return feitos;
             },

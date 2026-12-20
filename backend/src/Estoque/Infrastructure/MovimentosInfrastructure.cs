@@ -238,6 +238,12 @@ public sealed class OutboxEventosDoEstoque(OutboxWriter outbox) : IEventosDoEsto
         ArgumentNullException.ThrowIfNull(organization);
         return outbox.AddAsync(TenantUnitOfWork.Require(organization.OrganizationId), organization, evento, cancellationToken);
     }
+
+    public Task PublicarVariosAsync(OrganizationContext organization, IReadOnlyList<IDomainEvent> eventos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return outbox.AddManyAsync(TenantUnitOfWork.Require(organization.OrganizationId), organization, eventos, cancellationToken);
+    }
 }
 
 /// <summary>

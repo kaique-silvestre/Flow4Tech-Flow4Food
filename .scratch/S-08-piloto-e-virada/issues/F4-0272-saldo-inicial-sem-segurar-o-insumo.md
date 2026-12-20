@@ -12,8 +12,8 @@ Cada saldo inicial ainda grava um evento no outbox com um INSERT próprio, e os 
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real)
 
-**Status:** ready-for-agent
+**Status:** done (falta a medição oficial, com a máquina parada)
 
-- [ ] O número de comandos da importação de saldos não cresce com o número de linhas
+- [x] O número de comandos da importação de saldos não cresce com o número de linhas
 - [ ] Com 2.000 saldos, a venda de um desses insumos espera menos de 1 s (medição com a máquina parada)
-- [ ] Os eventos gravados em lote são os mesmos, com o mesmo registro de pendência por organização
+- [x] Os eventos gravados em lote são os mesmos, com o mesmo registro de pendência por organização
