@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Domain/Flow4Tech.Plataforma.Domain.csproj" />
+    <!-- Hashing, tokens of the control realm, the response-time floor and e-mail: only through the public API (Application) of Identidade. -->
+    <ProjectReference Include="../../Identidade/Application/Flow4Tech.Identidade.Application.csproj" />
+  </ItemGroup>
+</Project>

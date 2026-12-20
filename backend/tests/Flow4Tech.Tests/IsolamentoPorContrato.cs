@@ -368,6 +368,12 @@ internal static class IsolamentoRegistro
         ["redefinirSenha"] = Publica + " O token de uso unico e a credencial.",
         ["entrarComGoogle"] = Publica + " Redirecionamento com cookie assinado e state.",
         ["retornoDoGoogle"] = Publica + " Retorno validado por cookie assinado e state.",
+        // F4-0275: the Control Tower (/control) is the platform's own identity (D14): tables without organizacao_id, another realm, key and audience, another database role. A route here holds no identifier of an organization.
+        ["controlLogin"] = Publica + " Identidade do administrador da plataforma (realm control, tabelas proprias, papel proprio): nao toca dado de organizacao; a falha e a mesma para qualquer causa (PlataformaEntradaEndpointsTests).",
+        ["controlRenovar"] = Publica + " O cookie de refresh do realm control identifica a sessao do administrador; rotacao e reuso estao em PlataformaEntradaEndpointsTests.",
+        ["controlSair"] = Publica + " Encerra so a sessao do administrador que a chama.",
+        ["controlTrocarSenha"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): age so sobre a senha do proprio administrador, sem dado de organizacao.",
+        ["controlEu"] = "Sessao de administrador da plataforma (realm control): le o perfil do proprio administrador, sem dado de organizacao.",
     };
 
     /// <summary>

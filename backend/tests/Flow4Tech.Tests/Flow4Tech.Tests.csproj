@@ -18,6 +18,7 @@
     <ProjectReference Include="../../src/Relatorios/Domain/Flow4Tech.Relatorios.Domain.csproj" />
     <ProjectReference Include="../../src/Financeiro/Domain/Flow4Tech.Financeiro.Domain.csproj" />
     <ProjectReference Include="../../src/Calendario/Domain/Flow4Tech.Calendario.Domain.csproj" />
+    <ProjectReference Include="../../src/Plataforma/Domain/Flow4Tech.Plataforma.Domain.csproj" />
     <ProjectReference Include="../../src/Infrastructure/Migrator/Flow4Tech.Infrastructure.Migrator.csproj" />
   </ItemGroup>
 
