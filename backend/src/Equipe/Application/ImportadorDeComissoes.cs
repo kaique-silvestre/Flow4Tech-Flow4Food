@@ -139,9 +139,9 @@ public sealed class ImportadorDeComissoes(IColaboradorStore colaboradores, IComi
         var criados = (desfazer["criados"] as JsonArray ?? []).Select(n => Guid.Parse(n!.GetValue<string>())).ToList();
         var atualizados = (desfazer["atualizados"] as JsonArray ?? []).Select(n => (Id: Guid.Parse(n!["id"]!.GetValue<string>()), Antes: n["antes"]!.GetValue<long>())).ToList();
 
-        // Lock and check everything before writing anything: a paid entry blocks the whole undo.
+        // Lock (in id order, as the payout does) and check everything before writing anything: a paid entry blocks the whole undo.
         var abertos = new HashSet<Guid>();
-        foreach (var id in criados.Concat(atualizados.Select(a => a.Id)))
+        foreach (var id in criados.Concat(atualizados.Select(a => a.Id)).Order())
         {
             if (await store.TravarEAcharAsync(org, id, cancellationToken) is not { } atual || atual.Situacao == LancamentoDeComissaoSituacao.Excluida)
             {
@@ -210,6 +210,13 @@ public sealed class ImportadorDeComissoes(IColaboradorStore colaboradores, IComi
         var agora = clock.UtcNow;
         var criados = new JsonArray();
         var atualizados = new JsonArray();
+
+        // The payout locks the open entries of a waiter by id: take the ones that change in the same order, not in the order of the sheet.
+        foreach (var id in escritas.Select(e => e.Existente?.Id).OfType<Guid>().Order())
+        {
+            _ = await store.TravarEAcharAsync(org, id, ct);
+        }
+
         foreach (var e in escritas)
         {
             if (e.Existente is { } antes)

@@ -105,7 +105,11 @@ public interface IInsumoStore
 
     Task<bool> CodigoDeBarrasEmUsoAsync(Guid organizationId, string codigo, Guid? exceto, CancellationToken cancellationToken);
 
-    Task InserirAsync(Guid organizationId, Insumo insumo, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Inserts them all in one statement, in the order of the unique name, so two writers of the same names wait for each other instead of deadlocking.</summary>
+    Task InserirAsync(Guid organizationId, IReadOnlyList<Insumo> insumos, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Keeps the items from being renamed until the unit of work ends (the lock a movement's foreign key takes), in id order. A change of anything but the name or barcode is not blocked.</summary>
+    Task TravarAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>Optimistic update of the item and its packages: false when the stored version is not <paramref name="versaoEsperada"/>.</summary>
     Task<bool> AlterarAsync(Guid organizationId, Insumo novo, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken);
@@ -152,6 +156,12 @@ public sealed record InsumoNaUnidade(Insumo Insumo, Saldo? Saldo, bool VeCusto);
 
 public sealed record DadosDoInsumo(string? Nome, string? Categoria, string? CodigoDeBarras, bool ControlaEstoque, IReadOnlyList<NovaEmbalagem>? Embalagens);
 
+/// <summary>An item to create with others, by <see cref="GestaoDeInsumos.CriarVariosAsync"/>.</summary>
+public sealed record NovoInsumo(DadosDoInsumo Dados, string UnidadeBase);
+
+/// <summary>An item created with others; <paramref name="Retrato"/> is what the caller puts in its audit record (what a single creation records).</summary>
+public sealed record InsumoCriado(Guid Id, JsonObject Retrato);
+
 /// <summary>Registering and changing stock items. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
 public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, DisponibilidadeDosProdutos disponibilidade, IClock clock)
 {
@@ -175,7 +185,7 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
-        if (!RegrasDeInsumo.UnidadeValida(unidadeBase) || Montar(EntityId.New().Value, unidadeBase!, true, 1, dados) is not { } insumo)
+        if (Novo(dados, unidadeBase) is not { } insumo)
         {
             return Task.FromResult(new RespostaDoInsumo(ResultadoDoInsumo.Invalido));
         }
@@ -192,9 +202,34 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
                     return new RespostaDoInsumo(repetido);
                 }
 
-                await store.InserirAsync(org, insumo, clock.UtcNow, ct);
+                await store.InserirAsync(org, [insumo], clock.UtcNow, ct);
                 await RegistrarAsync(request, EstoqueAuditActions.InsumoCriar, null, insumo, ct);
                 return new RespostaDoInsumo(ResultadoDoInsumo.Ok, insumo);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates many items in the caller's unit of work, in the order given, by the rules of a single creation; null when one of them is invalid. A name or barcode in use throws
+    /// <see cref="InsumoRepetidoException"/>, which aborts the unit. It checks no permission and writes NO audit record: the caller audits <see cref="InsumoCriado.Retrato"/> at the end, after its last
+    /// business write (ADR-003, "Lock order").
+    /// </summary>
+    public Task<IReadOnlyList<InsumoCriado>?> CriarVariosAsync(IRequestContext request, IReadOnlyList<NovoInsumo> novos, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(novos);
+        var insumos = novos.Select(n => Novo(n.Dados, n.UnidadeBase)).OfType<Insumo>().ToList();
+        if (insumos.Count != novos.Count)
+        {
+            return Task.FromResult<IReadOnlyList<InsumoCriado>?>(null);
+        }
+
+        return unitOfWork.ExecuteAsync<IReadOnlyList<InsumoCriado>?>(
+            request,
+            async ct =>
+            {
+                await store.InserirAsync(request.Organization.OrganizationId, insumos, clock.UtcNow, ct);
+                return [.. insumos.Select(i => new InsumoCriado(i.Id, Retrato(i)))];
             },
             cancellationToken);
     }
@@ -257,6 +292,9 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
             return new RespostaDoInsumo(repetido ?? ResultadoDoInsumo.VersaoDesatualizada);
         }
     }
+
+    private static Insumo? Novo(DadosDoInsumo dados, string? unidadeBase) =>
+        RegrasDeInsumo.UnidadeValida(unidadeBase) ? Montar(EntityId.New().Value, unidadeBase!, true, 1, dados) : null;
 
     private static Insumo? Montar(Guid id, string unidadeBase, bool ativo, int versao, DadosDoInsumo dados) =>
         RegrasDeInsumo.Nome(dados.Nome) is { } nome

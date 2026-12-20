@@ -260,6 +260,39 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record ComprasNaTela(List<CompraNaTela> Compras, long? Proxima);
 
+    /// <summary>F4-0268: the stock book writes a call in sets, so the second line must start from what the first one left, not from the balance read at the beginning.</summary>
+    [Fact]
+    public async Task Two_lines_of_the_same_supply_in_one_purchase_move_the_balance_one_after_the_other_and_so_does_their_reversal()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var (fornecedor, insumo) = await FornecedorEInsumoAsync(client, tokens.Estoquista);
+
+        var compra = await ComprarAsync(client, tokens.Estoquista, new
+        {
+            fornecedorId = fornecedor,
+            chave = Guid.NewGuid(),
+            itens = new[] { new { insumoId = insumo, quantidade = 10m, valorTotalCentavos = 1000 }, new { insumoId = insumo, quantidade = 30m, valorTotalCentavos = 5000 } },
+        });
+
+        var movimentos = (await ExtratoAsync(client, tokens.Estoquista, insumo)).Movimentos;
+        Assert.Equal(
+            [(2L, 30m, 40m, 5000L, 6000L), (1L, 10m, 10m, 1000L, 1000L)],
+            movimentos.Select(m => ((long)m.Sequencia, m.Quantidade, m.SaldoQuantidade, m.ValorCentavos!.Value, m.SaldoValorCentavos!.Value)));
+        var item = Assert.Single(await ListAsync(client, tokens.Estoquista));
+        Assert.Equal((40m, new Custo(6000, 150, "un")), (item.Saldo!.Quantidade, item.Custo));
+        Assert.Equal(
+            movimentos.Select(m => (m.Id, m.Quantidade)).ToHashSet(),
+            (await QueryAsync("SELECT (payload->>'MovimentoId')::uuid, (payload->>'Quantidade')::numeric FROM outbox_eventos WHERE tipo = 'estoque.movimentado'", r => (r.GetGuid(0), r.GetDecimal(1)))).ToHashSet());
+        Assert.Equal(2L, await ContarAsync("outbox_eventos WHERE tipo = 'estoque.movimentado'"));
+
+        await AcaoAsync(client, tokens.Dono, EstornoDaCompra(compra.Id), new { motivo = "Nota errada" });
+        Assert.Equal([(4L, 0m, 0L), (3L, 10m, 1000L)], (await ExtratoAsync(client, tokens.Estoquista, insumo)).Movimentos.Take(2).Select(m => ((long)m.Sequencia, m.SaldoQuantidade, m.SaldoValorCentavos!.Value)));
+        Assert.Equal(0m, Assert.Single(await ListAsync(client, tokens.Estoquista)).Saldo!.Quantidade);
+        Assert.Equal(4L, await ContarAsync("outbox_eventos WHERE tipo = 'estoque.movimentado'"));
+    }
+
     private static object Pedido(Guid fornecedor, Guid insumo, decimal quantidade = 1m, Guid? chave = null) =>
         new { fornecedorId = fornecedor, chave = chave ?? Guid.NewGuid(), itens = new[] { new { insumoId = insumo, quantidade, valorTotalCentavos = 100 } } };
 

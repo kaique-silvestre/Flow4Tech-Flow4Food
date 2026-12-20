@@ -87,25 +87,33 @@ public sealed class PostgresMovimentoStore : IMovimentoStore
         return await context.Movimentos.AsNoTracking().Select(m => m.UnidadeId).Distinct().ToListAsync(cancellationToken);
     }
 
-    public async Task<SaldoTravado> TravarAsync(Guid organizationId, ChaveDoSaldo saldo, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<ChaveDoSaldo, SaldoTravado>> TravarAsync(Guid organizationId, IReadOnlyCollection<ChaveDoSaldo> saldos, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(saldo);
+        ArgumentNullException.ThrowIfNull(saldos);
+        if (saldos.Count == 0)
+        {
+            return new Dictionary<ChaveDoSaldo, SaldoTravado>();
+        }
+
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        var unidades = saldos.Select(s => s.UnidadeId).ToArray();
+        var insumos = saldos.Select(s => s.InsumoId).ToArray();
         _ = await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO estoque_saldos (organizacao_id, unidade_id, insumo_id) VALUES ({organizationId}, {saldo.UnidadeId}, {saldo.InsumoId}) ON CONFLICT DO NOTHING",
+            $"INSERT INTO estoque_saldos (organizacao_id, unidade_id, insumo_id) SELECT {organizationId}, c.u, c.i FROM unnest({unidades}::uuid[], {insumos}::uuid[]) AS c (u, i) ORDER BY c.u, c.i ON CONFLICT DO NOTHING",
             cancellationToken);
-        var row = (await context.Saldos
-            .FromSql($"SELECT * FROM estoque_saldos WHERE unidade_id = {saldo.UnidadeId} AND insumo_id = {saldo.InsumoId} FOR UPDATE")
+        var rows = await context.Saldos
+            .FromSql($"SELECT s.* FROM estoque_saldos s JOIN unnest({unidades}::uuid[], {insumos}::uuid[]) AS c (u, i) ON s.unidade_id = c.u AND s.insumo_id = c.i ORDER BY s.unidade_id, s.insumo_id FOR UPDATE OF s")
             .AsNoTracking()
-            .ToListAsync(cancellationToken)).Single();
-        return new SaldoTravado(row.Quantidade, row.ValorCentavos, row.Reservado, row.UltimaSequencia);
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(r => new ChaveDoSaldo(r.UnidadeId, r.InsumoId), r => new SaldoTravado(r.Quantidade, r.ValorCentavos, r.Reservado, r.UltimaSequencia));
     }
 
-    public async Task<Movimento?> PorChaveAsync(Guid organizationId, string chave, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, Movimento>> PorChavesAsync(Guid organizationId, IReadOnlyCollection<string> chaves, CancellationToken cancellationToken)
     {
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.Movimentos.AsNoTracking().Where(m => m.Chave == chave).ToListAsync(cancellationToken);
-        return (await MapearAsync(context, rows, cancellationToken)).SingleOrDefault();
+        var procuradas = chaves.ToArray();
+        var rows = await context.Movimentos.AsNoTracking().Where(m => procuradas.Contains(m.Chave)).ToListAsync(cancellationToken);
+        return (await MapearAsync(context, rows, cancellationToken)).ToDictionary(m => m.Chave);
     }
 
     public async Task ReservarAsync(Guid organizationId, ChaveDoSaldo saldo, decimal quantidade, CancellationToken cancellationToken)
@@ -137,11 +145,16 @@ public sealed class PostgresMovimentoStore : IMovimentoStore
         return await MapearAsync(context, rows, cancellationToken);
     }
 
-    public async Task GravarAsync(Guid organizationId, Movimento movimento, CancellationToken cancellationToken)
+    public async Task GravarAsync(Guid organizationId, IReadOnlyList<Movimento> movimentos, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(movimento);
+        ArgumentNullException.ThrowIfNull(movimentos);
+        if (movimentos.Count == 0)
+        {
+            return;
+        }
+
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        context.Movimentos.Add(new MovimentoRow
+        context.Movimentos.AddRange(movimentos.Select(movimento => new MovimentoRow
         {
             Id = movimento.Id,
             OrganizacaoId = organizationId,
@@ -161,20 +174,33 @@ public sealed class PostgresMovimentoStore : IMovimentoStore
             EstornaId = movimento.EstornaId,
             OrigemTipo = movimento.Origem?.Tipo,
             OrigemId = movimento.Origem?.Id,
-        });
+        }));
         try
         {
             await context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException is DbException { SqlState: "23505" })
         {
-            // The balance is locked, so only the key can have been taken meanwhile: by a movement of another item.
+            // The balances are locked, so only the key can have been taken meanwhile: by a movement of another item.
             throw new MovimentoRecusadoException(RecusaDoMovimento.ChaveReutilizada, ex);
         }
 
-        // The balance moves by what the movement says, never by an absolute write, so a balance someone tampered with stays visibly different from the sum.
+        // Each balance moves by what its movements say, never by an absolute write, so a balance someone tampered with stays visibly different from the sum.
+        var somas = movimentos
+            .GroupBy(m => (m.UnidadeId, m.InsumoId))
+            .Select(g => (g.Key.UnidadeId, g.Key.InsumoId, Quantidade: g.Sum(m => m.Quantidade), Valor: g.Sum(m => m.ValorCentavos), Sequencia: g.Max(m => m.Sequencia)))
+            .ToList();
+        var unidades = somas.Select(s => s.UnidadeId).ToArray();
+        var insumos = somas.Select(s => s.InsumoId).ToArray();
+        var quantidades = somas.Select(s => s.Quantidade).ToArray();
+        var valores = somas.Select(s => s.Valor).ToArray();
+        var sequencias = somas.Select(s => s.Sequencia).ToArray();
         _ = await context.Database.ExecuteSqlAsync(
-            $"UPDATE estoque_saldos SET quantidade = quantidade + {movimento.Quantidade}, valor_centavos = valor_centavos + {movimento.ValorCentavos}, ultima_sequencia = {movimento.Sequencia} WHERE unidade_id = {movimento.UnidadeId} AND insumo_id = {movimento.InsumoId}",
+            $"""
+            UPDATE estoque_saldos s SET quantidade = s.quantidade + m.quantidade, valor_centavos = s.valor_centavos + m.valor, ultima_sequencia = m.sequencia
+            FROM unnest({unidades}::uuid[], {insumos}::uuid[], {quantidades}::numeric[], {valores}::bigint[], {sequencias}::bigint[]) AS m (unidade, insumo, quantidade, valor, sequencia)
+            WHERE s.unidade_id = m.unidade AND s.insumo_id = m.insumo
+            """,
             cancellationToken);
     }
 

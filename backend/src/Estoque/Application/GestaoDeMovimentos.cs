@@ -87,7 +87,7 @@ public sealed class GestaoDeMovimentos(IUnitOfWork unitOfWork, IInsumoStore insu
                 }
 
                 // A repeat answers as the first time did, even if the item was deactivated since.
-                if (await movimentos.PorChaveAsync(org, chave, ct) is null)
+                if (await livro.PorChaveAsync(request, chave, ct) is null)
                 {
                     if (!insumo.Ativo)
                     {

@@ -57,7 +57,7 @@ public sealed record LancamentoDeEntrada(Guid UnidadeId, Guid InsumoId, string C
 public sealed record LancamentoDeSaida(Guid UnidadeId, Guid InsumoId, string Chave, string Motivo, string Tipo, decimal Quantidade)
     : Lancamento(UnidadeId, InsumoId, Chave, Motivo);
 
-/// <summary>Undoes a movement of the same unit and item, whole and at most once. A reversal is not reversed.</summary>
+/// <summary>Undoes a movement of the same unit and item, whole and at most once. A reversal is not reversed. The movement must have been written by an EARLIER call: one of the same call is not stored yet, so it is refused as not found.</summary>
 public sealed record LancamentoDeEstorno(Guid UnidadeId, Guid InsumoId, string Chave, string Motivo, Guid MovimentoId)
     : Lancamento(UnidadeId, InsumoId, Chave, Motivo);
 
@@ -136,18 +136,19 @@ public sealed record ChaveDoSaldo(Guid UnidadeId, Guid InsumoId);
 /// <summary>Port: movements and balances of the current organization. Runs inside a unit of work.</summary>
 public interface IMovimentoStore
 {
-    /// <summary>Creates the balance if absent and locks it until the unit of work ends.</summary>
-    Task<SaldoTravado> TravarAsync(Guid organizationId, ChaveDoSaldo saldo, CancellationToken cancellationToken);
+    /// <summary>Creates the balances that are absent and locks them all until the unit of work ends, in the order of unit and item whatever the order given. A fixed number of statements.</summary>
+    Task<IReadOnlyDictionary<ChaveDoSaldo, SaldoTravado>> TravarAsync(Guid organizationId, IReadOnlyCollection<ChaveDoSaldo> saldos, CancellationToken cancellationToken);
 
-    Task<Movimento?> PorChaveAsync(Guid organizationId, string chave, CancellationToken cancellationToken);
+    /// <summary>The movements written under these idempotency keys, by key; the keys never used are absent.</summary>
+    Task<IReadOnlyDictionary<string, Movimento>> PorChavesAsync(Guid organizationId, IReadOnlyCollection<string> chaves, CancellationToken cancellationToken);
 
     /// <summary>Adds to the reserved quantity of a balance already locked.</summary>
     Task ReservarAsync(Guid organizationId, ChaveDoSaldo saldo, decimal quantidade, CancellationToken cancellationToken);
 
     Task<Movimento?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Appends the movement and moves the balance to its <c>Saldo*</c>. A key taken meanwhile throws <see cref="MovimentoRecusadoException"/>.</summary>
-    Task GravarAsync(Guid organizationId, Movimento movimento, CancellationToken cancellationToken);
+    /// <summary>Appends the movements and moves each balance, already locked, by what its movements say. A key taken meanwhile throws <see cref="MovimentoRecusadoException"/>.</summary>
+    Task GravarAsync(Guid organizationId, IReadOnlyList<Movimento> movimentos, CancellationToken cancellationToken);
 
     /// <summary>Newest first, those before <paramref name="antesDaSequencia"/> when given.</summary>
     Task<IReadOnlyList<Movimento>> ExtratoAsync(Guid organizationId, ChaveDoSaldo saldo, long? antesDaSequencia, int limite, CancellationToken cancellationToken);
@@ -211,20 +212,8 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(saldos);
-        var ordenados = saldos.Distinct().OrderBy(s => s.UnidadeId).ThenBy(s => s.InsumoId).ToList();
-        return unitOfWork.ExecuteAsync<IReadOnlyDictionary<ChaveDoSaldo, SaldoTravado>>(
-            request,
-            async ct =>
-            {
-                var travados = new Dictionary<ChaveDoSaldo, SaldoTravado>();
-                foreach (var saldo in ordenados)
-                {
-                    travados[saldo] = await store.TravarAsync(request.Organization.OrganizationId, saldo, ct);
-                }
-
-                return travados;
-            },
-            cancellationToken);
+        var distintos = saldos.Distinct().ToList();
+        return unitOfWork.ExecuteAsync(request, ct => store.TravarAsync(request.Organization.OrganizationId, distintos, ct), cancellationToken);
     }
 
     /// <summary>Applies the reservations of one operation, all or none, locking the balances in the same stable order. Whether there is enough is the caller's question: lock first and look.</summary>
@@ -263,10 +252,14 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
     }
 
     /// <summary>The movement written under an idempotency key, if any.</summary>
-    public Task<Movimento?> PorChaveAsync(IRequestContext request, string chave, CancellationToken cancellationToken = default)
+    public async Task<Movimento?> PorChaveAsync(IRequestContext request, string chave, CancellationToken cancellationToken = default) =>
+        (await PorChavesAsync(request, [chave], cancellationToken)).GetValueOrDefault(chave);
+
+    /// <summary>The movements written under these idempotency keys, by key.</summary>
+    public Task<IReadOnlyDictionary<string, Movimento>> PorChavesAsync(IRequestContext request, IReadOnlyCollection<string> chaves, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return unitOfWork.ExecuteAsync(request, ct => store.PorChaveAsync(request.Organization.OrganizationId, chave, ct), cancellationToken);
+        return unitOfWork.ExecuteAsync(request, ct => store.PorChavesAsync(request.Organization.OrganizationId, chaves, ct), cancellationToken);
     }
 
     /// <summary>Writes the batch whole or not at all; the answers are in the order given. An operation with several items gives them in ONE call (or locks them all first).</summary>
@@ -283,11 +276,22 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
             request,
             async ct =>
             {
-                await TravarAsync(request, lancamentos.Select(l => new ChaveDoSaldo(l.UnidadeId, l.InsumoId)), ct);
+                var org = request.Organization.OrganizationId;
+                var saldos = new Dictionary<ChaveDoSaldo, SaldoTravado>(await TravarAsync(request, lancamentos.Select(l => new ChaveDoSaldo(l.UnidadeId, l.InsumoId)), ct));
+                var gravados = new Dictionary<string, Movimento>(await store.PorChavesAsync(org, [.. lancamentos.Select(l => l.Chave).Distinct()], ct));
                 var feitos = new List<MovimentoLancado>(lancamentos.Count);
                 foreach (var lancamento in lancamentos)
                 {
-                    feitos.Add(await UmAsync(request, lancamento, ct));
+                    var feito = await UmAsync(request, lancamento, saldos, gravados, ct);
+                    gravados[lancamento.Chave] = feito.Movimento;
+                    feitos.Add(feito);
+                }
+
+                var novos = feitos.Where(f => !f.Repetido).Select(f => f.Movimento).ToList();
+                await store.GravarAsync(org, novos, ct);
+                foreach (var m in novos)
+                {
+                    await eventos.PublicarAsync(request.Organization, new EstoqueMovimentado(EntityId.New().Value, m.UnidadeId, m.InsumoId, m.Id, m.Tipo, m.Quantidade, m.ValorCentavos, m.Motivo, m.UsuarioId, m.EstornaId), ct);
                 }
 
                 return feitos;
@@ -313,26 +317,26 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
         static bool Quantidade(decimal q) => q > 0 && q <= MaximoPorMovimento && decimal.Round(q, 6) == q;
     }
 
-    private async Task<MovimentoLancado> UmAsync(IRequestContext request, Lancamento lancamento, CancellationToken ct)
+    /// <summary>The movement of one line, not yet stored. <paramref name="saldos"/> and <paramref name="gravados"/> carry what the earlier lines of the batch did: it may move the same balance twice.</summary>
+    private async Task<MovimentoLancado> UmAsync(IRequestContext request, Lancamento lancamento, Dictionary<ChaveDoSaldo, SaldoTravado> saldos, Dictionary<string, Movimento> gravados, CancellationToken ct)
     {
         var org = request.Organization.OrganizationId;
         var chaveDoSaldo = new ChaveDoSaldo(lancamento.UnidadeId, lancamento.InsumoId);
         var motivo = lancamento.Motivo.Trim();
-        if (await store.PorChaveAsync(org, lancamento.Chave, ct) is { } gravado)
+        if (gravados.TryGetValue(lancamento.Chave, out var gravado))
         {
             return Repete(gravado, lancamento, motivo)
                 ? new MovimentoLancado(gravado, true)
                 : throw new MovimentoRecusadoException(RecusaDoMovimento.ChaveReutilizada);
         }
 
-        // Read again for each line: a batch may move the same balance twice.
-        var saldo = await store.TravarAsync(org, chaveDoSaldo, ct);
+        var saldo = saldos[chaveDoSaldo];
         var antes = new Posicao(saldo.Quantidade, saldo.ValorCentavos);
         var (tipo, depois, pago, estorna) = lancamento switch
         {
             LancamentoDeEntrada e => (e.Tipo, RegrasDeSaldo.Entrar(antes, e.Quantidade, e.ValorPagoCentavos), e.ValorPagoCentavos, (Guid?)null),
             LancamentoDeSaida s => (s.Tipo, RegrasDeSaldo.Sair(antes, s.Quantidade), null, null),
-            LancamentoDeEstorno e => (TiposDeMovimento.Estorno, await EstornadoAsync(org, e, antes, ct), null, e.MovimentoId),
+            LancamentoDeEstorno e => (TiposDeMovimento.Estorno, await EstornadoAsync(org, e, antes, gravados, ct), null, e.MovimentoId),
             _ => throw new ArgumentException("Unknown stock movement.", nameof(lancamento)),
         };
 
@@ -353,12 +357,11 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
             clock.UtcNow,
             estorna,
             lancamento.Origem);
-        await store.GravarAsync(org, movimento, ct);
-        await eventos.PublicarAsync(request.Organization, new EstoqueMovimentado(EntityId.New().Value, movimento.UnidadeId, movimento.InsumoId, movimento.Id, movimento.Tipo, movimento.Quantidade, movimento.ValorCentavos, movimento.Motivo, movimento.UsuarioId, movimento.EstornaId), ct);
+        saldos[chaveDoSaldo] = saldo with { Quantidade = depois.Quantidade, ValorCentavos = depois.ValorCentavos, UltimaSequencia = movimento.Sequencia };
         return new MovimentoLancado(movimento, false);
     }
 
-    private async Task<Posicao> EstornadoAsync(Guid org, LancamentoDeEstorno estorno, Posicao antes, CancellationToken ct)
+    private async Task<Posicao> EstornadoAsync(Guid org, LancamentoDeEstorno estorno, Posicao antes, Dictionary<string, Movimento> gravados, CancellationToken ct)
     {
         var original = await store.AcharAsync(org, estorno.MovimentoId, ct);
         if (original is null || original.UnidadeId != estorno.UnidadeId || original.InsumoId != estorno.InsumoId)
@@ -371,7 +374,7 @@ public sealed class LivroDeEstoque(IUnitOfWork unitOfWork, IMovimentoStore store
             throw new MovimentoRecusadoException(RecusaDoMovimento.NaoEstornavel);
         }
 
-        return original.EstornadoPorId is null
+        return original.EstornadoPorId is null && !gravados.Values.Any(m => m.EstornaId == original.Id)
             ? RegrasDeSaldo.Estornar(antes, original.Quantidade, original.ValorCentavos)
             : throw new MovimentoRecusadoException(RecusaDoMovimento.JaEstornado);
     }

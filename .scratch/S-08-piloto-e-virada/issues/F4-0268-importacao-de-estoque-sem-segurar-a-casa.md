@@ -16,9 +16,9 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real, com intercalação controlada)
 
-**Status:** ready-for-agent
+**Status:** done (falta só a medição oficial, com a máquina parada)
 
-- [ ] Com 2.000 insumos novos, outra escrita auditada da mesma casa espera menos de 1 s
-- [ ] Os casos 2, 3 e 4 têm teste que falha antes e passa depois; o 5 tem teste ou explicação de por que não é alcançável
-- [ ] A auditoria continua permitindo saber o que a importação criou
-- [ ] As exceções saem da lista do ADR-003
+- [x] Com 2.000 insumos novos, outra escrita auditada da mesma casa espera menos de 1 s
+- [x] Os casos 2, 3 e 4 têm teste que falha antes e passa depois; o 5 tem teste ou explicação de por que não é alcançável
+- [x] A auditoria continua permitindo saber o que a importação criou
+- [x] As exceções saem da lista do ADR-003

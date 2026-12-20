@@ -300,26 +300,28 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
         return await context.Fornecedores.AsNoTracking().AnyAsync(f => f.Cnpj == cnpj && f.Id != exceto, cancellationToken);
     }
 
-    public async Task InserirAsync(Guid organizationId, Fornecedor fornecedor, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task InserirAsync(Guid organizationId, IReadOnlyList<Fornecedor> fornecedores, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(fornecedor);
+        ArgumentNullException.ThrowIfNull(fornecedores);
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
-        context.Fornecedores.Add(new FornecedorRow
-        {
-            Id = fornecedor.Id,
-            OrganizacaoId = organizationId,
-            Nome = fornecedor.Nome,
-            Cnpj = fornecedor.Cnpj,
-            Contato = fornecedor.Contato,
-            Telefone = fornecedor.Telefone,
-            Email = fornecedor.Email,
-            Ativo = fornecedor.Ativo,
-            Versao = fornecedor.Versao,
-            CriadoEm = now,
-            AtualizadoEm = now,
-        });
-        await Repetidos.RecusandoAsync(() => context.SaveChangesAsync(cancellationToken));
-        context.InsumosFornecidos.AddRange(Linhas(organizationId, fornecedor));
+        var ids = fornecedores.Select(f => f.Id).ToArray();
+        var nomes = fornecedores.Select(f => f.Nome).ToArray();
+        var cnpjs = fornecedores.Select(f => f.Cnpj).ToArray();
+        var contatos = fornecedores.Select(f => f.Contato).ToArray();
+        var telefones = fornecedores.Select(f => f.Telefone).ToArray();
+        var emails = fornecedores.Select(f => f.Email).ToArray();
+        var ativos = fornecedores.Select(f => f.Ativo).ToArray();
+        var versoes = fornecedores.Select(f => f.Versao).ToArray();
+        await Repetidos.RecusandoAsync(() => context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO fornecedores (id, organizacao_id, nome, cnpj, contato, telefone, email, ativo, versao, criado_em, atualizado_em)
+            SELECT n.id, {organizationId}, n.nome, n.cnpj, n.contato, n.telefone, n.email, n.ativo, n.versao, {now}, {now}
+            FROM unnest({ids}::uuid[], {nomes}::text[], {cnpjs}::text[], {contatos}::text[], {telefones}::text[], {emails}::text[], {ativos}::boolean[], {versoes}::integer[])
+                AS n (id, nome, cnpj, contato, telefone, email, ativo, versao)
+            ORDER BY normaliza_busca(n.nome)
+            """,
+            cancellationToken));
+        context.InsumosFornecidos.AddRange(fornecedores.SelectMany(f => Linhas(organizationId, f)));
         await context.SaveChangesAsync(cancellationToken);
     }
 

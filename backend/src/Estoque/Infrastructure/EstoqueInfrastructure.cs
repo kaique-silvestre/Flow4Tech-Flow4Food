@@ -177,27 +177,36 @@ public sealed class PostgresInsumoStore : IInsumoStore
         return await context.Insumos.AsNoTracking().AnyAsync(i => i.CodigoBarras == codigo && i.Id != exceto, cancellationToken);
     }
 
-    public async Task InserirAsync(Guid organizationId, Insumo insumo, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task InserirAsync(Guid organizationId, IReadOnlyList<Insumo> insumos, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(insumo);
+        ArgumentNullException.ThrowIfNull(insumos);
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        context.Insumos.Add(new InsumoRow
-        {
-            Id = insumo.Id,
-            OrganizacaoId = organizationId,
-            Nome = insumo.Nome,
-            Categoria = insumo.Categoria,
-            UnidadeBase = insumo.UnidadeBase,
-            CodigoBarras = insumo.CodigoDeBarras,
-            ControlaEstoque = insumo.ControlaEstoque,
-            Ativo = insumo.Ativo,
-            Versao = insumo.Versao,
-            CriadoEm = now,
-            AtualizadoEm = now,
-        });
-        await RecusandoRepetidoAsync(() => context.SaveChangesAsync(cancellationToken));
-        context.Embalagens.AddRange(Linhas(organizationId, insumo));
+        var ids = insumos.Select(i => i.Id).ToArray();
+        var nomes = insumos.Select(i => i.Nome).ToArray();
+        var categorias = insumos.Select(i => i.Categoria).ToArray();
+        var unidades = insumos.Select(i => i.UnidadeBase).ToArray();
+        var codigos = insumos.Select(i => i.CodigoDeBarras).ToArray();
+        var controla = insumos.Select(i => i.ControlaEstoque).ToArray();
+        var ativos = insumos.Select(i => i.Ativo).ToArray();
+        var versoes = insumos.Select(i => i.Versao).ToArray();
+        await RecusandoRepetidoAsync(() => context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO insumos (id, organizacao_id, nome, categoria, unidade_base, codigo_barras, controla_estoque, ativo, versao, criado_em, atualizado_em)
+            SELECT n.id, {organizationId}, n.nome, n.categoria, n.unidade, n.codigo, n.controla, n.ativo, n.versao, {now}, {now}
+            FROM unnest({ids}::uuid[], {nomes}::text[], {categorias}::text[], {unidades}::text[], {codigos}::text[], {controla}::boolean[], {ativos}::boolean[], {versoes}::integer[])
+                AS n (id, nome, categoria, unidade, codigo, controla, ativo, versao)
+            ORDER BY normaliza_busca(n.nome)
+            """,
+            cancellationToken));
+        context.Embalagens.AddRange(insumos.SelectMany(i => Linhas(organizationId, i)));
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task TravarAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        var escolhidos = ids.ToArray();
+        _ = await context.Database.ExecuteSqlAsync($"SELECT 1 FROM insumos WHERE id = ANY({escolhidos}) ORDER BY id FOR KEY SHARE", cancellationToken);
     }
 
     public async Task<bool> AlterarAsync(Guid organizationId, Insumo novo, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken)

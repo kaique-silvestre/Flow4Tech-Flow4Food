@@ -66,7 +66,8 @@ public interface IFornecedorStore
 
     Task<bool> CnpjEmUsoAsync(Guid organizationId, string cnpj, Guid? exceto, CancellationToken cancellationToken);
 
-    Task InserirAsync(Guid organizationId, Fornecedor fornecedor, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Inserts them all in one statement, in the order of the unique name, so two writers of the same names wait for each other instead of deadlocking.</summary>
+    Task InserirAsync(Guid organizationId, IReadOnlyList<Fornecedor> fornecedores, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Optimistic update: false when the stored version is not <paramref name="versaoEsperada"/>.</summary>
     Task<bool> AlterarAsync(Guid organizationId, Fornecedor novo, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken);
@@ -110,6 +111,9 @@ public sealed record RespostaDoFornecedor(ResultadoDoFornecedor Resultado, Forne
 
 public sealed record DadosDoFornecedor(string? Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, IReadOnlyList<Guid>? InsumoIds);
 
+/// <summary>A supplier created with others; <paramref name="Retrato"/> is what the caller puts in its audit record (what a single creation records).</summary>
+public sealed record FornecedorCriado(Guid Id, JsonObject Retrato);
+
 /// <summary>Registering and changing suppliers. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
 public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStore store, CatalogoDeInsumos insumos, IAuditLog audit, IClock clock)
 {
@@ -123,9 +127,34 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
-        return Montar(EntityId.New().Value, 1, dados with { Ativo = true }) is { } novo
+        return Novo(dados) is { } novo
             ? GravarAsync(request, novo, null, cancellationToken)
             : Task.FromResult(new RespostaDoFornecedor(ResultadoDoFornecedor.Invalido));
+    }
+
+    /// <summary>
+    /// Creates many suppliers in the caller's unit of work, in the order given, by the rules of a single creation; null when one of them is invalid. It links no stock item. A name or CNPJ in use throws
+    /// <see cref="RegistroRepetidoException"/>, which aborts the unit. It checks no permission and writes NO audit record: the caller audits <see cref="FornecedorCriado.Retrato"/> at the end, after its
+    /// last business write (ADR-003, "Lock order").
+    /// </summary>
+    public Task<IReadOnlyList<FornecedorCriado>?> CriarVariosAsync(IRequestContext request, IReadOnlyList<DadosDoFornecedor> novos, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(novos);
+        var fornecedores = novos.Select(Novo).OfType<Fornecedor>().Where(f => f.InsumoIds.Count == 0).ToList();
+        if (fornecedores.Count != novos.Count)
+        {
+            return Task.FromResult<IReadOnlyList<FornecedorCriado>?>(null);
+        }
+
+        return unitOfWork.ExecuteAsync<IReadOnlyList<FornecedorCriado>?>(
+            request,
+            async ct =>
+            {
+                await store.InserirAsync(request.Organization.OrganizationId, fornecedores, clock.UtcNow, ct);
+                return [.. fornecedores.Select(f => new FornecedorCriado(f.Id, Retrato(f)))];
+            },
+            cancellationToken);
     }
 
     public Task<RespostaDoFornecedor> AlterarAsync(IRequestContext request, Guid id, DadosDoFornecedor dados, int versao, CancellationToken cancellationToken = default)
@@ -136,6 +165,8 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
             ? GravarAsync(request, novo, versao, cancellationToken)
             : Task.FromResult(new RespostaDoFornecedor(ResultadoDoFornecedor.Invalido));
     }
+
+    private static Fornecedor? Novo(DadosDoFornecedor dados) => Montar(EntityId.New().Value, 1, dados with { Ativo = true });
 
     private static Fornecedor? Montar(Guid id, int versao, DadosDoFornecedor dados)
     {
@@ -186,7 +217,7 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
                     }
                     else
                     {
-                        await store.InserirAsync(org, novo, clock.UtcNow, ct);
+                        await store.InserirAsync(org, [novo], clock.UtcNow, ct);
                     }
 
                     await audit.RecordAsync(

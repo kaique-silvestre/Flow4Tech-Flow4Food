@@ -135,4 +135,69 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(1L, await CountAsync($"auditoria_registros WHERE acao = 'sessao:trocar-unidade' AND objeto_id = '{UnitA:D}'"));
     }
+
+    /// <summary>F4-0268: the sheet changes two open entries in the opposite order of their ids while the payout of the waiter locks them by id: each used to hold the entry the other wanted.</summary>
+    [Fact]
+    public async Task Importing_new_values_of_two_commissions_does_not_deadlock_with_their_payout()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        _ = await CmTeamAsync(client, t.Dono);
+        const string cab = "garcom;origem;valor;data\r\n";
+        _ = await IcApplyAsync(client, t.Dono, ImpComissoes, cab + "Maria Souza;c1;10,00;\r\nMaria Souza;c2;10,00;\r\n");
+        var porId = await QueryAsync(OrgA, UnitA, "SELECT origem_chave FROM comissoes_lancamentos ORDER BY id", r => r.GetString(0));
+
+        var (pagamento, importacao) = await PagarEDepoisAsync(
+            api,
+            client,
+            t.Dono,
+            () => SendAsync(client, HttpMethod.Post, ImpComissoes, t.Dono, IcAplicar(Guid.NewGuid(), cab + $"Maria Souza;{porId[1]};11,00;\r\nMaria Souza;{porId[0]};11,00;\r\n")));
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict), (pagamento, importacao));
+        Assert.Equal(2L, await CountAsync("comissoes_lancamentos WHERE situacao = 'paga' AND valor_centavos = 1000"));
+    }
+
+    /// <summary>F4-0268: undoing an import that created one entry and changed an older one, against the payout of both.</summary>
+    [Fact]
+    public async Task Undoing_a_commission_import_does_not_deadlock_with_the_payout_of_its_entries()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        _ = await CmTeamAsync(client, t.Dono);
+        const string cab = "garcom;origem;valor;data\r\n";
+        _ = await IcApplyAsync(client, t.Dono, ImpComissoes, cab + "Maria Souza;c1;10,00;\r\n");
+        var segunda = Guid.NewGuid();
+        _ = await IcApplyAsync(client, t.Dono, ImpComissoes, cab + "Maria Souza;c1;11,00;\r\nMaria Souza;c2;10,00;\r\n", id: segunda);
+
+        var (pagamento, desfazer) = await PagarEDepoisAsync(api, client, t.Dono, () => SendAsync(client, HttpMethod.Post, $"{ImpComissoes}/{segunda}/desfazer", t.Dono));
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict), (pagamento, desfazer));
+        Assert.Equal(2L, await CountAsync("comissoes_lancamentos WHERE situacao = 'paga'"));
+    }
+
+    /// <summary>Holds the entry with the lowest id until the payout waits for it and, behind the payout, <paramref name="rival"/> is blocked too; then lets both go.</summary>
+    private async Task<(HttpStatusCode Pagamento, HttpStatusCode Rival)> PagarEDepoisAsync(Api api, HttpClient client, string token, Func<Task<HttpResponseMessage>> rival)
+    {
+        Task<HttpStatusCode>? pagamento = null;
+        Task<HttpStatusCode>? outro = null;
+        await api.Services.GetRequiredService<IUnitOfWork>().ExecuteAsync(new OrganizationContext(OrgA, UnitA), async ct =>
+        {
+            Assert.Equal(1, await IntercalacaoDeTravas.ExecutarAsync(TenantUnitOfWork.Require(OrgA), "SELECT 1 FROM comissoes_lancamentos WHERE id = (SELECT id FROM comissoes_lancamentos ORDER BY id LIMIT 1) FOR UPDATE"));
+            using (ExecutionContext.SuppressFlow())
+            {
+                pagamento = Task.Run(() => IntercalacaoDeTravas.StatusAsync(SendAsync(client, HttpMethod.Post, Comissoes + "/pagar", token, new { garcomId = Garcom, venceEm = Vencimento })), ct);
+            }
+
+            await IntercalacaoDeTravas.EsperarBloqueadosAsync(_appConnection, 1);
+            using (ExecutionContext.SuppressFlow())
+            {
+                outro = Task.Run(() => IntercalacaoDeTravas.StatusAsync(rival()), ct);
+            }
+
+            await IntercalacaoDeTravas.EsperarBloqueadosAsync(_appConnection, 2);
+        });
+        return (await pagamento!, await outro!);
+    }
 }

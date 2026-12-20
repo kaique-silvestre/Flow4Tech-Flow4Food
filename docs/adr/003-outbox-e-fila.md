@@ -71,7 +71,15 @@ A unit of work of one organization may take, in this order only: (1) row locks a
 - A unit that locks several rows of one kind locks them all first, in id order, then reads and audits (bills of a reversed purchase, shifts of a cancelled comanda, balances of a stock import).
 - The session row is updated before the audit record (unit switch, as in the end of a session).
 
-**Known exceptions, still open (F4-0268).** All but the last are in the stock import, which inserts and audits supplies and suppliers row by row: (a) it holds the audit lock until it commits, so a large sheet makes every other audited write of the organization wait (about 22 s seen with 2,000 new supplies on a busy machine); (b) it can deadlock (40P01, reproduced) with another unit creating the same supply or supplier, waiting on the UNIQUE key; (c) it can deadlock (40P01, reproduced) with the rename of a supply whose balance it opens; (d) by reading only, the commission import locks created rows and then updated ones, while the payout locks by id. Do not run the stock import during service until F4-0268.
+**Closed by F4-0268:** the stock import and the commission import (interleavings in the same two test files). What they add to the rule:
+- A unit that writes many rows writes them all first, in sets, and audits once at the end: the import's single `estoque:importar` record carries the counts and, per supply and supplier created, the id and the same picture a single creation records. There is no `insumo:criar`/`fornecedor:criar` record for an imported item. The services it uses (`CriarVariosAsync`, `LivroDeEstoque`) do not audit; their caller does.
+- Order inside the import: the existing supplies whose balance it opens (`FOR KEY SHARE`, what the movement's foreign key would take later), their balances, the new supplies and suppliers (one INSERT each, in the order of the unique name), the movements. A unit that waits on a UNIQUE key or on a renamed row therefore holds no audit lock.
+- What the plan read is read again after the lock, and a difference refuses the sheet (`estoque-desatualizado`): an opening balance is never added to an entry written meanwhile.
+- Both the commission import and its undo lock the existing entries by id, as the payout does.
+
+**Known limits, still open:**
+- (a) The stock import can still deadlock (40P01, a 500 for one of the two, instead of 409) with a single creation whose name matches one row of the sheet and whose barcode (CNPJ, for a supplier) matches another: each holds one unique key and waits for the other. Found by reading, not reproduced. Nothing is written twice; the one refused can be sent again.
+- (b) F4-0272: the balances of supplies that already exist stay locked from before the first write until the import commits (about 4 s to 13 s seen with 2,000 on a busy machine), so a sale that uses one of them waits. It is a long wait, not an inversion. Do not import stock during service until F4-0272.
 
 ## Open items
 Follow-ups required before any production worker (not built in ticket 08):

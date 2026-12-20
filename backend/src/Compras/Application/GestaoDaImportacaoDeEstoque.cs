@@ -28,7 +28,7 @@ public enum ResultadoDaImportacaoDeEstoque
 /// <summary>What one row does. <c>Tipo</c> is insumo, fornecedor or saldo; <c>Acao</c> is <c>criar</c> (written now) or <c>sem-mudanca</c> (already there, left as it is).</summary>
 public sealed record ItemDaPreviaDeEstoque(string Tipo, string Chave, string Acao, int Linha);
 
-/// <summary>Counts only: they are what the audit record carries. The "already" counts are rows found already in the system (a repeat of the same sheet has only these).</summary>
+/// <summary>Counts only. The "already" counts are rows found already in the system (a repeat of the same sheet has only these).</summary>
 public sealed record ResumoDaImportacaoDeEstoque(int InsumosCriados, int InsumosExistentes, int FornecedoresCriados, int FornecedoresExistentes, int SaldosLancados, int SaldosJaLancados)
 {
     public bool SemMudanca => InsumosCriados + FornecedoresCriados + SaldosLancados == 0;
@@ -64,15 +64,14 @@ public sealed class ImportacaoDeEstoqueDesatualizadaException : Exception
 /// <summary>
 /// Spreadsheet import of supplies, suppliers and opening balances (F4-0209). Who may call is the route's job (<c>estoque:importar</c>); each kind of row also asks the permission of its own action. The file is
 /// untrusted: it is read BEFORE any unit of work opens (no formula is evaluated, no macro opened, size and rows limited by the reader) and every row is validated again on the server. The preview writes nothing.
-/// The apply is ONE unit of work: supplies and suppliers through their own services, every opening balance through the stock book (<see cref="LivroDeEstoque"/>, never straight into the balance) and ONE audit
-/// record with counts. Importing the same file again changes nothing: names are matched ignoring case and accents, and an opening balance has one idempotency key per unit and item, so the same value is
+/// The apply is ONE unit of work: supplies and suppliers through their own services, in sets, every opening balance through the stock book (<see cref="LivroDeEstoque"/>, never straight into the balance) and ONE audit
+/// record, at the end, with the counts and what was created. Importing the same file again changes nothing: names are matched ignoring case and accents, and an opening balance has one idempotency key per unit and item, so the same value is
 /// answered by the first movement. An item that already moved in the unit takes no opening balance (use a count or a manual entry).
 /// </summary>
 public sealed class GestaoDaImportacaoDeEstoque(
     IUnitOfWork unitOfWork,
     ILeitorDePlanilha leitor,
     CatalogoDeInsumos catalogo,
-    IInsumoStore insumos,
     GestaoDeInsumos gestaoDeInsumos,
     IFornecedorStore fornecedores,
     GestaoDeFornecedores gestaoDeFornecedores,
@@ -138,8 +137,8 @@ public sealed class GestaoDaImportacaoDeEstoque(
 
                     if (!plano.Plano.Resumo.SemMudanca)
                     {
-                        await GravarAsync(request, plano, ct);
-                        await audit.RecordAsync(request, new AuditEntry { Action = EstoqueAuditActions.Importar, ObjectType = "estoque", ObjectId = request.Organization.UnitId.ToString("D"), After = Contagens(plano.Plano.Resumo) }, ct);
+                        var criado = await GravarAsync(request, plano, ct);
+                        await audit.RecordAsync(request, new AuditEntry { Action = EstoqueAuditActions.Importar, ObjectType = "estoque", ObjectId = request.Organization.UnitId.ToString("D"), After = criado }, ct);
                     }
 
                     return new ResultadoDaAplicacaoDeEstoque(ResultadoDaImportacaoDeEstoque.Ok, plano.Plano.Resumo, Plano: plano.Plano);
@@ -154,13 +153,6 @@ public sealed class GestaoDaImportacaoDeEstoque(
 
     // The reader's rows are plain text: only their number and cells cross to the pure rules.
     private static List<LinhaDeTexto> Linhas(LeituraDaPlanilha leitura) => [.. leitura.Linhas.Select(l => new LinhaDeTexto(l.Numero, l.Celulas))];
-
-    private static JsonObject Contagens(ResumoDaImportacaoDeEstoque r) => new()
-    {
-        ["insumosCriados"] = r.InsumosCriados,
-        ["fornecedoresCriados"] = r.FornecedoresCriados,
-        ["saldosLancados"] = r.SaldosLancados,
-    };
 
     private static string ChaveDoSaldo(Guid unidade, Guid insumo) => $"saldo-inicial:{unidade:N}:{insumo:N}";
 
@@ -189,10 +181,14 @@ public sealed class GestaoDaImportacaoDeEstoque(
         var erros = new List<ErroDaPlanilha>();
         var itens = new List<ItemDaPreviaDeEstoque>();
 
-        var existentes = (await catalogo.TodosAsync(request, ct)).Values
+        var catalogados = (await catalogo.TodosAsync(request, ct)).Values;
+        var existentes = catalogados
             .GroupBy(i => RegrasDaImportacaoDeEstoque.Chave(i.Nome))
             .ToDictionary(g => g.Key, g => g.First());
-        var fornecedoresDeHoje = (await fornecedores.ListarAsync(org, ct)).Select(f => RegrasDaImportacaoDeEstoque.Chave(f.Nome)).ToHashSet();
+        var codigosEmUso = catalogados.Select(i => i.CodigoDeBarras).OfType<string>().ToHashSet();
+        var cadastrados = await fornecedores.ListarAsync(org, ct);
+        var fornecedoresDeHoje = cadastrados.Select(f => RegrasDaImportacaoDeEstoque.Chave(f.Nome)).ToHashSet();
+        var cnpjsEmUso = cadastrados.Select(f => f.Cnpj).OfType<string>().ToHashSet();
 
         var insumosNovos = new List<InsumoDaPlanilha>();
         foreach (var linha in leitura.Insumos)
@@ -203,7 +199,7 @@ public sealed class GestaoDaImportacaoDeEstoque(
                 continue;
             }
 
-            if (linha.CodigoDeBarras is { } barras && await insumos.CodigoDeBarrasEmUsoAsync(org, barras, null, ct))
+            if (linha.CodigoDeBarras is { } barras && codigosEmUso.Contains(barras))
             {
                 erros.Add(new ErroDaPlanilha(linha.Linha, ModeloDaImportacaoDeEstoque.CodigoDeBarras, "Este código de barras já é de outro insumo."));
                 continue;
@@ -222,7 +218,7 @@ public sealed class GestaoDaImportacaoDeEstoque(
                 continue;
             }
 
-            if (linha.Cnpj is { } cnpj && await fornecedores.CnpjEmUsoAsync(org, cnpj, null, ct))
+            if (linha.Cnpj is { } cnpj && cnpjsEmUso.Contains(cnpj))
             {
                 erros.Add(new ErroDaPlanilha(linha.Linha, ModeloDaImportacaoDeEstoque.Cnpj, "Este CNPJ já é de outro fornecedor."));
                 continue;
@@ -235,11 +231,15 @@ public sealed class GestaoDaImportacaoDeEstoque(
         var saldosNovos = new List<SaldoAPlanejar>();
         var jaLancados = 0;
         var movidos = await livro.InsumosMovidosAsync(request, ct);
+        var novosPorChave = insumosNovos.ToDictionary(i => RegrasDaImportacaoDeEstoque.Chave(i.Nome));
+        var saldosGravados = await livro.PorChavesAsync(
+            request,
+            [.. leitura.Saldos.Select(s => existentes.GetValueOrDefault(RegrasDaImportacaoDeEstoque.Chave(s.Nome))).OfType<InsumoDoCatalogo>().Select(i => ChaveDoSaldo(unidade, i.Id))],
+            ct);
         foreach (var linha in leitura.Saldos)
         {
             var chave = RegrasDaImportacaoDeEstoque.Chave(linha.Nome);
-            var nova = insumosNovos.FirstOrDefault(i => RegrasDaImportacaoDeEstoque.Chave(i.Nome) == chave);
-            if (nova is not null)
+            if (novosPorChave.TryGetValue(chave, out var nova))
             {
                 // The item is created by this same sheet, so it has no movement yet.
                 if (new InsumoDoCatalogo(Guid.Empty, nova.Nome, nova.Unidade, true, true, []).NaBase(linha.Quantidade, linha.Medida) is not { } novaNaBase)
@@ -265,8 +265,7 @@ public sealed class GestaoDaImportacaoDeEstoque(
                 continue;
             }
 
-            var gravado = await livro.PorChaveAsync(request, ChaveDoSaldo(unidade, insumo.Id), ct);
-            if (gravado is not null)
+            if (saldosGravados.TryGetValue(ChaveDoSaldo(unidade, insumo.Id), out var gravado))
             {
                 if (gravado.Quantidade == naBase && gravado.ValorPagoCentavos == linha.ValorTotalCentavos)
                 {
@@ -310,31 +309,26 @@ public sealed class GestaoDaImportacaoDeEstoque(
     private static ErroDaPlanilha MedidaInvalida(SaldoDaPlanilha linha) =>
         new(linha.Linha, ModeloDaImportacaoDeEstoque.Medida, "A medida não serve para este insumo. Deixe em branco para a unidade base, ou use kg (para g) e L (para ml).");
 
-    /// <summary>Writes the plan: locks the balances that already exist, then items, suppliers and every opening balance in ONE call to the stock book (which locks in a stable order).</summary>
-    private async Task GravarAsync(IRequestContext request, Planejado p, CancellationToken ct)
+    /// <summary>
+    /// Writes the plan and returns what the audit record says. In the order of ADR-003: the items whose balance is opened (no rename until the end), their balances, the new items and suppliers in sets, every
+    /// opening balance in ONE call to the stock book. Nothing here audits: the only record is written by the caller after the last of these writes, so the audit chain is held for one record however large the
+    /// sheet is. What the plan read of an existing item is read again once its row and balance are locked; a difference refuses the sheet.
+    /// </summary>
+    private async Task<JsonObject> GravarAsync(IRequestContext request, Planejado p, CancellationToken ct)
     {
-        // Business locks before the first audit record (ADR-003): creating a supply or a supplier audits. The balance of an item created below needs no lock here, nobody else can see the item yet.
         var unidade = request.Organization.UnitId;
-        await livro.TravarAsync(request, p.SaldosNovos.Where(s => s.InsumoId is not null).Select(s => new ChaveDoSaldo(unidade, s.InsumoId!.Value)), ct);
+        await TravarEConferirAsync(request, p.SaldosNovos.Where(s => s.InsumoId is not null).ToDictionary(s => s.InsumoId!.Value), ct);
 
-        var criados = new Dictionary<string, Guid>();
-        foreach (var linha in p.InsumosNovos)
-        {
-            var resposta = await gestaoDeInsumos.CriarAsync(request, new DadosDoInsumo(linha.Nome, linha.Categoria, linha.CodigoDeBarras, true, []), linha.Unidade, ct);
-            criados[RegrasDaImportacaoDeEstoque.Chave(linha.Nome)] = resposta is { Resultado: ResultadoDoInsumo.Ok, Insumo: { } insumo }
-                ? insumo.Id
-                : throw new ImportacaoDeEstoqueDesatualizadaException("Supply refused after the plan.");
-        }
+        IReadOnlyList<InsumoCriado> insumosCriados = p.InsumosNovos.Count == 0
+            ? []
+            : await gestaoDeInsumos.CriarVariosAsync(request, [.. p.InsumosNovos.Select(i => new NovoInsumo(new DadosDoInsumo(i.Nome, i.Categoria, i.CodigoDeBarras, true, []), i.Unidade))], ct)
+                ?? throw new ImportacaoDeEstoqueDesatualizadaException("Supply refused after the plan.");
+        IReadOnlyList<FornecedorCriado> fornecedoresCriados = p.FornecedoresNovos.Count == 0
+            ? []
+            : await gestaoDeFornecedores.CriarVariosAsync(request, [.. p.FornecedoresNovos.Select(f => new DadosDoFornecedor(f.Nome, f.Cnpj, f.Contato, f.Telefone, f.Email, true, null))], ct)
+                ?? throw new ImportacaoDeEstoqueDesatualizadaException("Supplier refused after the plan.");
 
-        foreach (var linha in p.FornecedoresNovos)
-        {
-            var resposta = await gestaoDeFornecedores.CriarAsync(request, new DadosDoFornecedor(linha.Nome, linha.Cnpj, linha.Contato, linha.Telefone, linha.Email, true, null), ct);
-            if (resposta.Resultado != ResultadoDoFornecedor.Ok)
-            {
-                throw new ImportacaoDeEstoqueDesatualizadaException("Supplier refused after the plan.");
-            }
-        }
-
+        var criados = p.InsumosNovos.Zip(insumosCriados).ToDictionary(c => RegrasDaImportacaoDeEstoque.Chave(c.First.Nome), c => c.Second.Id);
         var lancamentos = p.SaldosNovos
             .Select(s =>
             {
@@ -345,6 +339,42 @@ public sealed class GestaoDaImportacaoDeEstoque(
         if (lancamentos.Count > 0)
         {
             await livro.LancarAsync(request, lancamentos, ct);
+        }
+
+        return new JsonObject
+        {
+            ["insumosCriados"] = p.Plano.Resumo.InsumosCriados,
+            ["fornecedoresCriados"] = p.Plano.Resumo.FornecedoresCriados,
+            ["saldosLancados"] = p.Plano.Resumo.SaldosLancados,
+            ["insumos"] = new JsonArray([.. insumosCriados.Select(i => (JsonNode)ComId(i.Id, i.Retrato))]),
+            ["fornecedores"] = new JsonArray([.. fornecedoresCriados.Select(f => (JsonNode)ComId(f.Id, f.Retrato))]),
+        };
+    }
+
+    private static JsonObject ComId(Guid id, JsonObject retrato)
+    {
+        retrato["id"] = id.ToString("D");
+        return retrato;
+    }
+
+    private async Task TravarEConferirAsync(IRequestContext request, Dictionary<Guid, SaldoAPlanejar> saldos, CancellationToken ct)
+    {
+        if (saldos.Count == 0)
+        {
+            return;
+        }
+
+        await catalogo.TravarAsync(request, saldos.Keys, ct);
+        var travados = await livro.TravarAsync(request, saldos.Keys.Select(id => new ChaveDoSaldo(request.Organization.UnitId, id)), ct);
+        var atuais = await catalogo.TodosAsync(request, ct);
+        var iguais = travados.Values.All(s => s.UltimaSequencia == 0)
+            && saldos.All(s => atuais.TryGetValue(s.Key, out var insumo)
+                && insumo is { Ativo: true, ControlaEstoque: true }
+                && RegrasDaImportacaoDeEstoque.Chave(insumo.Nome) == RegrasDaImportacaoDeEstoque.Chave(s.Value.Linha.Nome)
+                && insumo.NaBase(s.Value.Linha.Quantidade, s.Value.Linha.Medida) == s.Value.NaBase);
+        if (!iguais)
+        {
+            throw new ImportacaoDeEstoqueDesatualizadaException("An item moved or changed after the plan.");
         }
     }
 }

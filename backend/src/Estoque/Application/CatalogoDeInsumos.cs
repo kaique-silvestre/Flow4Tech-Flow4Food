@@ -32,5 +32,19 @@ public sealed class CatalogoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store
             cancellationToken);
     }
 
+    /// <summary>Keeps these items from being renamed until the caller's unit of work ends. Lock them BEFORE the balances and before creating items, then read them again.</summary>
+    public Task TravarAsync(IRequestContext request, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                await store.TravarAsync(request.Organization.OrganizationId, ids, ct);
+                return true;
+            },
+            cancellationToken);
+    }
+
     internal static InsumoDoCatalogo Mapa(Insumo i) => new(i.Id, i.Nome, i.UnidadeBase, i.Ativo, i.ControlaEstoque, [.. i.Embalagens.Select(e => (e.Nome, e.Quantidade))]) { CodigoDeBarras = i.CodigoDeBarras };
 }
