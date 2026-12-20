@@ -388,10 +388,10 @@ public sealed class GestaoDePagamentos(
             return new ResultadoDeEstorno(ResultadoDoEstorno.Ok, []);
         }
 
-        // Balances before the shift row, the same order as a receipt and a settlement.
+        // Balances before the shift rows, the same order as a receipt and a settlement. The shifts in id order: two comandas paid in the same shifts may have their payments in opposite orders.
         var movimentos = await credito.DevolverAsync(request, [.. plano.Select(p => (p.Pagamento, p.Valor))], ct);
 
-        foreach (var (pagamento, valor, turno, _) in plano)
+        foreach (var (pagamento, valor, turno, _) in plano.OrderBy(p => p.Turno))
         {
             if (turno is { } t)
             {

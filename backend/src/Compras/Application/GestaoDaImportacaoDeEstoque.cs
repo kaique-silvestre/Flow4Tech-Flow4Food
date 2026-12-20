@@ -310,9 +310,13 @@ public sealed class GestaoDaImportacaoDeEstoque(
     private static ErroDaPlanilha MedidaInvalida(SaldoDaPlanilha linha) =>
         new(linha.Linha, ModeloDaImportacaoDeEstoque.Medida, "A medida não serve para este insumo. Deixe em branco para a unidade base, ou use kg (para g) e L (para ml).");
 
-    /// <summary>Writes the plan: items, suppliers, then every opening balance in ONE call to the stock book (which locks the balances in a stable order).</summary>
+    /// <summary>Writes the plan: locks the balances that already exist, then items, suppliers and every opening balance in ONE call to the stock book (which locks in a stable order).</summary>
     private async Task GravarAsync(IRequestContext request, Planejado p, CancellationToken ct)
     {
+        // Business locks before the first audit record (ADR-003): creating a supply or a supplier audits. The balance of an item created below needs no lock here, nobody else can see the item yet.
+        var unidade = request.Organization.UnitId;
+        await livro.TravarAsync(request, p.SaldosNovos.Where(s => s.InsumoId is not null).Select(s => new ChaveDoSaldo(unidade, s.InsumoId!.Value)), ct);
+
         var criados = new Dictionary<string, Guid>();
         foreach (var linha in p.InsumosNovos)
         {
@@ -331,7 +335,6 @@ public sealed class GestaoDaImportacaoDeEstoque(
             }
         }
 
-        var unidade = request.Organization.UnitId;
         var lancamentos = p.SaldosNovos
             .Select(s =>
             {

@@ -8,7 +8,7 @@
 4. Estorno de compra: `Financeiro/Application/ContasDeCompras.cs` audita uma conta antes de travar a próxima.
 5. Troca de unidade: `Organizacao/Application/UnidadesDoUsuario.cs` audita antes de atualizar a sessão.
 
-**Blocked by:** F4-0265, F4-0253 (as duas mexem em Estoque). Bloqueia o piloto.
+**Blocked by:** F4-0265. Bloqueia o piloto.
 
 **Touches:** backend/src/{Equipe,Relatorios,Compras,Pagamentos,Caixa,Financeiro,Organizacao,Identidade}/**, backend/src/Api/Program.cs, backend/tests/**, docs/adr/003-*, docs/agents/dados-e-tenant.md
 
@@ -16,8 +16,8 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou consumidor contra PostgreSQL real, com intercalação controlada)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cada caminho tem teste com intercalação controlada que falha antes e passa depois, ou explicação de por que não é alcançável
-- [ ] Reconstruir relatórios com vendas em andamento não trava os lançamentos por espera da auditoria
-- [ ] A lista de exceções do ADR-003 fica vazia
+- [x] Cada caminho tem teste com intercalação controlada que falha antes e passa depois, ou explicação de por que não é alcançável
+- [x] Reconstruir relatórios com vendas em andamento não trava os lançamentos por espera da auditoria
+- [x] Os cinco caminhos saem da lista de exceções do ADR-003 (a revisão achou outros, na importação de estoque: F4-0268)

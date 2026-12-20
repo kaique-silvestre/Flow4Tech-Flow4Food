@@ -92,10 +92,17 @@ public sealed class ContasDeCompras(IUnitOfWork unitOfWork, IContaPagarStore sto
             {
                 await store.TravarCompraAsync(organization.OrganizationId, evento.CompraId, ct);
                 await store.MarcarCompraEstornadaAsync(organization.OrganizationId, evento.CompraId, clock.UtcNow, ct);
-                foreach (var id in await store.IdsDaCompraAsync(organization.OrganizationId, evento.CompraId, ct))
+                var ids = await store.IdsDaCompraAsync(organization.OrganizationId, evento.CompraId, ct);
+
+                // Every bill is locked, in id order, before the first audit record (ADR-003, lock order). Lock first, read second: a payment racing the reversal is either seen below or waits for it.
+                foreach (var id in ids.Order())
                 {
-                    // Lock first, read second: a payment racing the reversal is either seen here or waits for it.
-                    if (!await store.TravarAsync(organization.OrganizationId, id, ct) || await store.AcharAsync(organization.OrganizationId, id, ct) is not { } conta)
+                    await store.TravarAsync(organization.OrganizationId, id, ct);
+                }
+
+                foreach (var id in ids)
+                {
+                    if (await store.AcharAsync(organization.OrganizationId, id, ct) is not { } conta)
                     {
                         continue;
                     }

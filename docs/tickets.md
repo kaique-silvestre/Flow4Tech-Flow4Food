@@ -16,7 +16,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
-| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0266, F4-0098 |
+| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0268, F4-0098 |
 
 ## Tickets
 
@@ -287,4 +287,5 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0263 | API atrás do proxy: HSTS e endereço real do cliente (achados do F4-0258) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0263-api-atras-do-proxy.md` | `fix/F4-0263-api-atras-do-proxy` | - | em andamento |
 | F4-0264 | Excluir perfil usado em convite responde 500 em vez de 409 (achado do F4-0248) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0264-excluir-perfil-com-convite.md` | - | - | ready-for-agent |
 | F4-0265 | Lançamentos simultâneos na mesma casa dão erro 500: deadlock entre a fila de eventos e a auditoria (achado do F4-0252) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0265-deadlock-no-salao.md` | `fix/F4-0265-deadlock-no-salao` | - | done |
-| F4-0266 | Inversões de trava que restam entre auditoria e regra de negócio (achado da revisão do F4-0265) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0266-inversoes-de-trava-restantes.md` | - | - | ready-for-agent |
+| F4-0266 | Inversões de trava que restam entre auditoria e regra de negócio (achado da revisão do F4-0265) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0266-inversoes-de-trava-restantes.md` | `fix/F4-0266-inversoes-de-trava` | - | done |
+| F4-0268 | Importação de estoque sem segurar a casa: trava longa, deadlock e saldo somado em dobro (achados da revisão do F4-0266) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0268-importacao-de-estoque-sem-segurar-a-casa.md` | - | - | ready-for-agent |

@@ -41,8 +41,8 @@ public sealed class UnidadesDoUsuario(IUnitOfWork unitOfWork, IUnidadeVinculos v
     }
 
     /// <summary>
-    /// Explicit switch of the active unit (spec 5.1.4). In ONE unit of work: the user must be linked to <paramref name="destino"/>, the switch is audited
-    /// (<see cref="PlatformAuditActions.SessaoTrocarUnidade"/>, before/after unit) and <paramref name="aplicarNaSessao"/> runs; if any of it throws, the audit
+    /// Explicit switch of the active unit (spec 5.1.4). In ONE unit of work: the user must be linked to <paramref name="destino"/>, <paramref name="aplicarNaSessao"/> runs
+    /// and the switch is audited (<see cref="PlatformAuditActions.SessaoTrocarUnidade"/>, before/after unit); if any of it throws, the audit
     /// record goes away with the rest. A refusal (no link) returns false after recording a <c>negado</c> audit record on its own transaction.
     /// </summary>
     public async Task<bool> TrocarAsync(IRequestContext request, Guid destino, Func<CancellationToken, Task> aplicarNaSessao, CancellationToken cancellationToken = default)
@@ -69,8 +69,9 @@ public sealed class UnidadesDoUsuario(IUnitOfWork unitOfWork, IUnidadeVinculos v
                     return false;
                 }
 
-                await audit.RecordAsync(request, Entry(AuditResult.Sucesso), ct);
+                // The session row before the audit record (ADR-003, lock order), as when a session is ended.
                 await aplicarNaSessao(ct);
+                await audit.RecordAsync(request, Entry(AuditResult.Sucesso), ct);
                 return true;
             },
             cancellationToken);

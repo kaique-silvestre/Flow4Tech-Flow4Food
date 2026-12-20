@@ -111,6 +111,16 @@ builder.Services.AddOrganizacao(
     provider => definition => provider.GetRequiredService<IConfiguration>()[definition.SystemConfigPath]);
 builder.Services.AddCardapio();
 builder.Services.AddCaixa();
+// Lock order (ADR-003, F4-0266): the outbox runs the consumers of one event in registration order, in one transaction. The reports consumers ask for the organization's shared reports lock, which a
+// rebuild holds exclusively for as long as it runs, so they are registered before every module whose consumers audit or lock a business row (Estoque, Equipe): a waiting delivery then holds nothing
+// the floor needs. Guarded by The_reports_consumer_is_the_first_one_of_every_event_it_listens_to.
+// Daily summary (F4-0236): the round that generates the summary of the day that ended and sends the e-mails runs every Flow4Tech:Relatorios:ResumoDoDiaSegundos seconds (default 300; 0 turns it off).
+builder.Services.AddRelatorios(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Relatorios:ResumoDoDiaSegundos", 300);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 // Low stock warnings (F4-0203): the reconciliation runs every Flow4Tech:Estoque:ReconciliacaoSegundos seconds (default 60; 0 turns it off).
 builder.Services.AddEstoque(provider =>
 {
@@ -120,13 +130,6 @@ builder.Services.AddEstoque(provider =>
 });
 builder.Services.AddCompras();
 builder.Services.AddEquipe();
-// Daily summary (F4-0236): the round that generates the summary of the day that ended and sends the e-mails runs every Flow4Tech:Relatorios:ResumoDoDiaSegundos seconds (default 300; 0 turns it off).
-builder.Services.AddRelatorios(provider =>
-{
-    var configuration = provider.GetRequiredService<IConfiguration>();
-    var seconds = configuration.GetValue("Flow4Tech:Relatorios:ResumoDoDiaSegundos", 300);
-    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
-});
 builder.Services.AddSingleton<IEntregaDoResumo, EntregaDoResumoPorEmail>();
 builder.Services.AddSingleton<IDiaDoRelatorio, DiaOperacionalDaUnidade>();
 builder.Services.AddSingleton<ConsultasDosRelatorios>();
