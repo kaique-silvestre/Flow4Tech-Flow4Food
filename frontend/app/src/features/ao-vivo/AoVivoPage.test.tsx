@@ -1,5 +1,5 @@
 import type { components } from "@flow4tech/api-client";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fluxoControlavel, json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
@@ -207,7 +207,8 @@ describe("painel ao vivo", () => {
     stubRede(base({ "GET /relatorios/ao-vivo": () => new Promise<Response>(() => undefined) }));
     await renderEm("/gestao/ao-vivo");
 
-    expect(await screen.findByRole("status", { name: "Carregando o painel ao vivo" })).toBeVisible();
+    // The route settles after the first paint and replaces the node, so the element is looked up again at each try.
+    await waitFor(() => expect(screen.getByRole("status", { name: "Carregando o painel ao vivo" })).toBeVisible());
     expect(screen.queryByText("Reconectando")).toBeNull();
     expect(screen.queryByText("Conectando")).toBeNull();
   });
