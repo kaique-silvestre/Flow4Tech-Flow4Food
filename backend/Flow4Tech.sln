@@ -236,6 +236,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Financeiro.Infrastructure", "src\Financeiro\Infrastructure\Flow4Tech.Financeiro.Infrastructure.csproj", "{EA9DB591-A64D-4603-97E4-95665907523E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Financeiro.Interface", "src\Financeiro\Interface\Flow4Tech.Financeiro.Interface.csproj", "{5C923547-29E0-4B9C-BEA8-F4B349941FB7}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Calendario", "Calendario", "{9BF490D3-9320-EDA1-F30D-59FF482983B8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Domain", "Domain", "{0ACDBCB5-4685-8B33-B1DE-06910461D0D1}"
@@ -253,6 +254,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Interface", "Interface", "{77EDA827-DB21-FF96-261E-904CF0EA8B7A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Calendario.Interface", "src\Calendario\Interface\Flow4Tech.Calendario.Interface.csproj", "{CD612098-EC48-416A-932C-73A003C5D7F9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.RestoreCheck", "tests\RestoreCheck\Flow4Tech.RestoreCheck.csproj", "{24848691-BA58-4B44-85E0-375DEB3E8774}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -1116,6 +1119,18 @@ Global
 		{CD612098-EC48-416A-932C-73A003C5D7F9}.Release|x64.Build.0 = Release|Any CPU
 		{CD612098-EC48-416A-932C-73A003C5D7F9}.Release|x86.ActiveCfg = Release|Any CPU
 		{CD612098-EC48-416A-932C-73A003C5D7F9}.Release|x86.Build.0 = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|x64.Build.0 = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Debug|x86.Build.0 = Debug|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|Any CPU.Build.0 = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|x64.ActiveCfg = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|x64.Build.0 = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|x86.ActiveCfg = Release|Any CPU
+		{24848691-BA58-4B44-85E0-375DEB3E8774}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1240,5 +1255,6 @@ Global
 		{DB595BED-4AEA-46A7-B59D-BCFF1F9684F8} = {FCEB4B45-8479-49DB-6381-5D8A18A776E0}
 		{77EDA827-DB21-FF96-261E-904CF0EA8B7A} = {9BF490D3-9320-EDA1-F30D-59FF482983B8}
 		{CD612098-EC48-416A-932C-73A003C5D7F9} = {77EDA827-DB21-FF96-261E-904CF0EA8B7A}
+		{24848691-BA58-4B44-85E0-375DEB3E8774} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

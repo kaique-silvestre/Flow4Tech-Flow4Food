@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console used by scripts/backup/restore-test.sh (F4-0098): seeds a synthetic database and checks a restored copy. Not shipped, not a test project. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Flow4Tech.RestoreCheck</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Kernel/Flow4Tech.Kernel.csproj" />
+    <ProjectReference Include="../../src/Infrastructure/Data/Flow4Tech.Infrastructure.Data.csproj" />
+    <ProjectReference Include="../../src/Infrastructure/Outbox/Flow4Tech.Infrastructure.Outbox.csproj" />
+    <ProjectReference Include="../../src/Infrastructure/Audit/Flow4Tech.Infrastructure.Audit.csproj" />
+  </ItemGroup>
+
+</Project>

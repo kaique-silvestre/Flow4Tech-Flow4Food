@@ -20,7 +20,7 @@ Project `flow4tech-v2`. The database lives on ONE volume per environment. A volu
 | Option | Cost | Notes |
 |---|---|---|
 | **A. Upgrade the workspace to Pro** and turn on daily snapshots (+ PITR if wanted) | Pro subscription | Least work, best RPO with PITR. Still one provider: keep a logical dump too once real customers exist. |
-| **B. Scheduled logical dump to a bucket outside Railway** (GitHub Actions cron: `pg_dump` with the OWNER credential over the Postgres public TCP proxy, encrypted with `age`, uploaded to Cloudflare R2 / Backblaze B2 / S3, retention by lifecycle rule) | free or cents per month | Works on the free plan, survives losing the Railway project, allows single-table recovery. Needs: public networking enabled on the production Postgres, three secrets in GitHub (owner URL, `age` public key, bucket credentials), the `age` private key kept offline by the owner. |
+| **B. Scheduled logical dump to a bucket outside Railway** (GitHub Actions cron: `pg_dump` with the OWNER credential over the Postgres public TCP proxy, encrypted with `age`, uploaded to Cloudflare R2 / Backblaze B2 / S3, retention by lifecycle rule) | free or cents per month | Works on the free plan, survives losing the Railway project, allows single-table recovery. Needs: public networking enabled on the production Postgres, six secrets in a GitHub Environment (owner URL with `sslmode=require`, `age` public key, bucket endpoint, bucket name and the two bucket credentials; list under "Daily backup job"), the `age` private key kept offline by the owner. |
 | C. Nothing yet | 0 | Acceptable only while production holds no real data. Say so here and revisit with the F4-0096 triggers. |
 
 **Decision (owner, 2026-11-07): option C, nothing for now.** Until A or B is done, production has **RPO = unbounded**.
@@ -47,9 +47,10 @@ Project `flow4tech-v2`. The database lives on ONE volume per environment. A volu
 ```
 pg_dump --format=custom --no-owner --file=flow4tech.dump "$MIGRATION_DATABASE_URL"
 createdb flow4tech_restore
-pg_restore --no-owner --dbname=flow4tech_restore flow4tech.dump
+psql flow4tech_restore -c "CREATE ROLE flow4tech_app NOLOGIN"     # BEFORE pg_restore: the dump has grants to it but carries no roles
+pg_restore --no-owner --exit-on-error --dbname=flow4tech_restore flow4tech.dump
 ```
-Roles: `flow4tech_app` is created by migration 0001 and gets its login from the migrator, so on a restored database run the migrator (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD` to recreate the login and verify the app credential is restricted.
+Both `pg_dump` and `pg_restore` must run as a superuser or a role with BYPASSRLS (Railway's `postgres`): the tables are `FORCE ROW LEVEL SECURITY`, so a plain owner role fails or silently skips rows. `--exit-on-error` makes any problem stop the restore instead of leaving a half database. After it, run the migrator (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD`: it recreates the login of `flow4tech_app` and verifies the credential is restricted; it also fills in any checksum missing from the journal, so compare the journal with the source BEFORE running it when you have one (the restore test does). `scripts/backup/restore-test.sh` runs this same procedure. (`dotnet Flow4Tech.Migrator.dll`) with `APP_DB_PASSWORD` to recreate the login and verify the app credential is restricted.
 
 ## Checks after ANY restore
 1. `GET /health/ready` is green and `commit` is the expected one.
@@ -59,8 +60,40 @@ Roles: `flow4tech_app` is created by migration 0001 and gets its login from the 
 5. Log in with the owner of one organization and open the cash register and a comanda.
 6. Record in the audit/incident notes: when, who, which copy, how much data was lost.
 
+## Restore test (F4-0098, automated)
+`scripts/backup/restore-test.sh` proves the PROCEDURE, never a real copy. On synthetic data of two organizations it: migrates and seeds a database, takes the `pg_dump`, encrypts it with `age`, decrypts it, restores it with `pg_restore` into a SECOND, fresh PostgreSQL server, runs the migrator on it (recreates the `flow4tech_app` login and checks it is restricted) and runs `Flow4Tech.RestoreCheck verify` (`backend/tests/RestoreCheck`): (1) the `schema_migrations` journal of the copy is identical to the source's (version and checksum) BEFORE the migrator runs, and afterwards every `backend/migrations` file is in it with the same SHA-256, (2) the same row count in every table, (3) every table has the same RLS flags (enabled, forced) and policies as in the SOURCE (the list comes from the source, so a table that lost RLS cannot drop out), and the app credential sees zero rows of the protected tables without a tenant context and only its own with one, (4) the audit chain of each organization verifies and ends where the source's ended. It prints the elapsed time per phase.
+- Locally: `scripts/backup/restore-test.sh` (one clean run), `--fault NAME` (a damaged copy, must fail: `flip-ciphertext`, `truncate-ciphertext`, `corrupt-dump`, `truncate-dump`, `tamper-audit`, `disable-rls`, `null-checksum`), `--self-test` (clean run plus every fault, each must fail at the step that should catch it). Needs Docker and the .NET SDK; `age` and PostgreSQL run from pinned images (nothing is installed). Measured 2026-12-19 on a laptop: clean cycle 12 to 32 s (dump of 0.5 MB), `--self-test` about 70 s.
+- In CI: workflow `.github/workflows/restore-test.yml`, Mondays 05:17 UTC and on demand, runs `--self-test`; a failure opens an issue. Deliberately NOT in `ci.yml` (it does not run per push).
+- What it found, now part of the procedure: the dump and the restore need a role that bypasses RLS (Railway's `postgres` superuser; the tables are `FORCE ROW LEVEL SECURITY`, so a plain owner role cannot `pg_dump` or `pg_restore` them); the dump carries `GRANT ... TO flow4tech_app` but no roles, so create `flow4tech_app NOLOGIN` in the empty target database before `pg_restore`; the pg client major must equal the server's (`scripts/backup/lib.sh` pins 17 and refuses a different server).
+- Limit: it does not prove that a REAL production copy restores (size, extensions, Railway specifics). That stays the quarterly manual exercise below.
+
+## Daily backup job (F4-0098): ready, NOT activated
+`.github/workflows/backup.yml` (daily 06:23 UTC, job in the GitHub Environment `backup`) runs `scripts/backup/backup.sh`: `pg_dump` (custom format, owner credential), validated with `pg_restore --list`, encrypted with the `age` public key on the runner, uploaded to an S3-compatible bucket outside Railway, and the stored size is checked with `head-object`. The plaintext dump lives only in a 0700 temp directory of the runner and is never a GitHub artifact. Actions and images are pinned by digest; permissions are `contents: read`, plus `issues: write` only in the notify job. No secret is printed: values go to containers by environment, never by argument.
+- Without the secrets the run FAILS red with "Backup NOT CONFIGURED: no backup was taken" (exit 78) and opens no issue. It never ends green without a backup. Until the owner configures it, disable the workflow in the Actions tab to stop the daily red run, or leave it as a reminder.
+- Once configured, any failure (dump, encrypt, upload, size mismatch, a pg client of another major) fails the run and opens or updates the issue "Backup diario do banco falhou".
+- Schedules fire only from the repository's DEFAULT branch, and the job itself runs only there (it compares `github.ref_name` with the repository's default branch, no name hardcoded). **Today the default branch is `main`, the OLD system:** a schedule on `dev-v2` or `main-v2` does not fire, and a manual run from them skips the job. The owner must either change the default branch (Settings > Branches) once `main-v2` is the live system, or accept that the backup starts only when this file reaches `main`.
+- The repository is PUBLIC: the failure issue ("Backup diario do banco falhou") and every workflow log are visible to anyone. They carry only the run URL, never a value. The job also needs no `contents` write and the plaintext dump is never uploaded.
+- The database URL must carry `sslmode=require` (or `verify-ca`/`verify-full`): `check-config` refuses it otherwise, because the dump crosses the public internet. Only the local rehearsal flag `BACKUP_REHEARSAL=1` exempts it.
+- Retention is a bucket lifecycle rule, not code (the job has no delete permission): suggested 30 daily copies, plus the owner keeps one monthly copy for a year. Set it when creating the bucket.
+
+### What the owner must create (names only) and how to turn it on
+1. An `age` key pair, generated on the owner's own machine: `age-keygen -o flow4tech-backup.key`. Keep the private key OFFLINE (password manager or paper, a second copy elsewhere). Without it a backup cannot be read. Never in the repository, GitHub or Railway.
+2. A bucket outside Railway (Cloudflare R2, Backblaze B2 or S3), a lifecycle rule for retention, and an access key that can write objects (not delete) in that bucket.
+3. Public networking on the production PostgreSQL (the TCP proxy), and its owner URL (`postgres` user, the same as `MIGRATION_DATABASE_URL`) ending in `?sslmode=require`.
+4. A GitHub Environment named `backup` (Settings > Environments), restricted under "Deployment branches" to the repository's DEFAULT branch only. Put the six secrets in THIS environment, not in the repository secrets: `BACKUP_DATABASE_URL` (owner URL), `BACKUP_AGE_RECIPIENT` (the `age1...` PUBLIC key), `BACKUP_S3_ENDPOINT` (https), `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY`. Optional: the repository variable `BACKUP_S3_PREFIX` (default `flow4tech/production`).
+5. Run the workflow once by hand (Actions > backup > Run workflow, from the default branch), find the object in the bucket, DOWNLOAD it and DECRYPT it with the offline key (`age -d -i flow4tech-backup.key`), then do the real restore exercise below. A backup nobody has decrypted is not a backup. Only after that change the "no backup" statements of this runbook.
+6. If the production server is not PostgreSQL 17, change `PG_MAJOR` and the `PG_IMAGE` digest in `scripts/backup/lib.sh` first (the job refuses a mismatch).
+
+### Restore a real copy (the open acceptance criterion, with the owner)
+```
+age -d -i flow4tech-backup.key -o flow4tech.dump flow4tech-<stamp>.dump.age     # owner machine, key offline
+createdb flow4tech_restore
+psql flow4tech_restore -c "CREATE ROLE flow4tech_app NOLOGIN"                   # the dump has no roles
+pg_restore --no-owner --exit-on-error --dbname flow4tech_restore flow4tech.dump # as a superuser/BYPASSRLS role
+```
+Then run the migrator against it and the "Checks after ANY restore" below; `scripts/backup/restore-test.sh` shows the same steps. Never restore over production. Record date, copy, who and elapsed time at the top of this file; delete the decrypted dump afterwards.
+
 ## Open items (F4-0098)
-- Choose option A, B or C (decision table above) and implement it; with B, the scheduled dump job and its secrets.
-- Automated restore test in CI: weekly job that seeds a database, runs `pg_dump`/`pg_restore` into a second database, runs the migrator and the checks 2 to 4. Proves the PROCEDURE; restoring a real production copy remains a manual exercise, schedule one every quarter.
-- Off-Railway copy of a logical dump (encrypted, with a retention rule), decision pending.
-- Secrets in dumps: a dump contains password hashes, session hashes and audit data. Encrypt it and keep it out of the repository and CI logs.
+- DONE in code, waiting for the owner: option B job (above). Production STILL has NO backup: the owner decision stays C until the secrets exist, the first run is green and a real copy is restored and checked.
+- NOT DONE: one real production copy restored with the owner (acceptance criterion 5), and the quarterly repeat.
+- Secrets in dumps: a dump contains password hashes, session hashes and audit data. It is encrypted before it leaves the runner and never goes to the repository, an artifact or a log.

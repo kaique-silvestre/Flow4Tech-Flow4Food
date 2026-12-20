@@ -1,0 +1,56 @@
+# Weekly restore test (F4-0098). Proves the backup PROCEDURE on SYNTHETIC data: seed, pg_dump, encrypt, decrypt, pg_restore into a second
+# server, run the migrator, check migrations/RLS/audit chain/row counts, and that damaged copies are rejected. It never touches Railway or a real
+# secret (the age key is generated inside the run). Not part of ci.yml: it takes about 90 s and does not belong to every push.
+# Locally: scripts/backup/restore-test.sh --self-test   (docs/runbooks/backup-e-restauracao.md)
+name: restore-test
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-test
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  restore-test:
+    name: restore test (clean run + damaged copies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore test and fault injection
+        run: scripts/backup/restore-test.sh --self-test
+
+  notify:
+    name: open an issue when the restore test fails
+    needs: restore-test
+    if: ${{ failure() && needs.restore-test.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Teste de restauracao de backup falhou"
+          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          body="O teste semanal de restauracao falhou: $RUN_URL. O procedimento de backup/restauracao nao esta provado ate corrigir. Runbook: docs/runbooks/backup-e-restauracao.md"
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

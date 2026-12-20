@@ -1,0 +1,89 @@
+# Daily encrypted logical backup of the production database (F4-0098, runbook option B). READY BUT NOT ACTIVATED: without the secrets below
+# the run FAILS with "NOT CONFIGURED" (red, never a green run that took no backup) and opens no issue. Turn it on by creating the secrets
+# (docs/runbooks/backup-e-restauracao.md, "What the owner must create"); to silence it before that, disable the workflow in the Actions tab.
+# The dump is encrypted with an age PUBLIC key on this runner before it leaves it, goes straight to the bucket and is NEVER a GitHub
+# artifact (the repository is public). Schedules only fire from the default branch: this file must be on it, and the job runs only there.
+name: backup
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # daily 06:23 UTC (03:23 in Brasilia)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: encrypted dump to the bucket
+    # Only on the repository's default branch (compared, never hardcoded) and in the GitHub Environment `backup`, whose secrets and
+    # deployment branches the owner restricts to that branch: a workflow edited on another branch can neither run this job nor read the secrets.
+    # A schedule only fires from the default branch, and its event payload may not carry the repository: never skip it on that comparison.
+    if: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
+    environment: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      configured: ${{ steps.config.outputs.configured }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Secrets are given only to the two steps that read them (names and values never on a command line).
+      - name: Check the configuration
+        id: config
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+        run: |
+          if scripts/backup/backup.sh --check-config; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::error title=Backup NOT CONFIGURED or invalid configuration::No backup was taken. See the log and the runbook backup-e-restauracao.md."
+            echo "### Backup NOT CONFIGURED (or invalid configuration): no backup was taken" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Dump, encrypt, upload
+        if: steps.config.outputs.configured == 'true'
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          BACKUP_S3_PREFIX: ${{ vars.BACKUP_S3_PREFIX }}
+        run: scripts/backup/backup.sh
+      - name: Not configured is not success
+        if: steps.config.outputs.configured != 'true'
+        run: |
+          echo "backup: NOT CONFIGURED or invalid, failing on purpose so this run never looks like a backup." >&2
+          exit 1
+
+  notify:
+    name: open an issue when a configured backup fails
+    needs: backup
+    if: ${{ failure() && needs.backup.result == 'failure' && needs.backup.outputs.configured == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Backup diario do banco falhou"
+          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          body="O backup diario falhou: $RUN_URL. Producao pode estar sem copia recente. Runbook: docs/runbooks/backup-e-restauracao.md"
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
