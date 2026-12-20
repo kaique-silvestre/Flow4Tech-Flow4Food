@@ -17,6 +17,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0098 |
+| S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | em andamento | F4-0274..F4-0289 |
 
 ## Tickets
 
@@ -295,3 +296,19 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0271 | Id de pagamento que já existe em outra organização responde 500 e revela que existe (achado do F4-0248) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0271-id-de-pagamento-de-outra-casa.md` | `fix/F4-0271-id-de-pagamento` | - | done |
 | F4-0272 | Saldo inicial em lote sem segurar os insumos: a venda do item espera a importação (achado do F4-0268) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0272-saldo-inicial-sem-segurar-o-insumo.md` | `fix/F4-0272-saldo-inicial-em-lote` | - | done |
 | F4-0273 | Dois testes que falham às vezes: contagem de comandos das fichas (soma os de outras classes) e painel ao vivo (pagamento antes de abrir a tela) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | - | `test/F4-0273-testes-instaveis` | - | done |
+| F4-0274 | Spec da Fase 6: Control Tower completa e cobrança | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | - | `docs/F4-0274-spec-control-tower` | - | em andamento |
+| F4-0275 | Entrada da Control Tower | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0275-entrada-da-control-tower.md` | - | - | ready-for-agent |
+| F4-0276 | Auditoria da plataforma | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0276-auditoria-da-plataforma.md` | - | - | ready-for-agent |
+| F4-0277 | Organizações e unidades | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0277-organizacoes.md` | - | - | ready-for-agent |
+| F4-0278 | Usuários e perfis das organizações | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0278-usuarios-das-organizacoes.md` | - | - | ready-for-agent |
+| F4-0279 | Administradores delegados e perfis da plataforma | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0279-administradores.md` | - | - | ready-for-agent |
+| F4-0280 | Configurações da plataforma e lista de IP | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0280-configuracoes-da-plataforma.md` | - | - | ready-for-agent |
+| F4-0281 | Painel de operação e botões de emergência | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0281-operacao-e-emergencia.md` | - | - | ready-for-agent |
+| F4-0282 | Cockpit da plataforma | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0282-cockpit.md` | - | - | ready-for-agent |
+| F4-0283 | Funcionalidades ligadas por organização e unidade | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0283-funcionalidades.md` | - | - | ready-for-agent |
+| F4-0284 | Comunicados com segmentação | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0284-comunicados.md` | - | - | ready-for-agent |
+| F4-0285 | Planos e limites | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0285-planos-e-limites.md` | - | - | blocked |
+| F4-0286 | Ciclo da assinatura e telas informativas | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0286-ciclo-da-assinatura.md` | - | - | blocked |
+| F4-0287 | Cobrança | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0287-cobranca.md` | - | - | blocked |
+| F4-0288 | Impersonação com política por administrador | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0288-impersonacao.md` | - | - | blocked |
+| F4-0289 | Critério de saída e fechamento da Fase 6 | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0289-fechamento-da-fase.md` | - | - | blocked |
