@@ -1,0 +1,63 @@
+# Rehearsal of the system outside Railway (F4-0258). Used only by scripts/outra-nuvem/ensaio.sh, which exports every variable below.
+# Same shape as any container host: a PostgreSQL, a one-shot migrator, the API, the front (Caddy + SPA) and a TLS edge in front of it.
+# Own project name and no fixed host port (Docker picks free ones, on 127.0.0.1 only), so it never meets the dev stack (docker-compose.yml) or another agent.
+name: f4t-outra-nuvem
+services:
+  db:
+    image: ${PG_IMAGE:?}
+    environment:
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?}
+      POSTGRES_DB: flow4tech
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d flow4tech -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot, run after the restore (`docker compose run --rm migrate`): applies what is missing, sets the login of flow4tech_app, checks the app credential is restricted.
+  migrate:
+    image: ${API_IMAGE:?}
+    entrypoint: ["dotnet", "Flow4Tech.Migrator.dll"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://postgres:${OWNER_PASSWORD:?}@db:5432/flow4tech
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      DATABASE_URL: postgres://flow4tech_app:${APP_DB_PASSWORD:?}@db:5432/flow4tech
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: ${API_IMAGE:?}
+    environment:
+      DATABASE_URL: postgres://flow4tech_app:${APP_DB_PASSWORD:?}@db:5432/flow4tech
+      Flow4Tech__Tokens__AppKey: ${TOKEN_KEY:?}
+      Flow4Tech__Rede__ProxyConfiavel: "true"
+      GIT_SHA: ${GIT_SHA:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ${FRONT_IMAGE:?}
+    environment:
+      API_UPSTREAM: api:8080
+    depends_on:
+      - api
+
+  # The TLS edge a host or a load balancer would be: terminates HTTPS and passes everything to the front, so the browser sees ONE https origin.
+  edge:
+    image: ${EDGE_IMAGE:?}
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile"]
+    volumes:
+      - ./edge.Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1::443"
+    depends_on:
+      - web
+
+volumes:
+  pgdata:

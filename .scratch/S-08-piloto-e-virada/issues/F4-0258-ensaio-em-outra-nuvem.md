@@ -12,6 +12,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] Ensaio local a partir de uma cópia, com login e verificações pós-restauração, e tempo registrado
-- [ ] Lista do que é específico do Railway
-- [ ] Uso de outro provedor pago só com ok do dono
+- [x] Ensaio local a partir de uma cópia, com login e verificações pós-restauração, e tempo registrado
+- [x] Lista do que é específico do Railway
+- [x] Uso de outro provedor pago só com ok do dono

@@ -1,0 +1,13 @@
+# Local TLS for the rehearsal (F4-0258): a throwaway CA made by Caddy ("tls internal"), so the front is reached over https like in production and the
+# Secure, __Host- refresh cookie is stored and sent for real. The root certificate is copied out by ensaio.sh and given to curl (--cacert); nothing is
+# installed in the host trust store. A real host replaces this with its own load balancer or a public certificate (docs/runbooks/outra-nuvem.md).
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+https://localhost {
+	tls internal
+	reverse_proxy web:8080
+}
