@@ -14,9 +14,9 @@ Um 409 não resolve: continuaria diferente da resposta de um id novo.
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Teste que falha antes: A recebe com o `pagamentoId` de B e tem a mesma resposta de um id novo; o pagamento de B não muda
-- [ ] Repetir o mesmo `pagamentoId` na mesma organização continua sem cobrar duas vezes
-- [ ] Estorno, fiado, voucher, fila offline e relatórios seguem ligados ao pagamento certo
-- [ ] As outras tabelas com `ON CONFLICT (id)` e id vindo do cliente foram conferidas, com o resultado escrito
+- [x] Teste que falha antes: A recebe com o `pagamentoId` de B e tem a mesma resposta de um id novo; o pagamento de B não muda
+- [x] Repetir o mesmo `pagamentoId` na mesma organização continua sem cobrar duas vezes
+- [x] Estorno, fiado, voucher, fila offline e relatórios seguem ligados ao pagamento certo
+- [x] As outras tabelas com `ON CONFLICT (id)` e id vindo do cliente foram conferidas, com o resultado escrito

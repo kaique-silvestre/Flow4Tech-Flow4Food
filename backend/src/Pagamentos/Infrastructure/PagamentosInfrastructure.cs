@@ -182,7 +182,7 @@ public sealed class PostgresPagamentosStore : IPagamentosStore
             $"""
             INSERT INTO pagamentos (id, organizacao_id, unidade_id, comanda_id, turno_id, metodo, recebido_centavos, aplicado_centavos, troco_centavos, operador_id, registrado_em, saldo_apos_centavos, comanda_versao, metodo_id, metodo_nome, gorjeta_centavos, estado, divisao_id, divisao_parte)
             VALUES ({pagamento.Id}, {organizationId}, {pagamento.UnidadeId}, {pagamento.ComandaId}, {pagamento.TurnoId}, {pagamento.Metodo}, {pagamento.RecebidoCentavos}, {pagamento.AplicadoCentavos}, {pagamento.TrocoCentavos}, {pagamento.OperadorId}, {pagamento.RegistradoEm}, {pagamento.SaldoAposCentavos}, {pagamento.ComandaVersao}, {pagamento.MetodoId}, {pagamento.MetodoNome}, {pagamento.GorjetaCentavos}, {estado}, {pagamento.DivisaoId}, {pagamento.DivisaoParte})
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
         return rows == 1;

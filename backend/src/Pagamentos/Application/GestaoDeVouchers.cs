@@ -67,7 +67,7 @@ public sealed class GestaoDeVouchers(IUnitOfWork unitOfWork, ICreditoStore store
                 var voucher = new Voucher(pedido.VoucherId, org.UnitId, clienteId, pedido.ValorCentavos, pedido.ValorCentavos, pedido.Validade, motivo, request.UserId, agora);
                 if (!await store.TentarInserirVoucherAsync(org.OrganizationId, voucher, ct))
                 {
-                    // A concurrent repeat committed first (it is answered), or the id belongs to a voucher this organization does not see.
+                    // A concurrent repeat committed first (it is answered). The key is (organizacao_id, id) since F4-0271, so an id of another organization never lands here: the row found is always this organization's, and the IdEmUso answer is only for a same-id voucher with other content (see Repetido).
                     return await store.AcharVoucherAsync(org.OrganizationId, pedido.VoucherId, ct) is { } outro ? Repetido(outro, clienteId, pedido, motivo, hoje) : new ResultadoDeVoucher(ResultadoDoVoucher.IdEmUso);
                 }
 

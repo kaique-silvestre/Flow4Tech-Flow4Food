@@ -1501,7 +1501,7 @@ public sealed class PostgresDivisoesStore : IDivisoesStore
             $"""
             INSERT INTO divisoes (id, organizacao_id, unidade_id, comanda_id, modo, comanda_versao, assinatura, total_centavos, taxa_servico_centavos, gorjeta_centavos, criado_por, criado_em)
             VALUES ({divisao.Id}, {organizationId}, {divisao.UnidadeId}, {divisao.ComandaId}, {modo}, {divisao.ComandaVersao}, {divisao.Assinatura}, {divisao.TotalCentavos}, {divisao.TaxaServicoCentavos}, {divisao.GorjetaCentavos}, {divisao.CriadoPor}, {divisao.CriadoEm})
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
         if (gravadas == 0)

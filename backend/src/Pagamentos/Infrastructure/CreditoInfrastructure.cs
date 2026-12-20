@@ -227,7 +227,7 @@ public sealed class PostgresCreditoStore : ICreditoStore
             $"""
             INSERT INTO lancamentos_fiado (id, organizacao_id, unidade_id, cliente_id, tipo, valor_centavos, divida_apos_centavos, comanda_id, pagamento_id, estorno_id, turno_id, metodo_id, metodo_nome, operador_id, registrado_em)
             VALUES ({l.Id}, {organizationId}, {l.UnidadeId}, {l.ClienteId}, {l.Tipo}, {l.ValorCentavos}, {l.DividaAposCentavos}, {l.ComandaId}, {l.PagamentoId}, {l.EstornoId}, {l.TurnoId}, {l.MetodoId}, {l.MetodoNome}, {l.OperadorId}, {l.RegistradoEm})
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
         return rows == 1;
@@ -277,7 +277,7 @@ public sealed class PostgresCreditoStore : ICreditoStore
             $"""
             INSERT INTO vouchers (id, organizacao_id, unidade_id, cliente_id, emitido_centavos, saldo_centavos, validade, motivo, emitido_por, emitido_em)
             VALUES ({v.Id}, {organizationId}, {v.UnidadeId}, {v.ClienteId}, {v.EmitidoCentavos}, {v.SaldoCentavos}, {v.Validade}, {v.Motivo}, {v.EmitidoPor}, {v.EmitidoEm})
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
         return rows == 1;

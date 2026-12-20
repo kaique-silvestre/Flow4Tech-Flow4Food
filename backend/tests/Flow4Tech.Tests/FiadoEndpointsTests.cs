@@ -410,8 +410,13 @@ public sealed partial class ComandasEndpointsTests
         await AssertErrorAsync(await IssueAsync(client, t.DonoB, cliente, 100), HttpStatusCode.NotFound, "cliente-nao-encontrado");
         await AssertErrorAsync(await ReceiveAsync(client, t.DonoB, comandaB.Id, rodadaB.ComandaVersao, VoucherLine(metodosB, voucher.Id, 100)), HttpStatusCode.NotFound, "voucher-nao-encontrado");
         var clienteB = (await RegisterCustomerAsync(client, t.DonoB, NovoCliente("Cliente B"))).Id;
-        await AssertErrorAsync(await IssueAsync(client, t.DonoB, clienteB, 1000, id: voucher.Id), HttpStatusCode.Conflict, "id-em-uso");
-        Assert.Equal(0L, (await QueryAsync(OrgB, UnitB, "SELECT (SELECT count(*) FROM vouchers) + (SELECT count(*) FROM lancamentos_voucher)", r => r.GetInt64(0))).Single());
+        // F4-0271: an id that exists only in ANOTHER organization is a new id here (no 409 that would reveal it); B gets its own voucher and A's keeps its balance (asserted at the end).
+        using (var emitido = await IssueAsync(client, t.DonoB, clienteB, 1000, id: voucher.Id))
+        {
+            Assert.Equal(HttpStatusCode.Created, emitido.StatusCode);
+        }
+
+        Assert.Equal(2L, (await QueryAsync(OrgB, UnitB, "SELECT (SELECT count(*) FROM vouchers) + (SELECT count(*) FROM lancamentos_voucher)", r => r.GetInt64(0))).Single());
 
         // An anonymized or revoked customer receives no voucher and spends none.
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/revogar-consentimento", t.Dono, new { })).StatusCode);

@@ -23,7 +23,7 @@ namespace Flow4Tech.Tests;
 /// application credential (RLS on, no bypass) and real PostgreSQL. A person of organization A neither reads nor changes anything of B: units, sessions, settings, profiles, invitations,
 /// accounts and the audit trail. A table sweep closes what the scenarios do not name.
 /// </summary>
-public sealed class DoisTenantsEndpointsTests : IClassFixture<DoisTenantsDatabase>
+public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenantsDatabase>
 {
     private const string Key = "chave-de-teste-nao-usar-em-producao-0123456789";
     private const string Csrf = "X-F4T-Csrf";
