@@ -16,7 +16,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
-| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0272, F4-0098 |
+| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0098 |
 
 ## Tickets
 
@@ -294,3 +294,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0270 | Ficha removida e recriada volta para a versão 1: uma tela antiga grava por cima (achado da revisão do F4-0253) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0270-versao-da-ficha-recriada.md` | `fix/F4-0270-versao-da-ficha` | - | done |
 | F4-0271 | Id de pagamento que já existe em outra organização responde 500 e revela que existe (achado do F4-0248) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0271-id-de-pagamento-de-outra-casa.md` | `fix/F4-0271-id-de-pagamento` | - | done |
 | F4-0272 | Saldo inicial em lote sem segurar os insumos: a venda do item espera a importação (achado do F4-0268) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0272-saldo-inicial-sem-segurar-o-insumo.md` | - | - | ready-for-agent |
+| F4-0273 | Dois testes que falham às vezes: contagem de comandos das fichas (soma os de outras classes) e painel ao vivo (pagamento antes de abrir a tela) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | - | `test/F4-0273-testes-instaveis` | - | em andamento |
