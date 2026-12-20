@@ -1,22 +1,10 @@
-// The ONE file of the control front that knows the HTTP contract of the realm control (F4-0275). The generated client replaces the types and the calls here at integration.
+// The ONE file of the control front that talks to the realm control (F4-0275), on the generated contract of `@flow4tech/api-client`.
+import type { components } from "@flow4tech/api-client";
+import { createApiClient } from "@flow4tech/api-client";
 import { useSyncExternalStore } from "react";
 
-export interface SessaoControlResponse {
-  token: string;
-  /** ISO 8601 instant at which the token expires. */
-  expiraEm: string;
-  deveTrocarSenha: boolean;
-}
-
-export interface Administrador {
-  id: string;
-  nome: string;
-  email: string;
-  perfil: string;
-  permissoes: string[];
-  ip: string;
-  ambiente: string;
-}
+type SessaoControlResponse = components["schemas"]["ControlSessaoResponse"];
+export type Administrador = components["schemas"]["ControlEuResponse"];
 
 export type EstadoDaSessao =
   | { status: "desconhecida" }
@@ -72,28 +60,18 @@ export function useSessao(): EstadoDaSessao {
   );
 }
 
-/** The token lives only in memory; the refresh token is an HttpOnly cookie that JavaScript never sees. */
-function pedido(caminho: string, init: RequestInit): Promise<Response> {
-  const headers = new Headers(init.headers);
-  if (init.method !== undefined && init.method !== "GET") {
-    headers.set("X-F4T-Csrf", "1");
-  }
+const CSRF = { "X-F4T-Csrf": "1" } as const;
 
-  if (init.body !== undefined) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  if (estado.status === "ativa") {
-    headers.set("Authorization", `Bearer ${estado.token}`);
-  }
-
-  return fetch(`${window.location.origin}${caminho}`, { ...init, headers, credentials: "same-origin" });
-}
-
-/** A request with the bearer token; on a 401 the session is renewed ONCE and the request repeated, and a second 401 ends the session. */
-async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
-  const resposta = await pedido(caminho, init);
-  if (resposta.status !== 401 || PUBLICAS.has(caminho)) {
+/**
+ * The fetch the generated client uses. Adds the bearer token and sends the cookie (`__Host-f4t_control_refresh`, HttpOnly: JavaScript never sees it).
+ * On a 401 of a protected route the session is renewed ONCE and the request repeated; a second 401 ends the session.
+ */
+async function fetchDaSessao(request: Request): Promise<Response> {
+  const caminho = new URL(request.url).pathname;
+  const publica = PUBLICAS.has(caminho);
+  const repetivel = publica ? null : request.clone();
+  const resposta = await fetch(comCabecalhos(request));
+  if (resposta.status !== 401 || repetivel === null) {
     return resposta;
   }
 
@@ -101,25 +79,36 @@ async function chamar(caminho: string, init: RequestInit = {}): Promise<Response
     return resposta;
   }
 
-  const repetida = await pedido(caminho, init);
-  if (repetida.status === 401) {
+  const repetida = await fetch(comCabecalhos(repetivel));
+  if (repetida.status === 401 && caminho !== "/control/trocar-senha") {
     definir({ status: "anonima" });
   }
 
   return repetida;
 }
 
+function comCabecalhos(request: Request): Request {
+  const headers = new Headers(request.headers);
+  if (estado.status === "ativa") {
+    headers.set("Authorization", `Bearer ${estado.token}`);
+  }
+
+  return new Request(request, { headers, credentials: "include" });
+}
+
+const api = createApiClient({ baseUrl: window.location.origin, fetch: fetchDaSessao });
+
 /** Every caller shares ONE refresh in flight (two with the same cookie would be read as a reuse and end the session). */
 function renovar(): Promise<boolean> {
   renovando ??= (async () => {
     try {
-      const resposta = await pedido("/control/renovar", { method: "POST" });
-      if (resposta.ok) {
-        definir(deResposta((await resposta.json()) as SessaoControlResponse));
+      const { data, response } = await api.POST("/control/renovar", { headers: CSRF });
+      if (data) {
+        definir(deResposta(data));
         return true;
       }
 
-      if (resposta.status === 401 || resposta.status === 403) {
+      if (response.status === 401 || response.status === 403) {
         definir({ status: "anonima" });
       }
 
@@ -151,13 +140,13 @@ export function restaurar(): Promise<void> {
 /** A refused sign-in is always the same answer, whatever the cause (wrong password, unknown e-mail, blocked address, too many attempts). */
 export async function entrar(email: string, senha: string): Promise<ResultadoDeEntrada> {
   try {
-    const resposta = await pedido("/control/login", { method: "POST", body: JSON.stringify({ email, senha }) });
-    if (resposta.ok) {
-      definir(deResposta((await resposta.json()) as SessaoControlResponse));
+    const { data, response } = await api.POST("/control/login", { body: { email, senha }, headers: CSRF });
+    if (data) {
+      definir(deResposta(data));
       return { tipo: "ok" };
     }
 
-    return { tipo: resposta.status >= 500 ? "erro" : "invalido" };
+    return { tipo: response.status >= 500 ? "erro" : "invalido" };
   } catch {
     return { tipo: "erro" };
   }
@@ -165,7 +154,7 @@ export async function entrar(email: string, senha: string): Promise<ResultadoDeE
 
 export async function sair(): Promise<void> {
   try {
-    await pedido("/control/sair", { method: "POST" });
+    await api.POST("/control/sair", { headers: CSRF });
   } catch {
     // The server may be unreachable: this page forgets the session anyway.
   }
@@ -173,40 +162,40 @@ export async function sair(): Promise<void> {
   definir({ status: "anonima" });
 }
 
+/** The session this returns replaces the current one (the server ended the others). */
 export async function trocarSenha(senhaAtual: string, novaSenha: string): Promise<ResultadoDaTroca> {
   try {
-    // A 401 here may be the expired token or the wrong current password: renew once, and a second 401 is the password (the session is not ended for it).
-    const init = { method: "POST", body: JSON.stringify({ senhaAtual, novaSenha }) };
-    let resposta = await pedido("/control/trocar-senha", init);
-    if (resposta.status === 401 && (await renovar())) {
-      resposta = await pedido("/control/trocar-senha", init);
-    }
-
-    if (resposta.ok) {
-      if (estado.status === "ativa") {
-        definir({ ...estado, deveTrocarSenha: false });
-      }
-
+    const { data, response } = await api.POST("/control/trocar-senha", {
+      body: { senhaAtual, novaSenha },
+      headers: CSRF,
+    });
+    if (data) {
+      definir(deResposta(data));
       return { tipo: "ok" };
     }
 
-    if (resposta.status === 401 || resposta.status === 403) {
+    if (response.status === 401 || response.status === 403) {
       return { tipo: "senha-atual" };
     }
 
-    return { tipo: resposta.status === 400 ? "recusada" : "erro" };
+    return { tipo: response.status === 400 ? "recusada" : "erro" };
   } catch {
     return { tipo: "erro" };
   }
 }
 
+/** A session still on the temporary credential gets 403 here: the person is owed the password change, not a "no permission" screen. */
 export async function lerAdministrador(): Promise<Administrador> {
-  const resposta = await chamar("/control/eu");
-  if (!resposta.ok) {
-    throw new Error(`eu ${resposta.status}`);
+  const { data, response } = await api.GET("/control/eu");
+  if (data) {
+    return data;
   }
 
-  return (await resposta.json()) as Administrador;
+  if (response.status === 403 && estado.status === "ativa") {
+    definir({ ...estado, deveTrocarSenha: true });
+  }
+
+  throw new Error(`eu ${response.status}`);
 }
 
 /** Test seam: a fresh page. */
