@@ -502,7 +502,7 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
-    public async Task Undoing_never_removes_a_recipe_the_user_cleared_and_typed_again_even_when_its_version_is_the_same()
+    public async Task Undoing_never_removes_a_recipe_the_user_cleared_and_typed_again()
     {
         await using var api = new Api(_appConnection);
         using var client = api.CreateClient();
@@ -513,14 +513,14 @@ public sealed partial class InsumosEndpointsTests
         var id = Guid.NewGuid();
         _ = await FiApplyAsync(client, tokens.Dono, FichasCabecalho + "Pizza;Queijo;200;g\r\nÁgua;Sal;5;g\r\n", id: id);
 
-        // The user clears the imported recipe (the row goes away) and types their own: it restarts at version 1, the same one the import made.
+        // The user clears the imported recipe (the row goes away) and types their own: its version goes on (F4-0270) instead of repeating the 1 the import made; the stored lines are still compared.
         using (var limpa = await SendAsync(client, HttpMethod.Put, $"{Fichas}/produtos/{pizza}", tokens.Dono, new { rendimento = 1m, versao = 1, itens = Array.Empty<object>() }))
         {
             Assert.True(limpa.IsSuccessStatusCode, await limpa.Content.ReadAsStringAsync());
         }
 
         _ = await GravarFichaAsync(client, HttpMethod.Put, $"{Fichas}/produtos/{pizza}", tokens.Dono, new { rendimento = 1m, versao = 0, itens = new[] { new { insumoId = sal, quantidade = 7m } } });
-        Assert.Equal(1L, await ContarAsync($"fichas WHERE id = '{pizza:D}' AND versao = 1"));
+        Assert.Equal(1L, await ContarAsync($"fichas WHERE id = '{pizza:D}' AND versao = 2"));
 
         await AssertErrorAsync(client, HttpMethod.Post, $"{FichasImp}/{id}/desfazer", tokens.Dono, new { }, HttpStatusCode.Conflict, "ficha-alterada-depois");
         Assert.Equal([(sal, 7m)], await FiItensAsync(pizza));

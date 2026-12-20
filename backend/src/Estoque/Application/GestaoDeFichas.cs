@@ -79,7 +79,11 @@ public interface IFichaStore
     /// <summary>Inserts or replaces the recipes and their lines, in a few statements however many there are.</summary>
     Task GravarVariasAsync(Guid organizationId, IReadOnlyList<Ficha> fichas, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Removes the recipes and keeps the last version of each, so a recipe created again for the same target goes on from there instead of starting over (F4-0270).</summary>
     Task RemoverVariasAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>The last version of each of these targets whose recipe was removed; a target never removed is absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> VersoesRemovidasAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>Shared mode of the same lock: a sale reads the recipes while holding it until its commit, so an import or an undo (exclusive) waits for the sales in flight and no sale freezes a recipe the undo has not seen.</summary>
     Task TravarParaVendaAsync(Guid organizationId, CancellationToken cancellationToken);
@@ -250,6 +254,7 @@ public sealed class GestaoDeFichas(
                 }
 
                 var fichas = (await store.ListarAsync(org, ct)).ToDictionary(f => f.Id);
+                var removidasAntes = await store.VersoesRemovidasAsync(org, [.. produtos.Select(p => p.ProdutoId)], ct);
                 var existentes = (await cardapio.ListarProdutosAsync(org, request.Organization.UnitId, true, ct)).Select(p => p.Id).ToHashSet();
                 var conhecidos = (await insumos.ListarAsync(org, ct)).Select(i => i.Id).ToHashSet();
                 var novas = new List<Ficha>();
@@ -278,7 +283,7 @@ public sealed class GestaoDeFichas(
                         continue;
                     }
 
-                    var nova = new Ficha(id, TiposDeFicha.Produto, null, null, 1, versao + 1, itens);
+                    var nova = new Ficha(id, TiposDeFicha.Produto, null, null, 1, Math.Max(versao, removidasAntes.GetValueOrDefault(id)) + 1, itens);
                     if (!RegrasDeFicha.Valida(nova.Rendimento, itens) || !ReferenciasConhecidas(nova, false, conhecidos, fichas))
                     {
                         return new RespostaDoLote(ResultadoDaFicha.Invalido, posicao);
@@ -318,7 +323,7 @@ public sealed class GestaoDeFichas(
                 }
 
                 await RevisarCardapioAsync(org, [.. novas, .. removidas], ct);
-                return new RespostaDoLote(ResultadoDaFicha.Ok, Versoes: [.. produtos.Select(p => p.Itens.Count == 0 ? 0 : p.Versao + 1)]);
+                return new RespostaDoLote(ResultadoDaFicha.Ok, Versoes: [.. produtos.Select(p => p.Itens.Count == 0 ? 0 : novas.Single(n => n.Id == p.ProdutoId).Versao)]);
             },
             cancellationToken);
     }
@@ -369,7 +374,9 @@ public sealed class GestaoDeFichas(
                     return new RespostaDaFicha(ResultadoDaFicha.Invalido);
                 }
 
-                var nova = new Ficha(id ?? EntityId.New().Value, tipo, nome, unidade, dados.Rendimento, dados.Versao + 1, dados.Itens);
+                var alvo = id ?? EntityId.New().Value;
+                var anterior = id is null ? 0 : (await store.VersoesRemovidasAsync(org, [alvo], ct)).GetValueOrDefault(alvo);
+                var nova = new Ficha(alvo, tipo, nome, unidade, dados.Rendimento, Math.Max(dados.Versao, anterior) + 1, dados.Itens);
                 var conhecidos = (await insumos.ListarAsync(org, ct)).Select(i => i.Id).ToHashSet();
                 if (!ReferenciasConhecidas(nova, receita, conhecidos, fichas))
                 {

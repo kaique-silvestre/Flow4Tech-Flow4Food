@@ -106,6 +106,42 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
+    public async Task A_screen_holding_a_removed_and_recreated_recipe_gets_the_stale_version_conflict()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var (pizza, _, borda) = await CardapioAsync(client, tokens.Dono);
+        var sal = await CreateAsync(client, tokens.Dono, Novo("Sal"));
+        var pimenta = await CreateAsync(client, tokens.Dono, Novo("Pimenta"));
+        var vazia = new { versao = 1, itens = Array.Empty<object>() };
+
+        foreach (var alvo in new[] { $"{Fichas}/produtos/{pizza}", $"{Fichas}/opcoes/{borda}" })
+        {
+            // The screen reads version 1 here; meanwhile someone removes the recipe and creates it again.
+            await GravarFichaAsync(client, HttpMethod.Put, alvo, tokens.Dono, new { rendimento = 1m, versao = 0, itens = new[] { new { insumoId = sal.Id, quantidade = 1m } } });
+            using var removida = await SendAsync(client, HttpMethod.Put, alvo, tokens.Dono, vazia);
+            Assert.Equal(HttpStatusCode.NoContent, removida.StatusCode);
+            await GravarFichaAsync(client, HttpMethod.Put, alvo, tokens.Dono, new { rendimento = 1m, versao = 0, itens = new[] { new { insumoId = sal.Id, quantidade = 2m } } });
+            var id = Guid.Parse(alvo[(alvo.LastIndexOf('/') + 1)..]);
+            var depois = (await PainelAsync(client, tokens.Dono)).Fichas.Single(f => f.Id == id);
+
+            await AssertErrorAsync(client, HttpMethod.Put, alvo, tokens.Dono, new { rendimento = 1m, versao = 1, itens = new[] { new { insumoId = pimenta.Id, quantidade = 9m } } }, HttpStatusCode.Conflict, "versao-desatualizada");
+            await AssertErrorAsync(client, HttpMethod.Put, alvo, tokens.Dono, vazia, HttpStatusCode.Conflict, "versao-desatualizada");
+
+            // Nothing changed, and the screen that reads the new version saves normally (the version never goes back).
+            var igual = (await PainelAsync(client, tokens.Dono)).Fichas.Single(f => f.Id == id);
+            Assert.Equal(depois.Versao, igual.Versao);
+            Assert.Equal([(sal.Id, 2m)], igual.Itens.Select(i => (i.InsumoId!.Value, i.Quantidade)));
+            Assert.True(igual.Versao > 1);
+            await GravarFichaAsync(client, HttpMethod.Put, alvo, tokens.Dono, new { rendimento = 1m, versao = igual.Versao, itens = new[] { new { insumoId = sal.Id, quantidade = 3m } } });
+            Assert.Equal(igual.Versao + 1, (await PainelAsync(client, tokens.Dono)).Fichas.Single(f => f.Id == id).Versao);
+            using var limpa = await SendAsync(client, HttpMethod.Put, alvo, tokens.Dono, new { versao = igual.Versao + 1, itens = Array.Empty<object>() });
+            Assert.Equal(HttpStatusCode.NoContent, limpa.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Recipes_need_permission_hide_cost_and_stay_in_their_organization()
     {
         await using var api = new Api(_appConnection);

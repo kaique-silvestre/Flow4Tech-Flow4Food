@@ -70,6 +70,8 @@ internal sealed class FichaItemRow
     public decimal PerdaPercentual { get; set; }
 }
 
+internal sealed record VersaoRemovida(Guid Id, int Ultima);
+
 /// <summary>The recipes on PostgreSQL. Joins the caller's unit of work.</summary>
 public sealed class PostgresFichaStore : IFichaStore
 {
@@ -145,8 +147,24 @@ public sealed class PostgresFichaStore : IFichaStore
         ArgumentNullException.ThrowIfNull(ids);
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
         var lista = ids.ToArray();
+        _ = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO fichas_versoes_removidas (organizacao_id, id, ultima_versao)
+            SELECT organizacao_id, id, versao FROM fichas WHERE id = ANY({lista})
+            ON CONFLICT (organizacao_id, id) DO UPDATE SET ultima_versao = GREATEST(fichas_versoes_removidas.ultima_versao, EXCLUDED.ultima_versao), removida_em = now()
+            """,
+            cancellationToken);
         _ = await context.Database.ExecuteSqlAsync($"DELETE FROM ficha_itens WHERE ficha_id = ANY({lista})", cancellationToken);
         _ = await context.Database.ExecuteSqlAsync($"DELETE FROM fichas WHERE id = ANY({lista})", cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> VersoesRemovidasAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        var lista = ids.ToArray();
+        var linhas = await context.Database.SqlQuery<VersaoRemovida>($"SELECT id AS \"Id\", ultima_versao AS \"Ultima\" FROM fichas_versoes_removidas WHERE id = ANY({lista})").ToListAsync(cancellationToken);
+        return linhas.ToDictionary(l => l.Id, l => l.Ultima);
     }
 
     public async Task TravarParaVendaAsync(Guid organizationId, CancellationToken cancellationToken)

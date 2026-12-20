@@ -12,8 +12,8 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Teste que falha antes: ler a versão 1, remover, recriar e gravar com a versão 1 antiga responde conflito e não muda a ficha
-- [ ] A edição comum e a criação da primeira ficha seguem iguais
-- [ ] A importação de fichas e o desfazer dela seguem passando
+- [x] Teste que falha antes: ler a versão 1, remover, recriar e gravar com a versão 1 antiga responde conflito e não muda a ficha
+- [x] A edição comum e a criação da primeira ficha seguem iguais
+- [x] A importação de fichas e o desfazer dela seguem passando
