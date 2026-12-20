@@ -3,7 +3,7 @@
 Fatia: S-08
 Aberta: 2026-12-19
 Fechada: em andamento
-Tickets: F4-0247..F4-0263, F4-0098
+Tickets: F4-0247..F4-0264, F4-0098
 
 Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar (divisão em tickets aceita pelo dono em 2026-12-19). Origem: R8 de `06-roadmap.md`, `08-migracao-sistema-atual.md`, S16 a S18 de `03-seguranca.md`, RNF1 a RNF3 de `02b`, T2 a T8 de `07-plano-de-testes.md`.
 

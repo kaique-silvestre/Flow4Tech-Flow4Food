@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Toda célula é verificada: permitido, negado ou com limite
 - [x] Permissão nova sem linha na matriz falha o teste
