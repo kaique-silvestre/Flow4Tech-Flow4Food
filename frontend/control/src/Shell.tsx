@@ -89,20 +89,18 @@ export function Shell() {
       <div className="ct-principal">
         <header className="ct-topo">
           <span className="ct-topo-espaco" />
+          <span className="ct-pilula ct-pilula-ambiente" title="Todas as ações valem para a produção">
+            <i aria-hidden="true" />
+            {dados ? nomeDoAmbiente(dados.ambiente) : "Produção"}
+          </span>
           {dados ? (
-            <>
-              <span className="ct-pilula ct-pilula-ambiente" title="Todas as ações valem para a produção">
-                <i aria-hidden="true" />
-                {nomeDoAmbiente(dados.ambiente)}
-              </span>
-              <span
-                className="ct-pilula ct-pilula-ip"
-                title="A API só aceita a Control Tower de endereços da lista permitida"
-              >
-                <i aria-hidden="true" />
-                IP permitido · {dados.ip}
-              </span>
-            </>
+            <span
+              className="ct-pilula ct-pilula-ip"
+              title="A API só aceita a Control Tower de endereços da lista permitida"
+            >
+              <i aria-hidden="true" />
+              IP permitido · {dados.ip}
+            </span>
           ) : null}
         </header>
         <nav className="ct-migalhas" aria-label="Você está em">

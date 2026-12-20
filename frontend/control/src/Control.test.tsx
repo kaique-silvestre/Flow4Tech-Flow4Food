@@ -192,6 +192,16 @@ describe("shell e menu filtrado", () => {
     expect(await screen.findByRole("heading", { name: "Visão geral" })).toBeInTheDocument();
   });
 
+  it("keeps the bar with the Production pill while the profile loads", async () => {
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": () => new Promise<Response>(() => undefined),
+    });
+    renderizarControl("/visao-geral");
+    expect(await screen.findByText("Produção")).toBeInTheDocument();
+    expect(screen.queryByText(/IP permitido/)).not.toBeInTheDocument();
+  });
+
   it("offers a retry when the profile cannot be loaded", async () => {
     let falhou = true;
     simularApi({

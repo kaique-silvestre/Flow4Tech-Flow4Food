@@ -326,7 +326,9 @@ body {
   }
 
   .ct-menu {
+    flex: none;
     flex-direction: row;
+    align-items: center;
     gap: var(--f4-space-2);
     overflow-x: auto;
   }
@@ -342,6 +344,7 @@ body {
   }
 
   .ct-item {
+    flex: none;
     white-space: nowrap;
   }
 
