@@ -41,6 +41,25 @@ public sealed class SecurityHeadersTests
         Assert.Equal("max-age=31536000", Single(overHttps, "Strict-Transport-Security"));
     }
 
+    [Theory]
+    [InlineData("true", "https", true)]
+    [InlineData("true", "http", false)]
+    [InlineData("true", "http, https", true)] // the entry the proxy appended is the last one
+    [InlineData("true", "https, http", false)] // a client-sent "https" in front of the proxy's own entry is not believed
+    [InlineData("false", "https", false)] // default: the header is never read
+    public async Task Hsts_follows_X_Forwarded_Proto_only_behind_a_trusted_proxy(string proxyConfiavel, string forwardedProto, bool hsts)
+    {
+        await using var factory = new WebApplicationFactory<Program>();
+        await using var api = factory.WithWebHostBuilder(builder => builder.UseSetting("Flow4Tech:Rede:ProxyConfiavel", proxyConfiavel));
+        using var client = api.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/version", UriKind.Relative));
+        request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", forwardedProto);
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(hsts, response.Headers.Contains("Strict-Transport-Security"));
+    }
+
     private static string Single(HttpResponseMessage response, string name) =>
         Assert.Single(response.Headers.GetValues(name));
 }

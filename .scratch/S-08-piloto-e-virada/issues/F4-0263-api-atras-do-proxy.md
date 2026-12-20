@@ -10,7 +10,7 @@
 
 **tdd-scope:** required (seam: rota HTTP e os contêineres do ensaio)
 
-**Status:** ready-for-agent
+**Status:** em andamento (código integrado em `dev-v2`; falta a conferência em staging, com o dono: a faixa do proxy do Railway não é garantida por ele)
 
 - [ ] HSTS sai atrás do proxy TLS e nunca em HTTP puro (hoje só `X-Forwarded-For` é lido; medido no F4-0258)
 - [ ] Dois clientes pelo front são contados em separado pela proteção de login; hoje a API provavelmente vê um endereço só (deduzido, não medido)

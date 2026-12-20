@@ -11,3 +11,9 @@ https://localhost {
 	tls internal
 	reverse_proxy web:8080
 }
+
+# The same edge in front of the API alone (the "direct" topology: platform proxy -> API, no front). Reached only from inside the compose network by the checks.
+https://localhost:8443 {
+	tls internal
+	reverse_proxy api:8080
+}

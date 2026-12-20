@@ -86,6 +86,7 @@ cleanup() {
     echo "remove with:  docker compose -f $HERE/compose.yml -p $PROJECT down -v --remove-orphans; docker rm -f $SRC; rm -rf $WORK"
   else
     dc down -v --remove-orphans >/dev/null 2>&1 || true
+    docker rm -f "$PROJECT-client-a" "$PROJECT-client-b" >/dev/null 2>&1 || true
     docker rm -f "$SRC" >/dev/null 2>&1 || true
     rm -rf "$WORK"
   fi
@@ -230,8 +231,48 @@ code="$(curl -sS --cacert "$CA" -o "$WORK/units.json" -w '%{http_code}' -H "Auth
 units="$(jq 'length' "$WORK/units.json")"
 [ "$units" -ge 1 ] || fail "the restored organization has no unit for the owner"
 echo "data: GET /unidades -> 200, $units unit(s) of the restored organization"
-hsts="$(curl -sS --cacert "$CA" -D - -o /dev/null "$ORIGIN/health/live" | grep -i '^strict-transport-security' || true)"
-echo "info: Strict-Transport-Security on the API response behind the edge: ${hsts:-absent}"
+
+phase "client address and HSTS behind the proxy (through the front, direct, plain HTTP)"
+# Clients are two containers kept alive together on the compose network (so each holds its own address; the edge is the only trusted proxy). Each one logs in and prints
+# "<own address> <login status> <number of Strict-Transport-Security headers>"; the address the API saw is read from the session row it created.
+CLIENT_SH='
+ip=$(hostname -i)
+set -- -sS -D /tmp/h -o /dev/null -w "%{http_code}" -X POST "$URL/login" -H "Content-Type: application/json" -H "X-F4T-Csrf: 1" -H "Origin: $ORIGIN" -H "Sec-Fetch-Site: same-origin" -d "$BODY"
+[ -n "$CONNECT" ] && set -- "$@" --cacert /ca.crt --connect-to "$CONNECT"
+[ -n "$FORGE_PROTO" ] && set -- "$@" -H "X-Forwarded-For: 203.0.113.77" -H "X-Forwarded-Proto: $FORGE_PROTO"
+code=$(curl "$@")
+echo "$ip $code $(grep -ci "^strict-transport-security" /tmp/h || true)"'
+LOGIN_BODY="$(jq -nc --arg e dono@bar-a.test --arg s "$LOGIN_PASSWORD" '{email:$e,senha:$s}')"
+seen_ip() { dc exec -T db psql -X -tA -U postgres -d flow4tech -c "select ip from sessoes order by criada_em desc limit 1"; }
+CLIENTS=("$PROJECT-client-a" "$PROJECT-client-b")
+for name in "${CLIENTS[@]}"; do
+  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker run -d --rm --name "$name" --network "${PROJECT}_default" -v "$CA:/ca.crt:ro" --entrypoint sleep "$EDGE_IMAGE" 300 >/dev/null
+done
+addr_a="$(docker exec "${CLIENTS[0]}" hostname -i)"
+addr_b="$(docker exec "${CLIENTS[1]}" hostname -i)"
+[ "$addr_a" != "$addr_b" ] || fail "the two clients share the address $addr_a"
+# client <a|b> <label> <url> <origin> <connect-to or empty> <forged X-Forwarded-Proto or empty> <expected HSTS count>
+client() {
+  local who="$1" label="$2" container out own code hsts seen
+  [ "$who" = a ] && container="${CLIENTS[0]}" || container="${CLIENTS[1]}"
+  out="$(docker exec -e URL="$3" -e ORIGIN="$4" -e CONNECT="$5" -e FORGE_PROTO="$6" -e BODY="$LOGIN_BODY" "$container" sh -c "$CLIENT_SH")"
+  read -r own code hsts <<<"$out"
+  [ "$code" = 200 ] || fail "$label: login answered '$code', expected 200 ($out)"
+  seen="$(seen_ip)"
+  echo "$label: client $own, the API saw ${seen:-none}, Strict-Transport-Security x$hsts"
+  [ "$seen" = "$own" ] || fail "$label: the API saw '$seen' as the client, expected its own address $own (forged or collapsed address)"
+  [ "$hsts" = "$7" ] || fail "$label: $hsts Strict-Transport-Security header(s), expected $7"
+}
+# Through the front (browser -> TLS edge -> front Caddy -> API): two clients are two addresses; the second one forges both headers.
+client a "front, client A" https://localhost https://localhost localhost:443:edge:443 "" 1
+client b "front, client B (forges X-Forwarded-For and -Proto: http)" https://localhost https://localhost localhost:443:edge:443 http 1
+# Direct (TLS edge -> API, no front).
+client a "direct, client A (forges X-Forwarded-For and -Proto: http)" https://localhost:8443 https://localhost:8443 localhost:8443:edge:8443 http 1
+# Plain HTTP into the front (no TLS proxy in the path): no HSTS, and a forged https is not believed.
+client b "plain HTTP, no proxy (forges X-Forwarded-Proto: https)" http://web:8080 http://web:8080 "" https 0
+docker rm -f "${CLIENTS[@]}" >/dev/null 2>&1 || true
+echo "front, direct and plain: clients A ($addr_a) and B ($addr_b) kept apart, forged headers ignored, HSTS only behind TLS"
 
 phase_end
 STATUS=PASSED

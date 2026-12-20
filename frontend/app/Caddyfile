@@ -1,6 +1,15 @@
 {
 	auto_https off
 	admin off
+	servers {
+		# Behind a platform proxy (browser -> proxy -> here) the peer is that proxy. Only a peer in PROXY_CONFIAVEL has its X-Forwarded-* believed, and
+		# "strict" reads X-Forwarded-For from the RIGHT, skipping trusted hops, so an entry the browser sent (it sits to the left) is never the client.
+		# A peer outside the list (anyone else) is the client itself: its own X-Forwarded-* is discarded. Fails safe: if the proxy is not in the list,
+		# every client collapses to the proxy's address (visible, never forgeable). 100.64.0.0/10 (CGNAT) is where Railway's
+		# proxy has been seen; private_ranges does not cover it and Railway does not promise it, so check on staging. F4-0263.
+		trusted_proxies static {$PROXY_CONFIAVEL:private_ranges 100.64.0.0/10}
+		trusted_proxies_strict
+	}
 }
 
 :{$PORT:8080} {
@@ -17,7 +26,11 @@
 	# Keep in sync with the rewrites of vercel.json (src/vercel.test.ts guards both files).
 	@api path_regexp ^/(login|refresh|logout|version|health|unidades|sessao|sessoes|agenda|caixa|cardapio|comandas|mesas|configuracoes|conta|contas|convites|recuperacao|perfis|pagamentos|clientes|reservas|promocoes|estoque|compras|equipe|relatorios|financeiro|calendario)(/|$)
 	handle @api {
-		reverse_proxy {$API_UPSTREAM}
+		# The API reads the LAST X-Forwarded-For entry (Flow4Tech:Rede:ProxyConfiavel, ForwardLimit 1): send exactly one, the client address resolved above,
+		# never the list a client built. X-Forwarded-Proto stays Caddy's default (kept from a trusted proxy, otherwise this connection's own scheme).
+		reverse_proxy {$API_UPSTREAM} {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {

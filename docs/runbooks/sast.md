@@ -87,7 +87,7 @@ SAST reads the code; DAST attacks the RUNNING app from outside, like a client wo
 - `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`: the API serves JSON only, so nothing may be loaded or framed from it.
 - `Cross-Origin-Resource-Policy: same-site` (F4-0102): another site cannot load a response with a `no-cors` request; the app's CORS-mode `fetch` is not affected.
 - `Cache-Control: no-store` unless a route sets its own (responses carry tokens and tenant data).
-- `Strict-Transport-Security: max-age=31536000` only when the request is HTTPS. Behind Railway the host sees plain HTTP unless `Flow4Tech__Rede__ProxyConfiavel=true` (then `X-Forwarded-Proto` is honored): confirm after the first deploy with `curl -sI https://<api>/version | grep -i strict`. Deliberately no `includeSubDomains` and no `preload`: they commit the whole domain and wait for the domain decision (F4-0084).
+- `Strict-Transport-Security: max-age=31536000` only when the request is HTTPS. Behind Railway the host sees plain HTTP unless `Flow4Tech__Rede__ProxyConfiavel=true` (then the last `X-Forwarded-Proto` entry is honored, F4-0263; one a client sent is never read): confirm after the first deploy with `curl -sI https://<api>/version | grep -i strict`; the same check through the front domain is in [outra-nuvem.md](outra-nuvem.md). Deliberately no `includeSubDomains` and no `preload`: they commit the whole domain and wait for the domain decision (F4-0084).
 - The dev OpenAPI document (`/openapi/v1.json`) is JSON too, so the same policy applies.
 - A route that must be cached sets `Cache-Control` itself (the middleware only adds it when absent). A route that needs a different CSP (none today) would have to be an explicit exception in the middleware, with a test.
 

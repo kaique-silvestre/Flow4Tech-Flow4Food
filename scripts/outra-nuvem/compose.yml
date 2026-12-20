@@ -45,6 +45,8 @@ services:
     image: ${FRONT_IMAGE:?}
     environment:
       API_UPSTREAM: api:8080
+      # The only peer whose X-Forwarded-* the front believes: the edge below (fixed address, see the network). F4-0263.
+      PROXY_CONFIAVEL: 10.203.77.10/32
     depends_on:
       - api
 
@@ -56,8 +58,18 @@ services:
       - ./edge.Caddyfile:/etc/caddy/Caddyfile:ro
     ports:
       - "127.0.0.1::443"
+    networks:
+      default:
+        ipv4_address: 10.203.77.10
     depends_on:
       - web
+
+# Fixed subnet so the front can name the edge as its trusted proxy; an unusual range, to stay clear of the dev stack and of other Docker networks.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.203.77.0/24
 
 volumes:
   pgdata:

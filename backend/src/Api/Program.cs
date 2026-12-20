@@ -176,14 +176,16 @@ builder.Services.AddIdentidade(options =>
         RedirectUri = builder.Configuration["Flow4Tech:Identidade:Google:RedirectUri"] is { Length: > 0 } redirect ? new Uri(redirect) : null,
     };
 });
-// The address of the client (login throttling by address, new-login alert). Behind a reverse proxy the peer is the proxy: with Flow4Tech:Rede:ProxyConfiavel=true the LAST entry of
-// X-Forwarded-For (the one the proxy itself appended, ForwardLimit 1) becomes the client address. Only safe when the API is reachable ONLY through that proxy (Railway); default false.
+// The address of the client (login throttling by address, new-login alert) and the scheme (HSTS). Behind a reverse proxy the peer is the proxy: with Flow4Tech:Rede:ProxyConfiavel=true the LAST
+// entry of X-Forwarded-For and of X-Forwarded-Proto (the one the proxy itself wrote, ForwardLimit 1) becomes the client address and the scheme. Entries the client sent come BEFORE it and are
+// never read. Safe only when the API is reachable ONLY through proxies that append/set exactly one entry: the platform proxy, and the front's Caddy, which sets a single X-Forwarded-For
+// (the client address it resolved from its own trusted proxy) in frontend/app/Caddyfile (F4-0263). Default false.
 var proxyConfiavel = builder.Configuration.GetValue("Flow4Tech:Rede:ProxyConfiavel", false);
 if (proxyConfiavel)
 {
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.ForwardLimit = 1;
         options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();

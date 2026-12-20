@@ -69,7 +69,8 @@ Four containers and one TLS terminator, all standard. The order matters.
 | `APP_DB_PASSWORD` | migrator | password the migrator sets for `flow4tech_app`; hex (`openssl rand -hex 24`) so no URL escaping is needed |
 | `DATABASE_URL` | migrator, API | application credential URL (`flow4tech_app`); `ConnectionStrings__Default` wins when both are set. `?sslmode=require` for a database across a network |
 | `Flow4Tech__Tokens__AppKey` | API | signing key of access tokens, at least 32 bytes, REQUIRED (the API does not start without it). To keep sessions across the move, copy the value from the old environment (and `Flow4Tech__Tokens__AppKeyPrevious` if set); a new value only logs everyone out |
-| `Flow4Tech__Rede__ProxyConfiavel` | API | `true` when the API is reachable ONLY through the proxy/front (last `X-Forwarded-For` entry becomes the client address, used by login protection) |
+| `Flow4Tech__Rede__ProxyConfiavel` | API | `true` when the API is reachable ONLY through the proxy/front (last `X-Forwarded-For` and `X-Forwarded-Proto` entries become the client address, used by login protection, and the scheme, used by HSTS) |
+| `PROXY_CONFIAVEL` | front (`Dockerfile.front`) | peers whose `X-Forwarded-*` the front's Caddy believes (Caddy `trusted_proxies static` syntax); default `private_ranges 100.64.0.0/10` |
 | `GIT_SHA` | API | commit shown by `/health/ready`; replaces Railway's `RAILWAY_GIT_COMMIT_SHA` |
 | `PORT` | API, front | listening port; 8080 when absent. Many hosts inject it |
 | `API_UPSTREAM` | front | `host:port` of the API as seen from the front container (the image default is a Railway private name) |
@@ -88,7 +89,8 @@ Optional tuning and Google sign-in variables are in [deploy.md](deploy.md) and [
 
 - One public hostname (for example `app.<domain>`) pointing at the TLS terminator in front of the front container. The browser must see the front AND the API on that one origin: the refresh cookie is `SameSite=Strict`, `__Host-`, `Secure`, so a different hostname for the API would not get it.
 - TLS: the host's load balancer or an ACME certificate (the front's Caddy runs with `auto_https off` and speaks plain HTTP behind the terminator; to let it get its own certificate, change its Caddyfile in a separate ticket). The cookie works only over https.
-- The terminator must pass the original `Host` (the CSRF guard compares `Origin` with the request authority) and append the client address to `X-Forwarded-For`.
+- The terminator must pass the original `Host` (the CSRF guard compares `Origin` with the request authority), append the client address to `X-Forwarded-For` (the API reads the LAST entry) and set `X-Forwarded-Proto: https`. A terminator that passes the client's own `X-Forwarded-*` through unchanged breaks both guarantees.
+- Addresses and HSTS behind the proxy (F4-0263): the API (`Flow4Tech__Rede__ProxyConfiavel=true`) reads the last entry of `X-Forwarded-For` and `X-Forwarded-Proto` (`ForwardLimit` 1). The front's Caddy believes `X-Forwarded-*` only from `PROXY_CONFIAVEL` (default `private_ranges 100.64.0.0/10`; narrow it to the terminator's address when known), reads `X-Forwarded-For` from the right (`trusted_proxies_strict`) and sends the API exactly ONE entry, the client address. If the terminator is not in that list the front fails safe: every client looks like the terminator (login protection by address collapses to one address, visible, never forgeable). Two topologies can be live at once on the same API (public domain, and the front over the private network) and both are safe because each hop sets one entry the client cannot write; this holds only while the API is reachable through those two paths alone.
 - Lower the TTL of the record a day before a real move. Keep the old environment serving until the check passes.
 
 ### How to check
@@ -115,7 +117,7 @@ Nothing in the old environment is touched by the move until you switch DNS, so g
 | `PORT` injected by the platform | `backend/src/Api/HostBinding.cs:5`, `Dockerfile.front:16`, `frontend/app/Caddyfile:9` | any host that sets `PORT`, or leave 8080 and map it |
 | Private network name `flow4tech-api.railway.internal:8080` as the default of `API_UPSTREAM` | `Dockerfile.front:17` | set `API_UPSTREAM` (compose service name, internal DNS name, sidecar address) |
 | Public TLS and domain `*.up.railway.app` | Railway edge | load balancer / reverse proxy with a certificate and DNS (above) |
-| `Flow4Tech__Rede__ProxyConfiavel=true` assumes Railway's proxy appends one `X-Forwarded-For` entry | `backend/src/Api/Program.cs:179-190`, ADR-011 | keep it true behind any proxy that appends exactly one entry and is the only way in; otherwise login protection by address reads the wrong address |
+| `Flow4Tech__Rede__ProxyConfiavel=true` assumes Railway's proxy appends one `X-Forwarded-For` entry and sets `X-Forwarded-Proto` (F4-0263; staging check in "Checking the client address and HSTS on staging") | `backend/src/Api/Program.cs:179-190`, ADR-011 | keep it true behind any proxy that appends exactly one entry and is the only way in; otherwise login protection by address reads the wrong address |
 | PostgreSQL service with a volume, no backup (Hobby plan) | Railway, [backup-e-restauracao.md](backup-e-restauracao.md) | a managed PostgreSQL 17 with backups, or a container with a volume plus the daily `scripts/backup` job |
 | Vercel front rewrite to the STAGING Railway API | `frontend/app/vercel.json:10,14` | not needed when the front is `Dockerfile.front` (Caddy proxies); change the destination if Vercel stays |
 | Deploy-by-push, `railway ssh`, `railway connect`, `railway volume` commands in the runbooks | [deploy.md](deploy.md), [backup-e-restauracao.md](backup-e-restauracao.md) | `docker exec`/`kubectl exec`, the provider's database console, the provider's snapshot tool |
@@ -125,10 +127,16 @@ Nothing in the old environment is touched by the move until you switch DNS, so g
 
 Measured with the rehearsal; none of these was fixed (no application code change in this ticket).
 
-- **HSTS is never sent behind a TLS proxy.** `backend/src/Api/SecurityHeaders.cs:7` says that with `Flow4Tech__Rede__ProxyConfiavel=true` "`X-Forwarded-Proto` is honored" and HSTS is sent when `Request.IsHttps`; but `backend/src/Api/Program.cs:186` enables only `ForwardedHeaders.XForwardedFor`. In the rehearsal (https edge, `ProxyConfiavel=true`) the API response had NO `Strict-Transport-Security`. The same on Railway today. Worth a ticket (add `XForwardedProto`, or terminate HSTS at the edge).
-- **Client address behind the front's Caddy** (`frontend/app/Caddyfile:20`, `reverse_proxy`): Caddy's default is to replace `X-Forwarded-For` it receives from an untrusted peer with that peer's address, so the API likely sees the front container (or the platform proxy) as the client of every request, and login protection by address would collapse to one address. Not measured here; check with a real request log before relying on per-address limits (ADR-011).
-- **Unpinned bases in `Dockerfile.front`** (`:1-17`: `node:22-alpine`, `caddy:2-alpine`): not reproducible, unlike the API image (digests). The rehearsal pins its own edge by digest.
+- **HSTS and client address behind the proxy: fixed in F4-0263.** Measured before: with `ProxyConfiavel=true` the API read only `X-Forwarded-For`, so HSTS was absent behind the TLS edge, and through the front's Caddy (which replaces the incoming `X-Forwarded-For` with its peer) the API saw the edge's address for every client. Now the API also reads `X-Forwarded-Proto`, the front trusts only `PROXY_CONFIAVEL` and sends one `X-Forwarded-For` entry, and `Dockerfile.front` is pinned by digest. The rehearsal checks it (two clients through the front, direct, plain HTTP, forged headers).
 - The `libgssapi_krb5.so.2` line from the migrator is the known Npgsql noise, not an error.
+
+### Checking the client address and HSTS on staging (only with the owner)
+
+Not done by an agent: it needs the staging front and API domains. With the owner, from a machine that is not a platform shell:
+1. HSTS on the API domain: `curl -sI https://<api>/version | grep -i strict-transport` must print `max-age=31536000`; the same through the front domain (`https://<front>/health/live`). Over `http://` there must be none (the platform usually redirects).
+2. Forgery, API domain: `curl -s -o /dev/null -X POST https://<api>/login -H 'X-Forwarded-For: 203.0.113.77' -H 'X-Forwarded-Proto: http' ...` then read the newest row of `sessoes` (`select ip, criada_em from sessoes order by criada_em desc limit 1`, Railway database console): `ip` must be YOUR public address, never `203.0.113.77` and never a platform-internal address.
+3. Two clients through the front: log in once from the office network and once from a phone on mobile data, via the front domain: the two `sessoes.ip` values must differ and both be public addresses. If both show the same platform-internal address, the platform proxy is outside `PROXY_CONFIAVEL` (set it to the proxy's address range) or it does not send the client address in `X-Forwarded-For` (ask the provider which header carries it).
+4. Delete those test sessions after (log out).
 
 ## What a local rehearsal does NOT prove
 
