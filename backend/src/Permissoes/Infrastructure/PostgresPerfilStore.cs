@@ -67,6 +67,15 @@ public sealed class PostgresPerfilStore : IPerfilStore
             cancellationToken);
     }
 
+    public async Task<bool> TravarETemConvitePendenteAsync(Guid organizationId, Guid id, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new PermissoesDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"SELECT 1 FROM perfis WHERE id = {id} FOR UPDATE", cancellationToken);
+        return await context.Database
+            .SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM convites WHERE perfil_id = {id} AND usado_em IS NULL AND revogado_em IS NULL AND expira_em > {agora}) AS \"Value\"")
+            .SingleAsync(cancellationToken);
+    }
+
     public async Task ExcluirAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new PermissoesDbContext(TenantUnitOfWork.Require(organizationId));

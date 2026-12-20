@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Kernel;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Flow4Tech.Tests;
 
@@ -77,6 +80,76 @@ public sealed partial class PerfisEndpointsTests
 
         Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, $"SELECT count(*) FROM perfis WHERE id = '{waiter:D}'")));
         Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:desativar'")));
+        Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:excluir'")));
+    }
+
+    /// <summary>An invitation of organization A that names the profile, in the given situation, saved as the application role.</summary>
+    private async Task<Guid> ConviteAsync(Guid perfil, string situacao)
+    {
+        var id = Guid.CreateVersion7();
+        await using var source = NpgsqlDataSource.Create(_appConnection);
+        await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA));
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO convites (id, organizacao_id, email, nome, perfil_id, token_hash, criado_por, criado_em, expira_em, usado_em, revogado_em, conta_id)
+            VALUES (@id, @org, @email, 'Convidado', @perfil, @hash, @dono, now() - interval '9 days', now() + make_interval(days => @dias),
+                    CASE WHEN @situacao = 'aceito' THEN now() END, CASE WHEN @situacao = 'revogado' THEN now() END, CASE WHEN @situacao = 'aceito' THEN @alvo END)
+            """,
+            tx.Connection,
+            tx.Transaction);
+        command.Parameters.AddWithValue("id", id);
+        command.Parameters.AddWithValue("org", OrgA);
+        command.Parameters.AddWithValue("email", $"{id:N}@a.test");
+        command.Parameters.AddWithValue("perfil", perfil);
+        command.Parameters.AddWithValue("hash", System.Security.Cryptography.SHA256.HashData(id.ToByteArray()));
+        command.Parameters.AddWithValue("dono", DonoA);
+        command.Parameters.AddWithValue("dias", situacao == "vencido" ? -1 : 1);
+        command.Parameters.AddWithValue("situacao", situacao);
+        command.Parameters.AddWithValue("alvo", Alvo);
+        await command.ExecuteNonQueryAsync();
+        await tx.CommitAsync();
+        return id;
+    }
+
+    [Fact]
+    public async Task A_profile_named_by_a_pending_invitation_cannot_be_deleted_and_nothing_changes()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var dono = await TokenAsync(api, DonoA, OrgA, UnitA);
+        var waiter = await ModelProfileAsync(client, dono, "garcom");
+        await ConviteAsync(waiter, "pendente");
+
+        using (var delete = await SendAsync(client, HttpMethod.Delete, $"/perfis/{waiter:D}", dono))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, delete.StatusCode);
+            Assert.Equal("perfil-em-uso", (await delete.Content.ReadFromJsonAsync<Erro>())!.Codigo);
+        }
+
+        Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, $"SELECT count(*) FROM perfis WHERE id = '{waiter:D}'")));
+        Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, $"SELECT count(*) FROM convites WHERE perfil_id = '{waiter:D}'")));
+        Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:excluir'")));
+    }
+
+    [Theory]
+    [InlineData("aceito")]
+    [InlineData("revogado")]
+    [InlineData("vencido")]
+    public async Task A_profile_named_only_by_a_closed_invitation_can_be_deleted_and_the_invitation_stays_without_it(string situacao)
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var dono = await TokenAsync(api, DonoA, OrgA, UnitA);
+        var waiter = await ModelProfileAsync(client, dono, "garcom");
+        var convite = await ConviteAsync(waiter, situacao);
+
+        using (var delete = await SendAsync(client, HttpMethod.Delete, $"/perfis/{waiter:D}", dono))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, $"SELECT count(*) FROM perfis WHERE id = '{waiter:D}'")));
+        Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, $"SELECT count(*) FROM convites WHERE id = '{convite:D}' AND perfil_id IS NULL AND organizacao_id = '{OrgA:D}'")));
         Assert.Equal(1, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:excluir'")));
     }
 

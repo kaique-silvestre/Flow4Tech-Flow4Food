@@ -10,8 +10,8 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada contra PostgreSQL real)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Perfil citado por convite pendente responde 409 e nada muda
-- [ ] Comportamento definido e testado para convite aceito, revogado ou vencido
-- [ ] A tela mostra o motivo em português
+- [x] Perfil citado por convite pendente responde 409 e nada muda
+- [x] Comportamento definido e testado para convite aceito, revogado ou vencido (não impede a exclusão; o convite fica sem o perfil, migração 0340)
+- [x] A tela mostra o motivo em português

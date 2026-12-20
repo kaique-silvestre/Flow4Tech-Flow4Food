@@ -89,7 +89,7 @@ describe("profile state: delete and deactivate", () => {
     await userEvent.click(within(await situacao()).getByRole("button", { name: "Excluir" }));
     const dialogo = await screen.findByRole("dialog", { name: 'Excluir "Turno"?' });
     await userEvent.click(within(dialogo).getByRole("button", { name: "Excluir" }));
-    expect(await within(dialogo).findByText(/Este perfil está em uso/)).toBeVisible();
+    expect(await within(dialogo).findByText(/Este perfil está em uso: .*convites pendentes/)).toBeVisible();
   });
 
   it("deactivates after the confirmation and activates at once", async () => {

@@ -31,7 +31,13 @@ public interface IPerfilStore
     /// <summary>Sets the active flag and/or the lock of a profile (null leaves it as it is). Does not touch rules, so no session ends.</summary>
     Task DefinirEstadoAsync(Guid organizationId, Guid id, bool? ativo, bool? bloqueado, CancellationToken cancellationToken);
 
-    /// <summary>Deletes the profile and its rules. The caller already checked it has no holder (the database refuses it too: RESTRICT).</summary>
+    /// <summary>
+    /// Locks the profile row until the end of the unit of work, then says whether an invitation still open at <paramref name="agora"/> names it. Giving the profile to a person or naming it in an
+    /// invitation needs a share of that lock (foreign key), so nothing new can refer to it between this answer and the deletion.
+    /// </summary>
+    Task<bool> TravarETemConvitePendenteAsync(Guid organizationId, Guid id, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the profile and its rules. The caller already checked it has no holder (the database refuses it too: RESTRICT); a closed invitation that names it stays without it.</summary>
     Task ExcluirAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     Task SubstituirRegrasAsync(Guid organizationId, Guid id, IReadOnlyList<RegraDeAcesso> regras, CancellationToken cancellationToken);

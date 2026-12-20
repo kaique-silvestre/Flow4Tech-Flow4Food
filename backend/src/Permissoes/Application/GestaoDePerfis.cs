@@ -269,7 +269,8 @@ public sealed class GestaoDePerfis(
     public Task<ResultadoGestao> ExcluirAsync(IRequestContext request, Guid perfil, CancellationToken cancellationToken = default) =>
         MudarEstadoAsync(request, perfil, PerfisAuditActions.PerfilExcluir, async (organizationId, current, ct) =>
         {
-            if (await EmUsoAsync(organizationId, current.Id, ct))
+            // The lock comes first: the holders are read after it, so a profile given to somebody meanwhile is seen.
+            if (await store.TravarETemConvitePendenteAsync(organizationId, current.Id, clock.UtcNow, ct) || await EmUsoAsync(organizationId, current.Id, ct))
             {
                 return ResultadoGestao.PerfilEmUso;
             }

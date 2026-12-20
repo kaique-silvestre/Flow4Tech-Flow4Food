@@ -9,7 +9,7 @@ import { emUso, textoDoUso, type Uso } from "./uso";
 const SEM_PERMISSAO = "Você não tem permissão para isso.";
 const SEM_CONEXAO = "Sem conexão. Tente de novo.";
 const EM_USO =
-  "Este perfil está em uso: há pessoas ou perfis que dependem dele. Tire o perfil de quem o usa e tente de novo.";
+  "Este perfil está em uso: há pessoas, perfis ou convites pendentes que dependem dele. Tire o perfil de quem o usa ou cancele o convite e tente de novo.";
 
 /** The words of a refusal of the state routes. 409 carries the code `perfil-em-uso` (the only conflict of delete and deactivate). */
 function recusaDeEstado(status: number): string {
