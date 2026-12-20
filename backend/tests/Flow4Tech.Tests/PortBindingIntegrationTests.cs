@@ -74,6 +74,33 @@ public sealed class PortBindingIntegrationTests : IAsyncLifetime
         Assert.DoesNotContain("TOPSECRET", output, StringComparison.Ordinal);
     }
 
+    /// <summary>The real process, because the host answers with a message and exit code 2 (F4-0267), which an in-process host cannot show.</summary>
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public async Task Outside_development_and_testing_the_host_does_not_boot_without_the_signing_key(string environment)
+    {
+        using var process = StartHost(("ASPNETCORE_ENVIRONMENT", environment), ("PORT", "18474"), ("Flow4Tech__Tokens__AppKey", string.Empty));
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            var error = process.StandardError.ReadToEndAsync(limit.Token);
+            var output = process.StandardOutput.ReadToEndAsync(limit.Token);
+            await process.WaitForExitAsync(limit.Token);
+
+            Assert.Equal(2, process.ExitCode);
+            Assert.Contains("Flow4Tech:Tokens:AppKey is required", await error, StringComparison.Ordinal);
+            Assert.DoesNotContain("Now listening", await output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+    }
+
     private static Process StartHost(params (string Name, string Value)[] environment)
     {
         var start = new ProcessStartInfo("dotnet", $"\"{Path.Combine(AppContext.BaseDirectory, "Flow4Tech.Api.dll")}\"")

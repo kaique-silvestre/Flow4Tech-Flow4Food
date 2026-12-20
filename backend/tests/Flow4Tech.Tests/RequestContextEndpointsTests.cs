@@ -330,18 +330,6 @@ public sealed class RequestContextEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(request)).StatusCode);
     }
 
-    [Theory]
-    [InlineData("Production")]
-    [InlineData("Staging")]
-    public async Task Outside_development_and_testing_the_host_does_not_boot_without_the_signing_key(string environment)
-    {
-        await using var api = Api(environment, key: null);
-
-        var ex = Assert.ThrowsAny<Exception>(() => api.CreateClient());
-
-        Assert.Contains("Flow4Tech:Tokens:AppKey", ex.ToString(), StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task In_testing_without_a_key_the_host_boots_with_an_ephemeral_key_so_a_token_of_another_process_is_refused()
     {
