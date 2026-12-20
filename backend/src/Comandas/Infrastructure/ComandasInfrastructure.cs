@@ -1623,6 +1623,7 @@ public static class ComandasServices
         services.AddSingleton<ConsultaDoMapaDeMesas>();
         services.TryAddSingleton<OutboxWriter>();
         services.AddSingleton<IComandasStore, PostgresComandasStore>();
+        services.AddSingleton<ILeituraDeComandasDoPeriodo, PostgresLeituraDeComandasDoPeriodo>();
         services.AddSingleton<IEventosDeComandas, OutboxEventosDeComandas>();
         services.AddSingleton<GestaoDeComandas>();
         services.AddSingleton<IRodadasStore, PostgresRodadasStore>();

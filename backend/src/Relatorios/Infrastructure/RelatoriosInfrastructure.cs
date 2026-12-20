@@ -217,7 +217,7 @@ internal sealed class Contagem
 }
 
 /// <summary>
-/// The read model on PostgreSQL. Reads touch ONLY the three <c>relatorio_*</c> tables (never <c>comandas</c> or <c>pagamentos</c>), so a heavy report cannot contend with the salão, and run in a read-only
+/// The read model on PostgreSQL. Reads touch ONLY the <c>relatorio_*</c> tables and the events of the outbox (never <c>comandas</c> or <c>pagamentos</c>), so a heavy report cannot contend with the salão, and run in a read-only
 /// transaction with a timeout. RLS filters by organization; no query names it.
 /// </summary>
 public sealed class PostgresRelatoriosStore : IRelatoriosStore
@@ -846,6 +846,7 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<ProjetorDeRelatorios>();
         services.AddSingleton<IReconstrutorDeRelatorios, ReconstrutorDeRelatorios>();
         services.AddSingleton<GestaoDeRelatorios>();
+        services.AddSingleton<ExportacaoDeVendasDoPeriodo>();
         services.AddSingleton<IDashboardStore, PostgresDashboardStore>();
         services.AddSingleton<GestaoDoDashboard>();
         services.AddSingleton<IPainelAoVivoStore, PostgresPainelAoVivoStore>();

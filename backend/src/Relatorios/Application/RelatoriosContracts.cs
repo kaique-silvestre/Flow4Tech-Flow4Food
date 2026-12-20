@@ -64,6 +64,18 @@ public interface INomesDeContas
 public interface IDiaDoRelatorio
 {
     Task<DateOnly> DoInstanteAsync(OrganizationContext organization, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The unit's time zone and rollover read ONCE for a whole window, so a caller that places thousands of instants on their operating day asks the settings a handful of times, not once per row. When the zone or
+    /// the rollover changed inside the window, each instant is placed by the rule that was in force at it.
+    /// </summary>
+    Task<IClassificadorDeDia> ClassificadorAsync(OrganizationContext organization, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken);
+}
+
+/// <summary>Places an instant of a window on its operating day without reading anything.</summary>
+public interface IClassificadorDeDia
+{
+    DateOnly DoInstante(DateTimeOffset at);
 }
 
 public sealed record FiltroDeVendas(DateOnly Dia, Guid UnidadeId, Guid? OperadorId, string? Metodo);

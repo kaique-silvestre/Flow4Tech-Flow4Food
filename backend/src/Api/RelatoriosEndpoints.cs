@@ -321,6 +321,28 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        // Every comanda and every payment of a period of the active unit (arquivo=comandas or arquivo=pagamentos), for typing the sales into the old system if the house goes back (F4-0256).
+        // Same two permissions as the other exports; audited; a period over a month or over the row limit is refused, never cut.
+        app.MapGet("/relatorios/exportar-vendas", async (string? arquivo, DateOnly? de, DateOnly? ate, RequestContextAccessor request, ExportacaoDeVendasDoPeriodo exportacao, CancellationToken cancellationToken) =>
+            {
+                var r = await exportacao.ExportarAsync(request, arquivo, de, ate, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDaExportacaoDeVendas.Ok => Results.File(Encoding.UTF8.GetBytes(r.Arquivo!.Conteudo), "text/csv; charset=utf-8", r.Arquivo.Nome),
+                    ResultadoDaExportacaoDeVendas.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+                    ResultadoDaExportacaoDeVendas.ExcedeOLimite => Results.Json(new RelatorioErro("excede-o-limite"), statusCode: StatusCodes.Status422UnprocessableEntity),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("exportarVendasDoPeriodo")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.Exportar)
+            .Produces<string>(StatusCodes.Status200OK, "text/csv")
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<RelatorioErro>(StatusCodes.Status422UnprocessableEntity);
+
 
         app.MapGet("/relatorios/dre", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
             {

@@ -14,6 +14,12 @@ public static class RegrasDeRelatorio
     /// <summary>The longest period one history query may cover (a year and a day), so a query stays bounded.</summary>
     public const int MaximoDeDias = 366;
 
+    /// <summary>The longest period one export of comandas and payments may cover (F4-0256): a month, because the file is built whole in memory.</summary>
+    public const int MaximoDeDiasDaExportacao = 31;
+
+    /// <summary>The most rows one export file may hold; past it the request is refused, never cut.</summary>
+    public const int MaximoDeLinhasDaExportacao = 50_000;
+
     public const int LimiteDaListaPadrao = 50;
 
     public const int LimiteDaListaMaximo = 200;
@@ -25,6 +31,8 @@ public static class RegrasDeRelatorio
     public static bool Fechado(DateOnly dia, DateOnly hoje) => dia < hoje;
 
     public static bool PeriodoValido(DateOnly de, DateOnly ate) => de <= ate && ate.DayNumber - de.DayNumber < MaximoDeDias;
+
+    public static bool PeriodoDeExportacaoValido(DateOnly de, DateOnly ate) => de <= ate && ate.DayNumber - de.DayNumber < MaximoDeDiasDaExportacao;
 
     public static int Limite(int? pedido) => pedido is null ? LimiteDaListaPadrao : Math.Clamp(pedido.Value, 1, LimiteDaListaMaximo);
 

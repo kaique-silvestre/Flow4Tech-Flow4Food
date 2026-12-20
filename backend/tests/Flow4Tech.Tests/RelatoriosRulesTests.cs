@@ -46,6 +46,16 @@ public sealed class RelatoriosRulesTests
         Assert.True(RegrasDeRelatorio.PeriodoValido(dia, dia));
         Assert.True(RegrasDeRelatorio.PeriodoValido(dia, dia.AddDays(365)));
         Assert.False(RegrasDeRelatorio.PeriodoValido(dia, dia.AddDays(366)));
+    }
+
+    [Fact]
+    public void An_export_period_is_at_most_a_month_and_never_backwards()
+    {
+        var dia = new DateOnly(2026, 3, 10);
+        Assert.True(RegrasDeRelatorio.PeriodoDeExportacaoValido(dia, dia));
+        Assert.True(RegrasDeRelatorio.PeriodoDeExportacaoValido(dia, dia.AddDays(30)));
+        Assert.False(RegrasDeRelatorio.PeriodoDeExportacaoValido(dia, dia.AddDays(31)));
+        Assert.False(RegrasDeRelatorio.PeriodoDeExportacaoValido(dia, dia.AddDays(-1)));
         Assert.False(RegrasDeRelatorio.PeriodoValido(dia.AddDays(1), dia));
     }
 

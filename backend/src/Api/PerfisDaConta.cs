@@ -8,7 +8,9 @@ using Flow4Tech.Comandas.Application;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Authorization;
+using Flow4Tech.Kernel.Settings;
 using Flow4Tech.Organizacao.Application;
+using Flow4Tech.Organizacao.Domain;
 using Flow4Tech.Pagamentos.Application;
 using Flow4Tech.Permissoes.Application;
 using Flow4Tech.Relatorios.Application;
@@ -248,7 +250,7 @@ internal sealed class ConsultasDosRelatorios(ICardapioStore cardapio, IContaStor
 }
 
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
-internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio
+internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda, ISettings settings, IConfiguracoesStore versoes) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio
 {
     Task<DateOnly> IDiaDeValidade.HojeAsync(OrganizationContext organization, CancellationToken cancellationToken) => AtualAsync(organization, cancellationToken);
 
@@ -258,10 +260,61 @@ internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, Ag
         return agenda.DiaOperacionalAsync(organization.OrganizationId, organization.UnitId == Guid.Empty ? null : organization.UnitId, at, cancellationToken);
     }
 
+    public async Task<IClassificadorDeDia> ClassificadorAsync(OrganizationContext organization, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        var org = organization.OrganizationId;
+        Guid? unidade = organization.UnitId == Guid.Empty ? null : organization.UnitId;
+
+        // The rule in force at the start, plus the rule that starts at each version of the zone or the rollover (organization or unit layer) that takes effect inside the window.
+        var inicios = new SortedSet<DateTimeOffset> { desde };
+        foreach (var chave in new[] { OrganizacaoSettings.FusoHorario.Key, OrganizacaoSettings.ViradaDoDia.Key })
+        {
+            foreach (var escopo in unidade is null ? [(Guid?)null] : new Guid?[] { null, unidade })
+            {
+                foreach (var versao in await versoes.HistoricoAsync(org, chave, escopo, cancellationToken))
+                {
+                    if (versao.VigenteAPartirDe > desde && versao.VigenteAPartirDe < ate)
+                    {
+                        inicios.Add(versao.VigenteAPartirDe);
+                    }
+                }
+            }
+        }
+
+        List<(DateTimeOffset Inicio, TimeZoneInfo Fuso, TimeOnly Virada)> regras = [];
+        foreach (var inicio in inicios)
+        {
+            var fuso = (await settings.ResolveAsync(OrganizacaoSettings.FusoHorario, org, unidade, inicio, cancellationToken)).Value;
+            var virada = (await settings.ResolveAsync(OrganizacaoSettings.ViradaDoDia, org, unidade, inicio, cancellationToken)).Value;
+            regras.Add((inicio, TimeZoneInfo.FindSystemTimeZoneById(fuso), TimeOnly.ParseExact(virada, "HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        return new ClassificadorDeDiaPorRegras(regras);
+    }
+
     public Task<DateOnly> AtualAsync(OrganizationContext organization, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(organization);
         return resolver.CurrentAsync(organization.OrganizationId, organization.UnitId == Guid.Empty ? null : organization.UnitId, cancellationToken);
+    }
+}
+
+/// <summary>Places an instant on its operating day by the zone and rollover that were in force at it (no read: the rules were fetched once for the whole window).</summary>
+internal sealed class ClassificadorDeDiaPorRegras(IReadOnlyList<(DateTimeOffset Inicio, TimeZoneInfo Fuso, TimeOnly Virada)> regras) : IClassificadorDeDia
+{
+    public DateOnly DoInstante(DateTimeOffset at)
+    {
+        var regra = regras[0];
+        foreach (var r in regras)
+        {
+            if (r.Inicio <= at)
+            {
+                regra = r;
+            }
+        }
+
+        return AgendaDeFuncionamento.DiaOperacional(TimeZoneInfo.ConvertTime(at, regra.Fuso).DateTime, regra.Virada);
     }
 }
 

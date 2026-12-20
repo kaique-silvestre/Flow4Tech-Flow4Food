@@ -10,8 +10,8 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done (ensaio local com dados sintéticos; falta o ensaio em staging e as lacunas do dono no roteiro)
 
-- [ ] Exportação traz cada comanda e pagamento do período e fecha ao centavo
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados
-- [ ] Ensaio local do roteiro completo registrado com tempos
+- [x] Exportação traz cada comanda e pagamento do período e fecha ao centavo
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados
+- [x] Ensaio local do roteiro completo registrado com tempos

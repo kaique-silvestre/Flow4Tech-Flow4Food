@@ -394,6 +394,7 @@ public static class PagamentosServices
         services.TryAddSingleton<OutboxWriter>();
         services.AddSingleton<IPagamentosStore, PostgresPagamentosStore>();
         services.AddSingleton<IEstornosStore, PostgresEstornosStore>();
+        services.AddSingleton<ILeituraDePagamentosDoPeriodo, PostgresLeituraDePagamentosDoPeriodo>();
         services.AddSingleton<IMetodosDePagamentoStore, PostgresMetodosDePagamentoStore>();
         services.AddSingleton<GestaoDeMetodosDePagamento>();
         services.AddSingleton<IEventosDePagamentos, OutboxEventosDePagamentos>();
