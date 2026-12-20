@@ -59,3 +59,15 @@ public static class SenhaDeAdministrador
     public static bool Valida(string? senha) =>
         senha is { Length: <= LimiteDeEntrada } && Normalizar(senha) is { } normalizada && new StringInfo(normalizada).LengthInTextElements is >= Minimo and <= Maximo;
 }
+
+/// <summary>Who may be created or changed through the screen: a delegated administrator has one of the four factory profiles. The super admin profile is never offered (the only one comes from the console).</summary>
+public static class PerfilDeDelegado
+{
+    public static bool Oferecido(string? perfil) => perfil is not null && PerfisDaPlataforma.Delegados.Contains(perfil);
+
+    public static bool NomeValido(string? nome, out string limpo)
+    {
+        limpo = nome?.Trim() ?? string.Empty;
+        return limpo.Length is >= 1 and <= 120;
+    }
+}

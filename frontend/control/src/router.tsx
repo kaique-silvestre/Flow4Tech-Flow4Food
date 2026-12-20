@@ -1,12 +1,18 @@
+import { Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { aoEncerrarSessao, lerSessao, restaurar } from "./api";
 import { EntrarPage } from "./EntrarPage";
 import { type Caminho, telas } from "./menu";
 import { NovaSenhaPage } from "./NovaSenhaPage";
 import { Shell } from "./Shell";
 import { TelaPage } from "./TelaPage";
+
+/** The administrators screen brings the dialog and tabs of the design system: its own chunk, so the entry the sign-in loads stays small (bundle budget). */
+const AdministradoresPage = lazy(() =>
+  import("./features/administradores/AdministradoresPage").then((m) => ({ default: m.AdministradoresPage })),
+);
 
 /** When a session ends nothing the query cache holds (who, permissions) stays for the next person. */
 function Raiz() {
@@ -89,11 +95,11 @@ const appLayout = createRoute({
 });
 
 /** One empty route per item of the menu; the path is a literal so links and redirects stay typed. */
-const telaRoute = <P extends Caminho>(path: P) =>
+const telaRoute = <P extends Caminho>(path: P, Conteudo?: () => ReactNode) =>
   createRoute({
     getParentRoute: () => appLayout,
     path,
-    component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path} />,
+    component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path}>{Conteudo?.()}</TelaPage>,
   });
 
 const telaRoutes = [
@@ -105,7 +111,11 @@ const telaRoutes = [
   telaRoute("/comunicados"),
   telaRoute("/operacao"),
   telaRoute("/auditoria"),
-  telaRoute("/administradores"),
+  telaRoute("/administradores", () => (
+    <Suspense fallback={<Skeleton rows={4} label="Carregando" />}>
+      <AdministradoresPage />
+    </Suspense>
+  )),
   telaRoute("/configuracoes"),
 ];
 

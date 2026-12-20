@@ -37,6 +37,9 @@ public static class PerfisDaPlataforma
     /// <summary>The profile keys, factory order.</summary>
     public static IReadOnlyList<string> Chaves { get; } = [Super, Suporte, Financeiro, Operacoes, Leitura];
 
+    /// <summary>The profiles a delegated administrator can have (every factory profile but the super admin, which only the console creates).</summary>
+    public static IReadOnlyList<string> Delegados { get; } = [Suporte, Financeiro, Operacoes, Leitura];
+
     public static bool Existe(string? chave) => chave is not null && Fabrica.ContainsKey(chave);
 
     /// <summary>The permissions of the profile (empty for an unknown key: deny by default), in catalog order.</summary>

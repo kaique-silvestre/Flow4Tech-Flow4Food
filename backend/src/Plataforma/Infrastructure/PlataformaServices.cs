@@ -30,6 +30,7 @@ public static class PlataformaServices
         });
         services.AddSingleton<AcessoDoControl>();
         services.AddSingleton<CriacaoDoSuperAdmin>();
+        services.AddSingleton<GestaoDeAdministradores>();
         // The platform engine is registered as itself, NOT as IAuthorizationEngine: the organizations' engine keeps that registration.
         services.AddSingleton<AutorizacaoDaPlataforma>();
         return services;

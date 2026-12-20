@@ -38,7 +38,19 @@ public sealed class Administrador(
     public override string ToString() => "[administrador]";
 }
 
-public sealed record NovoAdministrador(Guid Id, string Nome, string Email, string Perfil, bool SuperAdmin, string SenhaHash, DateTimeOffset? TemporariaExpiraEm, DateTimeOffset CriadoEm);
+public sealed record NovoAdministrador(Guid Id, string Nome, string Email, string Perfil, bool SuperAdmin, string SenhaHash, DateTimeOffset? TemporariaExpiraEm, DateTimeOffset CriadoEm, Guid? CriadoPor = null);
+
+/// <summary>One line of the administrators list. The last login is the latest session row (a sign-in or a password change).</summary>
+public sealed record ResumoDeAdministrador(Guid Id, string Nome, string Email, string Perfil, bool SuperAdmin, bool Ativo, bool Pendente, DateTimeOffset? UltimoLoginEm, string? UltimoIp);
+
+/// <summary>The file of one administrator. Never carries the hash or the credential.</summary>
+public sealed record FichaDeAdministrador(
+    ResumoDeAdministrador Resumo,
+    DateTimeOffset CriadoEm,
+    string? CriadoPor,
+    int SessoesAtivas,
+    DateTimeOffset? DesativadoEm,
+    string? DesativadoPor);
 
 /// <summary>Administrators storage. Every member runs INSIDE a platform unit of work (<see cref="IUnidadeDaPlataforma"/>).</summary>
 public interface IAdministradores
@@ -55,6 +67,16 @@ public interface IAdministradores
 
     /// <summary>Stores the new hash, clears the forced change and the temporary deadline and bumps the credential version (ends every session of the old password). False when the administrator is not active.</summary>
     Task<bool> TrocarSenhaAsync(Guid id, string novoHash, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ResumoDeAdministrador>> ListarAsync(CancellationToken cancellationToken);
+
+    Task<FichaDeAdministrador?> ObterFichaAsync(Guid id, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Deactivates a delegated administrator; false when it is already off, unknown or the super admin (never touched).</summary>
+    Task<bool> DesativarAsync(Guid id, Guid por, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Changes the profile of an ACTIVE delegated administrator; false for unknown, off or the super admin.</summary>
+    Task<bool> MudarPerfilAsync(Guid id, string perfil, CancellationToken cancellationToken);
 }
 
 public sealed record NovaSessaoDoControl(Guid Id, Guid AdministradorId, int VersaoCredencial, bool DeveTrocarSenha, DateTimeOffset CriadaEm, DateTimeOffset ExpiraInatividadeEm, DateTimeOffset ExpiraEm, string? Ip, string? Agente);
@@ -95,6 +117,14 @@ public interface ISessoesDoControl
 
     /// <summary>Revokes a LIVE session; false when it was already revoked.</summary>
     Task<bool> RevogarAsync(Guid sessaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every live session of the administrator; returns how many.</summary>
+    Task<int> RevogarDoAdministradorAsync(Guid administradorId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Stamps that the person retyped the password in THIS session now (the window that lets them change administrators).</summary>
+    Task MarcarReautenticacaoAsync(Guid sessaoId, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    Task<DateTimeOffset?> ObterReautenticacaoAsync(Guid sessaoId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -128,4 +158,9 @@ public static class PlataformaAuditActions
     public const string TrocarSenha = "administrador:trocar-senha";
     public const string CriarSuper = "administrador:criar-super";
     public const string RefreshReutilizado = "administrador:refresh-reutilizado";
+    public const string Criar = "administrador:criar";
+    public const string Desativar = "administrador:desativar";
+    public const string MudarPerfil = "administrador:mudar-perfil";
+    public const string Reautenticar = "administrador:reautenticar";
+    public const string ReautenticarFalhar = "administrador:reautenticar-falhar";
 }

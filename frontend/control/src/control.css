@@ -312,6 +312,63 @@ body {
   font-size: var(--f4-text-meta);
 }
 
+/* Administradores (F4-0279) */
+.ct-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--f4-space-2);
+  margin-block: var(--f4-space-3);
+}
+
+.ct-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.ct-pessoa {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.ct-pessoa small {
+  display: block;
+  color: var(--f4-ink-muted);
+}
+
+.ct-tabela {
+  overflow-x: auto;
+}
+
+.ct-matriz {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ct-matriz th,
+.ct-matriz td {
+  padding: var(--f4-space-2) var(--f4-space-3);
+  border-bottom: 1px solid var(--f4-border);
+  text-align: center;
+}
+
+.ct-matriz th:first-child {
+  text-align: start;
+}
+
+.ct-matriz th[scope="row"] {
+  font-weight: 500;
+}
+
+.ct-matriz code {
+  font-size: var(--f4-text-meta);
+}
+
+.ct-matriz .f4-tag {
+  margin-inline-start: var(--f4-space-2);
+}
+
 /* A small screen only shortens the menu to a strip above the content: the Control Tower is built for a computer. */
 @media (max-width: 760px) {
   .ct-app {

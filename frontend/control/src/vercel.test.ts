@@ -18,6 +18,14 @@ describe("vercel.json of the control front", () => {
     }
   });
 
+  it("sends the data routes under /control/api to the API too, before the catch-all (a screen path is never an API path)", () => {
+    const indiceDoCoringa = vercel.rewrites.findIndex((r) => r.destination === "/index.html");
+    const dados = vercel.rewrites.findIndex((r) => r.source.startsWith("/control/api/"));
+    expect(dados).toBeGreaterThanOrEqual(0);
+    expect(dados).toBeLessThan(indiceDoCoringa);
+    expect(vercel.rewrites[dados]?.destination).toBe("https://flow4tech-api-staging.up.railway.app/control/api/:path*");
+  });
+
   it("keeps the security headers of the app", () => {
     const chaves = vercel.headers.flatMap((h) => h.headers.map((x) => x.key));
     expect(chaves).toEqual(

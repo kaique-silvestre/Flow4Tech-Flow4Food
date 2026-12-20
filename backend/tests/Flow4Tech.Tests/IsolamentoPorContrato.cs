@@ -374,6 +374,13 @@ internal static class IsolamentoRegistro
         ["controlSair"] = Publica + " Encerra so a sessao do administrador que a chama.",
         ["controlTrocarSenha"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): age so sobre a senha do proprio administrador, sem dado de organizacao.",
         ["controlEu"] = "Sessao de administrador da plataforma (realm control): le o perfil do proprio administrador, sem dado de organizacao.",
+        ["controlReautenticar"] = "Sessao de administrador da plataforma (realm control, permissao admin_plataforma:gerenciar): confere a senha do proprio administrador e marca a propria sessao; sem dado de organizacao (PlataformaEntradaEndpointsTests).",
+        ["controlPerfis"] = "Sessao de administrador da plataforma (realm control): catalogo fixo de perfis e permissoes da plataforma, sem dado de organizacao.",
+        ["controlAdministradores"] = "Sessao de administrador da plataforma (realm control): lista as contas da plataforma (tabela sem organizacao_id), sem dado de organizacao.",
+        ["controlAdministrador"] = "Sessao de administrador da plataforma (realm control): ficha de uma conta da plataforma, sem dado de organizacao.",
+        ["controlCriarAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: cria conta da plataforma, sem dado de organizacao.",
+        ["controlDesativarAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: desativa conta da plataforma e encerra as sessoes dela, sem dado de organizacao.",
+        ["controlMudarPerfilDoAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: muda o perfil de uma conta da plataforma, sem dado de organizacao.",
     };
 
     /// <summary>

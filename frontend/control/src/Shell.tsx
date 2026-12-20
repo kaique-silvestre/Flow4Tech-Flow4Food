@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAdministrador } from "./administrador";
 import { sair, useSessao } from "./api";
+import { nomeDoPerfil } from "./features/administradores/perfis";
 import { menuFiltrado } from "./menu";
 
 function iniciais(nome: string): string {
@@ -78,7 +79,7 @@ export function Shell() {
             </span>
             <span className="ct-eu-texto">
               <b>{dados.nome}</b>
-              <small>{dados.perfil}</small>
+              <small>{nomeDoPerfil(dados.perfil)}</small>
             </span>
             <Button variant="ghost" size="sm" iconOnly aria-label="Sair" onClick={() => void aoSair()}>
               <Icon name="logout" size={18} />

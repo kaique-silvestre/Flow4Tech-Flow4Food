@@ -23,6 +23,9 @@ public sealed record OpcoesDoControl
     /// <summary>Slides the inactivity limit at most this often.</summary>
     public TimeSpan IntervaloDeAtividade { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long a retyped password lets the session change administrators (S13).</summary>
+    public TimeSpan Reautenticacao { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>The environment label the bar shows ("producao", "homologacao", "desenvolvimento").</summary>
     public string Ambiente { get; init; } = "producao";
 }
