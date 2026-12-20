@@ -10,9 +10,9 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** em andamento (ferramenta integrada; a medição oficial espera o F4-0265 e a máquina livre)
 
-- [ ] Semente fixa gera sempre os mesmos dados; recusa banco que não seja local
+- [x] Semente fixa gera sempre os mesmos dados; recusa banco que não seja local
 - [ ] Uma casa com 1.500 comandas por dia ao lado de outras duas organizações
 - [ ] Relatório versionado com máquina, commit, volume, p95, erros e fila do outbox contra as metas de `02b`
 - [ ] Medição feita com a máquina sem outra carga; meta não atingida vira ticket com a causa

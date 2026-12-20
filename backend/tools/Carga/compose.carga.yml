@@ -1,0 +1,89 @@
+# Load-test stack (F4-0252). Own project name, own volume, own loopback ports: it never touches the day-to-day compose or any other stack.
+# Same two-credential model as production (owner migrates, restricted flow4tech_app serves, RLS enforced). Throwaway local passwords.
+# CPU and memory are limited on purpose so a measurement says what a small instance holds, not what the laptop holds.
+# Run from the repository root:  docker compose -f backend/tools/Carga/compose.carga.yml up -d --build db migrate api
+# Never in CI, never against staging or production (docs/runbooks/carga.md).
+name: flow4tech-carga
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: flow4tech
+      POSTGRES_PASSWORD: flow4tech
+      POSTGRES_DB: flow4tech
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=200", "-c", "synchronous_commit=on"]
+    ports:
+      - "127.0.0.1:${CARGA_DB_PORT:-57432}:5432"
+    volumes:
+      - carga-db:/var/lib/postgresql/data
+    cpus: 2
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flow4tech -d flow4tech"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+    entrypoint: ["dotnet", "Flow4Tech.Migrator.dll"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://flow4tech:flow4tech@db:5432/flow4tech
+      APP_DB_PASSWORD: flow4tech_app_carga
+      DATABASE_URL: postgres://flow4tech_app:flow4tech_app_carga@db:5432/flow4tech
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ../../..
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://flow4tech_app:flow4tech_app_carga@db:5432/flow4tech
+      PORT: "8080"
+      Flow4Tech__Tokens__AppKey: carga-only-token-key-throwaway-0123456789abcdef
+    ports:
+      - "127.0.0.1:${CARGA_API_PORT:-57080}:8080"
+    cpus: 2
+    mem_limit: 1g
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Volume generator and checks (profile "gerador"): same machine limits as the rest, reaches the database by the compose network.
+  gerador:
+    profiles: ["gerador"]
+    build:
+      context: ../../..
+      dockerfile: backend/tools/Carga/Dockerfile
+    environment:
+      CARGA_OWNER_URL: postgres://flow4tech:flow4tech@db:5432/flow4tech
+      CARGA_APP_URL: postgres://flow4tech_app:flow4tech_app_carga@db:5432/flow4tech
+      CARGA_PASSWORD: carga-local-throwaway-password
+      CARGA_OUT: /out
+    volumes:
+      - ./out:/out
+    cpus: 2
+    mem_limit: 2g
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # k6 pinned by digest (v2.4.0). Scripts read-only; results in ./out. The API is reached by the service name, never by a published port.
+  k6:
+    profiles: ["k6"]
+    image: grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    environment:
+      BASE_URL: http://api:8080
+    volumes:
+      - ./k6:/scripts:ro
+      - ./out:/out
+    cpus: 2
+    mem_limit: 1g
+
+volumes:
+  carga-db:
