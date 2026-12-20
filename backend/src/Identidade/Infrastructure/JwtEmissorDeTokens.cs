@@ -57,6 +57,17 @@ public sealed class JwtEmissorDeTokens : IEmissorDeTokens
             Key(options.AppKeyPrevious, "Flow4Tech:Tokens:AppKeyPrevious", required: false));
         if (Key(options.ControlKey, "Flow4Tech:Tokens:ControlKey", required: false) is { } control)
         {
+            // One key for both realms would let a token of one be forged from the other's secret (the audience alone would then be the only wall).
+            if (string.Equals(options.ControlKey, options.AppKey, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Flow4Tech:Tokens:ControlKey must differ from Flow4Tech:Tokens:AppKey.");
+            }
+
+            if (string.Equals(options.ControlKey, options.AppKeyPrevious, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Flow4Tech:Tokens:ControlKey must differ from Flow4Tech:Tokens:AppKeyPrevious.");
+            }
+
             _keys[RealmDeToken.Control] = new RealmKeys(control, null);
         }
 

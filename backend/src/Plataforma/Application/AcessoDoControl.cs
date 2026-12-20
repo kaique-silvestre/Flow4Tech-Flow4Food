@@ -78,7 +78,7 @@ public sealed class AcessoDoControl(
         var agora = clock.UtcNow;
         if (tentativas.Bloqueada(chave, agora))
         {
-            log.Write(LogSeverity.Warning, "control.login-bloqueado", new Dictionary<string, object?> { ["ip"] = Resumo(cliente.Ip) });
+            log.Write(LogSeverity.Warning, "control.login-bloqueado", new Dictionary<string, object?> { ["ip"] = cliente.Ip });
             return null; // a locked attempt does no lookup and no hashing
         }
 
@@ -106,7 +106,7 @@ public sealed class AcessoDoControl(
         if (administrador is null || !correta || !administrador.Ativo || vencida)
         {
             tentativas.RegistrarFalha(chave, agora);
-            log.Write(LogSeverity.Warning, "control.login-falhou", new Dictionary<string, object?> { ["ip"] = Resumo(cliente.Ip), ["conhecido"] = administrador is not null });
+            log.Write(LogSeverity.Warning, "control.login-falhou", new Dictionary<string, object?> { ["ip"] = cliente.Ip, ["conhecido"] = administrador is not null });
             if (administrador is not null)
             {
                 var motivo = !correta ? "senha-invalida" : !administrador.Ativo ? "administrador-desativado" : "credencial-temporaria-vencida";
@@ -361,7 +361,7 @@ public sealed class AcessoDoControl(
     /// <summary>Tells the super admin that an administrator signed in (best effort: the sign-in is already recorded in the trail, so a mail outage never blocks it).</summary>
     private async Task AvisarAsync(Administrador administrador, ClienteDoControl cliente, CancellationToken cancellationToken)
     {
-        log.Write(LogSeverity.Information, "control.login", new Dictionary<string, object?> { ["administrador"] = administrador.Id, ["ip"] = Resumo(cliente.Ip) });
+        log.Write(LogSeverity.Information, "control.login", new Dictionary<string, object?> { ["administrador"] = administrador.Id, ["ip"] = cliente.Ip });
         try
         {
             var super = await unidade.ExecutarAsync(ct => administradores.ObterSuperAsync(ct), cancellationToken);
@@ -383,11 +383,10 @@ public sealed class AcessoDoControl(
 
     private static string NovoRefresh() => PrefixoDoRefresh + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
+    // The technical log carries the whole address, like the session row and the platform trail already do (an unsalted hash of an IPv4 address is reversible by trying all 2^32, so it would hide nothing).
     private static byte[] HashDe(string refresh) => SHA256.HashData(Encoding.UTF8.GetBytes(refresh));
 
     private static DateTimeOffset Menor(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
 
     private static string? Limitar(string? texto, int maximo) => texto is null ? null : texto.Length <= maximo ? texto : texto[..maximo];
-
-    private static string? Resumo(string? ip) => ip is null ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ip)))[..8];
 }
