@@ -73,9 +73,8 @@ public sealed partial class InsumosEndpointsTests
 
         _ = await RcmComandaAsync(client, t.Dono, pizza, agua, "Mesa 2");
         var (comanda, _, _) = await RcmComandaAsync(client, t.Dono, pizza, agua, "Mesa 1");
-        await OkAsync(client, $"/comandas/{comanda}/pagamentos", t.Dono, new { pagamentoId = Guid.NewGuid().ToString("D"), recebidoCentavos = 10_450, versao = (await ContaAsync(client, t.Dono, comanda)).Versao });
 
-        // The stream opens with the panel as it is, before the sale closes.
+        // The stream opens with the panel as it is, before the sale is paid: the outbox worker runs every second and counts a payment as soon as it sees it (F4-0273).
         using var abrir = new HttpRequestMessage(HttpMethod.Get, new Uri($"{AoVivo}/fluxo", UriKind.Relative));
         abrir.Headers.Authorization = new AuthenticationHeaderValue("Bearer", t.Dono);
         using var resposta = await client.SendAsync(abrir, HttpCompletionOption.ResponseHeadersRead);
@@ -85,10 +84,11 @@ public sealed partial class InsumosEndpointsTests
         var aberto = await LerPainelDoFluxoAsync(leitor, _ => true, TimeSpan.FromSeconds(20));
         Assert.Equal(0L, aberto.Faturamento!.DiaCentavos);
 
+        await OkAsync(client, $"/comandas/{comanda}/pagamentos", t.Dono, new { pagamentoId = Guid.NewGuid().ToString("D"), recebidoCentavos = 10_450, versao = (await ContaAsync(client, t.Dono, comanda)).Versao });
         var horaDoFechamento = DateTime.UtcNow.Hour;
         await OkAsync(client, $"/comandas/{comanda}/fechar", t.Dono, new { versao = await VersaoAsync(client, t.Dono, comanda) });
         var relogio = Stopwatch.StartNew();
-        var depois = await LerPainelDoFluxoAsync(leitor, p => p.Faturamento!.DiaCentavos == 10_450L, TimeSpan.FromSeconds(30));
+        var depois = await LerPainelDoFluxoAsync(leitor, p => p.Faturamento!.DiaCentavos == 10_450L && p.Comandas!.FechadasHoje == 1, TimeSpan.FromSeconds(30));
         // The design budget is 5 s (outbox 1 s + shared validity 2 s + stream interval 1 s, about 4 s); the bound here is looser so a loaded CI machine does not make the test flaky.
         Assert.True(relogio.Elapsed < TimeSpan.FromSeconds(10), $"the panel took {relogio.Elapsed} to follow the sale");
         Assert.Equal((1, 1), (depois.Comandas!.Abertas, depois.Comandas.FechadasHoje));

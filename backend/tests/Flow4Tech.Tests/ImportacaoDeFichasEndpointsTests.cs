@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using Flow4Tech.Identidade.Application;
@@ -592,37 +594,46 @@ public sealed partial class InsumosEndpointsTests
         _ = await InsumoComSaldoAsync(client, tokens.Dono, "Tomate", 1000m, 5000);
         static string Planilha(int de, int ate) => FichasCabecalho + string.Concat(Enumerable.Range(de, ate - de).SelectMany(i => new[] { $"Produto {i:000};Queijo;{(i % 90) + 1};g\r\n", $"Produto {i:000};Tomate;2;g\r\n" }));
 
+        async Task<(int Aplicar, int Desfazer)> ContarAsync2(int de, int ate)
+        {
+            var id = Guid.NewGuid();
+            var aplicar = await ComandosDoPedidoAsync(client, tokens.Dono, FichasImp, FiAplicar(id, Planilha(de, ate)), HttpStatusCode.Created);
+            return (aplicar, await ComandosDoPedidoAsync(client, tokens.Dono, $"{FichasImp}/{id}/desfazer", null, HttpStatusCode.OK));
+        }
+
+        var pouco = await ContarAsync2(0, 4);
+        var muito = await ContarAsync2(4, 60);
+        Assert.True(muito.Aplicar - pouco.Aplicar <= 3, $"apply: {pouco.Aplicar} commands for 4 recipes, {muito.Aplicar} for 56");
+        Assert.True(muito.Desfazer - pouco.Desfazer <= 3, $"undo: {pouco.Desfazer} commands for 4 recipes, {muito.Desfazer} for 56");
+    }
+
+    /// <summary>
+    /// Sends a POST and returns how many database commands it ran. They are told apart by the trace id of the request: the other test classes run in parallel in this process and every test container
+    /// uses the same database name, so counting by database also counted theirs (F4-0273).
+    /// </summary>
+    private static async Task<int> ComandosDoPedidoAsync(HttpClient client, string token, string rota, object? corpo, HttpStatusCode esperado)
+    {
+        var trace = ActivityTraceId.CreateRandom();
         var comandos = 0;
-        var banco = new NpgsqlConnectionStringBuilder(_appConnection).Database;
-        using var ouvinte = new System.Diagnostics.ActivityListener
+        using var ouvinte = new ActivityListener
         {
             ShouldListenTo = fonte => fonte.Name == "Npgsql",
-            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllData,
-            // Other test classes run in parallel in this process, each on its own database: only the commands of this one's database count.
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             ActivityStopped = a =>
             {
-                if ((a.GetTagItem("db.name") ?? a.GetTagItem("db.namespace")) as string == banco)
+                if (a.TraceId == trace)
                 {
                     _ = Interlocked.Increment(ref comandos);
                 }
             },
         };
-        System.Diagnostics.ActivitySource.AddActivityListener(ouvinte);
-
-        async Task<(int Aplicar, int Desfazer)> ContarAsync2(int de, int ate)
-        {
-            var id = Guid.NewGuid();
-            var antes = Volatile.Read(ref comandos);
-            _ = await FiApplyAsync(client, tokens.Dono, Planilha(de, ate), id: id);
-            var meio = Volatile.Read(ref comandos);
-            _ = await FiBodyAsync<FiDesfeita>(await SendAsync(client, HttpMethod.Post, $"{FichasImp}/{id}/desfazer", tokens.Dono), HttpStatusCode.OK);
-            return (meio - antes, Volatile.Read(ref comandos) - meio);
-        }
-
-        var pouco = await ContarAsync2(0, 4);
-        var muito = await ContarAsync2(4, 60);
-        Assert.True(pouco.Aplicar > 0 && pouco.Desfazer > 0, "the listener saw no database command: the test measures nothing");
-        Assert.True(muito.Aplicar - pouco.Aplicar <= 3, $"apply: {pouco.Aplicar} commands for 4 recipes, {muito.Aplicar} for 56");
-        Assert.True(muito.Desfazer - pouco.Desfazer <= 3, $"undo: {pouco.Desfazer} commands for 4 recipes, {muito.Desfazer} for 56");
+        ActivitySource.AddActivityListener(ouvinte);
+        using var pedido = new HttpRequestMessage(HttpMethod.Post, new Uri(rota, UriKind.Relative)) { Content = corpo is null ? null : JsonContent.Create(corpo) };
+        pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        pedido.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
+        using var resposta = await client.SendAsync(pedido);
+        Assert.Equal(esperado, resposta.StatusCode);
+        Assert.True(Volatile.Read(ref comandos) > 0, "no command was seen: the trace id did not reach the request");
+        return Volatile.Read(ref comandos);
     }
 }
