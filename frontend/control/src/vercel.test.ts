@@ -18,6 +18,12 @@ describe("vercel.json of the control front", () => {
     }
   });
 
+  it("sends the global parameters and their two sub-routes to the API, not to the SPA screen /configuracoes", () => {
+    const daApi = vercel.rewrites.filter((r) => r.destination.startsWith("https://"));
+    expect(daApi.map((r) => r.source).join(" ")).toContain("parametros");
+    expect(daApi.some((r) => r.source === "/control/parametros/:sub(historico|restaurar)")).toBe(true);
+  });
+
   it("keeps the security headers of the app", () => {
     const chaves = vercel.headers.flatMap((h) => h.headers.map((x) => x.key));
     expect(chaves).toEqual(

@@ -68,6 +68,8 @@ compra:estornar
 compra:importar-nfe
 compra:receber
 compra:registrar
+configuracao-plataforma:restaurar
+configuracao-plataforma:salvar
 configuracao:alterar
 configuracao:restaurar
 conta-pagar:alterar

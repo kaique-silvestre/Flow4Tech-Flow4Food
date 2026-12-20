@@ -1,5 +1,6 @@
 import { Button, EmptyState, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useAdministrador } from "./administrador";
 import { pode, type Tela, telas } from "./menu";
 
@@ -30,7 +31,7 @@ function SemPermissao({ tela, perfil }: { tela: Tela; perfil: string }) {
 }
 
 /** Every screen of the menu is, for now, an empty route with the permission it will ask for; the tickets that follow fill them. */
-export function TelaPage({ id }: { id: string }) {
+export function TelaPage({ id, children }: { id: string; children?: ReactNode }) {
   const tela = telas.find((t) => t.id === id);
   const administrador = useAdministrador();
   if (tela === undefined) {
@@ -59,12 +60,14 @@ export function TelaPage({ id }: { id: string }) {
       <div className="ct-cabeca">
         <h1>{tela.titulo}</h1>
       </div>
-      <section className="ct-vazio" aria-label="Em construção">
-        <h2 className="ct-titulo-cartao">Em construção</h2>
-        <p>
-          Esta tela ainda não existe. Permissão exigida: <Permissoes de={tela} />.
-        </p>
-      </section>
+      {children ?? (
+        <section className="ct-vazio" aria-label="Em construção">
+          <h2 className="ct-titulo-cartao">Em construção</h2>
+          <p>
+            Esta tela ainda não existe. Permissão exigida: <Permissoes de={tela} />.
+          </p>
+        </section>
+      )}
     </>
   );
 }

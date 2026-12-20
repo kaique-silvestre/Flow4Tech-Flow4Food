@@ -37,6 +37,7 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["plataforma_administradores"] = "administrators of the platform (Control Tower identity, D14): no organization owns them; no privilege for the application role, only the platform role uses them",
         ["plataforma_sessoes"] = "sessions of the platform administrators; no privilege for the application role, only the platform role uses them",
         ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_parametros_versoes"] = "versions of the global parameters of the platform (F4-0280); no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 
     [Fact]

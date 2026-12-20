@@ -55,7 +55,7 @@ internal static class ControlRouteExtensions
 /// The door of every <c>/control</c> route, in this order, and every refusal a bare status with an EMPTY body (the reason goes to the technical log only):
 /// <list type="number">
 /// <item>No control signing key configured: 404 (the Control Tower is not exposed).</item>
-/// <item>The address of the caller is not in the allow list (<c>Flow4Tech:Plataforma:IpsPermitidos</c>; the real address behind the proxy is decided by the host): 401, the same as a wrong password.</item>
+/// <item>The address of the caller is not in the allow list (the global parameters, read from the database on every request; <c>Flow4Tech:Plataforma:IpsPermitidos</c> is only the seed; the real address behind the proxy is decided by the host): 401, the same as a wrong password.</item>
 /// <item>A route that needs a session reads the Bearer token of the CONTROL realm: an app token is signed with another key and carries another audience, so it never validates here (and the other way round). Invalid, expired or revoked: 401.</item>
 /// <item>A session that must still change its temporary password reaches only the routes that allow it: 403.</item>
 /// <item>The permission, when the route names one, is decided by the platform engine (<see cref="AutorizacaoDaPlataforma"/>): denied is 403.</item>
@@ -82,7 +82,7 @@ internal sealed class ControlMiddleware(RequestDelegate next)
             return;
         }
 
-        if (!services.GetRequiredService<OpcoesDoControl>().Ips.Permite(context.Connection.RemoteIpAddress))
+        if (!(await services.GetRequiredService<ConfiguracaoDaPlataforma>().IpsAsync(context.RequestAborted)).Permite(context.Connection.RemoteIpAddress))
         {
             log.Write(LogSeverity.Warning, "control.ip-recusado", new Dictionary<string, object?> { ["rota"] = context.Request.Path.Value });
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;

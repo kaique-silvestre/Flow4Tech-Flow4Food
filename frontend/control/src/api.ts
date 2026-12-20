@@ -91,7 +91,7 @@ function pedido(caminho: string, init: RequestInit): Promise<Response> {
 }
 
 /** A request with the bearer token; on a 401 the session is renewed ONCE and the request repeated, and a second 401 ends the session. */
-async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
+export async function chamar(caminho: string, init: RequestInit = {}): Promise<Response> {
   const resposta = await pedido(caminho, init);
   if (resposta.status !== 401 || PUBLICAS.has(caminho)) {
     return resposta;

@@ -1,5 +1,3 @@
-using Flow4Tech.Plataforma.Domain;
-
 namespace Flow4Tech.Plataforma.Application;
 
 /// <summary>
@@ -8,8 +6,11 @@ namespace Flow4Tech.Plataforma.Application;
 /// </summary>
 public sealed record OpcoesDoControl
 {
-    /// <summary>Addresses allowed to reach any <c>/control</c> route (single addresses and ranges). Empty: nobody.</summary>
-    public ListaDeIps Ips { get; init; } = new([]);
+    /// <summary>
+    /// Addresses the host was started with (single addresses and ranges): ONLY the seed of the allow list and its fallback while nobody has saved the global parameters (F4-0280). Once a version exists,
+    /// the list lives in the database and this setting is ignored. Empty with no saved version: nobody.
+    /// </summary>
+    public IReadOnlyList<string> IpsIniciais { get; init; } = [];
 
     public TimeSpan Inatividade { get; init; } = TimeSpan.FromMinutes(30);
 

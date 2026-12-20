@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Salvar exige motivo e cria versão; restaurar versão anterior funciona
 - [ ] Remover o próprio IP ou esvaziar a lista é recusado no servidor

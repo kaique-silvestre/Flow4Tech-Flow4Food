@@ -6,8 +6,12 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/control/:path(login|renovar|sair|trocar-senha|eu)",
+      "source": "/control/:path(login|renovar|sair|trocar-senha|eu|parametros)",
       "destination": "https://flow4tech-api-staging.up.railway.app/control/:path"
+    },
+    {
+      "source": "/control/parametros/:sub(historico|restaurar)",
+      "destination": "https://flow4tech-api-staging.up.railway.app/control/parametros/:sub"
     },
     {
       "source": "/control/assets/:file*",

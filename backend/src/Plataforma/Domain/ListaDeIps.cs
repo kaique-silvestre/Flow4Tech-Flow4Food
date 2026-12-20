@@ -28,6 +28,17 @@ public sealed class ListaDeIps
                 throw new FormatException("A range of the Control Tower allow list is not valid.");
             }
 
+            if (rede.IsIPv4MappedToIPv6)
+            {
+                // An IPv4 address written as ::ffff:a.b.c.d is kept as IPv4: its prefix counts from the IPv4 part (a wider one would cover IPv6 too, which is not what an IPv4 list means).
+                if (prefixo < 96)
+                {
+                    throw new FormatException("A range of the Control Tower allow list is not valid.");
+                }
+
+                prefixo -= 96;
+            }
+
             _entradas.Add((Normalizar(rede), prefixo));
         }
     }

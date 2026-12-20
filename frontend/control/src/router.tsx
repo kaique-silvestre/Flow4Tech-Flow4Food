@@ -1,6 +1,15 @@
+import { Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  lazyRouteComponent,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
+import { Suspense, useEffect } from "react";
 import { aoEncerrarSessao, lerSessao, restaurar } from "./api";
 import { EntrarPage } from "./EntrarPage";
 import { type Caminho, telas } from "./menu";
@@ -96,6 +105,12 @@ const telaRoute = <P extends Caminho>(path: P) =>
     component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path} />,
   });
 
+/** The screen of the settings is its own chunk: the tabs, the sheet and the forms load only for who opens it (the entry stays under its budget). */
+const ConfiguracoesPage = lazyRouteComponent(
+  () => import("./features/configuracoes/ConfiguracoesPage"),
+  "ConfiguracoesPage",
+);
+
 const telaRoutes = [
   telaRoute("/visao-geral"),
   telaRoute("/organizacoes"),
@@ -106,7 +121,17 @@ const telaRoutes = [
   telaRoute("/operacao"),
   telaRoute("/auditoria"),
   telaRoute("/administradores"),
-  telaRoute("/configuracoes"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/configuracoes",
+    component: () => (
+      <TelaPage id="config">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando as configurações" />}>
+          <ConfiguracoesPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
 ];
 
 const routeTree = rootRoute.addChildren([indexRoute, entrarRoute, novaSenhaRoute, appLayout.addChildren(telaRoutes)]);
