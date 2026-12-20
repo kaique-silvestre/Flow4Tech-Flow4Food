@@ -19,3 +19,12 @@
 - [ ] Estoquista e Financeiro entram em Comandas e recebem aviso de falta de permissão
 
 Só o primeiro item foi reconferido no código pelo orquestrador; os demais vêm do relatório do F4-0257 e devem ser reproduzidos antes de corrigir.
+
+## Perfis de fábrica: decisões do dono (achadas no F4-0249)
+Nenhum perfil foi mudado. Diferenças contra `02d`, conferidas em `ModelosDePerfil`:
+- [ ] Caixa: não estorna, não dá desconto e não abre comanda nem lança item
+- [ ] Gerente: não altera preço (`cardapio:preco-alterar`)
+- [ ] Garçom: cancela item sem limite (`02d` restringe) e não reimprime
+- [ ] Estoquista: não ajusta estoque e não vê o calendário
+- [ ] Financeiro: não vê DRE, custos, equipe nem clientes
+Lista completa em `packets/F4-0249.md`.

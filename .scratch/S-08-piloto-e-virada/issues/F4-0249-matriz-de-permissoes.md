@@ -12,7 +12,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Toda célula é verificada: permitido, negado ou com limite
-- [ ] Permissão nova sem linha na matriz falha o teste
-- [ ] Casos fixos: negar vence, ninguém altera as próprias permissões, dono protegido, escopo por unidade, conta operacional sem administração
-- [ ] Diferenças contra `02d` listadas para o dono, sem mudar perfis por conta própria
+- [x] Toda célula é verificada: permitido, negado ou com limite
+- [x] Permissão nova sem linha na matriz falha o teste
+- [x] Casos fixos: negar vence, ninguém altera as próprias permissões, dono protegido, escopo por unidade, conta operacional sem administração
+- [x] Diferenças contra `02d` listadas para o dono, sem mudar perfis por conta própria

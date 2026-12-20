@@ -87,13 +87,13 @@ internal sealed class PerfisTestEnv : IAsyncDisposable
 
     private readonly NpgsqlDataSource _source;
 
-    private PerfisTestEnv(NpgsqlDataSource source)
+    private PerfisTestEnv(NpgsqlDataSource source, IReadOnlyList<string> catalog)
     {
         _source = source;
         Tenant = new TenantDatabase(source);
         Uow = new TenantUnitOfWork(Tenant);
         Store = new PostgresPerfilStore();
-        Factory = PoliticaDeFabrica.Criar(FullCatalog);
+        Factory = PoliticaDeFabrica.Criar(catalog);
         Policies = new PostgresPolicySource(Tenant, Factory);
         Clock = new FixedClock(Now);
         Limits = new PostgresCumulativeLimitStore();
@@ -133,12 +133,15 @@ internal sealed class PerfisTestEnv : IAsyncDisposable
 
     public static OrganizationContext OrgContext => new(OrgA, UnitA);
 
-    public static async Task<PerfisTestEnv> CreateAsync(PostgresFixture postgres)
+    /// <summary>A fresh database with tenant A (two units) and the real stores.</summary>
+    /// <param name="postgres">The shared server.</param>
+    /// <param name="catalog">The permissions the policy knows; the small <see cref="FullCatalog"/> when null.</param>
+    public static async Task<PerfisTestEnv> CreateAsync(PostgresFixture postgres, IReadOnlyList<string>? catalog = null)
     {
         var db = await postgres.CreateDatabaseAsync();
         await db.SeedTwoTenantsAsync();
         await AddUnit2Async(db);
-        return new PerfisTestEnv(NpgsqlDataSource.Create(db.AppConnectionString + ";Maximum Pool Size=100"));
+        return new PerfisTestEnv(NpgsqlDataSource.Create(db.AppConnectionString + ";Maximum Pool Size=100"), catalog ?? FullCatalog);
     }
 
     /// <summary>Unit 2 of tenant A (the seed only has unit 1).</summary>
