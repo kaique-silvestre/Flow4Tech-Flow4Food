@@ -33,6 +33,10 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["resumo_do_dia_unidades"] = "registry of units with sales for the daily summary job; no privilege for the application role, reached only through SECURITY DEFINER functions",
         // F4-0250: ids of every organization and the operator-chosen idempotency key of its creation, for the operator console; the application role has no privilege, only the console role reads it.
         ["operacao_organizacoes"] = "registry of organizations and creation keys for the operator console; no privilege for the application role, the console role reads it",
+        // F4-0275 (D14): the identity of the Control Tower administrators belongs to the platform, not to an organization. No privilege for the application role; only the platform role (flow4tech_plataforma) uses them.
+        ["plataforma_administradores"] = "administrators of the platform (Control Tower identity, D14): no organization owns them; no privilege for the application role, only the platform role uses them",
+        ["plataforma_sessoes"] = "sessions of the platform administrators; no privilege for the application role, only the platform role uses them",
+        ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 
     [Fact]

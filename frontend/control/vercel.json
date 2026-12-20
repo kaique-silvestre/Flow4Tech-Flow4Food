@@ -2,8 +2,22 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @flow4tech/control typecheck && mkdir -p dist && printf '<!doctype html><title>Flow4Tech control</title><p>placeholder until the UI exists</p>' > dist/index.html",
+  "buildCommand": "pnpm --filter @flow4tech/control build",
   "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/control/:path(login|renovar|sair|trocar-senha|eu)",
+      "destination": "https://flow4tech-api-staging.up.railway.app/control/:path"
+    },
+    {
+      "source": "/control/assets/:file*",
+      "destination": "/assets/:file*"
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

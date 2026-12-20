@@ -1,4 +1,10 @@
 acesso:negar
+administrador:criar-super
+administrador:entrar
+administrador:login-falhar
+administrador:refresh-reutilizado
+administrador:sair
+administrador:trocar-senha
 area:alterar
 area:criar
 autenticacao:bloquear

@@ -8,6 +8,7 @@ namespace Flow4Tech.Infrastructure.Migrator;
 /// <item><c>MIGRATION_DATABASE_URL</c> or <c>ConnectionStrings__Migration</c> (required): OWNER credential.</item>
 /// <item><c>APP_DB_PASSWORD</c> (optional): gives <c>flow4tech_app</c> LOGIN + this password (idempotent).</item>
 /// <item><c>OPERATOR_DB_PASSWORD</c> (optional): gives <c>flow4tech_operador</c> (the operator console role, F4-0250) LOGIN + this password (idempotent). The console connects with it through <c>OPERATOR_DATABASE_URL</c>. WITHOUT the variable a role that has a login ends NOLOGIN with its password cleared (F4-0267; failing the run if that cannot be done) and its open sessions are ended when the owner credential may, so a login lasts only while the variable is set.</item>
+/// <item><c>PLATFORM_DB_PASSWORD</c> (optional): gives <c>flow4tech_plataforma</c> (the Control Tower role, F4-0275) LOGIN + this password (idempotent); without it the role ends without a login. The API reads it through <c>PLATFORM_DATABASE_URL</c>.</item>
 /// <item><c>DATABASE_URL</c> or <c>ConnectionStrings__Default</c> (required unless SKIP_APP_CHECK=1): the APPLICATION credential, verified to be restricted.</item>
 /// <item><c>SKIP_APP_CHECK</c> (<c>1</c>): explicit opt-out for a migrate-only run. Without it a missing application credential FAILS the run (the check is required by default).</item>
 /// <item><c>MIGRATIONS_DIR</c> (optional): defaults to <c>migrations</c> next to the binaries.</item>
@@ -35,6 +36,11 @@ internal static class MigratorHost
             if (environment("OPERATOR_DB_PASSWORD") is { Length: > 0 and < MinimumOperatorPasswordLength })
             {
                 throw new InvalidOperationException($"OPERATOR_DB_PASSWORD is too short: the console role has database-wide reach, use at least {MinimumOperatorPasswordLength} characters.");
+            }
+
+            if (environment("PLATFORM_DB_PASSWORD") is { Length: > 0 and < MinimumOperatorPasswordLength })
+            {
+                throw new InvalidOperationException($"PLATFORM_DB_PASSWORD is too short: the platform role reaches every administrator, use at least {MinimumOperatorPasswordLength} characters.");
             }
 
             if (!Directory.Exists(directory))
@@ -84,6 +90,30 @@ internal static class MigratorHost
                 }
 
                 await output.WriteLineAsync(DescribeRemoval(removal));
+            }
+
+            if (environment("PLATFORM_DB_PASSWORD") is { Length: > 0 } platformPassword)
+            {
+                await PlatformRole.SetLoginAsync(owner, platformPassword, cancellationToken);
+                await output.WriteLineAsync($"migrate: role {PlatformRole.Name} has LOGIN and the configured password");
+            }
+            else
+            {
+                var hadLogin = await PlatformRole.RemoveLoginAsync(owner, cancellationToken);
+                await output.WriteLineAsync(hadLogin switch
+                {
+                    null => $"migrate: PLATFORM_DB_PASSWORD not set: role {PlatformRole.Name} does not exist, nothing to remove",
+                    true => $"migrate: PLATFORM_DB_PASSWORD not set: login of role {PlatformRole.Name} REMOVED (password cleared). The Control Tower cannot connect until the variable is set again",
+                    false => $"migrate: PLATFORM_DB_PASSWORD not set: role {PlatformRole.Name} has NO login (nothing to remove)",
+                });
+            }
+
+            await PlatformRole.EnsureConsoleMembershipAsync(owner, cancellationToken);
+            var platformProblems = await AppRole.FindProblemsOfRoleAsync(owner, PlatformRole.Name, cancellationToken);
+            if (platformProblems is { Count: > 0 })
+            {
+                await output.WriteLineAsync($"migrate: the Control Tower role is not restricted: {string.Join("; ", platformProblems)}");
+                return 1;
             }
 
             // The console role's membership in the application role is not carried by a dump: ensured on every run, before the check below reports it.

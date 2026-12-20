@@ -12,7 +12,7 @@ Comandos de operador executados NO SERVIDOR, por uma pessoa: criar organização
 
 ## Como executar
 
-Mesma imagem da API, SOMENTE em sessão interativa (terminal aberto por uma pessoa). Nunca como comando de deploy, pre-deploy, cron ou job: os logs da plataforma guardariam a credencial temporária. Ao terminar, limpe o terminal (`clear`) e o histórico de rolagem. Como trava, os comandos que mostram credencial (`criar-organizacao`, `reemitir-credencial`) recusam (código 2, nada é gravado) quando a saída padrão não é um terminal; só `--permitir-saida-redirecionada` contorna, sabendo que a saída fica capturada.
+Mesma imagem da API, SOMENTE em sessão interativa (terminal aberto por uma pessoa). Nunca como comando de deploy, pre-deploy, cron ou job: os logs da plataforma guardariam a credencial temporária. Ao terminar, limpe o terminal (`clear`) e o histórico de rolagem. Como trava, os comandos que mostram credencial (`criar-organizacao`, `reemitir-credencial`, `criar-super-admin`) recusam (código 2, nada é gravado) quando a saída padrão não é um terminal; só `--permitir-saida-redirecionada` contorna, sabendo que a saída fica capturada.
 
 ```
 dotnet Flow4Tech.Api.dll operar <comando> --operador <nome> [--opção valor ...]
@@ -25,6 +25,7 @@ dotnet Flow4Tech.Api.dll operar <comando> --operador <nome> [--opção valor ...
 | `criar-organizacao` | `--chave K --nome N --unidade N --dono-email E --dono-nome N` | cria organização, primeira unidade e o dono com credencial temporária |
 | `suspender-organizacao` | `--organizacao ID --motivo TEXTO` | suspende (até 500 caracteres de motivo) |
 | `reativar-organizacao` | `--organizacao ID` | volta ao normal |
+| `criar-super-admin` | `--nome N --email E` | cria O super admin da Control Tower (único, protegido) com credencial temporária; repetir com o mesmo e-mail não faz nada; outro e-mail com um já existente é recusado (F4-0275). Usa a credencial da plataforma: o papel do operador é membro de `flow4tech_plataforma`, ou defina `PLATFORM_DATABASE_URL` |
 | `reemitir-credencial` | `--organizacao ID --conta ID` | nova credencial temporária para conta que ainda deve trocá-la e nunca teve sessão |
 | `revogar-sessoes` | `--organizacao ID [--conta ID]` ou `--todas --confirmo REVOGAR-TODAS-AS-SESSOES` | encerra as sessões vivas da conta, da organização ou de todas; `--conta` que não existe na organização falha (código 1) |
 | `desativar-conta` | `--organizacao ID --conta ID --motivo TEXTO` | desativa a conta, encerra as sessões dela e audita o operador e o motivo (até 500 caracteres); recusa o último dono ativo |
