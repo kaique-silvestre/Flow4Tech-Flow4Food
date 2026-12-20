@@ -43,11 +43,11 @@ function Contagens({ resumo, config }: { resumo: ResumoDeCadastro; config: Confi
   return (
     <ul className="imp-cartao" aria-label="O que a planilha faz">
       <li className="imp-contagem">
-        <span>Novos</span>
+        <span>{config.vocabulario?.novos ?? "Novos"}</span>
         <span className="f4-num">{resumo.criados}</span>
       </li>
       <li className="imp-contagem">
-        <span>Atualizados</span>
+        <span>{config.vocabulario?.atualizados ?? "Atualizados"}</span>
         <span className="f4-num">{resumo.atualizados}</span>
       </li>
       <li className="imp-contagem">
@@ -64,7 +64,7 @@ function Contagens({ resumo, config }: { resumo: ResumoDeCadastro; config: Confi
   );
 }
 
-function Itens({ itens, celular }: { itens: ItemDaPrevia[]; celular: boolean }) {
+function Itens({ itens, celular, config }: { itens: ItemDaPrevia[]; celular: boolean; config: Configuracao }) {
   const [todos, setTodos] = useState(false);
   const mostrados = todos ? itens : itens.slice(0, LIMITE_DA_LISTA);
   return (
@@ -75,12 +75,14 @@ function Itens({ itens, celular }: { itens: ItemDaPrevia[]; celular: boolean }) 
       {celular ? (
         <ol className="imp-cartao imc-itens">
           {mostrados.map((i) => {
-            const r = rotuloDaAcao(i.acao);
+            const r = rotuloDaAcao(i.acao, config.vocabulario?.atualiza);
             return (
               <li key={i.linha}>
-                <strong className="f4-num">Linha {i.linha}</strong>
+                <div className="imc-cabeca">
+                  <strong className="f4-num">Linha {i.linha}</strong>
+                  <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>
+                </div>
                 <span className="imc-chave">{i.chave}</span>
-                <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>
               </li>
             );
           })}
@@ -97,7 +99,7 @@ function Itens({ itens, celular }: { itens: ItemDaPrevia[]; celular: boolean }) 
               key: "acao",
               header: "O que acontece",
               cell: (i) => {
-                const r = rotuloDaAcao(i.acao);
+                const r = rotuloDaAcao(i.acao, config.vocabulario?.atualiza);
                 return <ToneBadge tone={r.tom}>{r.texto}</ToneBadge>;
               },
             },
@@ -431,10 +433,8 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
           <div className="imp-acoes">{acoes}</div>
         </>
       ) : null}
-      <section aria-labelledby="imc-antes" className="cdp">
-        <h2 id="imc-antes" className="imp-subtitulo">
-          Antes de montar a planilha
-        </h2>
+      <details className="imc-guia" open={estado.passo === "escolher"}>
+        <summary className="imp-subtitulo">Antes de montar a planilha</summary>
         <ul className="imc-avisos">
           {config.avisos.map((a) => (
             <li key={a}>{a}</li>
@@ -445,7 +445,7 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
             <li key={c}>{c}</li>
           ))}
         </ul>
-      </section>
+      </details>
       <input
         ref={entrada}
         id="imp-arquivo"
@@ -503,7 +503,12 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
               ) : (
                 <Contagens resumo={estado.previa.resumo} config={config} />
               )}
-              <Itens itens={estado.previa.itens} celular={celular} />
+              <Itens itens={estado.previa.itens} celular={celular} config={config} />
+              {config.avisoDeSubstituicao && estado.previa.itens.some((i) => i.acao === "atualizar") ? (
+                <Notice tone="warning" title="Antes de confirmar">
+                  {config.avisoDeSubstituicao(estado.previa.itens.filter((i) => i.acao === "atualizar"))}
+                </Notice>
+              ) : null}
               <div className="imp-confirmar">
                 <Button
                   loading={estado.passo === "aplicando"}
@@ -525,4 +530,5 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
 
 export const ImportarClientesPage = () => <ImportarCadastrosPage tipo="clientes" />;
 export const ImportarComissoesPage = () => <ImportarCadastrosPage tipo="comissoes" />;
+export const ImportarFichasPage = () => <ImportarCadastrosPage tipo="fichas" />;
 export const ImportarContasPage = () => <ImportarCadastrosPage tipo="contas" />;

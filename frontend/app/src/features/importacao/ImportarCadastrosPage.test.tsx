@@ -22,6 +22,7 @@ interface Caso {
   voltar: string;
   volta: string;
   colunas: string[];
+  atualiza?: string;
 }
 
 const CASOS: Caso[] = [
@@ -57,6 +58,18 @@ const CASOS: Caso[] = [
     resultado: "Contas importadas",
     voltar: "Ver o financeiro",
     volta: "/gestao/financeiro",
+  },
+  {
+    nome: "recipes",
+    colunas: ["produto", "insumo", "quantidade", "unidade"],
+    tela: "/salao/cardapio/importar-fichas",
+    permissao: "cardapio:ficha-importar",
+    rota: "/estoque/fichas/importacao",
+    titulo: "Importar fichas técnicas",
+    resultado: "Fichas importadas",
+    voltar: "Ver o cardápio",
+    volta: "/salao/cardapio",
+    atualiza: "Substitui a ficha",
   },
 ];
 
@@ -184,7 +197,7 @@ describe.each(CASOS)("register import: $nome", (c) => {
     expect(tabela.map((l) => l.textContent)).toEqual([
       "LinhaRegistroO que acontece",
       "2AnaNovo",
-      "3BiaAtualiza",
+      `3Bia${c.atualiza ?? "Atualiza"}`,
       "4CaioSem mudança",
     ]);
     // Nothing is written until the confirm.
@@ -325,6 +338,97 @@ describe("what each sheet warns about", () => {
     stubRede(base(c));
     await renderEm(c.tela);
     expect(await screen.findByText(/escreva 1250,00 e não 1\.250,00/)).toBeInTheDocument();
+  });
+});
+
+describe("recipes (fichas técnicas)", () => {
+  const c = CASOS[3] as Caso;
+  const id = "0197e2e0-0000-7000-8000-000000000042";
+
+  it("explains the optional unit, the 3-decimal limit and the replace-as-a-whole rule before the file", async () => {
+    stubRede(base(c));
+    await renderEm(c.tela);
+    expect(await screen.findByText(/coluna unidade é opcional/)).toBeInTheDocument();
+    expect(screen.getByText(/até 3 casas decimais/)).toBeInTheDocument();
+    expect(screen.getByText(/substitui a ficha inteira do produto/)).toBeInTheDocument();
+  });
+
+  it("warns that existing recipes will be replaced, counts products and shows no money", async () => {
+    stubRede(base(c, { [`POST ${c.rota}/previa`]: json(valida) }));
+    await renderEm(c.tela);
+    await escolher();
+    const aviso = await screen.findByText(/1 ficha será substituída: Bia\./);
+    // The warning sits right above the confirm button, not far up the page.
+    const confirmar = screen.getByRole("button", { name: "Confirmar importação" });
+    expect(aviso.closest(".f4-notice")?.nextElementSibling).toBe(confirmar.parentElement);
+    const contagens = screen.getByRole("list", { name: "O que a planilha faz" });
+    expect(within(contagens).getByText("Fichas novas")).toBeInTheDocument();
+    expect(within(contagens).getByText("Fichas substituídas")).toBeInTheDocument();
+    expect(contagens.textContent).not.toMatch(/R\$/);
+  });
+
+  it("names the replaced products and caps the list with 'e mais N'", async () => {
+    const itens = ["Coxinha", "Pizza", "Pastel", "Kibe", "Esfiha", "Quibe", "Empada"].map((n, k) => ({
+      linha: k + 2,
+      chave: `${n} (substitui a ficha de 2 insumos por 3)`,
+      acao: "atualizar",
+    }));
+    stubRede(base(c, { [`POST ${c.rota}/previa`]: json({ ...valida, itens, resumo: resumo({ atualizados: 7 }) }) }));
+    await renderEm(c.tela);
+    await escolher();
+    expect(
+      await screen.findByText(/7 fichas serão substituídas: Coxinha, Pizza, Pastel, Kibe, Esfiha e mais 2\./),
+    ).toBeInTheDocument();
+  });
+
+  it("collapses the guide once a file is chosen, still reachable", async () => {
+    stubRede(base(c, { [`POST ${c.rota}/previa`]: json(valida) }));
+    await renderEm(c.tela);
+    const resumo = await screen.findByText("Antes de montar a planilha");
+    expect(resumo.closest("details")).toHaveAttribute("open");
+    await escolher();
+    await screen.findByText("Pronta");
+    expect(resumo.closest("details")).not.toHaveAttribute("open");
+    await userEvent.click(resumo);
+    expect(resumo.closest("details")).toHaveAttribute("open");
+  });
+
+  it("shows no replacement warning when every recipe is new", async () => {
+    stubRede(
+      base(c, {
+        [`POST ${c.rota}/previa`]: json({
+          ...valida,
+          itens: [{ linha: 2, chave: "Ana", acao: "criar" }],
+          resumo: resumo({ criados: 1 }),
+        }),
+      }),
+    );
+    await renderEm(c.tela);
+    await escolher();
+    await screen.findByText("Pronta");
+    expect(screen.queryByText(/serão substituídas|será substituída/)).toBeNull();
+  });
+
+  it.each([
+    ["ficha-ja-usada-em-venda", /já foi vendido com a ficha nova/],
+    ["ficha-alterada-depois", /foi editada depois/],
+    ["fichas-ocupadas", /vendas em andamento/],
+  ] as const)("a refused undo (%s) is said in plain Portuguese", async (codigo, texto) => {
+    stubRede(
+      base(c, {
+        [`POST ${c.rota}/previa`]: json(valida),
+        [`POST ${c.rota}`]: json(aplicada({ importacaoId: id }), { status: 201 }),
+        [`POST ${c.rota}/${id}/desfazer`]: json({ codigo }, { status: 409 }),
+      }),
+    );
+    await renderEm(c.tela);
+    await escolher();
+    await userEvent.click(await screen.findByRole("button", { name: "Confirmar importação" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Desfazer esta importação" }));
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer importação" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(texto);
+    expect(alerta.textContent).not.toContain(codigo);
   });
 });
 

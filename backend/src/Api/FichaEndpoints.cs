@@ -147,6 +147,7 @@ internal static class FichaEndpoints
             ResultadoDaFicha.NaoEncontrado => (StatusCodes.Status404NotFound, "nao-encontrado"),
             ResultadoDaFicha.Ciclo => (StatusCodes.Status409Conflict, "ciclo"),
             ResultadoDaFicha.NomeEmUso => (StatusCodes.Status409Conflict, "nome-em-uso"),
+            ResultadoDaFicha.Ocupado => (StatusCodes.Status409Conflict, "fichas-ocupadas"),
             ResultadoDaFicha.ReceitaEmUso => (StatusCodes.Status409Conflict, "receita-em-uso"),
             ResultadoDaFicha.VersaoDesatualizada => (StatusCodes.Status409Conflict, "versao-desatualizada"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),

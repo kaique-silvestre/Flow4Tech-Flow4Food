@@ -561,18 +561,24 @@ public sealed class PostgresDisponibilidadeDoCardapio : IDisponibilidadeDoCardap
         _ = await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))", cancellationToken);
     }
 
-    public async Task MarcarSemEstoqueAsync(Guid organizationId, Guid unitId, Guid produtoId, bool semEstoque, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task MarcarSemEstoqueEmLoteAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> sem, IReadOnlyCollection<Guid> com, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(sem);
+        ArgumentNullException.ThrowIfNull(com);
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
-        if (!semEstoque)
+        if (com.Count > 0)
         {
-            _ = await context.SemEstoque.Where(s => s.UnidadeId == unitId && s.ProdutoId == produtoId).ExecuteDeleteAsync(cancellationToken);
-            return;
+            var libera = com.ToArray();
+            _ = await context.Database.ExecuteSqlAsync($"DELETE FROM produtos_sem_estoque WHERE unidade_id = {unitId} AND produto_id = ANY({libera})", cancellationToken);
         }
 
-        _ = await context.Database.ExecuteSqlAsync(
-            $"INSERT INTO produtos_sem_estoque (organizacao_id, unidade_id, produto_id, desde) VALUES ({organizationId}, {unitId}, {produtoId}, {now}) ON CONFLICT DO NOTHING",
-            cancellationToken);
+        if (sem.Count > 0)
+        {
+            var marca = sem.ToArray();
+            _ = await context.Database.ExecuteSqlAsync(
+                $"INSERT INTO produtos_sem_estoque (organizacao_id, unidade_id, produto_id, desde) SELECT {organizationId}, {unitId}, p, {now} FROM unnest({marca}) AS p ON CONFLICT DO NOTHING",
+                cancellationToken);
+        }
     }
 }
 
@@ -791,6 +797,12 @@ public sealed class PostgresImportacoesDeCadastroStore : IImportacoesDeCadastroS
             """,
             cancellationToken);
         return linhas == 1;
+    }
+
+    public async Task<string> ImpressaoDoDesfazerAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.SqlQuery<string>($"SELECT encode(sha256(convert_to(desfazer::text, 'UTF8')), 'hex') AS \"Value\" FROM importacoes_cadastros WHERE id = {id}").SingleAsync(cancellationToken);
     }
 
     public async Task<bool> MarcarDesfeitaAsync(Guid organizationId, Guid id, Guid usuarioId, DateTimeOffset quando, CancellationToken cancellationToken)

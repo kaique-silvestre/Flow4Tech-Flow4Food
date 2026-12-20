@@ -30,15 +30,53 @@
 
 .imc-itens > li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--f4-space-2);
   overflow-wrap: anywhere;
 }
 
+.imc-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
 .imc-itens .imc-chave {
-  flex: 1 1 8rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.imc-guia > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* display: flex drops the native disclosure triangle, so the closed guide would look like an empty section. */
+.imc-guia > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--f4-space-3);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.imc-guia[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.imc-guia[open] > summary {
+  margin-bottom: var(--f4-space-2);
+}
+
+.imc-guia > ul + ul {
+  margin-top: var(--f4-space-3);
 }
 
 .imc-desfazer {

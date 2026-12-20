@@ -4,8 +4,8 @@ import { api } from "../sessao/sessao";
 
 type Esquemas = components["schemas"];
 
-/** The three register sheets that share one flow: customers, open commissions and open bills. */
-export type TipoDeCadastro = "clientes" | "comissoes" | "contas";
+/** The four register sheets that share one flow: customers, open commissions, open bills and product recipes (fichas técnicas). */
+export type TipoDeCadastro = "clientes" | "comissoes" | "contas" | "fichas";
 
 export interface ResumoDeCadastro {
   criados: number;
@@ -44,6 +44,12 @@ const MENSAGEM_DO_CODIGO: Record<string, string> = {
     "Não dá para desfazer: algum cliente desta importação já tem fiado. Quite ou ajuste o fiado antes de tentar de novo.",
   "comissao-ja-paga": "Não dá para desfazer: alguma comissão desta importação já foi paga.",
   "conta-com-pagamento": "Não dá para desfazer: alguma conta desta importação já tem pagamento.",
+  "fichas-ocupadas":
+    "Há vendas em andamento e as fichas não puderam ser alteradas agora. Nada foi gravado: tente de novo em alguns segundos.",
+  "ficha-ja-usada-em-venda":
+    "Não dá para desfazer: algum produto desta importação já foi vendido com a ficha nova, e o custo dessa venda ficou registrado. Para mudar a ficha, edite no produto.",
+  "ficha-alterada-depois":
+    "Não dá para desfazer: alguma ficha desta importação foi editada depois. Desfazer apagaria essa edição; ajuste a ficha direto no produto.",
   "importacao-ja-desfeita": "Esta importação já foi desfeita.",
   "importacao-nao-recente": "Só a importação mais recente pode ser desfeita, e em até 24 horas depois de feita.",
   "importacao-nao-encontrada": "Não encontramos esta importação. Ela pode já ter sido desfeita.",
@@ -93,6 +99,13 @@ const ROTAS: Record<TipoDeCadastro, Rotas> = {
     desfazer: (importacaoId) =>
       api.POST("/financeiro/contas-a-pagar/importacao/{importacaoId}/desfazer", { params: { path: { importacaoId } } }),
   },
+  fichas: {
+    modelo: () => api.GET("/estoque/fichas/importacao/modelo"),
+    previa: (body) => api.POST("/estoque/fichas/importacao/previa", { body }),
+    aplicar: (body) => api.POST("/estoque/fichas/importacao", { body }),
+    desfazer: (importacaoId) =>
+      api.POST("/estoque/fichas/importacao/{importacaoId}/desfazer", { params: { path: { importacaoId } } }),
+  },
 };
 
 function paraResumo(r: Esquemas["ResumoDeCadastroDto"]): ResumoDeCadastro {
@@ -118,12 +131,15 @@ export function semEscrita(r: ResumoDeCadastro): boolean {
   return r.criados === 0 && r.atualizados === 0;
 }
 
-export function rotuloDaAcao(acao: string): { texto: string; tom: "success" | "warning" | "neutral" } {
+export function rotuloDaAcao(
+  acao: string,
+  atualiza = "Atualiza",
+): { texto: string; tom: "success" | "warning" | "neutral" } {
   if (acao === "criar") {
     return { texto: "Novo", tom: "success" };
   }
 
-  return acao === "atualizar" ? { texto: "Atualiza", tom: "warning" } : { texto: "Sem mudança", tom: "neutral" };
+  return acao === "atualizar" ? { texto: atualiza, tom: "warning" } : { texto: "Sem mudança", tom: "neutral" };
 }
 
 export async function carregarModeloDeCadastro(tipo: TipoDeCadastro): Promise<ModeloDeCadastro> {

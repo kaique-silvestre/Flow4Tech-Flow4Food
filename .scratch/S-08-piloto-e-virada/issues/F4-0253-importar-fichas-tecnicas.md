@@ -10,10 +10,10 @@
 
 **tdd-scope:** required (seam: rota HTTP autenticada ou linha de comando contra PostgreSQL real; regras puras em unitário)
 
-**Status:** ready-for-agent
+**Status:** done (falta só a medição oficial do tempo de trava, com a máquina parada; nas rodadas com a máquina cheia ficou sempre abaixo de 1 s)
 
-- [ ] Nada é gravado antes da confirmação; erro mostra linha, coluna e motivo
-- [ ] Produto ou insumo inexistente e unidade incompatível são recusados
-- [ ] Reenviar a mesma planilha não muda nada
-- [ ] Venda após a importação baixa o estoque e calcula o CMV pela ficha
-- [ ] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela no padrão das importações existentes, com axe
+- [x] Nada é gravado antes da confirmação; erro mostra linha, coluna e motivo
+- [x] Produto ou insumo inexistente e unidade incompatível são recusados
+- [x] Reenviar a mesma planilha não muda nada
+- [x] Venda após a importação baixa o estoque e calcula o CMV pela ficha
+- [x] Rotas novas: sessão, permissão, auditoria na mesma unidade de trabalho e testes de permitido, negado e outra organização; contrato regenerado; catálogos de permissão e auditoria atualizados; tela no padrão das importações existentes, com axe

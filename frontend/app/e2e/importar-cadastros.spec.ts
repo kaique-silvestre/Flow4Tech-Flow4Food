@@ -11,12 +11,19 @@ import { semAnimacao, simularApi } from "./api-simulada";
 test.use({ serviceWorkers: "block", locale: "pt-BR" });
 
 const shots = join(import.meta.dirname, "..", "..", "..", ".scratch", "S-07-paridade-minima", "shots", "F4-0235");
+const shotsFichas = join(import.meta.dirname, "..", "..", "..", ".scratch", "S-08-piloto-e-virada", "shots", "F4-0253");
 mkdirSync(shots, { recursive: true });
+mkdirSync(shotsFichas, { recursive: true });
 
 const TELAS = [
   {
     nome: "clientes",
     colunas: ["nome", "documento", "telefone", "email", "consentimento"],
+    erros: [
+      { linha: 3, coluna: "consentimento", mensagem: 'O consentimento precisa estar marcado como "sim".' },
+      { linha: 3, coluna: "nome", mensagem: "Informe o nome." },
+      { linha: 8, coluna: "documento", mensagem: "Documento inválido." },
+    ],
     tela: "/gestao/clientes/importar",
     rota: "/clientes/importacao",
     permissao: "cliente:importar",
@@ -28,6 +35,15 @@ const TELAS = [
   {
     nome: "comissoes",
     colunas: ["garcom", "origem", "valor", "data"],
+    erros: [
+      { linha: 3, coluna: "garcom", mensagem: "Informe o nome do garçom (de 2 a 80 letras)." },
+      {
+        linha: 3,
+        coluna: "valor",
+        mensagem: "Valor inválido. Use reais maiores que zero com até duas casas, por exemplo 12,50.",
+      },
+      { linha: 8, coluna: "data", mensagem: "Data inválida. Use dia/mês/ano, por exemplo 20/12/2026." },
+    ],
     tela: "/gestao/equipe/importar-comissoes",
     rota: "/equipe/comissoes/importacao",
     permissao: "comissao:importar",
@@ -39,6 +55,15 @@ const TELAS = [
   {
     nome: "contas",
     colunas: ["fornecedor", "documento", "vencimento", "valor", "categoria", "descricao"],
+    erros: [
+      { linha: 3, coluna: "fornecedor", mensagem: "Informe o fornecedor." },
+      { linha: 3, coluna: "vencimento", mensagem: "Vencimento inválido. Use dia/mês/ano, por exemplo 20/12/2026." },
+      {
+        linha: 8,
+        coluna: "valor",
+        mensagem: "Valor inválido. Use reais maiores que zero com até duas casas, por exemplo 1250,00.",
+      },
+    ],
     tela: "/gestao/financeiro/importar",
     rota: "/financeiro/contas-a-pagar/importacao",
     permissao: "conta-pagar:importar",
@@ -46,6 +71,37 @@ const TELAS = [
     resultado: "Contas importadas",
     recusa: "conta-com-pagamento",
     textoDaRecusa: /já tem pagamento/,
+  },
+  {
+    nome: "fichas",
+    colunas: ["produto", "insumo", "quantidade", "unidade"],
+    erros: [
+      { linha: 3, coluna: "insumo", mensagem: 'Insumo "Farinha de trigo especial" não encontrado.' },
+      {
+        linha: 4,
+        coluna: "unidade",
+        mensagem: 'Unidade incompatível: "Queijo mussarela" é controlado em g; use g ou kg.',
+      },
+      {
+        linha: 5,
+        coluna: "quantidade",
+        mensagem:
+          "A quantidade tem mais casas decimais do que o estoque guarda (3, em g); nada é arredondado. Ajuste o valor ou use uma unidade menor.",
+      },
+      {
+        linha: 9,
+        coluna: "quantidade",
+        mensagem:
+          'Quantidade ambígua: "1.500" pode ser decimal ou milhar. Use a vírgula para os decimais (por exemplo 1,500) ou escreva sem separador.',
+      },
+    ],
+    tela: "/salao/cardapio/importar-fichas",
+    rota: "/estoque/fichas/importacao",
+    permissao: "cardapio:ficha-importar",
+    titulo: "Importar fichas técnicas",
+    resultado: "Fichas importadas",
+    recusa: "ficha-ja-usada-em-venda",
+    textoDaRecusa: /já foi vendido com a ficha nova/,
   },
 ] as const;
 
@@ -81,15 +137,7 @@ async function simular(page: Page, t: (typeof TELAS)[number], recusarDesfazer: b
             modo === "erro"
               ? {
                   valida: false,
-                  erros: [
-                    {
-                      linha: 3,
-                      coluna: "consentimento",
-                      mensagem: 'O consentimento precisa estar marcado como "sim".',
-                    },
-                    { linha: 3, coluna: "nome", mensagem: "Informe o nome." },
-                    { linha: 8, coluna: "documento", mensagem: "Documento inválido." },
-                  ],
+                  erros: t.erros,
                   itens: [],
                   resumo: { criados: 0, atualizados: 0, semMudanca: 0, totalCentavos: 0 },
                 }
@@ -97,10 +145,34 @@ async function simular(page: Page, t: (typeof TELAS)[number], recusarDesfazer: b
                   valida: true,
                   erros: [],
                   itens: [
-                    { linha: 2, chave: "Ana Souza", acao: "criar" },
-                    { linha: 3, chave: "Bruno Lima", acao: "criar" },
-                    { linha: 4, chave: "Carla Dias", acao: "atualizar" },
-                    { linha: 5, chave: "Davi Rocha", acao: "sem-mudanca" },
+                    ...(t.nome === "fichas"
+                      ? [
+                          { linha: 2, chave: "Pastel de carne (ficha nova, 3 insumos)", acao: "criar" },
+                          { linha: 6, chave: "Chopp 300 ml (ficha nova, 1 insumo)", acao: "criar" },
+                          {
+                            linha: 8,
+                            chave:
+                              "Coxinha de frango com catupiry (substitui a ficha de 2 insumos por 4; saem: Farinha de trigo tipo 1, Peito de frango desfiado e temperado; mudam de quantidade: Catupiry original 150 g para 120 g, Óleo de soja 0,300 L para 0,250 L)",
+                            acao: "atualizar",
+                          },
+                          {
+                            linha: 9,
+                            chave: "Pizza de calabresa (substitui a ficha de 3 insumos por 3)",
+                            acao: "atualizar",
+                          },
+                          { linha: 13, chave: "Água (ficha já igual)", acao: "sem-mudanca" },
+                          ...Array.from({ length: 24 }, (_, k) => ({
+                            linha: 14 + k,
+                            chave: `Produto ${k + 1} (ficha nova, 2 insumos)`,
+                            acao: "criar",
+                          })),
+                        ]
+                      : [
+                          { linha: 2, chave: "Ana Souza", acao: "criar" },
+                          { linha: 3, chave: "Bruno Lima", acao: "criar" },
+                          { linha: 4, chave: "Carla Dias", acao: "atualizar" },
+                          { linha: 5, chave: "Davi Rocha", acao: "sem-mudanca" },
+                        ]),
                   ],
                   resumo,
                 },
@@ -132,7 +204,10 @@ async function shoot(page: Page, nome: string) {
   const w = page.viewportSize()?.width ?? 0;
   for (const tema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: tema });
-    await page.screenshot({ path: join(shots, `${nome}-${tema}-${w}.png`), fullPage: true });
+    await page.screenshot({
+      path: join(nome.startsWith("fichas") ? shotsFichas : shots, `${nome}-${tema}-${w}.png`),
+      fullPage: true,
+    });
   }
 
   await page.emulateMedia({ colorScheme: "light" });
@@ -227,7 +302,7 @@ for (const largura of [390, 1280]) {
       expect(download.suggestedFilename()).toMatch(/^modelo-.*\.csv$/);
 
       await enviar(page, "erro.csv");
-      await expect(page.getByText("3 erros para corrigir")).toBeVisible();
+      await expect(page.getByText(`${t.erros.length} erros para corrigir`)).toBeVisible();
       await expect(page.getByRole("button", { name: "Confirmar importação" })).toHaveCount(0);
       await shoot(page, `${t.nome}-2-erros`);
       await verificar(page, `${t.nome} erros`);
@@ -235,6 +310,16 @@ for (const largura of [390, 1280]) {
       api.corrigir();
       await enviar(page, "ok.csv");
       await expect(page.getByText("Pronta")).toBeVisible();
+      if (t.nome === "fichas") {
+        const aviso = page.getByText(/2 fichas serão substituídas: Coxinha de frango com catupiry, Pizza de calabresa/);
+        await expect(aviso).toBeVisible();
+        // Directly above the confirm button even with many rows.
+        const caixaAviso = (await aviso.boundingBox())?.y ?? 0;
+        const caixaBotao = (await page.getByRole("button", { name: "Confirmar importação" }).boundingBox())?.y ?? 0;
+        expect(caixaBotao - caixaAviso).toBeLessThan(200);
+        await expect(page.getByText("Substitui a ficha", { exact: true })).toHaveCount(2);
+      }
+
       await shoot(page, `${t.nome}-3-previa`);
       await verificar(page, `${t.nome} previa`);
 

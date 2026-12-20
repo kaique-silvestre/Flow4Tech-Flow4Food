@@ -72,6 +72,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "estoque:ver-custo": "Ver custo médio e valor em estoque",
   "cardapio:ficha-ver": "Ver ficha técnica",
   "cardapio:ficha-editar": "Editar ficha técnica",
+  "cardapio:ficha-importar": "Importar fichas técnicas por planilha",
   "cardapio:custo-ver": "Ver custo e margem",
   "financeiro:categoria-gerenciar": "Gerenciar categorias de despesa",
   "financeiro:ver-dre": "Ver o DRE (resultado do período)",

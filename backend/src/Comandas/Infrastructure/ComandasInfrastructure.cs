@@ -1,5 +1,6 @@
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Comandas.Domain;
+using Flow4Tech.Estoque.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using System.Text.Json.Nodes;
@@ -1626,6 +1627,7 @@ public static class ComandasServices
         services.AddSingleton<GestaoDeComandas>();
         services.AddSingleton<IRodadasStore, PostgresRodadasStore>();
         services.AddSingleton<IConsumosStore, PostgresConsumosStore>();
+        services.AddSingleton<IVendasDeFichas, PostgresVendasDeFichas>();
         services.AddSingleton<EstoqueDaComanda>();
         services.AddSingleton<GestaoDeRodadas>();
         services.AddSingleton<GestaoDoRecebimento>();
@@ -1650,6 +1652,31 @@ public static class ComandasServices
         services.TryAddSingleton(new FluxoOptions());
         services.AddSingleton<FluxoDeComandas>();
         return services;
+    }
+}
+
+/// <summary>Which products were sold with a recipe that covers the one given (F4-0253): reads the frozen lines, so the stock module never touches the comanda tables.</summary>
+public sealed class PostgresVendasDeFichas : IVendasDeFichas
+{
+    public async Task<IReadOnlyCollection<Guid>> ProdutosVendidosComAsync(Guid organizationId, IReadOnlyCollection<ReceitaDoProduto> receitas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(receitas);
+        var linhas = receitas.SelectMany(r => r.Consumos.Select(c => (r.ProdutoId, InsumoId: c.Key, Quantidade: c.Value))).ToList();
+        var produtos = receitas.Select(r => r.ProdutoId).Distinct().ToArray();
+        var (pProduto, pInsumo, pQuantidade) = (linhas.Select(l => l.ProdutoId).ToArray(), linhas.Select(l => l.InsumoId).ToArray(), linhas.Select(l => l.Quantidade).ToArray());
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database
+            .SqlQuery<Guid>(
+                $"""
+                SELECT DISTINCT i.produto_id AS "Value"
+                FROM itens_comanda i
+                WHERE i.ficha_quantidade IS NOT NULL AND i.estado = 'lancado' AND i.produto_id = ANY({produtos})
+                  AND NOT EXISTS (
+                    SELECT 1 FROM unnest({pProduto}, {pInsumo}, {pQuantidade}) AS r(produto_id, insumo_id, quantidade)
+                    WHERE r.produto_id = i.produto_id
+                      AND NOT EXISTS (SELECT 1 FROM item_consumos c WHERE c.item_id = i.id AND c.insumo_id = r.insumo_id AND c.quantidade >= r.quantidade * i.ficha_quantidade))
+                """)
+            .ToListAsync(cancellationToken);
     }
 }
 

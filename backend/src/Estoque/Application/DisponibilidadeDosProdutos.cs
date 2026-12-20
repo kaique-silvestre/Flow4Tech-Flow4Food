@@ -36,10 +36,14 @@ public sealed class DisponibilidadeDosProdutos(
     }
 
     /// <summary>After a recipe changed: <paramref name="produtoId"/>, or every product when a sub-recipe did. Joins the caller's unit of work.</summary>
-    public async Task AposMudancaNaFichaAsync(Guid organizationId, Guid? produtoId, CancellationToken cancellationToken)
+    public Task AposMudancaNaFichaAsync(Guid organizationId, Guid? produtoId, CancellationToken cancellationToken) =>
+        AposMudancaNasFichasAsync(organizationId, produtoId is { } um ? [um] : null, cancellationToken);
+
+    /// <summary>After many recipes changed at once: <paramref name="produtos"/>, or every product when null. One reading of the stock and a few statements however many there are.</summary>
+    public async Task AposMudancaNasFichasAsync(Guid organizationId, IReadOnlyCollection<Guid>? produtos, CancellationToken cancellationToken)
     {
         var todas = await FichasAsync(organizationId, cancellationToken);
-        await EmTodasAsUnidadesAsync(organizationId, todas, produtoId is { } um ? [um] : Que(todas, null), cancellationToken);
+        await EmTodasAsUnidadesAsync(organizationId, todas, produtos is null ? Que(todas, null) : [.. produtos], cancellationToken);
     }
 
     /// <summary>After an item started or stopped being counted. Joins the caller's unit of work.</summary>
@@ -76,12 +80,15 @@ public sealed class DisponibilidadeDosProdutos(
             i => saldos.GetValueOrDefault(i.Id) is { } s
                 ? new EstoqueDoInsumo(i.ControlaEstoque, s.Quantidade, s.ValorCentavos, s.Reservado)
                 : new EstoqueDoInsumo(i.ControlaEstoque, 0, 0, 0));
+        var (sem, com) = (new List<Guid>(), new List<Guid>());
         foreach (var produto in produtos)
         {
             // Without a recipe (removed) there is nothing to run out of; a null production is never unavailable.
             var semEstoque = todas.GetValueOrDefault(produto) is { Tipo: TiposDeFicha.Produto } ficha
                 && RegrasDeFicha.Producao(RegrasDeFicha.Explodir(ficha, todas).Where(c => movidos.Contains(c.Key)).ToDictionary(), estoque) == 0;
-            await cardapio.MarcarSemEstoqueAsync(org, unidade, produto, semEstoque, clock.UtcNow, ct);
+            (semEstoque ? sem : com).Add(produto);
         }
+
+        await cardapio.MarcarSemEstoqueEmLoteAsync(org, unidade, sem, com, clock.UtcNow, ct);
     }
 }

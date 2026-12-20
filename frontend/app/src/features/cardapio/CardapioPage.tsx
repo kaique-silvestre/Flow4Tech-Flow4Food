@@ -151,6 +151,11 @@ export function CardapioPage() {
           Importar por planilha
         </Link>
       ) : null}
+      {permissoes.pode("cardapio:ficha-importar") ? (
+        <Link to="/salao/cardapio/importar-fichas" className="f4-btn cdp-link" data-variant="secondary">
+          Importar fichas técnicas
+        </Link>
+      ) : null}
       <Button onClick={() => setAberto({ id: null, janela: true })}>Novo produto</Button>
     </>
   );

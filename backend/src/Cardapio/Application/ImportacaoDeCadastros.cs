@@ -71,6 +71,9 @@ public interface IImportadorDeCadastro
 
     string AcaoDeDesfazer { get; }
 
+    /// <summary>True when the audit record of the import also carries the SHA-256 of the stored undo data (the per-recipe detail would otherwise sit outside the audit chain). Off for the other kinds.</summary>
+    bool AtestaODesfazer => false;
+
     string TipoDeObjeto { get; }
 
     Task<EscritaPlanejada> PlanejarAsync(IRequestContext request, IReadOnlyList<LinhaDeCadastro> linhas, CancellationToken cancellationToken);
@@ -95,6 +98,9 @@ public interface IImportacoesDeCadastroStore
 
     /// <summary>False when the id is already taken.</summary>
     Task<bool> RegistrarAsync(Guid organizationId, ImportacaoDeCadastro importacao, CancellationToken cancellationToken);
+
+    /// <summary>SHA-256 (lower-case hex) of <c>desfazer::text</c> of the import as the database holds it: anyone can recompute it with <c>encode(sha256(convert_to(desfazer::text, 'UTF8')), 'hex')</c>.</summary>
+    Task<string> ImpressaoDoDesfazerAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     /// <summary>False when it was already undone.</summary>
     Task<bool> MarcarDesfeitaAsync(Guid organizationId, Guid id, Guid usuarioId, DateTimeOffset quando, CancellationToken cancellationToken);
@@ -124,11 +130,32 @@ public enum ResultadoDoCadastro
 
     /// <summary>See <see cref="RespostaDoCadastro.Motivo"/>.</summary>
     Bloqueada,
+
+    /// <summary>What the write needs (a lock held by sales in flight) stayed busy: nothing was written, try again. <see cref="RespostaDoCadastro.Motivo"/> is the code.</summary>
+    Ocupada,
 }
 
 public sealed record RespostaDaPrevia(ResultadoDoCadastro Resultado, LeituraDaPlanilha? Leitura = null, PlanoDeCadastro? Plano = null);
 
 public sealed record RespostaDoCadastro(ResultadoDoCadastro Resultado, ResumoDeCadastro? Resumo = null, LeituraDaPlanilha? Leitura = null, PlanoDeCadastro? Plano = null, int Revertidos = 0, string? Motivo = null);
+
+/// <summary>Signal that aborts the unit of work because a resource the write needs stayed busy; the message is the error code to show.</summary>
+public sealed class CadastroOcupadoException : Exception
+{
+    public CadastroOcupadoException()
+    {
+    }
+
+    public CadastroOcupadoException(string message)
+        : base(message)
+    {
+    }
+
+    public CadastroOcupadoException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
 
 /// <summary>Signal that aborts the unit of work when the write found something the plan did not foresee.</summary>
 public sealed class CadastroDesatualizadoException : Exception
@@ -226,7 +253,13 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                         throw new CadastroDesatualizadoException("The import id was taken meanwhile.");
                     }
 
-                    await audit.RecordAsync(request, new AuditEntry { Action = importador.AcaoDeImportar, ObjectType = importador.TipoDeObjeto, ObjectId = importacaoId.ToString("D"), After = Contagens(resumo) }, ct);
+                    var contagens = Contagens(resumo);
+                    if (importador.AtestaODesfazer)
+                    {
+                        contagens["desfazerSha256"] = await store.ImpressaoDoDesfazerAsync(org, importacaoId, ct);
+                    }
+
+                    await audit.RecordAsync(request, new AuditEntry { Action = importador.AcaoDeImportar, ObjectType = importador.TipoDeObjeto, ObjectId = importacaoId.ToString("D"), After = contagens }, ct);
                     return new RespostaDoCadastro(ResultadoDoCadastro.Ok, resumo, Plano: escrita.Plano);
                 },
                 cancellationToken);
@@ -234,6 +267,10 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
         catch (CadastroDesatualizadoException)
         {
             return new RespostaDoCadastro(ResultadoDoCadastro.Desatualizada);
+        }
+        catch (CadastroOcupadoException ocupado)
+        {
+            return new RespostaDoCadastro(ResultadoDoCadastro.Ocupada, Motivo: ocupado.Message);
         }
     }
 

@@ -1,6 +1,7 @@
 using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Clientes.Application;
 using Flow4Tech.Equipe.Application;
+using Flow4Tech.Estoque.Application;
 using Flow4Tech.Financeiro.Application;
 
 namespace Flow4Tech.Api;
@@ -23,10 +24,10 @@ internal sealed record CadastroAplicadoDto(Guid ImportacaoId, bool JaAplicada, R
 internal sealed record CadastroDesfeitoDto(Guid ImportacaoId, int Revertidos);
 
 /// <summary>
-/// Preview, apply and undo of the registers imported by sheet (F4-0235): customers, open commissions and open bills share one shape, one engine and the file limits of the other imports. Error codes:
+/// Preview, apply and undo of the registers imported by sheet (F4-0235): customers, open commissions, open bills and recipes (F4-0253) share one shape, one engine and the file limits of the other imports. Error codes:
 /// <c>formato-invalido</c>, <c>arquivo-invalido</c>, <c>arquivo-grande</c>, <c>linhas-demais</c>, <c>arquivo-com-macro</c>, <c>arquivo-com-formula</c> (with <c>Linha</c>), <c>invalido</c> (400);
 /// <c>importacao-nao-encontrada</c> (404); <c>importacao-id-reutilizado</c>, <c>cadastro-desatualizado</c>, <c>importacao-ja-desfeita</c>, <c>importacao-nao-recente</c> and, when an undo is blocked, the reason
-/// (<c>cliente-com-fiado</c>, <c>comissao-ja-paga</c>, <c>conta-com-pagamento</c>) (409).
+/// (<c>cliente-com-fiado</c>, <c>comissao-ja-paga</c>, <c>conta-com-pagamento</c>, <c>ficha-alterada-depois</c>, <c>ficha-ja-usada-em-venda</c>), and <c>fichas-ocupadas</c> when sales in flight keep the recipes lock busy for about a second (apply and undo, nothing written: try again) (409).
 /// </summary>
 internal static class CadastrosImportacaoEndpoints
 {
@@ -39,6 +40,7 @@ internal static class CadastrosImportacaoEndpoints
         Mapear<ImportadorDeClientes>(app, "/clientes/importacao", "DeClientes", ClientesPermissions.Importar, ModeloDaImportacaoDeClientes.Colunas, ModeloDaImportacaoDeClientes.ExemploCsv);
         Mapear<ImportadorDeComissoes>(app, "/equipe/comissoes/importacao", "DeComissoes", EquipePermissions.ImportarComissoes, ModeloDaImportacaoDeComissoes.Colunas, ModeloDaImportacaoDeComissoes.ExemploCsv);
         Mapear<ImportadorDeContasAPagar>(app, "/financeiro/contas-a-pagar/importacao", "DeContasAPagar", FinanceiroPermissions.ImportarContas, ModeloDaImportacaoDeContas.Colunas, ModeloDaImportacaoDeContas.ExemploCsv);
+        Mapear<ImportadorDeFichas>(app, "/estoque/fichas/importacao", "DeFichas", FichaPermissions.Importar, ModeloDaImportacaoDeFichas.Colunas, ModeloDaImportacaoDeFichas.ExemploCsv);
     }
 
     private static void Mapear<T>(IEndpointRouteBuilder app, string rota, string nome, string permissao, IReadOnlyList<string> colunas, string exemplo)
@@ -90,6 +92,7 @@ internal static class CadastrosImportacaoEndpoints
                     ResultadoDoCadastro.ArquivoInvalido => CardapioImportacaoEndpoints.ErroDeArquivo(r.Leitura!),
                     ResultadoDoCadastro.IdReutilizado => Results.Json(new ImportacaoErro("importacao-id-reutilizado"), statusCode: StatusCodes.Status409Conflict),
                     ResultadoDoCadastro.Desatualizada => Results.Json(new ImportacaoErro("cadastro-desatualizado"), statusCode: StatusCodes.Status409Conflict),
+                    ResultadoDoCadastro.Ocupada => Results.Json(new ImportacaoErro(r.Motivo ?? "ocupado"), statusCode: StatusCodes.Status409Conflict),
                     _ => Results.Json(new ImportacaoErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
                 };
             })

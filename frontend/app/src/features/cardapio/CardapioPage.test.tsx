@@ -542,6 +542,21 @@ describe("menu management screen from 500px: indicators, table and product windo
     expect(await within(janela).findByRole("alert")).toHaveTextContent("Você não tem permissão para isso.");
   });
 
+  it("shows the recipes import link only with cardapio:ficha-importar", async () => {
+    stubRede(base());
+    const sem = await renderEm("/salao/cardapio");
+    await screen.findByRole("table", { name: "Produtos" });
+    expect(screen.queryByRole("link", { name: "Importar fichas técnicas" })).toBeNull();
+    sem.unmount();
+
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: [...GERE, "cardapio:ficha-importar"] }) }));
+    await renderEm("/salao/cardapio");
+    expect(await screen.findByRole("link", { name: "Importar fichas técnicas" })).toHaveAttribute(
+      "href",
+      "/salao/cardapio/importar-fichas",
+    );
+  });
+
   it("offers the import once, inside the empty state, when there is no product", async () => {
     stubRede(
       base({

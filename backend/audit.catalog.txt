@@ -109,6 +109,8 @@ estoque:transferir
 fiado:definir-limite
 fiado:receber
 ficha:alterar
+ficha:desfazer-importacao
+ficha:importar
 ficha:remover
 financeiro:categoria-criar
 fornecedor:alterar

@@ -125,4 +125,18 @@ describe("Ficha técnica", () => {
 
     expect(await janela.findByRole("alert")).toHaveTextContent("Uma receita não pode usar a si mesma.");
   });
+
+  it("says plainly that the save was refused because sales are in flight", async () => {
+    rede(TUDO, {
+      "PUT /estoque/fichas/produtos/pizza": () => new Response('{"codigo":"fichas-ocupadas"}', { status: 409 }),
+    });
+    await renderEm("/salao/cardapio");
+    const { pessoa, janela } = await abrirFicha();
+
+    await pessoa.click(janela.getByRole("button", { name: "Salvar ficha" }));
+
+    const alerta = await janela.findByRole("alert");
+    expect(alerta).toHaveTextContent("Há vendas em andamento agora. Nada foi salvo");
+    expect(alerta.textContent).not.toContain("fichas-ocupadas");
+  });
 });

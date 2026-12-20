@@ -20,6 +20,7 @@ calendario:gerenciar                  -                  -                  A   
 calendario:ver                        A                  A                  A                  -                  A                  A                  -
 cardapio:custo-ver                    -                  -                  A                  -                  -                  A                  -
 cardapio:ficha-editar                 -                  -                  A                  -                  -                  A                  -
+cardapio:ficha-importar               -                  -                  A                  -                  -                  A                  -
 cardapio:ficha-ver                    -                  -                  A                  A                  -                  A                  -
 cardapio:importar                     -                  -                  A                  -                  -                  A                  -
 cardapio:preco-alterar                -                  -                  -                  -                  -                  A                  -

@@ -111,6 +111,18 @@ const importarCardapioRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/cardapio/ImportarPage"), "ImportarPage"),
 });
 
+/** Import of the recipes (fichas técnicas) of the products from a spreadsheet. */
+const importarFichasRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/salao/cardapio/importar-fichas",
+  staticData: {
+    titulo: "Importar fichas técnicas",
+    grupo: "Operação",
+    pai: { titulo: "Cardápio", to: "/salao/cardapio" },
+  },
+  component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarFichasPage"),
+});
+
 const pessoasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/pessoas",
@@ -369,6 +381,7 @@ const routeTree = rootRoute.addChildren([
     caixaRoute,
     cardapioRoute,
     importarCardapioRoute,
+    importarFichasRoute,
     pessoasRoute,
     maisRoute,
     centralRoute,

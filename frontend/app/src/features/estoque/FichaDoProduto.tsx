@@ -24,6 +24,7 @@ const ERROS: Record<string, string> = {
   ciclo: "Uma receita não pode usar a si mesma.",
   "nome-em-uso": "Já existe uma receita com este nome.",
   "receita-em-uso": "Esta receita é usada em outra ficha.",
+  "fichas-ocupadas": "Há vendas em andamento agora. Nada foi salvo: tente de novo em alguns segundos.",
   "versao-desatualizada": "A ficha mudou em outro aparelho. Ela foi recarregada.",
   invalido: "Confira os itens e as quantidades.",
 };

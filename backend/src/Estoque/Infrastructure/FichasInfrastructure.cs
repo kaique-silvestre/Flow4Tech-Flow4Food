@@ -73,11 +73,29 @@ internal sealed class FichaItemRow
 /// <summary>The recipes on PostgreSQL. Joins the caller's unit of work.</summary>
 public sealed class PostgresFichaStore : IFichaStore
 {
-    public async Task TravarAsync(Guid organizationId, CancellationToken cancellationToken)
+    private const int Tentativas = 20;
+
+    private static readonly TimeSpan Passo = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>A try-lock polled for about a second: no waiting request is ever queued, and no statement or connection setting (<c>lock_timeout</c>) is changed.</summary>
+    public async Task<bool> TravarAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
         var chave = $"fichas:{organizationId:D}";
-        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))", cancellationToken);
+        for (var tentativa = 0; ; tentativa++)
+        {
+            if (await context.Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(hashtextextended({chave}, 0)) AS \"Value\"").SingleAsync(cancellationToken))
+            {
+                return true;
+            }
+
+            if (tentativa >= Tentativas)
+            {
+                return false;
+            }
+
+            await Task.Delay(Passo, cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<Ficha>> ListarAsync(Guid organizationId, CancellationToken cancellationToken)
@@ -94,32 +112,47 @@ public sealed class PostgresFichaStore : IFichaStore
         return await context.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM fichas WHERE tipo = 'receita' AND normaliza_busca(nome) = normaliza_busca({nome}) AND id <> {exceto}) AS \"Value\"").SingleAsync(cancellationToken);
     }
 
-    public async Task GravarAsync(Guid organizationId, Ficha ficha, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task GravarVariasAsync(Guid organizationId, IReadOnlyList<Ficha> fichas, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(ficha);
+        ArgumentNullException.ThrowIfNull(fichas);
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        await context.Set<FichaItemRow>().Where(i => i.FichaId == ficha.Id).ExecuteDeleteAsync(cancellationToken);
-        var existe = await context.Set<FichaRow>().AnyAsync(f => f.Id == ficha.Id, cancellationToken);
-        var row = new FichaRow { OrganizacaoId = organizationId, Id = ficha.Id, Tipo = ficha.Tipo, Nome = ficha.Nome, Unidade = ficha.Unidade, Rendimento = ficha.Rendimento, Versao = ficha.Versao, AtualizadoEm = now };
-        context.Entry(row).State = existe ? EntityState.Modified : EntityState.Added;
-        await context.SaveChangesAsync(cancellationToken);
-        context.AddRange(ficha.Itens.Select((i, posicao) => new FichaItemRow
-        {
-            OrganizacaoId = organizationId,
-            FichaId = ficha.Id,
-            Posicao = posicao,
-            InsumoId = i.InsumoId,
-            ReceitaId = i.ReceitaId,
-            Quantidade = i.Quantidade,
-            PerdaPercentual = i.PerdaPercentual,
-        }));
-        await context.SaveChangesAsync(cancellationToken);
+        var ids = fichas.Select(f => f.Id).ToArray();
+        var (tipos, nomes, unidades) = (fichas.Select(f => f.Tipo).ToArray(), fichas.Select(f => f.Nome).ToArray(), fichas.Select(f => f.Unidade).ToArray());
+        var (rendimentos, versoes) = (fichas.Select(f => f.Rendimento).ToArray(), fichas.Select(f => f.Versao).ToArray());
+        var linhas = fichas.SelectMany(f => f.Itens.Select((i, posicao) => (FichaId: f.Id, Posicao: posicao, i.InsumoId, i.ReceitaId, i.Quantidade, i.PerdaPercentual))).ToList();
+        var (dasFichas, posicoes, insumos, receitas) = (linhas.Select(l => l.FichaId).ToArray(), linhas.Select(l => l.Posicao).ToArray(), linhas.Select(l => l.InsumoId).ToArray(), linhas.Select(l => l.ReceitaId).ToArray());
+        var (quantidades, perdas) = (linhas.Select(l => l.Quantidade).ToArray(), linhas.Select(l => l.PerdaPercentual).ToArray());
+        _ = await context.Database.ExecuteSqlAsync($"DELETE FROM ficha_itens WHERE ficha_id = ANY({ids})", cancellationToken);
+        _ = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO fichas (organizacao_id, id, tipo, nome, unidade, rendimento, versao, atualizado_em)
+            SELECT {organizationId}, f.id, f.tipo, f.nome, f.unidade, f.rendimento, f.versao, {now}
+            FROM unnest({ids}, {tipos}, {nomes}, {unidades}, {rendimentos}, {versoes}) AS f(id, tipo, nome, unidade, rendimento, versao)
+            ON CONFLICT (organizacao_id, id) DO UPDATE SET tipo = EXCLUDED.tipo, nome = EXCLUDED.nome, unidade = EXCLUDED.unidade, rendimento = EXCLUDED.rendimento, versao = EXCLUDED.versao, atualizado_em = EXCLUDED.atualizado_em
+            """,
+            cancellationToken);
+        _ = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO ficha_itens (organizacao_id, ficha_id, posicao, insumo_id, receita_id, quantidade, perda_percentual)
+            SELECT {organizationId}, i.ficha_id, i.posicao, i.insumo_id, i.receita_id, i.quantidade, i.perda
+            FROM unnest({dasFichas}, {posicoes}, {insumos}, {receitas}, {quantidades}, {perdas}) AS i(ficha_id, posicao, insumo_id, receita_id, quantidade, perda)
+            """,
+            cancellationToken);
     }
 
-    public async Task RemoverAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    public async Task RemoverVariasAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
+        var lista = ids.ToArray();
+        _ = await context.Database.ExecuteSqlAsync($"DELETE FROM ficha_itens WHERE ficha_id = ANY({lista})", cancellationToken);
+        _ = await context.Database.ExecuteSqlAsync($"DELETE FROM fichas WHERE id = ANY({lista})", cancellationToken);
+    }
+
+    public async Task TravarParaVendaAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         await using var context = new EstoqueDbContext(TenantUnitOfWork.Require(organizationId));
-        await context.Set<FichaItemRow>().Where(i => i.FichaId == id).ExecuteDeleteAsync(cancellationToken);
-        await context.Set<FichaRow>().Where(f => f.Id == id).ExecuteDeleteAsync(cancellationToken);
+        var chave = $"fichas:{organizationId:D}";
+        await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock_shared(hashtextextended({chave}, 0))", cancellationToken);
     }
 }

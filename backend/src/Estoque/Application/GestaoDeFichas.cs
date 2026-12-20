@@ -17,6 +17,9 @@ public static class FichaPermissions
 
     /// <summary>See the cost and margin of recipes (sensitive).</summary>
     public const string VerCusto = "cardapio:custo-ver";
+
+    /// <summary>Bring the recipes of the old system by spreadsheet (F4-0253); the import also asks <see cref="Editar"/>.</summary>
+    public const string Importar = "cardapio:ficha-importar";
 }
 
 [AuditCatalog]
@@ -25,6 +28,10 @@ public static class FichaAuditActions
     public const string Alterar = "ficha:alterar";
 
     public const string Remover = "ficha:remover";
+
+    public const string Importar = "ficha:importar";
+
+    public const string DesfazerImportacao = "ficha:desfazer-importacao";
 }
 
 [SettingsCatalog]
@@ -57,8 +64,11 @@ public static class ReservaSettings
 /// <summary>Port: the recipes of the current organization. Runs inside a unit of work (RLS filters).</summary>
 public interface IFichaStore
 {
-    /// <summary>Makes the writers of the organization's recipes wait for each other, so two saves cannot close a cycle together.</summary>
-    Task TravarAsync(Guid organizationId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Makes the writers of the organization's recipes take turns, so two saves cannot close a cycle together. It never queues: it tries for a short while (about a second) and answers false when sales in flight
+    /// (shared holders) or another writer still hold the lock, so a waiting writer never makes the launches behind it wait (the salão has priority over management). Held until the unit of work ends.
+    /// </summary>
+    Task<bool> TravarAsync(Guid organizationId, CancellationToken cancellationToken);
 
     /// <summary>All recipes with their lines; sub-recipes by name.</summary>
     Task<IReadOnlyList<Ficha>> ListarAsync(Guid organizationId, CancellationToken cancellationToken);
@@ -66,10 +76,23 @@ public interface IFichaStore
     /// <summary>A sub-recipe name, ignoring case and accents.</summary>
     Task<bool> NomeEmUsoAsync(Guid organizationId, string nome, Guid exceto, CancellationToken cancellationToken);
 
-    /// <summary>Inserts or replaces the recipe and its lines.</summary>
-    Task GravarAsync(Guid organizationId, Ficha ficha, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Inserts or replaces the recipes and their lines, in a few statements however many there are.</summary>
+    Task GravarVariasAsync(Guid organizationId, IReadOnlyList<Ficha> fichas, DateTimeOffset now, CancellationToken cancellationToken);
 
-    Task RemoverAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+    Task RemoverVariasAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Shared mode of the same lock: a sale reads the recipes while holding it until its commit, so an import or an undo (exclusive) waits for the sales in flight and no sale freezes a recipe the undo has not seen.</summary>
+    Task TravarParaVendaAsync(Guid organizationId, CancellationToken cancellationToken);
+}
+
+/// <summary>What one product takes per portion, item by item (base unit): the recipe an import wrote.</summary>
+public sealed record ReceitaDoProduto(Guid ProdutoId, IReadOnlyDictionary<Guid, decimal> Consumos);
+
+/// <summary>Port owned by Estoque, implemented by the module that holds the sales: which products were sold with their recipe frozen on the line.</summary>
+public interface IVendasDeFichas
+{
+    /// <summary>The products among <paramref name="receitas"/> with a launched line whose frozen consumption covers that recipe (every item at least the quantity times the line's portions): the line used it.</summary>
+    Task<IReadOnlyCollection<Guid>> ProdutosVendidosComAsync(Guid organizationId, IReadOnlyCollection<ReceitaDoProduto> receitas, CancellationToken cancellationToken);
 }
 
 /// <summary>No lines removes the recipe. <paramref name="Versao"/> is the one read; 0 when there was none. Name and unit only for a sub-recipe.</summary>
@@ -85,7 +108,16 @@ public enum ResultadoDaFicha
     NomeEmUso,
     ReceitaEmUso,
     VersaoDesatualizada,
+
+    /// <summary>The recipes lock stayed busy (sales in flight or another writer): nothing was written, try again.</summary>
+    Ocupado,
 }
+
+/// <summary>One product recipe of a batch: its id, the version read (0 when it had none) and its lines (none removes it).</summary>
+public sealed record FichaDeProduto(Guid ProdutoId, int Versao, IReadOnlyList<Componente> Itens);
+
+/// <summary><paramref name="Versoes"/> are the new versions in the order given (0 for a removed one).</summary>
+public sealed record RespostaDoLote(ResultadoDaFicha Resultado, int? Posicao = null, IReadOnlyList<int>? Versoes = null);
 
 public sealed record RespostaDaFicha(ResultadoDaFicha Resultado, Guid Id = default, int Versao = 0);
 
@@ -180,9 +212,113 @@ public sealed class GestaoDeFichas(
             async ct =>
             {
                 var org = request.Organization.OrganizationId;
+                await store.TravarParaVendaAsync(org, ct);
                 var fichas = (await store.ListarAsync(org, ct)).ToDictionary(f => f.Id);
                 var (_, estoque) = await EstoqueAsync(org, request.Organization.UnitId, ct);
                 return [.. itens.Select(item => Consumo(item, fichas, estoque))];
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Many product recipes in ONE unit of work, with the same rules as <see cref="SalvarAsync"/> (version, validity, known items, cycles, quantity limit, in use) applied to every one BEFORE anything is written:
+    /// one stale or invalid recipe refuses the whole set and writes nothing. The recipes, their lines and the menu availability are written in a few statements however many there are. No audit record
+    /// per recipe: the caller (the import) records what changed. No lines removes the recipe. <see cref="RespostaDoLote.Posicao"/> is the index of the one that refused.
+    /// </summary>
+    public Task<RespostaDoLote> SalvarProdutosAsync(IRequestContext request, IReadOnlyList<FichaDeProduto> produtos, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(produtos);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var org = request.Organization.OrganizationId;
+                var vistos = new HashSet<Guid>();
+                for (var posicao = 0; posicao < produtos.Count; posicao++)
+                {
+                    // The same product twice has no single answer (and would collide in the upsert): refused as invalid, naming the repeat.
+                    if (!vistos.Add(produtos[posicao].ProdutoId))
+                    {
+                        return new RespostaDoLote(ResultadoDaFicha.Invalido, posicao);
+                    }
+                }
+
+                if (!await store.TravarAsync(org, ct))
+                {
+                    return new RespostaDoLote(ResultadoDaFicha.Ocupado);
+                }
+
+                var fichas = (await store.ListarAsync(org, ct)).ToDictionary(f => f.Id);
+                var existentes = (await cardapio.ListarProdutosAsync(org, request.Organization.UnitId, true, ct)).Select(p => p.Id).ToHashSet();
+                var conhecidos = (await insumos.ListarAsync(org, ct)).Select(i => i.Id).ToHashSet();
+                var novas = new List<Ficha>();
+                var removidas = new List<Ficha>();
+                for (var posicao = 0; posicao < produtos.Count; posicao++)
+                {
+                    var (id, versao, itens) = produtos[posicao];
+                    var atual = fichas.GetValueOrDefault(id) is { Tipo: TiposDeFicha.Produto } achada ? achada : null;
+                    if (!existentes.Contains(id))
+                    {
+                        return new RespostaDoLote(ResultadoDaFicha.NaoEncontrado, posicao);
+                    }
+
+                    if (versao != (atual?.Versao ?? 0))
+                    {
+                        return new RespostaDoLote(ResultadoDaFicha.VersaoDesatualizada, posicao);
+                    }
+
+                    if (itens.Count == 0)
+                    {
+                        if (atual is not null)
+                        {
+                            removidas.Add(atual);
+                        }
+
+                        continue;
+                    }
+
+                    var nova = new Ficha(id, TiposDeFicha.Produto, null, null, 1, versao + 1, itens);
+                    if (!RegrasDeFicha.Valida(nova.Rendimento, itens) || !ReferenciasConhecidas(nova, false, conhecidos, fichas))
+                    {
+                        return new RespostaDoLote(ResultadoDaFicha.Invalido, posicao);
+                    }
+
+                    novas.Add(nova);
+                }
+
+                foreach (var removida in removidas)
+                {
+                    if (EmUsoPorOutra(removida, fichas))
+                    {
+                        return new RespostaDoLote(ResultadoDaFicha.ReceitaEmUso, produtos.ToList().FindIndex(p => p.ProdutoId == removida.Id));
+                    }
+
+                    _ = fichas.Remove(removida.Id);
+                }
+
+                foreach (var nova in novas)
+                {
+                    fichas[nova.Id] = nova;
+                }
+
+                if (ConjuntoInvalido(fichas) is { } recusa)
+                {
+                    return new RespostaDoLote(recusa);
+                }
+
+                if (novas.Count > 0)
+                {
+                    await store.GravarVariasAsync(org, novas, clock.UtcNow, ct);
+                }
+
+                if (removidas.Count > 0)
+                {
+                    await store.RemoverVariasAsync(org, [.. removidas.Select(f => f.Id)], ct);
+                }
+
+                await RevisarCardapioAsync(org, [.. novas, .. removidas], ct);
+                return new RespostaDoLote(ResultadoDaFicha.Ok, Versoes: [.. produtos.Select(p => p.Itens.Count == 0 ? 0 : p.Versao + 1)]);
             },
             cancellationToken);
     }
@@ -197,7 +333,11 @@ public sealed class GestaoDeFichas(
             async ct =>
             {
                 var org = request.Organization.OrganizationId;
-                await store.TravarAsync(org, ct);
+                if (!await store.TravarAsync(org, ct))
+                {
+                    return new RespostaDaFicha(ResultadoDaFicha.Ocupado);
+                }
+
                 var fichas = (await store.ListarAsync(org, ct)).ToDictionary(f => f.Id);
                 var atual = id is { } existente && fichas.GetValueOrDefault(existente) is { } achada && achada.Tipo == tipo ? achada : null;
                 var existe = tipo switch
@@ -231,22 +371,15 @@ public sealed class GestaoDeFichas(
 
                 var nova = new Ficha(id ?? EntityId.New().Value, tipo, nome, unidade, dados.Rendimento, dados.Versao + 1, dados.Itens);
                 var conhecidos = (await insumos.ListarAsync(org, ct)).Select(i => i.Id).ToHashSet();
-                if (nova.Itens.Any(i => i.InsumoId is { } insumo
-                    ? !conhecidos.Contains(insumo)
-                    : !(receita && i.ReceitaId == nova.Id) && fichas.GetValueOrDefault(i.ReceitaId!.Value)?.Tipo != TiposDeFicha.Receita))
+                if (!ReferenciasConhecidas(nova, receita, conhecidos, fichas))
                 {
                     return new RespostaDaFicha(ResultadoDaFicha.Invalido);
                 }
 
                 fichas[nova.Id] = nova;
-                if (RegrasDeFicha.TemCiclo(fichas))
+                if (ConjuntoInvalido(fichas) is { } recusa)
                 {
-                    return new RespostaDaFicha(ResultadoDaFicha.Ciclo);
-                }
-
-                if (!CabeNoEstoque(fichas))
-                {
-                    return new RespostaDaFicha(ResultadoDaFicha.Invalido);
+                    return new RespostaDaFicha(recusa);
                 }
 
                 if (nome is not null && await store.NomeEmUsoAsync(org, nome, nova.Id, ct))
@@ -254,8 +387,7 @@ public sealed class GestaoDeFichas(
                     return new RespostaDaFicha(ResultadoDaFicha.NomeEmUso);
                 }
 
-                await store.GravarAsync(org, nova, clock.UtcNow, ct);
-                await RevisarCardapioAsync(org, nova, ct);
+                await GravarERevisarAsync(org, [nova], ct);
                 await RegistrarAsync(request, FichaAuditActions.Alterar, nova.Id, atual, nova, ct);
                 return new RespostaDaFicha(ResultadoDaFicha.Ok, nova.Id, nova.Versao);
             },
@@ -352,21 +484,51 @@ public sealed class GestaoDeFichas(
             return new RespostaDaFicha(ResultadoDaFicha.Removida);
         }
 
-        if (fichas.Values.Any(f => f.Itens.Any(i => i.ReceitaId == atual.Id)))
+        if (EmUsoPorOutra(atual, fichas))
         {
             return new RespostaDaFicha(ResultadoDaFicha.ReceitaEmUso);
         }
 
-        await store.RemoverAsync(request.Organization.OrganizationId, atual.Id, ct);
-        await RevisarCardapioAsync(request.Organization.OrganizationId, atual, ct);
+        await RemoverERevisarAsync(request.Organization.OrganizationId, [atual], ct);
         await RegistrarAsync(request, FichaAuditActions.Remover, atual.Id, atual, null, ct);
         return new RespostaDaFicha(ResultadoDaFicha.Removida, atual.Id);
     }
 
-    /// <summary>An add-on's recipe takes no product off; a sub-recipe may be inside any.</summary>
-    private Task RevisarCardapioAsync(Guid org, Ficha ficha, CancellationToken ct) => ficha.Tipo == TiposDeFicha.Opcao
-        ? Task.CompletedTask
-        : disponibilidade.AposMudancaNaFichaAsync(org, ficha.Tipo == TiposDeFicha.Produto ? ficha.Id : null, ct);
+    /// <summary>An add-on's recipe takes no product off; a sub-recipe may be inside any. One revision for the whole set.</summary>
+    private Task RevisarCardapioAsync(Guid org, IReadOnlyList<Ficha> mudadas, CancellationToken ct)
+    {
+        if (mudadas.Any(f => f.Tipo == TiposDeFicha.Receita))
+        {
+            return disponibilidade.AposMudancaNasFichasAsync(org, null, ct);
+        }
+
+        var produtos = mudadas.Where(f => f.Tipo == TiposDeFicha.Produto).Select(f => f.Id).ToList();
+        return produtos.Count == 0 ? Task.CompletedTask : disponibilidade.AposMudancaNasFichasAsync(org, produtos, ct);
+    }
+
+    private async Task GravarERevisarAsync(Guid org, IReadOnlyList<Ficha> fichas, CancellationToken ct)
+    {
+        await store.GravarVariasAsync(org, fichas, clock.UtcNow, ct);
+        await RevisarCardapioAsync(org, fichas, ct);
+    }
+
+    private async Task RemoverERevisarAsync(Guid org, IReadOnlyList<Ficha> fichas, CancellationToken ct)
+    {
+        await store.RemoverVariasAsync(org, [.. fichas.Select(f => f.Id)], ct);
+        await RevisarCardapioAsync(org, fichas, ct);
+    }
+
+    /// <summary>The items and sub-recipes a recipe names exist (a sub-recipe may be the recipe itself only while being created).</summary>
+    private static bool ReferenciasConhecidas(Ficha nova, bool receita, HashSet<Guid> conhecidos, Dictionary<Guid, Ficha> fichas) =>
+        !nova.Itens.Any(i => i.InsumoId is { } insumo
+            ? !conhecidos.Contains(insumo)
+            : !(receita && i.ReceitaId == nova.Id) && fichas.GetValueOrDefault(i.ReceitaId!.Value)?.Tipo != TiposDeFicha.Receita);
+
+    /// <summary>The refusal of a whole set of recipes (a cycle, a quantity that does not fit one stock movement); null when it holds.</summary>
+    private static ResultadoDaFicha? ConjuntoInvalido(Dictionary<Guid, Ficha> fichas) =>
+        RegrasDeFicha.TemCiclo(fichas) ? ResultadoDaFicha.Ciclo : CabeNoEstoque(fichas) ? null : ResultadoDaFicha.Invalido;
+
+    private static bool EmUsoPorOutra(Ficha atual, Dictionary<Guid, Ficha> fichas) => fichas.Values.Any(f => f.Itens.Any(i => i.ReceitaId == atual.Id));
 
     private Task RegistrarAsync(IRequestContext request, string acao, Guid id, Ficha? antes, Ficha? depois, CancellationToken ct) =>
         audit.RecordAsync(request, new AuditEntry { Action = acao, ObjectType = "ficha", ObjectId = id.ToString("D"), Before = Retrato(antes), After = Retrato(depois) }, ct);

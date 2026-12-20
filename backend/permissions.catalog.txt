@@ -11,6 +11,7 @@ calendario:gerenciar
 calendario:ver
 cardapio:custo-ver
 cardapio:ficha-editar
+cardapio:ficha-importar
 cardapio:ficha-ver
 cardapio:importar
 cardapio:preco-alterar
