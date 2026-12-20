@@ -24,8 +24,11 @@ public enum StatusDaOperacao
     /// <summary>Nothing to do: it was already in the wanted state (a repeated command is harmless).</summary>
     JaEstava,
 
-    /// <summary>The organization (or the account) does not exist.</summary>
+    /// <summary>The organization does not exist.</summary>
     NaoEncontrada,
+
+    /// <summary>The organization exists but the account does not exist in it (an account of another organization is not found either).</summary>
+    ContaNaoEncontrada,
 
     /// <summary>An argument was refused before anything was written.</summary>
     DadosInvalidos,
@@ -36,7 +39,7 @@ public enum StatusDaOperacao
     /// <summary>Some organizations could not be processed (the others were); the result lists them.</summary>
     FalhaParcial,
 
-    /// <summary>The account is not one the command may touch (it already signed in or changed its credential, is inactive, or has no temporary credential).</summary>
+    /// <summary>The account is not one the command may touch (it already signed in or changed its credential, is inactive, or has no temporary credential), or it is the last active owner of its organization.</summary>
     Recusada,
 
     /// <summary>The organization was made but the owner could not be (e-mail already used by another organization, password service down).</summary>
@@ -51,6 +54,9 @@ public sealed record ResultadoCriacaoDeOrganizacao(StatusDaOperacao Status, Guid
 /// <summary>What a creation already stored under a key; a part that was not made yet is null.</summary>
 public sealed record CadastroDaOrganizacao(string? Nome, string? Unidade, string? DonoEmail);
 
+/// <summary>The result of deactivating an account: <see cref="Sessoes"/> is how many live sessions were ended with it and <see cref="ConvitesRevogados"/> how many pending invitations it had created (both only when <see cref="Status"/> is <see cref="StatusDaOperacao.Feito"/>).</summary>
+public sealed record ResultadoDaDesativacao(StatusDaOperacao Status, int Sessoes, int ConvitesRevogados);
+
 public sealed record ResultadoDaRevogacao(StatusDaOperacao Status, int Organizacoes, int Sessoes, IReadOnlyList<Guid>? Falhas = null);
 
 /// <summary>The new temporary credential is present ONLY when <see cref="Status"/> is <see cref="StatusDaOperacao.Feito"/>; <see cref="StatusDaOperacao.Recusada"/> means the account is not one that never signed in.</summary>
@@ -64,6 +70,18 @@ public interface IRegistroDePlataforma
     Task<(Guid OrganizationId, bool Reservada)> ReservarAsync(string chave, Guid candidata, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Guid>> ListarAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>What a verification of one organization's audit chain found: only counts and the position/kind of the first violation, never audit content. <see cref="ContagemLimitada"/>: the verifier stops reporting at its limit, so <see cref="Violacoes"/> is a lower bound.</summary>
+public sealed record ResumoDaVerificacao(bool Integra, long Registros, int Violacoes, long? PrimeiraSequencia, string? PrimeiroTipo, bool ContagemLimitada = false);
+
+/// <summary>The verification of one organization: <see cref="Resumo"/> is null when it could not be done (<see cref="Falhou"/>).</summary>
+public sealed record VerificacaoDaOrganizacao(Guid OrganizacaoId, ResumoDaVerificacao? Resumo, bool Falhou);
+
+/// <summary>Verifies the audit hash chain of an organization (implemented by the host over the audit infrastructure, which Identidade does not reference). It keeps its own state, as the recurring job would.</summary>
+public interface IVerificadorDeAuditoria
+{
+    Task<ResumoDaVerificacao> VerificarAsync(OrganizationContext organizacao, CancellationToken cancellationToken);
 }
 
 /// <summary>The organization row and its first unit. EVERY member runs inside a unit of work of that organization (RLS filters; nothing filters on the organization by hand).</summary>
@@ -108,7 +126,8 @@ public sealed partial class OperacaoDePlataforma(
     GestaoDeContas contas,
     OperacaoDeSessoes sessoes,
     IAuditLog audit,
-    IClock clock)
+    IClock clock,
+    IVerificadorDeAuditoria verificador)
 {
     private const int MaximoNome = 200;
     private const int MaximoMotivo = 500;
@@ -240,9 +259,81 @@ public sealed partial class OperacaoDePlataforma(
             return new ResultadoDaRevogacao(StatusDaOperacao.DadosInvalidos, 0, 0);
         }
 
-        return await ExisteAsync(organizacaoId, cancellationToken)
+        if (!await ExisteAsync(organizacaoId, cancellationToken))
+        {
+            return new ResultadoDaRevogacao(StatusDaOperacao.NaoEncontrada, 0, 0);
+        }
+
+        // An account that does not exist in the organization is an error (a typo must not look like "nothing to do"); an existing one with no live session is a success with zero.
+        return await contas.ExisteAsync(organizacaoId, contaId, cancellationToken)
             ? new ResultadoDaRevogacao(StatusDaOperacao.Feito, 1, await sessoes.RevogarDaContaAsync(organizacaoId, contaId, operador, cancellationToken))
-            : new ResultadoDaRevogacao(StatusDaOperacao.NaoEncontrada, 0, 0);
+            : new ResultadoDaRevogacao(StatusDaOperacao.ContaNaoEncontrada, 0, 0);
+    }
+
+    /// <summary>
+    /// Deactivates an account on behalf of the operator in one unit of work: ends its sessions, revokes the pending invitations it created and its pending recoveries (F4-0267). Refused for the last active owner. Nothing here reactivates an account: that is a product decision, so there is
+    /// no HTTP route or screen for it either.
+    /// </summary>
+    public async Task<ResultadoDaDesativacao> DesativarContaAsync(string operador, Guid organizacaoId, Guid contaId, string motivo, CancellationToken cancellationToken = default)
+    {
+        if (!OperadorEhValido(operador) || string.IsNullOrWhiteSpace(motivo) || motivo.Trim().Length > MaximoMotivo)
+        {
+            return new ResultadoDaDesativacao(StatusDaOperacao.DadosInvalidos, 0, 0);
+        }
+
+        return await ExisteAsync(organizacaoId, cancellationToken)
+            ? await contas.DesativarPeloOperadorAsync(organizacaoId, contaId, operador, motivo.Trim(), cancellationToken)
+            : new ResultadoDaDesativacao(StatusDaOperacao.NaoEncontrada, 0, 0);
+    }
+
+    /// <summary>
+    /// Verifies the audit chain of one organization or of all of them (F4-0267). One entry per organization; a failure on one does not stop the others. <see cref="StatusDaOperacao.NaoEncontrada"/>
+    /// when the one asked for does not exist. Writes no audit record (a read), like the recurring job; the verifier keeps its own state.
+    /// </summary>
+    public async Task<(StatusDaOperacao Status, IReadOnlyList<VerificacaoDaOrganizacao> Resultados)> VerificarAuditoriaAsync(Guid? organizacaoId, CancellationToken cancellationToken = default)
+    {
+        var (status, organizacoes) = await ListarOrganizacoesAsync(organizacaoId, cancellationToken);
+        if (status != StatusDaOperacao.Feito)
+        {
+            return (status, []);
+        }
+
+        var resultados = new List<VerificacaoDaOrganizacao>();
+        foreach (var id in organizacoes)
+        {
+            try
+            {
+                resultados.Add(new VerificacaoDaOrganizacao(id, await verificador.VerificarAsync(OrganizationContext.WithoutUnit(id), cancellationToken), false));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // ANY failure of one organization (not only database errors) becomes a "failed" result: an unexpected exception type must not end the run without a result for the others.
+                _ = ex;
+                resultados.Add(new VerificacaoDaOrganizacao(id, null, true));
+            }
+        }
+
+        return (StatusDaOperacao.Feito, resultados);
+    }
+
+    /// <summary>The ids of the organizations a platform-wide command visits: the one asked for (<see cref="StatusDaOperacao.NaoEncontrada"/> when it does not exist) or every existing one (ids reserved by a creation that never made its organization are skipped).</summary>
+    public async Task<(StatusDaOperacao Status, IReadOnlyList<Guid> Organizacoes)> ListarOrganizacoesAsync(Guid? organizacaoId, CancellationToken cancellationToken = default)
+    {
+        if (organizacaoId is { } so)
+        {
+            return await ExisteAsync(so, cancellationToken) ? (StatusDaOperacao.Feito, [so]) : (StatusDaOperacao.NaoEncontrada, []);
+        }
+
+        var existentes = new List<Guid>();
+        foreach (var id in await registro.ListarAsync(cancellationToken))
+        {
+            if (await ExisteAsync(id, cancellationToken))
+            {
+                existentes.Add(id);
+            }
+        }
+
+        return (StatusDaOperacao.Feito, existentes);
     }
 
     public async Task<ResultadoDaRevogacao> RevogarDaOrganizacaoAsync(string operador, Guid organizacaoId, CancellationToken cancellationToken = default)

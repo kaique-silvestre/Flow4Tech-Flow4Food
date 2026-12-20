@@ -27,4 +27,68 @@ public static class OperatorRole
     /// <summary>Idempotent: sets LOGIN and the password. Runs with the OWNER credential.</summary>
     public static Task SetLoginAsync(string ownerConnectionString, string password, CancellationToken cancellationToken = default) =>
         AppRole.SetLoginAsync(ownerConnectionString, Name, password, cancellationToken);
+
+    /// <summary>
+    /// Makes sure the console role ends WITHOUT a login (F4-0267). Only when it HAS one does it act: <c>NOLOGIN</c> and the password cleared (so the old password does not come back if a login is given again), then ends the sessions
+    /// the role still has when the owner credential is allowed to (superuser, or member of <c>pg_signal_backend</c>); a session it may not end is only counted: it lasts until it disconnects. When the role has no login nothing is
+    /// altered (an owner credential that may not alter the role still deploys). If the login exists and cannot be removed the exception propagates: the deploy must fail, because success would be false. Idempotent. Only this role is
+    /// touched: the application role and its sessions are never named here. Owner credential. Null when the role does not exist.
+    /// </summary>
+    public static async Task<LoginRemoval?> RemoveLoginAsync(string ownerConnectionString, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(ownerConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        bool hadLogin;
+        await using (var look = new Npgsql.NpgsqlCommand("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'flow4tech_operador'", connection))
+        {
+            if (await look.ExecuteScalarAsync(cancellationToken) is not bool login)
+            {
+                return null;
+            }
+
+            hadLogin = login;
+        }
+
+        if (!hadLogin)
+        {
+            return new LoginRemoval(false, 0, 0);
+        }
+
+        await using (var alter = new Npgsql.NpgsqlCommand("ALTER ROLE flow4tech_operador NOLOGIN PASSWORD NULL", connection))
+        {
+            await alter.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var pids = new List<int>();
+        await using (var sessions = new Npgsql.NpgsqlCommand("SELECT pid FROM pg_stat_activity WHERE usename = 'flow4tech_operador' AND pid <> pg_backend_pid()", connection))
+        await using (var reader = await sessions.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                pids.Add(reader.GetInt32(0));
+            }
+        }
+
+        var ended = 0;
+        var remaining = 0;
+        foreach (var pid in pids)
+        {
+            await using var terminate = new Npgsql.NpgsqlCommand("SELECT pg_terminate_backend(@pid)", connection);
+            terminate.Parameters.AddWithValue("pid", pid);
+            try
+            {
+                await terminate.ExecuteScalarAsync(cancellationToken);
+                ended++;
+            }
+            catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.InsufficientPrivilege)
+            {
+                remaining++;
+            }
+        }
+
+        return new LoginRemoval(true, ended, remaining);
+    }
 }
+
+/// <summary>What <see cref="OperatorRole.RemoveLoginAsync"/> found and did: whether the role had a login, how many open sessions were ended and how many could not be.</summary>
+public sealed record LoginRemoval(bool HadLogin, int SessionsEnded, int SessionsRemaining);

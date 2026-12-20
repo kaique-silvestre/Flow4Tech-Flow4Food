@@ -97,6 +97,8 @@ builder.Services.AddTenantData(
     provider => provider.GetRequiredService<IConfiguration>()["Flow4Tech:Banco:PoolMaximo"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
+// The operator console verifies the audit chain through this door (F4-0267); Identidade does not reference the audit infrastructure.
+builder.Services.AddSingleton<IVerificadorDeAuditoria, VerificadorDeAuditoria>();
 // Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 2, so a stock warning reaches the screen within 5 s; 0 turns it off), with the application credential, one organization context at a time.
 builder.Services.AddOutboxWorker(provider =>
 {
@@ -227,16 +229,26 @@ builder.Services.AddScoped<IRequestContext>(provider => provider.GetRequiredServ
 builder.Services.AddScoped<ISessionSource, BearerSessionSource>();
 
 var app = builder.Build();
-// Fail fast: outside Development/Testing the host does not start without the token signing key (Flow4Tech:Tokens:AppKey). The build-time OpenAPI generator
-// (`-p:GenerateContract=true`) loads the host only to read its routes, serves nothing and has no secrets, so the check is skipped for it.
+// The operator console runs one command and exits; it needs no signing key.
 if (operatorConsole)
 {
     return await ConsoleDeOperacao.RunAsync(app.Services, args[1..], Console.Out, !Console.IsOutputRedirected, CancellationToken.None);
 }
 
+// Fail fast: outside Development/Testing the host does not start without the token signing key (Flow4Tech:Tokens:AppKey). The build-time OpenAPI generator
+// (`-p:GenerateContract=true`) loads the host only to read its routes, serves nothing and has no secrets, so the check is skipped for it.
 if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
-    _ = app.Services.GetRequiredService<IEmissorDeTokens>();
+    try
+    {
+        _ = app.Services.GetRequiredService<IEmissorDeTokens>();
+    }
+    catch (InvalidOperationException ex)
+    {
+        // A message and exit code 2 (bad configuration), not an unhandled exception with a stack trace: the text names the variable and the rule, never the key (F4-0267).
+        await Console.Error.WriteLineAsync($"startup: invalid token configuration, the host will not start: {ex.Message}");
+        return 2;
+    }
 }
 
 if (proxyConfiavel)

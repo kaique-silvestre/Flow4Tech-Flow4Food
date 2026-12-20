@@ -148,6 +148,9 @@ public interface IConvitesStore
 
     /// <summary>Revokes a PENDING invitation. False when it was already used, revoked or does not exist.</summary>
     Task<bool> RevogarAsync(Guid organizacaoId, Guid conviteId, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every pending invitation CREATED by the account (F4-0267: acceptance does not look at the creator, so the operator console revokes them when it deactivates the account). Returns how many.</summary>
+    Task<int> RevogarPendentesDoCriadorAsync(Guid organizacaoId, Guid criadorId, DateTimeOffset agora, CancellationToken cancellationToken);
 }
 
 public enum StatusConvite

@@ -1,12 +1,12 @@
 # Console de operação (F4-0250)
 
-Comandos de operador executados NO SERVIDOR, por uma pessoa: criar organização, revogar sessões, suspender e reativar organização. Não existe rota HTTP nem tela (a Control Tower é a Fase 6 e reaproveita `OperacaoDePlataforma`, `OperacaoDeSessoes`, em `Identidade.Application`). Só nomes de variáveis aqui; os valores ficam no Railway.
+Comandos de operador executados NO SERVIDOR, por uma pessoa: criar organização, reemitir credencial, revogar sessões, desativar conta, suspender e reativar organização, verificar a cadeia de auditoria. Não existe rota HTTP nem tela (a Control Tower é a Fase 6 e reaproveita `OperacaoDePlataforma`, `OperacaoDeSessoes`, em `Identidade.Application`). Só nomes de variáveis aqui; os valores ficam no Railway.
 
 ## Credencial própria
 
 - O console conecta com o papel `flow4tech_operador` (criado SEM login pela migração `0270`), nunca com o da aplicação. Ele herda o que `flow4tech_app` pode (a RLS continua valendo; cada comando abre o contexto da organização alvo) e soma só: UPDATE de `suspensa_em`/`suspensao_motivo` em `organizacoes` e a leitura do registro `operacao_organizacoes` (ids e chaves).
 - A credencial da aplicação web NÃO ganhou privilégio: a migração tirou dela o UPDATE da linha inteira de `organizacoes` (ficou só `nome`), e ela não tem acesso a `operacao_organizacoes`.
-- Dar login ao papel: o migrador, no deploy, quando existe `OPERATOR_DB_PASSWORD` (idempotente, como `APP_DB_PASSWORD`; mínimo de 24 caracteres, senão o deploy recusa com código 2). Sem a variável o migrador diz que o papel fica SEM login e o console não conecta. Com ou sem login, o migrador confere pelo catálogo que o papel é restrito (sem superusuário, BYPASSRLS, posse de tabela nem CREATE em `public`) e falha o deploy se não for.
+- Dar login ao papel: o migrador, no deploy, quando existe `OPERATOR_DB_PASSWORD` (idempotente, como `APP_DB_PASSWORD`; mínimo de 24 caracteres, senão o deploy recusa com código 2). **O login só dura enquanto a variável existir**: num deploy SEM ela, se o papel TEM login, o migrador o deixa `NOLOGIN` com a senha apagada; se o papel já não tem login, o migrador não altera nada (só diz `has NO login`, e a credencial do dono não precisa de direito sobre o papel). Se o login existe e não pôde ser removido, o deploy FALHA (código 1) com `could NOT be removed`: o login continua aberto, corrija o direito da credencial do dono sobre o papel ou rode `ALTER ROLE flow4tech_operador NOLOGIN PASSWORD NULL` como superusuário. Ao remover, a senha antiga não volta se a variável voltar com outro valor; a saída diz `login of role flow4tech_operador REMOVED` (tinha login) ou `has NO login` (já não tinha). Sessões do papel que ainda estejam abertas: o migrador as encerra quando a credencial do dono pode (superusuário ou `pg_signal_backend`); se não puder, a saída diz `N open session(s) NOT ended ... until they disconnect` e elas duram até desconectar (o deploy não falha por isso). O papel da aplicação nunca é tocado. Uso normal em produção: variável AUSENTE; para operar, defina `OPERATOR_DB_PASSWORD`, faça o deploy do migrador, opere, REMOVA a variável e faça outro deploy (o login some). Com ou sem login, o migrador confere pelo catálogo que o papel é restrito (sem superusuário, BYPASSRLS, posse de tabela nem CREATE em `public`) e falha o deploy se não for.
 - O console lê `OPERATOR_DATABASE_URL` (`postgres://...`) ou `ConnectionStrings__Operator`. Se faltar, sai com código 2 e não usa `DATABASE_URL`.
 - `OPERATOR_DATABASE_URL` NUNCA é definida no serviço web (nem como variável permanente): só no ambiente da sessão de quem opera.
 
@@ -26,7 +26,9 @@ dotnet Flow4Tech.Api.dll operar <comando> --operador <nome> [--opção valor ...
 | `suspender-organizacao` | `--organizacao ID --motivo TEXTO` | suspende (até 500 caracteres de motivo) |
 | `reativar-organizacao` | `--organizacao ID` | volta ao normal |
 | `reemitir-credencial` | `--organizacao ID --conta ID` | nova credencial temporária para conta que ainda deve trocá-la e nunca teve sessão |
-| `revogar-sessoes` | `--organizacao ID [--conta ID]` ou `--todas --confirmo REVOGAR-TODAS-AS-SESSOES` | encerra as sessões vivas da conta, da organização ou de todas |
+| `revogar-sessoes` | `--organizacao ID [--conta ID]` ou `--todas --confirmo REVOGAR-TODAS-AS-SESSOES` | encerra as sessões vivas da conta, da organização ou de todas; `--conta` que não existe na organização falha (código 1) |
+| `desativar-conta` | `--organizacao ID --conta ID --motivo TEXTO` | desativa a conta, encerra as sessões dela e audita o operador e o motivo (até 500 caracteres); recusa o último dono ativo |
+| `verificar-auditoria` | `--organizacao ID` ou `--todas` | verifica a cadeia de hash da auditoria de uma organização ou de todas; código 1 se houver violação |
 
 ## Criar organização
 
@@ -47,9 +49,21 @@ O que a suspensão NÃO impede, porque nenhum desses caminhos gera sessão: acei
 
 A sessão revogada é recusada na chamada seguinte (a linha da sessão manda, ADR-010) e o refresh dela morre junto. `--todas` afeta todas as organizações e só roda com a confirmação exata. Ids reservados por uma criação que nunca fez a organização são pulados; se alguma organização falhar, as outras são feitas, a saída lista os ids que falharam e o código é 1 (repita o comando). Cada organização afetada recebe um registro `sessao:revogar-por-operador` com o operador e a quantidade.
 
+## Desativar conta
+
+`desativar-conta --operador N --organizacao ID --conta ID --motivo TEXTO`. Numa ÚNICA transação a conta fica inativa (o histórico e a auditoria dela ficam), as sessões vivas são encerradas (a próxima chamada de qualquer sessão dela é recusada; o login também), os convites ainda pendentes que ELA criou são revogados (aceitar um convite não olha quem o criou, então continuariam criando contas; a saída diz quantos) e as recuperações de senha pendentes dela são invalidadas. **O que NÃO se desfaz**: outras contas que ela criou ou alterou, perfis e permissões que concedeu, convites já aceitos e dados que gravou: revise-os pela auditoria da conta. Respostas: conta que não existe na organização (inclusive a de OUTRA organização) → `account not found`, código 1, nada muda; organização inexistente → código 1; conta que já estava inativa → `ja estava inativa`, código 0, nada é gravado de novo; último dono ativo → recusado (código 1) e a recusa é auditada como `negado` (`conta:desativar-por-operador`, com `recusa: UltimoDono`): a organização nunca fica sem dono ativo, nomeie outro dono antes. **Não há como desfazer hoje**: nenhum comando, rota ou tela reativa uma conta (decisão de produto, do dono do sistema); o comando avisa disso na saída. Por isso confirme o id da conta antes (a lista de contas da organização mostra id e nome) e escreva o motivo com cuidado. Não existe rota HTTP nem tela para isto.
+
+## Verificar a auditoria
+
+`verificar-auditoria --operador N --organizacao ID` (ou `--todas`). Uma linha por organização: `<id>: ok (N registros)` ou `<id>: VIOLATION <tipo> at sequence <n> (...)`; nunca imprime conteúdo de auditoria. O verificador relata no máximo 100 violações por organização: se a contagem chegar nisso a linha diz `100 or more`. Código 0 se todas estão íntegras, 1 se alguma tem violação ou falhou por QUALQUER erro (a linha diz `FAILED to verify`, sem a mensagem do erro; as demais são verificadas mesmo assim). Tipos: `Altered` (conteúdo mudou), `Removed` (buraco na sequência), `Reordered`, `Truncated` (o fim sumiu, contra a âncora guardada). O verificador guarda o próprio estado como o job recorrente faria (âncora em `auditoria_verificacao` e um evento do outbox por violação distinta, sem repetir o mesmo) e, como o job, não grava registro de auditoria: ler não muda dado da organização. Violação é incidente: ver o plano de incidentes. Limite conhecido: a primeira verificação de uma organização não tem âncora; quem reescreve a tabela inteira com os hashes recalculados só é pego contra uma cópia fora do banco.
+
 ## Auditoria
 
-`operacao:criar-organizacao`, `operacao:suspender-organizacao`, `operacao:reativar-organizacao`, `conta:reemitir-credencial` (com `depois.operador`, e `motivo` ao suspender), `sessao:revogar-por-operador` e `conta:criar` do dono (com `operador`). Ficam na cadeia de hash da própria organização, na mesma transação da mudança.
+`operacao:criar-organizacao`, `operacao:suspender-organizacao`, `operacao:reativar-organizacao`, `conta:reemitir-credencial`, `conta:desativar-por-operador` (com `depois.operador`, `motivo` e `convitesRevogados`; também `negado` na recusa do último dono), `sessao:revogar-por-operador` e `conta:criar` do dono (com `operador`). Ficam na cadeia de hash da própria organização, na mesma transação da mudança.
+
+## Chave de assinatura (partida do servidor)
+
+O servidor web NÃO sobe sem `Flow4Tech__Tokens__AppKey` (obrigatória, mínimo de 32 bytes; `AppKeyPrevious` e `ControlKey`, quando existem, têm a mesma regra) fora de Development/Testing: a partida termina com código 2 e a mensagem `startup: invalid token configuration ...` com o NOME da variável e a regra, nunca o valor. O console (`operar`), o migrador e a geração do contrato OpenAPI não precisam da chave e seguem funcionando sem ela.
 
 ## Provas
 

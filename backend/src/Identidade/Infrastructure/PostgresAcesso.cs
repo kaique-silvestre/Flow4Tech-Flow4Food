@@ -68,6 +68,12 @@ public sealed class PostgresConvitesStore : IConvitesStore
         var rows = await context.Database.ExecuteSqlAsync($"UPDATE convites SET revogado_em = {agora} WHERE id = {conviteId} AND usado_em IS NULL AND revogado_em IS NULL", cancellationToken);
         return rows == 1;
     }
+
+    public async Task<int> RevogarPendentesDoCriadorAsync(Guid organizacaoId, Guid criadorId, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Database.ExecuteSqlAsync($"UPDATE convites SET revogado_em = {agora} WHERE criado_por = {criadorId} AND usado_em IS NULL AND revogado_em IS NULL AND expira_em > {agora}", cancellationToken);
+    }
 }
 
 /// <summary>Recovery tokens on PostgreSQL (migration 0013). Same rules as the invitations: tenant unit of work, hash only, atomic single use.</summary>

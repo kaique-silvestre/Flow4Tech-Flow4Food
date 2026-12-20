@@ -10,6 +10,9 @@ public static class IdentidadeAuditActions
 
     public const string ContaDesativar = "conta:desativar";
 
+    /// <summary>The operator console deactivated an account (F4-0267). The record carries the operator and the reason, never a credential.</summary>
+    public const string ContaDesativarPorOperador = "conta:desativar-por-operador";
+
     public const string ContaDefinirDono = "conta:definir-dono";
 
     public const string ContaTrocarSenha = "conta:trocar-senha";

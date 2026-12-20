@@ -45,7 +45,8 @@ public sealed record AuditVerification(bool IsValid, long Records, IReadOnlyList
 public sealed class AuditChainVerifier(TenantDatabase tenant, OutboxWriter outbox, IClock clock)
 {
     private const int BatchSize = 500;
-    private const int MaxReported = 100;
+    /// <summary>A run reports at most this many violations: a count that reaches it is a lower bound.</summary>
+    public const int MaxReported = 100;
 
     public async Task<AuditVerification> VerifyAsync(OrganizationContext organization, AuditHead? anchor = null, CancellationToken cancellationToken = default)
     {

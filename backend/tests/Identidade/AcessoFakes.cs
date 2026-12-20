@@ -144,6 +144,21 @@ internal sealed class FakeConvites : IConvitesStore
         Linhas[i] = Linhas[i] with { RevogadoEm = agora };
         return Task.FromResult(true);
     }
+
+    public Task<int> RevogarPendentesDoCriadorAsync(Guid organizacaoId, Guid criadorId, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        var revogados = 0;
+        for (var i = 0; i < Linhas.Count; i++)
+        {
+            if (Linhas[i].Org == organizacaoId && Linhas[i].Convite.CriadoPor == criadorId && Linhas[i].UsadoEm is null && Linhas[i].RevogadoEm is null)
+            {
+                Linhas[i] = Linhas[i] with { RevogadoEm = agora };
+                revogados++;
+            }
+        }
+
+        return Task.FromResult(revogados);
+    }
 }
 
 internal sealed class FakeRecuperacoes : IRecuperacoesStore

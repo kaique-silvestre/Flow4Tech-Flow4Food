@@ -60,25 +60,165 @@ public sealed class MigratorIntegrationTests(PostgresFixture postgres)
         Assert.True((long)(await applied.ExecuteScalarAsync())! >= 3);
     }
 
+    private const string ConsolePassword = "console-password-0123456789-abcdef";
+
+    private static Func<string, string?> EnvOf(TestDatabase db, params (string Name, string Value)[] extra) =>
+        Env([("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)), ("APP_DB_PASSWORD", PostgresFixture.AppPasswordValue), ("DATABASE_URL", AsUrl(db.AppConnectionString)), ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory), .. extra]);
+
+    private static string OperatorConnection(TestDatabase db) =>
+        new NpgsqlConnectionStringBuilder(db.OwnerConnectionString) { Username = "flow4tech_operador", Password = ConsolePassword, Pooling = false }.ConnectionString;
+
+    private static async Task<bool> CanLoginAsync(string connection)
+    {
+        try
+        {
+            await using var c = new NpgsqlConnection(connection);
+            await c.OpenAsync();
+            return true;
+        }
+        catch (PostgresException ex) when (ex.SqlState is "28000" or "28P01")
+        {
+            return false;
+        }
+    }
+
     [Fact]
-    public async Task Says_clearly_when_the_console_role_stays_without_login_and_still_checks_that_it_is_restricted()
+    public async Task Says_clearly_when_the_console_role_has_no_login_and_still_checks_that_it_is_restricted()
     {
         var db = await postgres.CreateEmptyDatabaseAsync();
+        Assert.Equal(0, (await Run(EnvOf(db))).Code); // creates the role (migration 0270)
+        await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador NOLOGIN PASSWORD NULL");
 
-        var (code, output) = await Run(Env(
-            ("MIGRATION_DATABASE_URL", AsUrl(db.OwnerConnectionString)),
-            ("APP_DB_PASSWORD", PostgresFixture.AppPasswordValue),
-            ("DATABASE_URL", AsUrl(db.AppConnectionString)),
-            ("MIGRATIONS_DIR", PostgresFixture.RealMigrationsDirectory)));
+        var (code, output) = await Run(EnvOf(db));
 
         Assert.True(code == 0, output);
         Assert.Contains("OPERATOR_DB_PASSWORD not set", output, StringComparison.Ordinal);
-        Assert.Contains("WITHOUT login", output, StringComparison.Ordinal);
+        Assert.Contains("has NO login", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("REMOVED", output, StringComparison.Ordinal);
         Assert.Contains("flow4tech_operador verified", output, StringComparison.Ordinal);
+        Assert.False(await RoleCanLoginAsync(db));
+    }
+
+    private static async Task<bool> RoleCanLoginAsync(TestDatabase db)
+    {
         await using var owner = new NpgsqlConnection(db.OwnerConnectionString);
         await owner.OpenAsync();
         await using var login = new NpgsqlCommand("SELECT rolcanlogin FROM pg_roles WHERE rolname = 'flow4tech_operador'", owner);
-        Assert.False((bool)(await login.ExecuteScalarAsync())!);
+        return (bool)(await login.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
+    public async Task Without_the_console_password_a_role_that_had_login_loses_it_with_the_old_password_and_the_application_role_is_untouched()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+        var first = await Run(EnvOf(db, ("OPERATOR_DB_PASSWORD", ConsolePassword)));
+        Assert.True(first.Code == 0, first.Output);
+        Assert.True(await CanLoginAsync(OperatorConnection(db)));
+        await using var app = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(db.AppConnectionString) { Pooling = false }.ConnectionString);
+        await app.OpenAsync();
+
+        var (code, output) = await Run(EnvOf(db));
+
+        Assert.True(code == 0, output);
+        Assert.Contains("login of role flow4tech_operador REMOVED", output, StringComparison.Ordinal);
+        Assert.False(await RoleCanLoginAsync(db));
+        Assert.False(await CanLoginAsync(OperatorConnection(db)));
+        // The old password itself is gone, not only the login flag: forcing LOGIN back (as a superuser would) does not let it in.
+        await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador LOGIN");
+        try
+        {
+            Assert.False(await CanLoginAsync(OperatorConnection(db)));
+        }
+        finally
+        {
+            await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador NOLOGIN");
+        }
+
+        // The application role: still has its login, its open session still answers, and a new one opens.
+        await using (var still = new NpgsqlCommand("SELECT 1", app))
+        {
+            Assert.Equal(1, await still.ExecuteScalarAsync());
+        }
+
+        Assert.True(await CanLoginAsync(new NpgsqlConnectionStringBuilder(db.AppConnectionString) { Pooling = false }.ConnectionString));
+
+        // Giving the variable back restores the console login with the NEW password only (the old one is gone).
+        var again = await Run(EnvOf(db, ("OPERATOR_DB_PASSWORD", ConsolePassword)));
+        Assert.True(again.Code == 0, again.Output);
+        Assert.True(await CanLoginAsync(OperatorConnection(db)));
+    }
+
+    private const string RestoreAdmin = "GRANT flow4tech_operador TO flow4tech_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE";
+
+    [Fact]
+    public async Task An_owner_credential_that_may_not_alter_the_console_role_still_deploys_when_the_role_has_no_login_and_fails_clearly_when_it_has_one()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+        Assert.Equal(0, (await Run(EnvOf(db))).Code); // migrates and creates the role without login
+        await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador NOLOGIN PASSWORD NULL");
+        await postgres.ExecuteAsSuperuserAsync("REVOKE flow4tech_operador FROM flow4tech_owner"); // the owner loses its admin over the role: ALTER ROLE would be refused
+        try
+        {
+            var (ok, output) = await Run(EnvOf(db));
+            Assert.True(ok == 0, output);
+            Assert.Contains("has NO login", output, StringComparison.Ordinal);
+
+            await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador LOGIN PASSWORD 'qualquer-senha-0123456789'");
+            var (code, failed) = await Run(EnvOf(db));
+            Assert.Equal(1, code);
+            Assert.Contains("could NOT be removed", failed, StringComparison.Ordinal);
+            Assert.Contains("this deploy fails", failed, StringComparison.Ordinal);
+            Assert.DoesNotContain("qualquer-senha", failed, StringComparison.Ordinal);
+            Assert.True(await RoleCanLoginAsync(db)); // the failure told the truth: the login is still there
+        }
+        finally
+        {
+            await postgres.ExecuteAsSuperuserAsync(RestoreAdmin);
+            await postgres.ExecuteAsSuperuserAsync("ALTER ROLE flow4tech_operador NOLOGIN PASSWORD NULL");
+        }
+    }
+
+    [Fact]
+    public async Task Open_sessions_of_the_console_role_are_ended_when_the_migration_credential_may_terminate_them()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+        Assert.Equal(0, (await Run(EnvOf(db, ("OPERATOR_DB_PASSWORD", ConsolePassword)))).Code);
+        await postgres.ExecuteAsSuperuserAsync("GRANT pg_signal_backend TO flow4tech_owner");
+        try
+        {
+            await using var session = new NpgsqlConnection(OperatorConnection(db));
+            await session.OpenAsync();
+
+            var (code, output) = await Run(EnvOf(db));
+
+            Assert.True(code == 0, output);
+            Assert.Contains("1 open session(s) ended", output, StringComparison.Ordinal);
+            await using var probe = new NpgsqlCommand("SELECT 1", session);
+            await Assert.ThrowsAnyAsync<Exception>(() => probe.ExecuteScalarAsync());
+        }
+        finally
+        {
+            await postgres.ExecuteAsSuperuserAsync("REVOKE pg_signal_backend FROM flow4tech_owner");
+        }
+    }
+
+    [Fact]
+    public async Task Open_sessions_the_migration_credential_may_not_terminate_are_named_as_lasting_until_they_disconnect()
+    {
+        var db = await postgres.CreateEmptyDatabaseAsync();
+        Assert.Equal(0, (await Run(EnvOf(db, ("OPERATOR_DB_PASSWORD", ConsolePassword)))).Code);
+        await using var session = new NpgsqlConnection(OperatorConnection(db));
+        await session.OpenAsync();
+
+        var (code, output) = await Run(EnvOf(db));
+
+        Assert.True(code == 0, output); // the deploy does not fail because it could not end a session
+        Assert.Contains("login of role flow4tech_operador REMOVED", output, StringComparison.Ordinal);
+        Assert.Contains("1 open session(s) NOT ended", output, StringComparison.Ordinal);
+        Assert.Contains("until they disconnect", output, StringComparison.Ordinal);
+        await using var probe = new NpgsqlCommand("SELECT 1", session);
+        Assert.Equal(1, await probe.ExecuteScalarAsync()); // still open: the message told the truth
+        Assert.False(await CanLoginAsync(OperatorConnection(db)));
     }
 
     [Fact]

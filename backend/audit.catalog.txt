@@ -78,6 +78,7 @@ conta-pagar:pendenciar-de-compra
 conta:criar
 conta:definir-dono
 conta:desativar
+conta:desativar-por-operador
 conta:desvincular-google
 conta:recuperar-acesso
 conta:redefinir-acesso

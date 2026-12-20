@@ -13,7 +13,9 @@ namespace Flow4Tech.Api;
 /// <item><c>criar-organizacao --operador N --chave K --nome N --unidade N --dono-email E --dono-nome N</c>: repeating it with the same key makes nothing new and shows no credential.</item>
 /// <item><c>suspender-organizacao --operador N --organizacao ID --motivo TEXT</c> and <c>reativar-organizacao --operador N --organizacao ID</c>.</item>
 /// <item><c>reemitir-credencial --operador N --organizacao ID --conta ID</c>: a new temporary credential for an account that must still change it and never signed in; refused for any other.</item>
-/// <item><c>revogar-sessoes --operador N --organizacao ID [--conta ID]</c>, or <c>--todas --confirmo REVOGAR-TODAS-AS-SESSOES</c> for every organization.</item>
+/// <item><c>revogar-sessoes --operador N --organizacao ID [--conta ID]</c>, or <c>--todas --confirmo REVOGAR-TODAS-AS-SESSOES</c> for every organization; an account that does not exist in the organization fails (code 1).</item>
+/// <item><c>desativar-conta --operador N --organizacao ID --conta ID --motivo TEXT</c>: deactivates the account and ends its sessions; refused for the last active owner. Nothing undoes it today.</item>
+/// <item><c>verificar-auditoria --operador N (--organizacao ID | --todas)</c>: verifies the audit hash chain; one short line per organization, never audit content; code 1 on any violation.</item>
 /// </list>
 /// </summary>
 internal static class ConsoleDeOperacao
@@ -50,15 +52,9 @@ internal static class ConsoleDeOperacao
         var operacao = (OperacaoDePlataforma)services.GetService(typeof(OperacaoDePlataforma))!;
         try
         {
-            return args[0] switch
-            {
-                "criar-organizacao" => await CriarAsync(operacao, operador, options, output, cancellationToken),
-                "suspender-organizacao" => await SuspenderAsync(operacao, operador, options, output, cancellationToken),
-                "reativar-organizacao" => await ReativarAsync(operacao, operador, options, output, cancellationToken),
-                "reemitir-credencial" => await ReemitirAsync(operacao, operador, options, output, cancellationToken),
-                "revogar-sessoes" => await RevogarAsync(operacao, operador, options, output, cancellationToken),
-                _ => await Usage(output, $"unknown command '{args[0]}'"),
-            };
+            return Handlers.TryGetValue(args[0], out var handler)
+                ? await handler(new Chamada(operacao, operador, options, output), cancellationToken)
+                : await Usage(output, $"unknown command '{args[0]}'");
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or Npgsql.NpgsqlException)
         {
@@ -67,6 +63,23 @@ internal static class ConsoleDeOperacao
             return 1;
         }
     }
+
+    private sealed record Chamada(OperacaoDePlataforma Operacao, string Operador, Dictionary<string, string> Opcoes, TextWriter Saida);
+
+    /// <summary>The ONE list of commands: the dispatcher and the usage line both read it, so a command cannot be dispatched without being listed.</summary>
+    private static readonly Dictionary<string, Func<Chamada, CancellationToken, Task<int>>> Handlers = new(StringComparer.Ordinal)
+    {
+        ["criar-organizacao"] = (c, ct) => CriarAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["suspender-organizacao"] = (c, ct) => SuspenderAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["reativar-organizacao"] = (c, ct) => ReativarAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["reemitir-credencial"] = (c, ct) => ReemitirAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["revogar-sessoes"] = (c, ct) => RevogarAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["desativar-conta"] = (c, ct) => DesativarContaAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["verificar-auditoria"] = (c, ct) => VerificarAuditoriaAsync(c.Operacao, c.Opcoes, c.Saida, ct),
+    };
+
+    /// <summary>Every command the console answers, in the order of the usage line.</summary>
+    public static IReadOnlyCollection<string> Comandos => Handlers.Keys;
 
     private static async Task<int> CriarAsync(OperacaoDePlataforma operacao, string operador, Dictionary<string, string> o, TextWriter output, CancellationToken ct)
     {
@@ -174,12 +187,108 @@ internal static class ConsoleDeOperacao
             return 1;
         }
 
+        if (r.Status == StatusDaOperacao.ContaNaoEncontrada)
+        {
+            await output.WriteLineAsync("operar: account not found in this organization; no session was revoked");
+            return 1;
+        }
+
         if (r.Status != StatusDaOperacao.Feito)
         {
             return await Reportar(r.Status, "", "", output);
         }
 
         await output.WriteLineAsync($"sessoes revogadas: {r.Sessoes} em {r.Organizacoes} organizacao(oes)");
+        return 0;
+    }
+
+    private static async Task<int> DesativarContaAsync(OperacaoDePlataforma operacao, string operador, Dictionary<string, string> o, TextWriter output, CancellationToken ct)
+    {
+        if (!o.TryGetValue("organizacao", out var org) || !Guid.TryParse(org, out var organizacao) || !o.TryGetValue("conta", out var conta) || !Guid.TryParse(conta, out var contaId) || !o.TryGetValue("motivo", out var motivo))
+        {
+            return await Usage(output, "desativar-conta needs --organizacao <id>, --conta <id> and --motivo <text up to 500 characters>");
+        }
+
+        var r = await operacao.DesativarContaAsync(operador, organizacao, contaId, motivo, ct);
+        switch (r.Status)
+        {
+            case StatusDaOperacao.Feito:
+                await output.WriteLineAsync($"conta desativada: {contaId:D}; sessoes encerradas: {r.Sessoes}; convites pendentes criados por ela, revogados: {r.ConvitesRevogados}");
+                await output.WriteLineAsync("Isto NAO desfaz o que a conta ja fez: outras contas que ela criou ou alterou, perfis e permissoes que concedeu e dados que gravou continuam como estao; revise-os (auditoria da conta).");
+                await output.WriteLineAsync("Hoje nao ha como desfazer: nenhum comando, rota ou tela reativa uma conta (e uma decisao de produto). O historico e a auditoria da conta ficam.");
+                return 0;
+            case StatusDaOperacao.JaEstava:
+                await output.WriteLineAsync("ja estava inativa: nada foi alterado");
+                return 0;
+            case StatusDaOperacao.ContaNaoEncontrada:
+                await output.WriteLineAsync("operar: account not found in this organization (a typo in the id, or an account of another organization)");
+                return 1;
+            case StatusDaOperacao.NaoEncontrada:
+                await output.WriteLineAsync("operar: organization not found");
+                return 1;
+            case StatusDaOperacao.Recusada:
+                await output.WriteLineAsync("operar: refused: the account is the last active owner, and an organization is never left without one (make another owner first)");
+                return 1;
+            default:
+                return await Usage(output, "desativar-conta needs --organizacao <id>, --conta <id> and --motivo <text up to 500 characters>");
+        }
+    }
+
+    /// <summary>
+    /// Verifies the audit hash chain of one organization or of all of them. One short line per organization: counts and the position/kind of a violation, never audit content. The verifier keeps its own state
+    /// (the anchor in <c>auditoria_verificacao</c> and one outbox event per distinct violation, the same as the recurring job would); like that job it writes no audit record, because a read does not change
+    /// the organization's data. A failure on one organization does not stop the others. Exit 1 on any violation or failure.
+    /// </summary>
+    private static async Task<int> VerificarAuditoriaAsync(OperacaoDePlataforma operacao, Dictionary<string, string> o, TextWriter output, CancellationToken ct)
+    {
+        var todas = o.ContainsKey("todas");
+        Guid? alvo = null;
+        if (o.TryGetValue("organizacao", out var texto))
+        {
+            if (todas || !Guid.TryParse(texto, out var id))
+            {
+                return await Usage(output, "verificar-auditoria needs --organizacao <id> OR --todas, not both");
+            }
+
+            alvo = id;
+        }
+        else if (!todas)
+        {
+            return await Usage(output, "verificar-auditoria needs --organizacao <id> OR --todas");
+        }
+
+        var (status, resultados) = await operacao.VerificarAuditoriaAsync(alvo, ct);
+        if (status != StatusDaOperacao.Feito)
+        {
+            await output.WriteLineAsync("operar: organization not found");
+            return 1;
+        }
+
+        var problemas = 0;
+        foreach (var (organizacao, resumo, falhou) in resultados)
+        {
+            if (falhou || resumo is null)
+            {
+                problemas++;
+                await output.WriteLineAsync($"{organizacao:D}: FAILED to verify; run it again");
+            }
+            else if (resumo.Integra)
+            {
+                await output.WriteLineAsync($"{organizacao:D}: ok ({resumo.Registros} registros)");
+            }
+            else
+            {
+                problemas++;
+                await output.WriteLineAsync($"{organizacao:D}: VIOLATION {resumo.PrimeiroTipo} at sequence {resumo.PrimeiraSequencia} ({(resumo.ContagemLimitada ? $"{resumo.Violacoes} or more" : resumo.Violacoes.ToString(System.Globalization.CultureInfo.InvariantCulture))} violation(s) in {resumo.Registros} registros)");
+            }
+        }
+
+        if (problemas > 0)
+        {
+            await output.WriteLineAsync($"operar: {problemas} of {resultados.Count} organization(s) with a violation or failure");
+            return 1;
+        }
+
         return 0;
     }
 
@@ -204,7 +313,7 @@ internal static class ConsoleDeOperacao
     private static async Task<int> Usage(TextWriter output, string problem)
     {
         await output.WriteLineAsync($"operar: {problem}");
-        await output.WriteLineAsync("usage: operar <criar-organizacao|suspender-organizacao|reativar-organizacao|revogar-sessoes> --operador <name> [--name value ...]  (docs/runbooks/console-de-operacao.md)");
+        await output.WriteLineAsync($"usage: operar <{string.Join('|', Handlers.Keys)}> --operador <name> [--name value ...]  (docs/runbooks/console-de-operacao.md)");
         return 2;
     }
 

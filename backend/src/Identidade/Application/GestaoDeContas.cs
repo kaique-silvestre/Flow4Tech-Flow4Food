@@ -14,6 +14,9 @@ namespace Flow4Tech.Identidade.Application;
 public sealed class GestaoDeContas(
     IUnitOfWork unitOfWork,
     IContaStore contas,
+    IConvitesStore convites,
+    IRecuperacoesStore recuperacoes,
+    ISessaoStore sessoes,
     IPasswordHasher hasher,
     ICompromisedPasswordCheck compromised,
     ITemporaryCredentialGenerator temporary,
@@ -343,6 +346,74 @@ public sealed class GestaoDeContas(
         return status == StatusRedefinicao.Redefinida
             ? new ResultadoRedefinicao(status, new CredencialTemporaria(credencial), expiraEm)
             : new ResultadoRedefinicao(status, null, null);
+    }
+
+    /// <summary>Whether the account exists in the organization (RLS: an account of another organization does not exist here). Used by the operator console before it acts on an account.</summary>
+    public Task<bool> ExisteAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken = default) =>
+        unitOfWork.ExecuteAsync(OrganizationContext.WithoutUnit(organizationId), async ct => await contas.ObterAsync(organizationId, contaId, ct) is not null, cancellationToken);
+
+    /// <summary>
+    /// Operator console (F4-0267): deactivates an account to contain an intruder, in ONE unit of work: marks it inactive (the credential version bump ends its sessions), revokes its live session rows, revokes the
+    /// invitations it CREATED and that are still pending (acceptance does not look at the creator, so they would still create accounts), invalidates its pending recovery tokens, and writes the records. The people
+    /// rules of <see cref="DesativarAsync"/> do not apply (the operator is not an actor of the organization) but the organization is never left without an active owner: the last one is refused
+    /// (<see cref="StatusDaOperacao.Recusada"/>) and the refusal is audited as <c>negado</c>. Locks first, audit last (ADR-003). There is no way back (nothing reactivates an account) and NOTHING done by the account
+    /// is undone: other accounts it created or changed, data it wrote.
+    /// </summary>
+    public async Task<ResultadoDaDesativacao> DesativarPeloOperadorAsync(Guid organizationId, Guid contaId, string operador, string motivo, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        var context = OrganizationContext.WithoutUnit(organizationId);
+        var resultado = await unitOfWork.ExecuteAsync(
+            context,
+            async ct =>
+            {
+                // Same lock order as DesativarAsync: the active owners first, so an owner leaving through the console and one leaving through the product serialize.
+                var donos = await contas.TravarDonosAtivosAsync(organizationId, ct);
+                var alvo = await contas.ObterAsync(organizationId, contaId, ct);
+                if (alvo is null)
+                {
+                    return new ResultadoDaDesativacao(StatusDaOperacao.ContaNaoEncontrada, 0, 0);
+                }
+
+                if (!alvo.Ativa)
+                {
+                    return new ResultadoDaDesativacao(StatusDaOperacao.JaEstava, 0, 0);
+                }
+
+                if (alvo.Dono && donos <= 1)
+                {
+                    return new ResultadoDaDesativacao(StatusDaOperacao.Recusada, 0, 0);
+                }
+
+                var agora = clock.UtcNow;
+                if (!await contas.DesativarAsync(organizationId, contaId, agora, ct))
+                {
+                    return new ResultadoDaDesativacao(StatusDaOperacao.JaEstava, 0, 0);
+                }
+
+                var encerradas = await sessoes.RevogarVivasDaContaAsync(organizationId, contaId, OperacaoDeSessoes.Motivo, agora, ct);
+                var revogados = await convites.RevogarPendentesDoCriadorAsync(organizationId, contaId, agora, ct);
+                await recuperacoes.InvalidarPendentesAsync(organizationId, contaId, agora, ct);
+                await audit.RecordAsync(
+                    context,
+                    Entry(IdentidadeAuditActions.ContaDesativarPorOperador, AuditResult.Sucesso, contaId, new JsonObject { ["ativa"] = true }, new JsonObject { ["ativa"] = false, ["operador"] = operador, ["motivo"] = motivo, ["convitesRevogados"] = revogados }),
+                    ct);
+                await audit.RecordAsync(
+                    context,
+                    new AuditEntry { Action = IdentidadeAuditActions.SessaoRevogarPorOperador, ObjectType = "conta", ObjectId = contaId.ToString("D"), After = new JsonObject { ["operador"] = operador, ["revogadas"] = encerradas } },
+                    ct);
+                return new ResultadoDaDesativacao(StatusDaOperacao.Feito, encerradas, revogados);
+            },
+            cancellationToken);
+
+        if (resultado.Status == StatusDaOperacao.Recusada)
+        {
+            // The refusal is a deliberate failure: audited on its own transaction AFTER the unit of work ended, as the product path does.
+            await audit.RecordDetachedAsync(context, Entry(IdentidadeAuditActions.ContaDesativarPorOperador, AuditResult.Negado, contaId, null, new JsonObject { ["operador"] = operador, ["motivo"] = motivo, ["recusa"] = RecusaDeProtecao.UltimoDono.ToString() }), cancellationToken);
+        }
+
+        return resultado;
     }
 
     /// <summary>Whether <paramref name="email"/> would be accepted as the e-mail of an account (the same normalization the creation uses).</summary>
