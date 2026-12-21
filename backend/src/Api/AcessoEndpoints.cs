@@ -57,6 +57,7 @@ internal static class AcessoEndpoints
                     StatusConvite.NomeInvalido => Results.BadRequest(new AcessoErro("nome-invalido", [])),
                     StatusConvite.PerfilOuUnidadeInvalidos => Results.BadRequest(new AcessoErro("perfil-ou-unidade-invalidos", [])),
                     StatusConvite.JaEhMembro => Results.Conflict(new AcessoErro("ja-e-membro", [])),
+                    StatusConvite.LimiteDeUsuarios => Results.Conflict(new AcessoErro("limite-de-usuarios", [])),
                     _ => Results.StatusCode(StatusCodes.Status403Forbidden),
                 };
             })
@@ -99,6 +100,7 @@ internal static class AcessoEndpoints
                     StatusAceite.SenhaVazada => Results.BadRequest(new AcessoErro("senha-vazada", [])),
                     StatusAceite.VerificacaoIndisponivel => Results.Json(new AcessoErro("verificacao-indisponivel", []), statusCode: StatusCodes.Status503ServiceUnavailable),
                     StatusAceite.EmailIndisponivel => Results.Conflict(new AcessoErro("email-indisponivel", [])),
+                    StatusAceite.LimiteDeUsuarios => Results.Conflict(new AcessoErro("limite-de-usuarios", [$"usados={resultado.Usados}", $"limite={resultado.Limite}"])),
                     _ => Results.BadRequest(new AcessoErro("token-invalido", [])),
                 };
             })

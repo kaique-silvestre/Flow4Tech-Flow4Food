@@ -192,12 +192,11 @@ describe("shell e menu filtrado", () => {
     simularApi({ "POST /control/renovar": json(sessao()), "GET /control/eu": json(perfilSuper) });
     renderizarControl("/visao-geral");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("link", { name: "Planos" }));
-    expect(await screen.findByRole("heading", { name: "Planos" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("link", { name: "Cobrança" }));
+    expect(await screen.findByRole("heading", { name: "Cobrança" })).toBeInTheDocument();
     expect(screen.getByText("Em construção")).toBeInTheDocument();
     expect(screen.getByText("cobranca:ver")).toBeInTheDocument();
-    expect(screen.getByText("plano:gerenciar")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Planos" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Cobrança" })).toHaveAttribute("aria-current", "page");
   });
 
   it("shows what the profile lacks when it opens a screen by its address", async () => {

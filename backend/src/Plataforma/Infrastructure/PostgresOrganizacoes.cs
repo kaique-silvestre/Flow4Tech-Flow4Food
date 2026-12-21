@@ -2,6 +2,7 @@ using System.Text.Json;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
+using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Plataforma.Application;
 using Microsoft.EntityFrameworkCore;
 
@@ -47,6 +48,17 @@ internal sealed class PerfilDoUsuarioRow
     public string Nome { get; set; } = "";
 }
 
+internal sealed class PlanoRow
+{
+    public Guid Id { get; set; }
+
+    public string Nome { get; set; } = "";
+
+    public int? LimiteUsuarios { get; set; }
+
+    public int? LimiteUnidades { get; set; }
+}
+
 internal sealed class DadosRow
 {
     public string Nome { get; set; } = "";
@@ -64,6 +76,8 @@ internal sealed class DadosRow
     public DateTimeOffset? SuspensaEm { get; set; }
 
     public DateTimeOffset? EncerradaEm { get; set; }
+
+    public int Usuarios { get; set; }
 }
 
 /// <summary>Reads of the platform screens over the organizations. The list runs on the platform credential (a function that visits each organization under its own context); the units and users are read under the organization's own context with the application credential.</summary>
@@ -71,7 +85,8 @@ internal sealed class PostgresConsultaDeOrganizacoes(CrossTenantDatabase databas
 {
     public async Task<IReadOnlyList<ResumoDaOrganizacao>> ResumosAsync(Guid? organizacaoId, CancellationToken cancellationToken) =>
         [.. (await database.ResumosAsync(organizacaoId, cancellationToken)).Select(l => new ResumoDaOrganizacao(
-            l.Id, l.Nome, l.Documento, l.ContatoEmail, l.ContatoTelefone, l.SuspensaEm, l.SuspensaoMotivo, l.EncerradaEm, l.LimiteUnidades, l.Unidades, l.Usuarios, l.UltimoAcesso, l.DonoNome, l.DonoEmail, l.CriadaEm))];
+            l.Id, l.Nome, l.Documento, l.ContatoEmail, l.ContatoTelefone, l.SuspensaEm, l.SuspensaoMotivo, l.EncerradaEm, l.LimiteUnidades, l.Unidades, l.Usuarios, l.UltimoAcesso, l.DonoNome, l.DonoEmail, l.CriadaEm,
+            l.PlanoId is { } planoId ? new PlanoDaOrganizacao(planoId, l.PlanoNome ?? "", l.PlanoLimiteUsuarios, l.PlanoLimiteUnidades) : null))];
 
     /// <summary>Inside a unit of work of the organization (opened by the caller): the units and the people of that organization, under its own context.</summary>
     public async Task<(IReadOnlyList<UnidadeDaFicha> Unidades, IReadOnlyList<UsuarioDaFicha> Usuarios)> DetalheAsync(Guid organizacaoId, CancellationToken cancellationToken)
@@ -104,10 +119,20 @@ internal sealed class PostgresDadosDaOrganizacao(CrossTenantDatabase plataforma)
         var linhas = await context.Database.SqlQuery<DadosRow>(
             $"""
             SELECT nome AS "Nome", documento AS "Documento", contato_email AS "ContatoEmail", contato_telefone AS "ContatoTelefone", limite_unidades AS "LimiteProprio",
-                   (SELECT count(*)::integer FROM unidades) AS "Unidades", suspensa_em AS "SuspensaEm", encerrada_em AS "EncerradaEm"
+                   (SELECT count(*)::integer FROM unidades) AS "Unidades", suspensa_em AS "SuspensaEm", encerrada_em AS "EncerradaEm",
+                   (SELECT count(*)::integer FROM contas WHERE ativa) AS "Usuarios"
               FROM organizacoes WHERE id = {organizacaoId}
             """).ToListAsync(cancellationToken);
-        return linhas.Count == 0 ? null : new DadosDaOrganizacao(linhas[0].Nome, linhas[0].Documento, linhas[0].ContatoEmail, linhas[0].ContatoTelefone, linhas[0].LimiteProprio, linhas[0].Unidades, linhas[0].SuspensaEm, linhas[0].EncerradaEm);
+        if (linhas.Count == 0)
+        {
+            return null;
+        }
+
+        var planos = await context.Database.SqlQuery<PlanoRow>(
+            $"SELECT r_plano_id AS \"Id\", r_plano_nome AS \"Nome\", r_limite_usuarios AS \"LimiteUsuarios\", r_limite_unidades AS \"LimiteUnidades\" FROM app_plano_da_organizacao()").ToListAsync(cancellationToken);
+        var plano = planos.Count == 0 ? null : new PlanoDaOrganizacao(planos[0].Id, planos[0].Nome, planos[0].LimiteUsuarios, planos[0].LimiteUnidades);
+        var l = linhas[0];
+        return new DadosDaOrganizacao(l.Nome, l.Documento, l.ContatoEmail, l.ContatoTelefone, l.LimiteProprio, l.Unidades, l.SuspensaEm, l.EncerradaEm, l.Usuarios, plano);
     }
 
     public async Task GravarAsync(Guid organizacaoId, string nome, string? documento, string? contatoEmail, string? contatoTelefone, CancellationToken cancellationToken) =>
@@ -115,6 +140,8 @@ internal sealed class PostgresDadosDaOrganizacao(CrossTenantDatabase plataforma)
 
     public async Task DefinirLimiteAsync(Guid organizacaoId, int? limite, CancellationToken cancellationToken) =>
         _ = await plataforma.DefinirLimiteAsync(organizacaoId, limite, cancellationToken);
+
+    public Task<string> DefinirPlanoAsync(Guid organizacaoId, Guid planoId, CancellationToken cancellationToken) => plataforma.DefinirPlanoAsync(organizacaoId, planoId, cancellationToken);
 
     // Ending suspends too (what is already suspended keeps its own date and reason): the access states of the subscription take over later.
     public Task<bool> EncerrarAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken) =>

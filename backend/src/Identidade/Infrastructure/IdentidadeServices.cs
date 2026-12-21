@@ -116,6 +116,7 @@ public static class IdentidadeServices
             services.AddSingleton<IOutboxConsumer>(provider => AlertasDeSeguranca.Consumidores(provider.GetRequiredService<IProcessedEventStore>(), provider.GetRequiredService<IEnviadorDeEmail>()).Single(c => c.EventType == tipo));
         }
         services.AddSingleton<IContaStore, PostgresContaStore>();
+        services.AddSingleton<ILimiteDeUsuarios, PostgresLimiteDeUsuarios>();
         services.AddSingleton<IPreAuthLookup, PostgresPreAuthLookup>();
         if (options.Sessoes.Inatividade <= TimeSpan.Zero || options.Sessoes.Absoluta <= TimeSpan.Zero || options.Sessoes.IntervaloDeAtividade < TimeSpan.Zero)
         {

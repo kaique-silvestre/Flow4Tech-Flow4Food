@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/api/organizacoes/{id}/plano": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["controlTrocarPlanoDaOrganizacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/api/organizacoes/{id}/impersonacao": {
         parameters: {
             query?: never;
@@ -782,6 +798,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["controlRestaurarParametros"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/planos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarPlanos"];
+        put?: never;
+        post: operations["controlCriarPlano"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/planos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["controlEditarPlano"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/funcionalidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarFuncionalidades"];
+        put: operations["controlDefinirFuncionalidade"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/funcionalidades/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlPreviaDeFuncionalidade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/comunicados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarComunicados"];
+        put?: never;
+        post: operations["controlPublicarComunicado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/comunicados/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlObterComunicado"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/funcionalidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFuncionalidades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comunicados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listComunicados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comunicados/{comunicadoId}/lido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["marcarComunicadoComoLido"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4523,6 +4683,10 @@ export interface components {
             codigo: string;
             problemas: string[];
         };
+        AfetadasResponse: {
+            /** Format: int32 */
+            afetadas: number | string;
+        };
         AgendaDto: {
             /** Format: date */
             diaOperacional: string;
@@ -4888,6 +5052,11 @@ export interface components {
         };
         CardapioErro: {
             codigo: string;
+        };
+        CatalogoItemResponse: {
+            chave: string;
+            nome: string;
+            grupo: string;
         };
         CategoriaDeDespesaDto: {
             /** Format: uuid */
@@ -5297,6 +5466,64 @@ export interface components {
             gorjetaCentavos: number | string;
             /** Format: int64 */
             pagoCentavos: number | string;
+        };
+        ComunicadoCriadoResponse: {
+            /** Format: uuid */
+            id: string;
+        };
+        ComunicadoDetalheResponse: {
+            resumo: components["schemas"]["ComunicadoResumoResponse"];
+            organizacoes: components["schemas"]["ComunicadoOrganizacaoResponse"][];
+            leituras: components["schemas"]["ComunicadoLeituraResponse"][];
+        };
+        ComunicadoLeituraResponse: {
+            /** Format: uuid */
+            organizacaoId: string;
+            /** Format: uuid */
+            usuarioId: string;
+            nome: string;
+            /** Format: date-time */
+            lidoEm: string;
+        };
+        ComunicadoOrganizacaoResponse: {
+            /** Format: uuid */
+            organizacaoId: string;
+            nome: string;
+            /** Format: int32 */
+            usuarios: number | string;
+            /** Format: int32 */
+            lidos: number | string;
+        };
+        ComunicadoResponse: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            corpo: string;
+            tipo: string;
+            /** Format: date-time */
+            publicadoEm: string;
+            /** Format: date-time */
+            expiraEm: string;
+        };
+        ComunicadoResumoResponse: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            corpo: string;
+            tipo: string;
+            paraTodas: boolean;
+            /** Format: date-time */
+            publicadoEm: string;
+            /** Format: date-time */
+            expiraEm: string;
+            estado: string;
+            autor: string;
+            /** Format: int32 */
+            organizacoes: number | string;
+            /** Format: int32 */
+            usuarios: number | string;
+            /** Format: int32 */
+            lidos: number | string;
         };
         ConcluirTarefaRequest: {
             /** Format: date */
@@ -5879,6 +6106,15 @@ export interface components {
             dono: boolean;
             motivo: null | string;
         };
+        DefinirFuncionalidadeRequest: {
+            funcionalidade: null | string;
+            /** Format: uuid */
+            organizacaoAlvo: null | string;
+            /** Format: uuid */
+            unidadeAlvo: null | string;
+            ligada: null | boolean;
+            motivo: null | string;
+        };
         DefinirGruposDoProdutoRequest: {
             grupoIds: null | string[];
         };
@@ -6368,6 +6604,9 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             insumoIds: string[];
+        };
+        FuncionalidadesLigadasResponse: {
+            ligadas: string[];
         };
         GarcomDoDashboard: {
             /** Format: uuid */
@@ -6998,6 +7237,11 @@ export interface components {
             areas: components["schemas"]["AreaNoMapaDto"][];
             semArea: components["schemas"]["MesaNoMapaDto"][];
         };
+        MatrizDeFuncionalidadesResponse: {
+            catalogo: components["schemas"]["CatalogoItemResponse"][];
+            regras: components["schemas"]["RegraDeFuncionalidadeResponse"][];
+            podeAlterarGlobal: boolean;
+        };
         MatrizDto: {
             permissoes: string[];
             perfis: components["schemas"]["ColunaDaMatrizDto"][];
@@ -7343,11 +7587,16 @@ export interface components {
             /** Format: int32 */
             unidades: number | string;
             /** Format: int32 */
-            limiteDeUnidades: number | string;
+            limiteDeUnidades: null | number | string;
             /** Format: int32 */
             limiteProprio: null | number | string;
             /** Format: int32 */
             usuarios: number | string;
+            /** Format: int32 */
+            limiteDeUsuarios: null | number | string;
+            /** Format: uuid */
+            planoId: null | string;
+            planoNome: null | string;
             /** Format: date-time */
             ultimoAcesso: null | string;
             donoNome: null | string;
@@ -7707,6 +7956,47 @@ export interface components {
             /** Format: int64 */
             mesAnteriorCentavos: number | string;
         };
+        PlanoRecusaResponse: {
+            codigo: string;
+            /** Format: int32 */
+            usadas?: null | number | string;
+            /** Format: int32 */
+            limite?: null | number | string;
+        };
+        PlanoRequest: {
+            nome: null | string;
+            /** Format: int64 */
+            precoMensalEmCentavos: null | number | string;
+            /** Format: int32 */
+            limiteUsuarios: null | number | string;
+            /** Format: int32 */
+            limiteUnidades: null | number | string;
+            ativo: null | boolean;
+            motivo: null | string;
+        };
+        PlanoResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int64 */
+            precoMensalEmCentavos: null | number | string;
+            moeda: string;
+            /** Format: int32 */
+            limiteUsuarios: null | number | string;
+            /** Format: int32 */
+            limiteUnidades: null | number | string;
+            ativo: boolean;
+            /** Format: int32 */
+            organizacoes: number | string;
+            /** Format: int32 */
+            maiorUsoDeUsuarios: number | string;
+            /** Format: int32 */
+            maiorUsoDeUnidades: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
         PoliticaDeImpersonacaoResponse: {
             livre: boolean;
             padrao: boolean;
@@ -7871,6 +8161,15 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        PublicarComunicadoRequest: {
+            titulo: null | string;
+            corpo: null | string;
+            tipo: null | string;
+            paraTodas: boolean;
+            organizacoes: null | string[];
+            /** Format: date-time */
+            expiraEm: null | string;
+        };
         ReceberCompraRequest: {
             /** Format: uuid */
             chave: string;
@@ -7992,6 +8291,20 @@ export interface components {
             incluirTaxaDeServico: boolean;
             abaterDescontos: boolean;
             travadaPelaOrganizacao: boolean;
+        };
+        RegraDeFuncionalidadeResponse: {
+            funcionalidade: string;
+            /** Format: uuid */
+            organizacaoId: null | string;
+            organizacaoNome: null | string;
+            /** Format: uuid */
+            unidadeId: null | string;
+            unidadeNome: null | string;
+            ligada: boolean;
+            motivo: string;
+            autor: string;
+            /** Format: date-time */
+            alteradaEm: string;
         };
         RegraDto: {
             efeito: null | string;
@@ -8355,6 +8668,11 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        TrocarPlanoRequest: {
+            /** Format: uuid */
+            planoId: null | string;
+            motivo: null | string;
+        };
         TrocarSenhaErro: {
             codigo: string;
             problemas: string[];
@@ -8455,7 +8773,7 @@ export interface components {
             /** Format: int32 */
             usadas: number | string;
             /** Format: int32 */
-            limite: number | string;
+            limite: null | number | string;
         };
         UnidadeCriadaResponse: {
             /** Format: uuid */
@@ -8463,7 +8781,7 @@ export interface components {
             /** Format: int32 */
             usadas: number | string;
             /** Format: int32 */
-            limite: number | string;
+            limite: null | number | string;
         };
         UnidadeDeDestinoDto: {
             /** Format: uuid */
@@ -8480,7 +8798,7 @@ export interface components {
             /** Format: int32 */
             usadas: number | string;
             /** Format: int32 */
-            limite: number | string;
+            limite: null | number | string;
         };
         UnidadeResponse: {
             /** Format: uuid */
@@ -10533,6 +10851,78 @@ export interface operations {
             };
         };
     };
+    controlTrocarPlanoDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocarPlanoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
     controlImpersonacaoSituacao: {
         parameters: {
             query?: never;
@@ -11641,6 +12031,593 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlListarPlanos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlCriarPlano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlEditarPlano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanoRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlListarFuncionalidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrizDeFuncionalidadesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlDefinirFuncionalidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirFuncionalidadeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfetadasResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlPreviaDeFuncionalidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirFuncionalidadeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AfetadasResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlListarComunicados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunicadoResumoResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlPublicarComunicado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicarComunicadoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunicadoCriadoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlObterComunicado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunicadoDetalheResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getFuncionalidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuncionalidadesLigadasResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listComunicados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComunicadoResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    marcarComunicadoComoLido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comunicadoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

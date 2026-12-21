@@ -163,6 +163,9 @@ public enum StatusConvite
     JaEhMembro,
     Negado,
     PerfilOuUnidadeInvalidos,
+
+    /// <summary>The organization already has as many active accounts as its plan allows (F4-0285): no invitation is sent.</summary>
+    LimiteDeUsuarios,
 }
 
 public sealed record ResultadoConvite(StatusConvite Status, Guid? ConviteId, DateTimeOffset? ExpiraEm, bool EmailEnviado);
@@ -179,9 +182,12 @@ public enum StatusAceite
 
     /// <summary>The address already belongs to an account (this or another organization). Only the holder of the token, who owns the mailbox, sees this.</summary>
     EmailIndisponivel,
+
+    /// <summary>The organization already has as many active accounts as its plan allows (F4-0285). Nothing was created; the invitation stays valid.</summary>
+    LimiteDeUsuarios,
 }
 
-public sealed record ResultadoAceite(StatusAceite Status, Guid? ContaId, IReadOnlyList<ProblemaDeSenha> Problemas);
+public sealed record ResultadoAceite(StatusAceite Status, Guid? ContaId, IReadOnlyList<ProblemaDeSenha> Problemas, int Usados = 0, int? Limite = null);
 
 /// <summary>An invitation was accepted: the account exists. Carries what the invitation asked for (profile, initial unit) and who invited, so the side that owns profiles and units applies it with the INVITER's rights.</summary>
 public sealed record ConviteAceito(Guid EventId, Guid OrganizacaoId, Guid ContaId, Guid ConviteId, Guid? PerfilId, Guid? UnidadeId, Guid ConvidadoPor, DateTimeOffset AceitoEm) : IDomainEvent

@@ -16,11 +16,14 @@ public enum StatusCriacao
 
     /// <summary>The breach check is required (<c>HibpIndisponivelRecusa</c>) and could not be answered: the password is refused for now, not judged.</summary>
     VerificacaoIndisponivel,
+
+    /// <summary>The organization already has as many active accounts as its plan allows (F4-0285); the result says how many and the limit.</summary>
+    LimiteDeUsuarios,
 }
 
 public sealed record ResultadoCriacaoDono(StatusCriacao Status, Guid? ContaId, IReadOnlyList<ProblemaDeSenha> Problemas);
 
-public sealed record ResultadoCriacaoOperacional(StatusCriacao Status, Guid? ContaId, CredencialTemporaria? Credencial, DateTimeOffset? ExpiraEm = null);
+public sealed record ResultadoCriacaoOperacional(StatusCriacao Status, Guid? ContaId, CredencialTemporaria? Credencial, DateTimeOffset? ExpiraEm = null, int Usados = 0, int? Limite = null);
 
 public sealed record ResultadoProtecao(bool Permitido, RecusaDeProtecao? Recusa);
 

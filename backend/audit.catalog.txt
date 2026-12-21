@@ -74,6 +74,8 @@ compra:estornar
 compra:importar-nfe
 compra:receber
 compra:registrar
+comunicado:ler
+comunicado:publicar
 configuracao-plataforma:restaurar
 configuracao-plataforma:salvar
 configuracao:alterar
@@ -139,6 +141,8 @@ ficha:remover
 financeiro:categoria-criar
 fornecedor:alterar
 fornecedor:criar
+funcionalidade:definir
+funcionalidade:herdar
 grupo-opcao:alterar
 grupo-opcao:criar
 impersonacao:conceder
@@ -163,6 +167,7 @@ operacao:encerrar-organizacao
 operacao:reativar-organizacao
 operacao:renomear-usuario
 operacao:suspender-organizacao
+operacao:trocar-plano
 organizacao:criar
 organizacao:criar-unidade
 organizacao:definir-limite-de-unidades
@@ -172,6 +177,7 @@ organizacao:falhar-ato
 organizacao:reativar
 organizacao:suspender
 organizacao:tentar
+organizacao:trocar-plano
 pagamento:estornar
 pagamento:registrar
 perfil-organizacao:aplicar-modelo
@@ -187,6 +193,8 @@ perfil:excluir
 perfil:remover-atribuicao
 permissao:definir-overrides
 permissao:negar-escalada
+plano:criar
+plano:editar
 produto:alterar
 produto:criar
 produto:grupos-opcao-definir

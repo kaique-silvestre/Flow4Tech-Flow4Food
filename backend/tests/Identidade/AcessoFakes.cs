@@ -4,6 +4,13 @@ using Flow4Tech.Kernel;
 
 namespace Flow4Tech.Identidade.Tests;
 
+/// <summary>The plan's user limit for the in-memory tests: <paramref name="limite"/> null is "no limit"; it counts the ACTIVE accounts of <paramref name="contas"/>.</summary>
+internal sealed class FakeLimiteDeUsuarios(FakeContas contas, int? limite = null) : ILimiteDeUsuarios
+{
+    public Task<(int? Limite, int Ativos)> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken) =>
+        Task.FromResult((limite, contas.Linhas.Values.Count(l => l.Conta.OrganizacaoId == organizacaoId && l.Conta.Ativa)));
+}
+
 /// <summary>In-memory accounts for the invitation / recovery / Google tests (no database). Same contract as <see cref="IContaStore"/>.</summary>
 internal sealed class FakeContas : IContaStore
 {

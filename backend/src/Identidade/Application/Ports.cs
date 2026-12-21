@@ -69,6 +69,13 @@ public interface IPreAuthLookup
     Task<ContaParaLogin?> LocalizarPorEmailAsync(string emailNormalizado, CancellationToken cancellationToken);
 }
 
+/// <summary>The plan's limit of active accounts of the organization (F4-0285). Runs INSIDE a unit of work of that organization.</summary>
+public interface ILimiteDeUsuarios
+{
+    /// <summary>Locks the organization row (the same lock the founder takes, so creations of accounts serialize) and returns the limit of its plan (null: no limit or no plan) and how many ACTIVE accounts it has.</summary>
+    Task<(int? Limite, int Ativos)> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken);
+}
+
 public sealed record NovaConta(Guid Id, TipoConta Tipo, string Nome, string? Email, string? Usuario, bool Dono, DateTimeOffset CriadaEm);
 
 /// <summary>

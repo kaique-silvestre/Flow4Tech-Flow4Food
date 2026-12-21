@@ -124,7 +124,15 @@ const OrganizacoesPage = lazyRouteComponent(
 );
 const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes/OrganizacaoPage"), "OrganizacaoPage");
 
+/** The plan catalog is its own chunk too (F4-0285). */
+const PlanosPage = lazyRouteComponent(() => import("./features/planos/PlanosPage"), "PlanosPage");
+
 /** The audit screen is its own chunk too. */
+const FuncionalidadesPage = lazyRouteComponent(
+  () => import("./features/funcionalidades/FuncionalidadesPage"),
+  "FuncionalidadesPage",
+);
+const ComunicadosPage = lazyRouteComponent(() => import("./features/comunicados/ComunicadosPage"), "ComunicadosPage");
 const VisaoGeralPage = lazyRouteComponent(() => import("./features/visao-geral/VisaoGeralPage"), "VisaoGeralPage");
 const OperacaoPage = lazyRouteComponent(() => import("./features/operacao/OperacaoPage"), "OperacaoPage");
 const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
@@ -172,9 +180,39 @@ const telaRoutes = [
     ),
   }),
   telaRoute("/cobranca"),
-  telaRoute("/planos"),
-  telaRoute("/funcionalidades"),
-  telaRoute("/comunicados"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/planos",
+    component: () => (
+      <TelaPage id="planos">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os planos" />}>
+          <PlanosPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/funcionalidades",
+    component: () => (
+      <TelaPage id="flags">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando as funcionalidades" />}>
+          <FuncionalidadesPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/comunicados",
+    component: () => (
+      <TelaPage id="comunicados">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os comunicados" />}>
+          <ComunicadosPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   createRoute({
     getParentRoute: () => appLayout,
     path: "/operacao",

@@ -1657,6 +1657,80 @@
         "x-permission": "unidade_organizacao:definir_limite"
       }
     },
+    "/control/api/organizacoes/{id}/plano": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlTrocarPlanoDaOrganizacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocarPlanoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizacaoResumoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "plano:gerenciar"
+      }
+    },
     "/control/api/organizacoes/{id}/impersonacao": {
       "get": {
         "tags": [
@@ -2876,6 +2950,543 @@
           }
         },
         "x-permission": "configuracao_plataforma:editar"
+      }
+    },
+    "/control/api/planos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlListarPlanos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "cobranca:ver"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlCriarPlano",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "plano:gerenciar"
+      }
+    },
+    "/control/api/planos/{id}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlEditarPlano",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanoRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "plano:gerenciar"
+      }
+    },
+    "/control/api/funcionalidades": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlListarFuncionalidades",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrizDeFuncionalidadesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "plataforma:ver"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlDefinirFuncionalidade",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirFuncionalidadeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AfetadasResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "feature_flag:gerenciar"
+      }
+    },
+    "/control/api/funcionalidades/previa": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlPreviaDeFuncionalidade",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirFuncionalidadeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AfetadasResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "feature_flag:gerenciar"
+      }
+    },
+    "/control/api/comunicados": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlListarComunicados",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComunicadoResumoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "plataforma:ver"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlPublicarComunicado",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarComunicadoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComunicadoCriadoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "comunicado:publicar"
+      }
+    },
+    "/control/api/comunicados/{id}": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlObterComunicado",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComunicadoDetalheResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "plataforma:ver"
+      }
+    },
+    "/funcionalidades": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getFuncionalidades",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuncionalidadesLigadasResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "sessao:ver-proprias"
+      }
+    },
+    "/comunicados": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listComunicados",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComunicadoResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "sessao:ver-proprias"
+      }
+    },
+    "/comunicados/{comunicadoId}/lido": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "marcarComunicadoComoLido",
+        "parameters": [
+          {
+            "name": "comunicadoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "sessao:ver-proprias"
       }
     },
     "/control/api/operacao/painel": {
@@ -18312,6 +18923,22 @@
           }
         }
       },
+      "AfetadasResponse": {
+        "required": [
+          "afetadas"
+        ],
+        "type": "object",
+        "properties": {
+          "afetadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AgendaDto": {
         "required": [
           "diaOperacional",
@@ -19875,6 +20502,25 @@
         "type": "object",
         "properties": {
           "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogoItemResponse": {
+        "required": [
+          "chave",
+          "nome",
+          "grupo"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "grupo": {
             "type": "string"
           }
         }
@@ -21572,6 +22218,210 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "ComunicadoCriadoResponse": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ComunicadoDetalheResponse": {
+        "required": [
+          "resumo",
+          "organizacoes",
+          "leituras"
+        ],
+        "type": "object",
+        "properties": {
+          "resumo": {
+            "$ref": "#/components/schemas/ComunicadoResumoResponse"
+          },
+          "organizacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComunicadoOrganizacaoResponse"
+            }
+          },
+          "leituras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComunicadoLeituraResponse"
+            }
+          }
+        }
+      },
+      "ComunicadoLeituraResponse": {
+        "required": [
+          "organizacaoId",
+          "usuarioId",
+          "nome",
+          "lidoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "organizacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "lidoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ComunicadoOrganizacaoResponse": {
+        "required": [
+          "organizacaoId",
+          "nome",
+          "usuarios",
+          "lidos"
+        ],
+        "type": "object",
+        "properties": {
+          "organizacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "usuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lidos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ComunicadoResponse": {
+        "required": [
+          "id",
+          "titulo",
+          "corpo",
+          "tipo",
+          "publicadoEm",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "corpo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "publicadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ComunicadoResumoResponse": {
+        "required": [
+          "id",
+          "titulo",
+          "corpo",
+          "tipo",
+          "paraTodas",
+          "publicadoEm",
+          "expiraEm",
+          "estado",
+          "autor",
+          "organizacoes",
+          "usuarios",
+          "lidos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "corpo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "paraTodas": {
+            "type": "boolean"
+          },
+          "publicadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "estado": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "organizacoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "usuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lidos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -24188,6 +25038,50 @@
           }
         }
       },
+      "DefinirFuncionalidadeRequest": {
+        "required": [
+          "funcionalidade",
+          "organizacaoAlvo",
+          "unidadeAlvo",
+          "ligada",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "funcionalidade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "organizacaoAlvo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unidadeAlvo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ligada": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "DefinirGruposDoProdutoRequest": {
         "required": [
           "grupoIds"
@@ -26223,6 +27117,20 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        }
+      },
+      "FuncionalidadesLigadasResponse": {
+        "required": [
+          "ligadas"
+        ],
+        "type": "object",
+        "properties": {
+          "ligadas": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -28778,6 +29686,31 @@
           }
         }
       },
+      "MatrizDeFuncionalidadesResponse": {
+        "required": [
+          "catalogo",
+          "regras",
+          "podeAlterarGlobal"
+        ],
+        "type": "object",
+        "properties": {
+          "catalogo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogoItemResponse"
+            }
+          },
+          "regras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegraDeFuncionalidadeResponse"
+            }
+          },
+          "podeAlterarGlobal": {
+            "type": "boolean"
+          }
+        }
+      },
       "MatrizDto": {
         "required": [
           "permissoes",
@@ -30150,6 +31083,9 @@
           "limiteDeUnidades",
           "limiteProprio",
           "usuarios",
+          "limiteDeUsuarios",
+          "planoId",
+          "planoNome",
           "ultimoAcesso",
           "donoNome",
           "donoEmail",
@@ -30216,6 +31152,7 @@
           "limiteDeUnidades": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -30237,6 +31174,28 @@
               "string"
             ],
             "format": "int32"
+          },
+          "limiteDeUsuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "planoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planoNome": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "ultimoAcesso": {
             "type": [
@@ -31776,6 +32735,184 @@
           }
         }
       },
+      "PlanoRecusaResponse": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "usadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limite": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PlanoRequest": {
+        "required": [
+          "nome",
+          "precoMensalEmCentavos",
+          "limiteUsuarios",
+          "limiteUnidades",
+          "ativo",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "precoMensalEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "limiteUsuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limiteUnidades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ativo": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PlanoResponse": {
+        "required": [
+          "id",
+          "nome",
+          "precoMensalEmCentavos",
+          "moeda",
+          "limiteUsuarios",
+          "limiteUnidades",
+          "ativo",
+          "organizacoes",
+          "maiorUsoDeUsuarios",
+          "maiorUsoDeUnidades",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "precoMensalEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "moeda": {
+            "type": "string"
+          },
+          "limiteUsuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limiteUnidades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "organizacoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maiorUsoDeUsuarios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maiorUsoDeUnidades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PoliticaDeImpersonacaoResponse": {
         "required": [
           "livre",
@@ -32452,6 +33589,57 @@
           }
         }
       },
+      "PublicarComunicadoRequest": {
+        "required": [
+          "titulo",
+          "corpo",
+          "tipo",
+          "paraTodas",
+          "organizacoes",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "corpo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paraTodas": {
+            "type": "boolean"
+          },
+          "organizacoes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "expiraEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ReceberCompraRequest": {
         "required": [
           "chave"
@@ -32933,6 +34121,64 @@
           },
           "travadaPelaOrganizacao": {
             "type": "boolean"
+          }
+        }
+      },
+      "RegraDeFuncionalidadeResponse": {
+        "required": [
+          "funcionalidade",
+          "organizacaoId",
+          "organizacaoNome",
+          "unidadeId",
+          "unidadeNome",
+          "ligada",
+          "motivo",
+          "autor",
+          "alteradaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "funcionalidade": {
+            "type": "string"
+          },
+          "organizacaoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "organizacaoNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidadeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unidadeNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ligada": {
+            "type": "boolean"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "alteradaEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -34519,6 +35765,28 @@
           }
         }
       },
+      "TrocarPlanoRequest": {
+        "required": [
+          "planoId",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "planoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TrocarSenhaErro": {
         "required": [
           "codigo",
@@ -34926,6 +36194,7 @@
           "limite": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -34956,6 +36225,7 @@
           "limite": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -35017,6 +36287,7 @@
           "limite": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],

@@ -28,8 +28,8 @@ public sealed class ConvitesTests
         _request = new FakeRequest(_dono.Id, new OrganizationContext(Org, Guid.NewGuid()));
     }
 
-    private Convites Criar() =>
-        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")));
+    private Convites Criar(int? limiteDeUsuarios = null) =>
+        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")), new FakeLimiteDeUsuarios(_contas, limiteDeUsuarios));
 
     private static string TokenDoEmail(FakeEmail email) => email.Enviadas.Single().Texto.Split("#token=")[1].Split(['\n', ' '])[0];
 
@@ -49,6 +49,34 @@ public sealed class ConvitesTests
         Assert.Equal(_clock.UtcNow + TimeSpan.FromDays(7), stored.ExpiraEm);
         Assert.Equal("nova@exemplo.com", _email.Enviadas.Single().Para);
         Assert.Contains(_audit.Entries, e => e.Action == IdentidadeAuditActions.ConviteCriar && e.Result == AuditResult.Sucesso);
+    }
+
+    [Fact]
+    public async Task Inviting_when_the_plan_user_limit_is_reached_is_refused_and_sends_nothing()
+    {
+        var recusado = await Criar(limiteDeUsuarios: 1).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
+
+        Assert.Equal(StatusConvite.LimiteDeUsuarios, recusado.Status);
+        Assert.Empty(_email.Enviadas);
+        Assert.Empty(_convites.Linhas);
+        Assert.Equal(StatusConvite.Criado, (await Criar(limiteDeUsuarios: 2).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null)).Status);
+    }
+
+    [Fact]
+    public async Task Accepting_over_the_plan_user_limit_is_refused_with_the_reason_and_keeps_the_invitation_valid()
+    {
+        // Sent while the plan allowed two; by the time it is accepted the plan allows one and the owner is the only active account.
+        await Criar(limiteDeUsuarios: 2).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
+        var token = TokenDoEmail(_email);
+
+        var recusado = await Criar(limiteDeUsuarios: 1).AceitarAsync(token, Senha);
+
+        Assert.Equal(StatusAceite.LimiteDeUsuarios, recusado.Status);
+        Assert.Equal((1, 1), (recusado.Usados, recusado.Limite));
+        Assert.Single(_contas.Linhas);
+
+        // The limit grows (plan changed): the SAME invitation still works.
+        Assert.Equal(StatusAceite.Aceito, (await Criar(limiteDeUsuarios: 2).AceitarAsync(token, Senha)).Status);
     }
 
     [Fact]

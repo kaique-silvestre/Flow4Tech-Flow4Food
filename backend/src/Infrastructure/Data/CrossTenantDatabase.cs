@@ -66,10 +66,32 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
                 await InstanteAsync(reader, 11, cancellationToken),
                 await TextoAsync(reader, 12, cancellationToken),
                 await TextoAsync(reader, 13, cancellationToken),
-                await reader.GetFieldValueAsync<DateTimeOffset>(14, cancellationToken)));
+                await reader.GetFieldValueAsync<DateTimeOffset>(14, cancellationToken),
+                await reader.IsDBNullAsync(15, cancellationToken) ? null : reader.GetGuid(15),
+                await TextoAsync(reader, 16, cancellationToken),
+                await reader.IsDBNullAsync(17, cancellationToken) ? null : reader.GetInt32(17),
+                await reader.IsDBNullAsync(18, cancellationToken) ? null : reader.GetInt32(18)));
         }
 
         return linhas;
+    }
+
+    /// <summary>Who read an announcement, in each of the given organizations, from <c>plataforma_leituras_do_comunicado</c> (migration 0385): the function visits each under its OWN context, so the RLS is never switched off.</summary>
+    public async Task<IReadOnlyList<LeituraDeComunicadoLinha>> LeiturasDoComunicadoAsync(Guid comunicadoId, IReadOnlyCollection<Guid> organizacoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organizacoes);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_organizacao, r_usuario, r_nome, r_lido_em FROM plataforma_leituras_do_comunicado(@c, @o)", connection);
+        command.Parameters.Add(new NpgsqlParameter("c", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = comunicadoId });
+        command.Parameters.Add(new NpgsqlParameter("o", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = organizacoes.ToArray() });
+        var lista = new List<LeituraDeComunicadoLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lista.Add(new LeituraDeComunicadoLinha(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken)));
+        }
+
+        return lista;
     }
 
     // ---- aggregate reads for the Operation panel and the cockpit (migration 0380): counts and dates only, one function each, never a row of an organization ----
@@ -184,6 +206,19 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
     public Task<bool> EncerrarAsync(Guid organizacaoId, DateTimeOffset em, string motivo, CancellationToken cancellationToken = default) =>
         FuncaoAsync(Funcao.Encerrar, [Uuid("id", organizacaoId), Instante("em", em), Texto("motivo", motivo)], cancellationToken);
 
+    /// <summary>
+    /// Moves the organization to the plan (F4-0285): the function locks the organization row and refuses a plan whose limits are below the use. The word of the answer: <c>feito</c>, <c>plano-inexistente</c>,
+    /// <c>organizacao-inexistente</c>, <c>abaixo-do-uso-usuarios</c> or <c>abaixo-do-uso-unidades</c>.
+    /// </summary>
+    public async Task<string> DefinirPlanoAsync(Guid organizacaoId, Guid planoId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT plataforma_definir_plano_da_organizacao(@id, @plano)", connection);
+        command.Parameters.Add(Uuid("id", organizacaoId));
+        command.Parameters.Add(Uuid("plano", planoId));
+        return (string)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     private enum Funcao
     {
         Editar,
@@ -239,8 +274,14 @@ public sealed record ResumoDeOrganizacaoLinha(
     DateTimeOffset? UltimoAcesso,
     string? DonoNome,
     string? DonoEmail,
-    DateTimeOffset CriadaEm);
+    DateTimeOffset CriadaEm,
+    Guid? PlanoId,
+    string? PlanoNome,
+    int? PlanoLimiteUsuarios,
+    int? PlanoLimiteUnidades);
 
+/// <summary>One read receipt of an announcement: who (id and name) read it, in which organization, when.</summary>
+public sealed record LeituraDeComunicadoLinha(Guid OrganizacaoId, Guid UsuarioId, string Nome, DateTimeOffset LidoEm);
 /// <summary>One row of <c>plataforma_filas_do_outbox</c>: counts and the date of the oldest pending event, never the event.</summary>
 public sealed record FilaDoOutboxLinha(Guid OrganizacaoId, int Pendentes, int Falhas, DateTimeOffset? MaisAntigaEm);
 

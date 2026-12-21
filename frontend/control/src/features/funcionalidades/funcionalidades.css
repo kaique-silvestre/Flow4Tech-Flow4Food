@@ -1,0 +1,36 @@
+/* Funcionalidades (F4-0283): only the tokens of the design system. */
+.fn-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  max-width: 880px;
+}
+
+.fn-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fn-lista li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: center;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.fn-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: var(--f4-space-3);
+}
+
+.fn-afetadas {
+  margin: 0 0 var(--f4-space-3);
+  font-weight: 600;
+}

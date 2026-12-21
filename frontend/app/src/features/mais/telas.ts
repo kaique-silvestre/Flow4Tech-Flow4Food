@@ -6,6 +6,7 @@ export const telasDoMais = {
     icone: "menu-comandas",
     iconeNoCelular: "clock",
     permissao: "painel-ao-vivo:ver",
+    funcionalidade: "painel-ao-vivo",
     semCelular: true,
   },
   cardapio: {
@@ -14,6 +15,7 @@ export const telasDoMais = {
     icone: "menu-cardapio",
     iconeNoCelular: "book",
     permissao: "produto:gerenciar",
+    funcionalidade: "cardapio",
     semCelular: true,
   },
   estoque: {
@@ -22,6 +24,7 @@ export const telasDoMais = {
     icone: "menu-estoque",
     iconeNoCelular: "menu-estoque",
     permissao: "estoque:ver",
+    funcionalidade: "estoque",
     semCelular: true,
   },
   compras: {
@@ -30,6 +33,7 @@ export const telasDoMais = {
     icone: "menu-compras",
     iconeNoCelular: "menu-compras",
     permissao: "fornecedor:ver",
+    funcionalidade: "compras",
     semCelular: true,
   },
   financeiro: {
@@ -38,6 +42,7 @@ export const telasDoMais = {
     icone: "menu-caixa",
     iconeNoCelular: "wallet",
     permissao: "conta-pagar:ver",
+    funcionalidade: "financeiro",
     semCelular: true,
   },
   usuarios: {
