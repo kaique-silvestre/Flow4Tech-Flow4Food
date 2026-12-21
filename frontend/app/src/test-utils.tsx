@@ -96,6 +96,25 @@ export function sessaoJson(
 export const TODAS_AS_PERMISSOES = ["caixa:abrir", "caixa:fechar", "caixa:ver", "comanda:abrir", "comanda:ver"];
 
 /** Stubs the network edge by `METHOD /path`. Anything not listed fails the test loudly (no silent default). Returns the recorded calls. */
+/** Every switchable area of the platform's closed list (`CatalogoDeFuncionalidades`). */
+const TODAS_AS_FUNCIONALIDADES = [
+  "dashboard",
+  "painel-ao-vivo",
+  "comandas",
+  "mesas",
+  "cardapio",
+  "clientes",
+  "reservas",
+  "estoque",
+  "compras",
+  "financeiro",
+  "caixa",
+  "relatorios",
+  "promocoes",
+  "equipe",
+  "calendario",
+];
+
 export function stubRede(informadas: Record<string, Resposta>) {
   // The caller's permissions are incidental to most tests: everyone may do everything unless a test says otherwise.
   const rotas: Record<string, Resposta> = {
@@ -103,6 +122,8 @@ export function stubRede(informadas: Record<string, Resposta>) {
     // The live stream of the comandas stays open and silent unless a test drives it (`fluxoControlavel`).
     "GET /comandas/fluxo": () =>
       new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
+    // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
+    "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),
     // The header names (company, unit, person) are incidental to most tests too.
     "GET /sessao/contexto": jsonDoContrato("get", "/sessao/contexto", 200, {
       organizacao: "Bar do Zé",

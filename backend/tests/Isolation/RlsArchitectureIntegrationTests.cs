@@ -40,6 +40,9 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["plataforma_escopo_organizacoes"] = "per-organization scope of the platform administrators; no privilege for the application role, only the platform role uses it",
         ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
         ["plataforma_parametros_versoes"] = "versions of the global parameters of the platform (F4-0280); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_funcionalidades"] = "feature switches of the platform by organization and unit (F4-0283); no privilege for the application role, only the platform role uses it",
+        ["plataforma_comunicados"] = "announcements of the platform (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_comunicado_alvos"] = "organizations an announcement is aimed at (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 
     [Fact]

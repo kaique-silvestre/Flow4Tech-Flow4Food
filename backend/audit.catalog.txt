@@ -73,6 +73,8 @@ compra:estornar
 compra:importar-nfe
 compra:receber
 compra:registrar
+comunicado:ler
+comunicado:publicar
 configuracao-plataforma:restaurar
 configuracao-plataforma:salvar
 configuracao:alterar
@@ -128,6 +130,8 @@ ficha:remover
 financeiro:categoria-criar
 fornecedor:alterar
 fornecedor:criar
+funcionalidade:definir
+funcionalidade:herdar
 grupo-opcao:alterar
 grupo-opcao:criar
 insumo:alterar

@@ -72,6 +72,24 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
         return linhas;
     }
 
+    /// <summary>Who read an announcement, in each of the given organizations, from <c>plataforma_leituras_do_comunicado</c> (migration 0385): the function visits each under its OWN context, so the RLS is never switched off.</summary>
+    public async Task<IReadOnlyList<LeituraDeComunicadoLinha>> LeiturasDoComunicadoAsync(Guid comunicadoId, IReadOnlyCollection<Guid> organizacoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organizacoes);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_organizacao, r_usuario, r_nome, r_lido_em FROM plataforma_leituras_do_comunicado(@c, @o)", connection);
+        command.Parameters.Add(new NpgsqlParameter("c", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = comunicadoId });
+        command.Parameters.Add(new NpgsqlParameter("o", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Uuid) { Value = organizacoes.ToArray() });
+        var lista = new List<LeituraDeComunicadoLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lista.Add(new LeituraDeComunicadoLinha(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), await reader.GetFieldValueAsync<DateTimeOffset>(3, cancellationToken)));
+        }
+
+        return lista;
+    }
+
     // ---- the acts that change the organization's own row: one SECURITY DEFINER function each (migration 0361) ----
 
     /// <summary>Edits the registration data. False when the organization does not exist.</summary>
@@ -156,3 +174,6 @@ public sealed record ResumoDeOrganizacaoLinha(
     string? DonoNome,
     string? DonoEmail,
     DateTimeOffset CriadaEm);
+
+/// <summary>One read receipt of an announcement: who (id and name) read it, in which organization, when.</summary>
+public sealed record LeituraDeComunicadoLinha(Guid OrganizacaoId, Guid UsuarioId, string Nome, DateTimeOffset LidoEm);

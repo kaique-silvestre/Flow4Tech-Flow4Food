@@ -315,6 +315,37 @@ describe("abasVisiveis (the permission filter of the navigation)", () => {
   it("shows nothing while nothing is known", () => {
     expect(abasVisiveis(todas, () => false, true)).toEqual([]);
   });
+
+  it("drops the tab of an area the platform has switched off, and keeps the ones with no switchable area", () => {
+    const tabs: TabItem[] = [
+      {
+        to: "/gestao/estoque",
+        label: "Estoque",
+        icone: "menu-estoque",
+        permissao: "estoque:ver",
+        funcionalidade: "estoque",
+      },
+      {
+        to: "/gestao/compras",
+        label: "Compras",
+        icone: "menu-compras",
+        permissao: "fornecedor:ver",
+        funcionalidade: "compras",
+      },
+      { to: "/salao/pessoas", label: "Usuários", icone: "menu-usuarios", permissao: "perfil:ver" },
+    ];
+    const tudo = () => true;
+
+    expect(abasVisiveis(tabs, tudo, true, "computador", (f) => f !== "estoque").map((t) => t.label)).toEqual([
+      "Compras",
+      "Usuários",
+    ]);
+    expect(abasVisiveis(tabs, tudo, true, "computador").map((t) => t.label)).toEqual([
+      "Estoque",
+      "Compras",
+      "Usuários",
+    ]);
+  });
 });
 
 describe("abaAtiva (which menu entry the address belongs to)", () => {

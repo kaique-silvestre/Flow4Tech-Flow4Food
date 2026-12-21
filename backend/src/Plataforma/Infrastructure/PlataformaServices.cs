@@ -41,6 +41,14 @@ public static class PlataformaServices
         services.AddSingleton<IVersoesDeParametros, PostgresVersoesDeParametros>();
         services.AddSingleton<ConfiguracaoDaPlataforma>();
         services.AddSingleton<ILeitorDeParametros>(provider => provider.GetRequiredService<ConfiguracaoDaPlataforma>());
+        services.AddSingleton<IRegrasDeFuncionalidade, PostgresRegrasDeFuncionalidade>();
+        services.AddSingleton<FuncionalidadesDaPlataforma>();
+        services.AddSingleton<Flow4Tech.Kernel.Plataforma.IFuncionalidades, FuncionalidadesParaOApp>();
+        services.AddSingleton<IComunicados, PostgresComunicados>();
+        services.AddSingleton<ILeiturasDosComunicados, LeiturasDosComunicados>();
+        services.AddSingleton<IRecibosDeLeitura, RecibosDeLeitura>();
+        services.AddSingleton<ComunicadosDaPlataforma>();
+        services.AddSingleton<Flow4Tech.Kernel.Plataforma.IComunicadosDoApp, ComunicadosParaOApp>();
         services.AddSingleton<AcessoDoControl>();
         services.AddSingleton<CriacaoDoSuperAdmin>();
         services.AddSingleton<GestaoDeAdministradores>();

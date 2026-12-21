@@ -1,0 +1,86 @@
+using Flow4Tech.Api;
+using Flow4Tech.Plataforma.Domain;
+
+namespace Flow4Tech.Tests;
+
+/// <summary>F4-0283: the pure resolution of the feature switches and the one table that maps a route to its area. No database.</summary>
+public sealed class FuncionalidadesRulesTests
+{
+    private static readonly Guid Org = Guid.NewGuid();
+    private static readonly Guid Outra = Guid.NewGuid();
+    private static readonly Guid Unidade = Guid.NewGuid();
+
+    private static RegraDeFuncionalidade Regra(string chave, Guid? org, Guid? unidade, bool ligada) =>
+        new(chave, org, unidade, ligada, "motivo de teste", Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void Without_rules_every_area_is_on()
+    {
+        Assert.Equal(CatalogoDeFuncionalidades.Todas.Count, ResolucaoDeFuncionalidades.Ligadas([], Org, Unidade).Count);
+    }
+
+    [Fact]
+    public void The_unit_exception_beats_the_organization_which_beats_all()
+    {
+        var regras = new[]
+        {
+            Regra("estoque", null, null, false),
+            Regra("estoque", Org, null, true),
+            Regra("estoque", Org, Unidade, false),
+            Regra("compras", null, null, false),
+            Regra("compras", Org, Unidade, true),
+        };
+
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, Unidade));
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, Guid.NewGuid()));
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, null));
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Outra, null));
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("compras", regras, Org, Unidade));
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva("compras", regras, Org, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void The_count_of_affected_organizations_is_the_ones_whose_answer_changes()
+    {
+        var antes = new[] { Regra("estoque", Org, null, false) };
+        var todas = new[] { Org, Outra, Guid.NewGuid() };
+
+        // Turning it off for all: the one already off does not change.
+        Assert.Equal(2, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", null, null, false, todas));
+        // Removing the rule of Org: it goes back to on.
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", Org, null, null, todas));
+        // Repeating what is already so: nothing.
+        Assert.Equal(0, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", Org, null, false, todas));
+        // A unit exception that turns it on inside an organization that has it off.
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", Org, Unidade, true, todas));
+    }
+
+    [Theory]
+    [InlineData("GET", "/estoque/insumos", "estoque")]
+    [InlineData("POST", "/estoque/baixas", "estoque")]
+    [InlineData("GET", "/relatorios/dashboard/widgets", "dashboard")]
+    [InlineData("GET", "/relatorios/ao-vivo/fluxo", "painel-ao-vivo")]
+    [InlineData("GET", "/relatorios/resumo-do-dia", "relatorios")]
+    [InlineData("GET", "/comandas/{comandaId:guid}", "comandas")]
+    [InlineData("GET", "/cardapio/produtos/gestao", "cardapio")]
+    [InlineData("POST", "/cardapio/produtos", "cardapio")]
+    public void A_route_belongs_to_the_area_of_its_prefix(string metodo, string padrao, string area) =>
+        Assert.Equal(area, FuncionalidadesDasRotas.De(metodo, padrao));
+
+    [Theory]
+    [InlineData("GET", "/cardapio/produtos/busca")]
+    [InlineData("GET", "/cardapio/categorias")]
+    [InlineData("GET", "/pagamentos/metodos")]
+    [InlineData("GET", "/sessao/permissoes")]
+    [InlineData("GET", "/funcionalidades")]
+    [InlineData("GET", "/comunicados")]
+    [InlineData("GET", "/estoquefalso")]
+    public void The_reads_the_screens_share_and_the_session_routes_belong_to_no_switchable_area(string metodo, string padrao) =>
+        Assert.Null(FuncionalidadesDasRotas.De(metodo, padrao));
+
+    [Fact]
+    public void Every_area_of_the_route_table_is_in_the_closed_catalog()
+    {
+        Assert.All(FuncionalidadesDasRotas.Areas, area => Assert.True(CatalogoDeFuncionalidades.Existe(area), area));
+    }
+}

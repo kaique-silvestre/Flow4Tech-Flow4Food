@@ -125,6 +125,10 @@ const OrganizacoesPage = lazyRouteComponent(
 const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes/OrganizacaoPage"), "OrganizacaoPage");
 
 /** The audit screen is its own chunk too. */
+const FuncionalidadesPage = lazyRouteComponent(
+  () => import("./features/funcionalidades/FuncionalidadesPage"),
+  "FuncionalidadesPage",
+);
 const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
 
 /** The organizations (F4-0277): the list and, in a page of its own, the card of one. Both ask the permission of the screen. */
@@ -161,9 +165,18 @@ const telaRoutes = [
   telaRoute("/visao-geral"),
   telaRoute("/cobranca"),
   telaRoute("/planos"),
-  telaRoute("/funcionalidades"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/funcionalidades",
+    component: () => (
+      <TelaPage id="flags">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando as funcionalidades" />}>
+          <FuncionalidadesPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   telaRoute("/comunicados"),
-  telaRoute("/operacao"),
   createRoute({
     getParentRoute: () => appLayout,
     path: "/auditoria",

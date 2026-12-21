@@ -271,6 +271,7 @@ app.UseMiddleware<CorrelationMiddleware>();
 app.UseMiddleware<RouteGuardsMiddleware>();
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<PermissionMiddleware>();
+app.UseMiddleware<FuncionalidadeMiddleware>();
 app.UseMiddleware<ControlMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -319,6 +320,8 @@ app.MapControl();
 app.MapControlOrganizacoes();
 app.MapControlAuditoria();
 app.MapControlParametros();
+app.MapControlFuncionalidadesEComunicados();
+app.MapAppPlataforma();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();
