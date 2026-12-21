@@ -28,8 +28,8 @@ public sealed class ConvitesTests
         _request = new FakeRequest(_dono.Id, new OrganizationContext(Org, Guid.NewGuid()));
     }
 
-    private Convites Criar() =>
-        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")));
+    private Convites Criar(int? limiteDeUsuarios = null) =>
+        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")), new FakeLimiteDeUsuarios(_contas, limiteDeUsuarios));
 
     private static string TokenDoEmail(FakeEmail email) => email.Enviadas.Single().Texto.Split("#token=")[1].Split(['\n', ' '])[0];
 
@@ -49,6 +49,24 @@ public sealed class ConvitesTests
         Assert.Equal(_clock.UtcNow + TimeSpan.FromDays(7), stored.ExpiraEm);
         Assert.Equal("nova@exemplo.com", _email.Enviadas.Single().Para);
         Assert.Contains(_audit.Entries, e => e.Action == IdentidadeAuditActions.ConviteCriar && e.Result == AuditResult.Sucesso);
+    }
+
+    [Fact]
+    public async Task Accepting_over_the_plan_user_limit_is_refused_with_the_reason_and_keeps_the_invitation_valid()
+    {
+        // The owner is the only active account and the plan allows one.
+        var servico = Criar(limiteDeUsuarios: 1);
+        await servico.ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
+        var token = TokenDoEmail(_email);
+
+        var recusado = await servico.AceitarAsync(token, Senha);
+
+        Assert.Equal(StatusAceite.LimiteDeUsuarios, recusado.Status);
+        Assert.Equal((1, 1), (recusado.Usados, recusado.Limite));
+        Assert.Single(_contas.Linhas);
+
+        // The limit grows (plan changed): the SAME invitation still works.
+        Assert.Equal(StatusAceite.Aceito, (await Criar(limiteDeUsuarios: 2).AceitarAsync(token, Senha)).Status);
     }
 
     [Fact]

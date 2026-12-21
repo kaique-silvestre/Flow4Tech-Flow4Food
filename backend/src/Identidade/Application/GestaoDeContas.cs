@@ -22,7 +22,8 @@ public sealed class GestaoDeContas(
     ITemporaryCredentialGenerator temporary,
     IAuditLog audit,
     IClock clock,
-    ValidadeDaCredencialTemporaria validade)
+    ValidadeDaCredencialTemporaria validade,
+    ILimiteDeUsuarios limiteDeUsuarios)
 {
     private const int MaximoNome = 200;
 
@@ -85,7 +86,7 @@ public sealed class GestaoDeContas(
             },
             cancellationToken);
 
-        return created switch
+        return created.Resultado switch
         {
             CriarResultado.Criada => new ResultadoCriacaoDono(StatusCriacao.Criada, id, []),
             CriarResultado.OrganizacaoJaIniciada => new ResultadoCriacaoDono(StatusCriacao.OrganizacaoJaIniciada, null, []),
@@ -127,7 +128,7 @@ public sealed class GestaoDeContas(
             cancellationToken,
             naMesmaUnidadeDeTrabalho);
 
-        return created switch
+        return created.Resultado switch
         {
             CriarResultado.Criada => new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial)),
             CriarResultado.OrganizacaoJaIniciada => new ResultadoCriacaoOperacional(StatusCriacao.OrganizacaoJaIniciada, null, null),
@@ -170,7 +171,7 @@ public sealed class GestaoDeContas(
             },
             cancellationToken);
 
-        if (created == CriarResultado.Negada)
+        if (created.Resultado == CriarResultado.Negada)
         {
             await audit.RecordDetachedAsync(
                 request,
@@ -179,9 +180,7 @@ public sealed class GestaoDeContas(
             return new ResultadoCriacaoOperacional(StatusCriacao.Negada, null, null);
         }
 
-        return created == CriarResultado.Criada
-            ? new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial))
-            : new ResultadoCriacaoOperacional(StatusCriacao.Indisponivel, null, null);
+        return ResultadoOperacional(created, id, credencial, null);
     }
 
     /// <summary>
@@ -451,9 +450,7 @@ public sealed class GestaoDeContas(
             },
             cancellationToken,
             naMesmaUnidadeDeTrabalho);
-        return created == CriarResultado.Criada
-            ? new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial), expiraEm)
-            : new ResultadoCriacaoOperacional(StatusCriacao.Indisponivel, null, null);
+        return ResultadoOperacional(created, id, credencial, expiraEm);
     }
 
     /// <summary>
@@ -599,7 +596,14 @@ public sealed class GestaoDeContas(
     private async Task<bool> MustChangePasswordAsync(Guid organizationId, Guid actorId, CancellationToken cancellationToken) =>
         (await contas.ObterComCredencialAsync(organizationId, actorId, cancellationToken)) is { DeveTrocarSenha: true };
 
-    private async Task<CriarResultado> CriarAsync(OrganizationContext context, Guid? actorId, NovaConta conta, string hash, bool deveTrocarSenha, DateTimeOffset? temporariaExpiraEm, bool fundador, AuditEntry entry, CancellationToken cancellationToken, Func<Guid, CancellationToken, Task>? depoisDeInserir = null)
+    private static ResultadoCriacaoOperacional ResultadoOperacional(Criacao created, Guid id, string credencial, DateTimeOffset? expiraEm) => created.Resultado switch
+    {
+        CriarResultado.Criada => new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial), expiraEm),
+        CriarResultado.LimiteDeUsuarios => new ResultadoCriacaoOperacional(StatusCriacao.LimiteDeUsuarios, null, null, null, created.Usados, created.Limite),
+        _ => new ResultadoCriacaoOperacional(StatusCriacao.Indisponivel, null, null),
+    };
+
+    private async Task<Criacao> CriarAsync(OrganizationContext context, Guid? actorId, NovaConta conta, string hash, bool deveTrocarSenha, DateTimeOffset? temporariaExpiraEm, bool fundador, AuditEntry entry, CancellationToken cancellationToken, Func<Guid, CancellationToken, Task>? depoisDeInserir = null)
     {
         var organizationId = context.OrganizationId;
         try
@@ -616,6 +620,13 @@ public sealed class GestaoDeContas(
                     if (actorId is { } actor && (await contas.ObterComCredencialAsync(organizationId, actor, ct)) is not { Ativa: true, DeveTrocarSenha: false })
                     {
                         return CriarResultado.Negada;
+                    }
+
+                    // The plan's user limit (F4-0285): checked under the lock of the organization row, in the same unit of work as the insert, so two creations cannot both take the last place.
+                    var (limite, ativos) = await limiteDeUsuarios.TravarAsync(organizationId, ct);
+                    if (limite is { } teto && ativos >= teto)
+                    {
+                        return new Criacao(CriarResultado.LimiteDeUsuarios, ativos, limite);
                     }
 
                     if (!await contas.InserirAsync(organizationId, conta, hash, deveTrocarSenha, temporariaExpiraEm, ct))
@@ -650,6 +661,12 @@ public sealed class GestaoDeContas(
         Indisponivel,
         Negada,
         OrganizacaoJaIniciada,
+        LimiteDeUsuarios,
+    }
+
+    private readonly record struct Criacao(CriarResultado Resultado, int Usados = 0, int? Limite = null)
+    {
+        public static implicit operator Criacao(CriarResultado resultado) => new(resultado);
     }
 }
 

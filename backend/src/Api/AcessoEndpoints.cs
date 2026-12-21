@@ -98,6 +98,7 @@ internal static class AcessoEndpoints
                     StatusAceite.SenhaVazada => Results.BadRequest(new AcessoErro("senha-vazada", [])),
                     StatusAceite.VerificacaoIndisponivel => Results.Json(new AcessoErro("verificacao-indisponivel", []), statusCode: StatusCodes.Status503ServiceUnavailable),
                     StatusAceite.EmailIndisponivel => Results.Conflict(new AcessoErro("email-indisponivel", [])),
+                    StatusAceite.LimiteDeUsuarios => Results.Conflict(new AcessoErro("limite-de-usuarios", [$"usados={resultado.Usados}", $"limite={resultado.Limite}"])),
                     _ => Results.BadRequest(new AcessoErro("token-invalido", [])),
                 };
             })

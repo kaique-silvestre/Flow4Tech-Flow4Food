@@ -27,7 +27,8 @@ public sealed class Convites(
     IEnviadorDeEmail email,
     ITechnicalLog log,
     IClock clock,
-    OpcoesDeAcesso opcoes)
+    OpcoesDeAcesso opcoes,
+    ILimiteDeUsuarios limiteDeUsuarios)
 {
     private const int MaximoNome = 200;
 
@@ -175,6 +176,7 @@ public sealed class Convites(
 
         var senhaHash = await hasher.HashAsync(normalizada, cancellationToken);
         var contaId = EntityId.New().Value;
+        (int Usados, int? Limite)? recusadoPeloLimite = null;
         try
         {
             await unitOfWork.ExecuteAsync(
@@ -182,6 +184,14 @@ public sealed class Convites(
                 async ct =>
                 {
                     var agora = clock.UtcNow;
+                    // The plan's user limit (F4-0285), under the lock of the organization row and in the unit of work that inserts: the refusal rolls back nothing (nothing was written yet).
+                    var (limite, ativos) = await limiteDeUsuarios.TravarAsync(organizationId, ct);
+                    if (limite is { } teto && ativos >= teto)
+                    {
+                        recusadoPeloLimite = (ativos, limite);
+                        return; // nothing was written yet: the unit of work ends with the lock only, the invitation stays valid
+                    }
+
                     if (!await contas.InserirAsync(organizationId, new NovaConta(contaId, TipoConta.Email, convite.Nome, convite.Email, null, false, agora), senhaHash, false, null, ct))
                     {
                         // Either the winner of a simultaneous acceptance (the token is then spent) or an address that became a member meanwhile.
@@ -225,6 +235,11 @@ public sealed class Convites(
         catch (ContaIndisponivelException)
         {
             return Invalido(StatusAceite.EmailIndisponivel);
+        }
+
+        if (recusadoPeloLimite is { } recusa)
+        {
+            return new ResultadoAceite(StatusAceite.LimiteDeUsuarios, null, [], recusa.Usados, recusa.Limite);
         }
 
         return new ResultadoAceite(StatusAceite.Aceito, contaId, []);

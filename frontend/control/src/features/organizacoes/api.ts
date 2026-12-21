@@ -14,9 +14,14 @@ export interface Resumo {
   suspensaoMotivo: string | null;
   encerradaEm: string | null;
   unidades: number;
-  limiteDeUnidades: number;
+  /** The own limit, else the plan's, else the default; null = no limit. */
+  limiteDeUnidades: number | null;
   limiteProprio: number | null;
   usuarios: number;
+  /** The plan's limit of active accounts; null = no limit (or no plan). */
+  limiteDeUsuarios: number | null;
+  planoId: string | null;
+  planoNome: string | null;
   ultimoAcesso: string | null;
   donoNome: string | null;
   donoEmail: string | null;

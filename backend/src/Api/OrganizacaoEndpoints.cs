@@ -13,10 +13,10 @@ internal sealed record UnidadeAtivaResponse(Guid UnidadeId);
 
 internal sealed record CriarUnidadeRequest(string? Nome);
 
-internal sealed record UnidadeCriadaPeloDonoResponse(Guid UnidadeId, int Usadas, int Limite);
+internal sealed record UnidadeCriadaPeloDonoResponse(Guid UnidadeId, int Usadas, int? Limite);
 
 /// <summary>The refusal of a new unit: <c>limite-de-unidades</c> (the organization has as many as its limit allows), <c>nome-em-uso</c> or <c>nome-invalido</c>; the numbers are what the server found.</summary>
-internal sealed record UnidadeRecusadaResponse(string Codigo, int Usadas, int Limite);
+internal sealed record UnidadeRecusadaResponse(string Codigo, int Usadas, int? Limite);
 
 /// <summary>The names the app header shows: company, active unit and the signed-in person, all taken from the session.</summary>
 internal sealed record ContextoDaSessaoResponse(string Organizacao, string Unidade, string Usuario);

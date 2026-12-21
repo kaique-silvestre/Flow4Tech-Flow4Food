@@ -15,6 +15,7 @@ const ACOES: Record<string, string> = {
   "organizacao:encerrar": "Encerrou a organização",
   "organizacao:definir-limite-de-unidades": "Alterou o limite de unidades",
   "organizacao:criar-unidade": "Criou uma unidade em nome da organização",
+  "organizacao:trocar-plano": "Trocou o plano",
   "usuario-organizacao:criar": "Criou um usuário",
   "usuario-organizacao:renomear": "Mudou o nome de um usuário",
   "usuario-organizacao:redefinir-acesso": "Redefiniu o acesso de um usuário",
@@ -24,6 +25,10 @@ const ACOES: Record<string, string> = {
   "usuario-organizacao:remover-perfil": "Tirou um perfil de um usuário",
   "perfil-organizacao:aplicar-modelo": "Criou um perfil a partir de um modelo",
 };
+
+/** "2 de 5", or "2 (sem limite)": what is used against a limit that may not exist. */
+export const usoDoLimite = (usado: number, limite: number | null) =>
+  limite === null ? `${usado} (sem limite)` : `${usado} de ${limite}`;
 
 export const nomeDaAcao = (acao: string) => ACOES[acao] ?? acao;
 
@@ -65,8 +70,18 @@ export function mensagemDaRecusa(codigo: string, usadas?: number | null, limite?
       return `Limite de unidades atingido: a organização usa ${usadas ?? "?"} de ${limite ?? "?"}. Aumente o limite primeiro.`;
     case "limite-abaixo-do-uso":
       return "O limite não pode ficar abaixo das unidades que a organização já usa.";
+    case "limite-de-usuarios":
+      return "Limite de usuários do plano atingido: aumente o limite do plano ou troque a organização de plano.";
+    case "limite-de-usuarios-abaixo-do-uso":
+      return `O limite de usuários não pode ficar abaixo do uso: ${usadas ?? "?"} usuários ativos${limite === null || limite === undefined ? "" : ` (limite pedido: ${limite})`}.`;
+    case "limite-de-unidades-abaixo-do-uso":
+      return `O limite de unidades não pode ficar abaixo do uso: ${usadas ?? "?"} unidades${limite === null || limite === undefined ? "" : ` (limite pedido: ${limite})`}.`;
+    case "plano-inexistente":
+      return "Este plano não existe mais.";
+    case "plano-arquivado":
+      return "Este plano foi arquivado e não é mais oferecido.";
     case "nome-em-uso":
-      return "Já existe uma unidade com este nome.";
+      return "Já existe um item com este nome.";
     case "organizacao-encerrada":
       return "A organização está encerrada: este ato não vale mais para ela.";
     case "confirmacao-diferente":

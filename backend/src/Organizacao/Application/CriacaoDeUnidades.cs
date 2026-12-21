@@ -26,13 +26,13 @@ public enum StatusDaCriacaoDeUnidade
 }
 
 /// <summary><see cref="Usadas"/> and <see cref="Limite"/> are what the server found (the screens show them as the reason of a refusal).</summary>
-public sealed record ResultadoDaCriacaoDeUnidade(StatusDaCriacaoDeUnidade Status, Guid? UnidadeId, int Usadas, int Limite);
+public sealed record ResultadoDaCriacaoDeUnidade(StatusDaCriacaoDeUnidade Status, Guid? UnidadeId, int Usadas, int? Limite);
 
 /// <summary>The units of the organization and its limit. Every member runs INSIDE a unit of work of that organization (RLS filters; nothing filters by organization here).</summary>
 public interface IUnidadesDaOrganizacao
 {
-    /// <summary>Locks the organization row (two creations of one organization serialize here) and reads its own limit and how many units it has. Null when the organization does not exist.</summary>
-    Task<(int? LimiteProprio, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken);
+    /// <summary>Locks the organization row (two creations of one organization serialize here) and reads its own limit, its plan and how many units it has. Null when the organization does not exist.</summary>
+    Task<(int? LimiteProprio, PlanoDaOrganizacao? Plano, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken);
 
     Task<bool> NomeEmUsoAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken);
 
@@ -72,10 +72,10 @@ public sealed class CriacaoDeUnidades(IUnitOfWork unitOfWork, IUnidadesDaOrganiz
                     return new ResultadoDaCriacaoDeUnidade(StatusDaCriacaoDeUnidade.OrganizacaoNaoEncontrada, null, 0, 0);
                 }
 
-                var (proprio, usadas) = lido.Value;
+                var (proprio, plano, usadas) = lido.Value;
 
-                var limite = LimiteDeUnidades.Efetivo(proprio);
-                if (!LimiteDeUnidades.Permite(usadas, proprio))
+                var limite = LimiteDeUnidades.Efetivo(proprio, plano);
+                if (!LimiteDeUnidades.Permite(usadas, limite))
                 {
                     return new ResultadoDaCriacaoDeUnidade(StatusDaCriacaoDeUnidade.LimiteAtingido, null, usadas, limite);
                 }

@@ -207,6 +207,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
 
         Assert.Equal(
             [
+                "app_plano_da_organizacao",
                 "estoque_organizacoes_com_alerta",
                 "estoque_registrar_organizacao_com_alerta",
                 "identidade_localizar_por_email",
@@ -217,6 +218,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "outbox_organizacoes_pendentes",
                 TriggerFunction,
                 "plataforma_definir_limite_de_unidades",
+                "plataforma_definir_plano_da_organizacao",
                 "plataforma_editar_organizacao",
                 "plataforma_encerrar_organizacao",
                 "plataforma_reativar_organizacao",

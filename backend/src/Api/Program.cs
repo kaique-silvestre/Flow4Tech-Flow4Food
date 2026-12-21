@@ -320,6 +320,7 @@ app.MapControlOrganizacoes();
 app.MapControlUsuarios();
 app.MapControlAuditoria();
 app.MapControlParametros();
+app.MapControlPlanos();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();

@@ -8,9 +8,11 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Usuário ou unidade acima do limite do plano é recusado no app com a razão
-- [ ] Plano não aceita limite abaixo do uso de alguma organização
-- [ ] Troca de plano grava motivo e histórico
-- [ ] Exige `plano:gerenciar`
+- [x] Usuário ou unidade acima do limite do plano é recusado no app com a razão
+- [x] Plano não aceita limite abaixo do uso de alguma organização
+- [x] Troca de plano grava motivo e histórico
+- [x] Exige `plano:gerenciar`
+
+Nota: a coluna por plano da matriz de funcionalidades ficou com o F4-0283 (que lê o plano por `IPlanoDaOrganizacao`).

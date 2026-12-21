@@ -124,6 +124,9 @@ const OrganizacoesPage = lazyRouteComponent(
 );
 const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes/OrganizacaoPage"), "OrganizacaoPage");
 
+/** The plan catalog is its own chunk too (F4-0285). */
+const PlanosPage = lazyRouteComponent(() => import("./features/planos/PlanosPage"), "PlanosPage");
+
 /** The audit screen is its own chunk too. */
 const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
 
@@ -160,7 +163,17 @@ const telaRoutes = [
   organizacaoRoute,
   telaRoute("/visao-geral"),
   telaRoute("/cobranca"),
-  telaRoute("/planos"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/planos",
+    component: () => (
+      <TelaPage id="planos">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os planos" />}>
+          <PlanosPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   telaRoute("/funcionalidades"),
   telaRoute("/comunicados"),
   telaRoute("/operacao"),

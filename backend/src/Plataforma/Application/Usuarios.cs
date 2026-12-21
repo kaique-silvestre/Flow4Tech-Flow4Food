@@ -159,6 +159,7 @@ public sealed class UsuariosDasOrganizacoes(
                     StatusCriacao.Criada => (StatusDaAcao.Feito, null, new CredencialEmitida(r.ContaId, r.Credencial!.Valor, r.ExpiraEm!.Value),
                         Entrada(ator, PlataformaUsuarioAuditActions.Criar, organizacaoId, r.ContaId, new JsonObject { ["usuario"] = usuario.Trim(), ["unidades"] = ids.Count, ["motivo"] = porque })),
                     StatusCriacao.Indisponivel => (StatusDaAcao.Recusada, "usuario-em-uso", null, null),
+                    StatusCriacao.LimiteDeUsuarios => (StatusDaAcao.Recusada, "limite-de-usuarios", null, null),
                     _ => (StatusDaAcao.Invalida, null, null, null),
                 };
             },

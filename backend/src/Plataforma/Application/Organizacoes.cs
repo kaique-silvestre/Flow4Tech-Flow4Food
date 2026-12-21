@@ -18,6 +18,7 @@ public static class PlataformaOrganizacaoAuditActions
     public const string Reativar = "organizacao:reativar";
     public const string Encerrar = "organizacao:encerrar";
     public const string DefinirLimiteDeUnidades = "organizacao:definir-limite-de-unidades";
+    public const string TrocarPlano = "organizacao:trocar-plano";
     public const string CriarUnidade = "organizacao:criar-unidade";
 
     /// <summary>Written FIRST, in its own transaction, before an act changes anything: an act never exists without a platform record, even if the process dies halfway (see docs/agents/plataforma.md).</summary>
@@ -34,6 +35,7 @@ public static class OperacaoOrganizacaoAuditActions
     public const string Editar = "operacao:editar-organizacao";
     public const string DefinirLimiteDeUnidades = "operacao:definir-limite-de-unidades";
     public const string Encerrar = "operacao:encerrar-organizacao";
+    public const string TrocarPlano = "operacao:trocar-plano";
 }
 
 public static class SituacaoDaOrganizacao
@@ -62,11 +64,16 @@ public sealed record ResumoDaOrganizacao(
     DateTimeOffset? UltimoAcesso,
     string? DonoNome,
     string? DonoEmail,
-    DateTimeOffset CriadaEm)
+    DateTimeOffset CriadaEm,
+    PlanoDaOrganizacao? Plano = null)
 {
     public string Situacao => SituacaoDaOrganizacao.De(SuspensaEm, EncerradaEm);
 
-    public int LimiteEfetivoDeUnidades => LimiteDeUnidades.Efetivo(LimiteProprio);
+    /// <summary>The own limit when the platform set one, else the plan's, else the default; null = no limit (F4-0285).</summary>
+    public int? LimiteEfetivoDeUnidades => LimiteDeUnidades.Efetivo(LimiteProprio, Plano);
+
+    /// <summary>The plan's limit of active accounts; null = no limit (or no plan).</summary>
+    public int? LimiteDeUsuarios => Plano?.LimiteUsuarios;
 }
 
 public sealed record UnidadeDaFicha(Guid Id, string Nome);
@@ -81,7 +88,7 @@ public sealed record FichaDaOrganizacao(ResumoDaOrganizacao Resumo, IReadOnlyLis
 public sealed record PaginaDeOrganizacoes(IReadOnlyList<ResumoDaOrganizacao> Itens, int Total, int Pagina, int Tamanho, IReadOnlyDictionary<string, int> Contagens);
 
 /// <summary>What the platform edits of an organization, as stored (null = empty).</summary>
-public sealed record DadosDaOrganizacao(string Nome, string? Documento, string? ContatoEmail, string? ContatoTelefone, int? LimiteProprio, int Unidades, DateTimeOffset? SuspensaEm, DateTimeOffset? EncerradaEm);
+public sealed record DadosDaOrganizacao(string Nome, string? Documento, string? ContatoEmail, string? ContatoTelefone, int? LimiteProprio, int Unidades, DateTimeOffset? SuspensaEm, DateTimeOffset? EncerradaEm, int Usuarios = 0, PlanoDaOrganizacao? Plano = null);
 
 public sealed record NovosDados(string? Nome, string? Documento, string? ContatoEmail, string? ContatoTelefone);
 
@@ -108,6 +115,9 @@ public interface IDadosDaOrganizacao
     Task GravarAsync(Guid organizacaoId, string nome, string? documento, string? contatoEmail, string? contatoTelefone, CancellationToken cancellationToken);
 
     Task DefinirLimiteAsync(Guid organizacaoId, int? limite, CancellationToken cancellationToken);
+
+    /// <summary>Moves the organization to the plan (one SECURITY DEFINER function that locks the row and refuses a limit below the use). The word of the answer: <c>feito</c>, <c>plano-inexistente</c>, <c>organizacao-inexistente</c>, <c>abaixo-do-uso-usuarios</c> or <c>abaixo-do-uso-unidades</c>.</summary>
+    Task<string> DefinirPlanoAsync(Guid organizacaoId, Guid planoId, CancellationToken cancellationToken);
 
     /// <summary>Marks the organization as ended and suspends it (the access state proper arrives with the subscription). False when it already was.</summary>
     Task<bool> EncerrarAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
@@ -176,6 +186,7 @@ public sealed class OrganizacoesDaPlataforma(
     IDadosDaOrganizacao dados,
     IHistoricoDaOrganizacao historico,
     IEscopoDosAdministradores escopo,
+    ICatalogoDePlanos catalogo,
     IAdministradores administradores,
     IOperadorDaPlataforma operador,
     IUnidadeDaPlataforma unidadeDaPlataforma,
@@ -469,8 +480,8 @@ public sealed class OrganizacoesDaPlataforma(
                         }
 
                         await dados.DefinirLimiteAsync(organizacaoId, limite, inner);
-                        var antes = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(atual.LimiteProprio), ["proprio"] = atual.LimiteProprio };
-                        var depois = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(limite), ["proprio"] = limite, ["motivo"] = porque };
+                        var antes = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(atual.LimiteProprio, atual.Plano), ["proprio"] = atual.LimiteProprio };
+                        var depois = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(limite, atual.Plano), ["proprio"] = limite, ["motivo"] = porque };
                         await auditLog.RecordAsync(
                             contexto,
                             new AuditEntry
@@ -479,10 +490,97 @@ public sealed class OrganizacoesDaPlataforma(
                                 ObjectType = "organizacao",
                                 ObjectId = organizacaoId.ToString("D"),
                                 Before = (JsonObject)antes.DeepClone(),
-                                After = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(limite), ["proprio"] = limite, ["motivo"] = porque, ["operador"] = quem },
+                                After = new JsonObject { ["limite"] = LimiteDeUnidades.Efetivo(limite, atual.Plano), ["proprio"] = limite, ["motivo"] = porque, ["operador"] = quem },
                             },
                             inner);
                         return (StatusDaAcao.Feito, null, Entrada(ator, PlataformaOrganizacaoAuditActions.DefinirLimiteDeUnidades, organizacaoId, antes, depois));
+                    },
+                    ct);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Moves the organization to another plan, with a reason (story 28). The plan must be offered (not archived) and its limits must not be below what the organization already uses (the same rule is
+    /// enforced in the database function, under the lock of the organization row, so a user created at the same moment cannot slip through). The platform trail and the organization's audit both keep the reason.
+    /// </summary>
+    public Task<ResultadoDaAcao<ResumoDaOrganizacao>> TrocarPlanoAsync(AtorDaPlataforma ator, Guid organizacaoId, Guid planoId, string? motivo, CancellationToken cancellationToken)
+    {
+        var porque = Motivo(motivo);
+        if (porque is null || planoId == Guid.Empty)
+        {
+            return Task.FromResult(new ResultadoDaAcao<ResumoDaOrganizacao>(StatusDaAcao.Invalida));
+        }
+
+        return AgirAsync(
+            ator,
+            organizacaoId,
+            PlataformaOrganizacaoAuditActions.TrocarPlano,
+            async (quem, ct) =>
+            {
+                var plano = await unidadeDaPlataforma.ExecutarAsync(c => catalogo.ObterAsync(planoId, c), ct);
+                if (plano is null)
+                {
+                    return (StatusDaAcao.Recusada, "plano-inexistente", null);
+                }
+
+                return await operacao.NaOrganizacaoAsync<Ato>(
+                    organizacaoId,
+                    async (contexto, inner) =>
+                    {
+                        var atual = await dados.LerAsync(organizacaoId, inner);
+                        if (atual is null)
+                        {
+                            return (StatusDaAcao.NaoEncontrada, null, null);
+                        }
+
+                        if (atual.EncerradaEm is not null)
+                        {
+                            return (StatusDaAcao.Recusada, "organizacao-encerrada", null);
+                        }
+
+                        if (atual.Plano?.Id == planoId)
+                        {
+                            return (StatusDaAcao.JaEstava, null, null);
+                        }
+
+                        if (!plano.Ativo)
+                        {
+                            return (StatusDaAcao.Recusada, "plano-arquivado", null);
+                        }
+
+                        var recusa = RegrasDePlanos.RecusaDaTroca(plano, atual.Usuarios, atual.Unidades, atual.LimiteProprio);
+                        if (recusa is not null)
+                        {
+                            return (StatusDaAcao.Recusada, recusa, null);
+                        }
+
+                        var resposta = await dados.DefinirPlanoAsync(organizacaoId, planoId, inner);
+                        if (resposta != "feito")
+                        {
+                            return resposta switch
+                            {
+                                "abaixo-do-uso-usuarios" => (StatusDaAcao.Recusada, RegrasDePlanos.UsuariosAbaixoDoUso, null),
+                                "abaixo-do-uso-unidades" => (StatusDaAcao.Recusada, RegrasDePlanos.UnidadesAbaixoDoUso, null),
+                                "organizacao-inexistente" => (StatusDaAcao.NaoEncontrada, null, null),
+                                _ => (StatusDaAcao.Recusada, "plano-inexistente", null),
+                            };
+                        }
+
+                        var antes = new JsonObject { ["plano"] = atual.Plano?.Nome, ["planoId"] = atual.Plano?.Id.ToString("D") };
+                        var depois = new JsonObject { ["plano"] = plano.Nome, ["planoId"] = plano.Id.ToString("D"), ["motivo"] = porque };
+                        await auditLog.RecordAsync(
+                            contexto,
+                            new AuditEntry
+                            {
+                                Action = OperacaoOrganizacaoAuditActions.TrocarPlano,
+                                ObjectType = "organizacao",
+                                ObjectId = organizacaoId.ToString("D"),
+                                Before = (JsonObject)antes.DeepClone(),
+                                After = new JsonObject { ["plano"] = plano.Nome, ["planoId"] = plano.Id.ToString("D"), ["motivo"] = porque, ["operador"] = quem },
+                            },
+                            inner);
+                        return (StatusDaAcao.Feito, null, Entrada(ator, PlataformaOrganizacaoAuditActions.TrocarPlano, organizacaoId, antes, depois));
                     },
                     ct);
             },

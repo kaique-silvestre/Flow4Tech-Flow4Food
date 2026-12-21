@@ -19,10 +19,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdministrador } from "../../administrador";
+import { PlanoAba } from "../planos/PlanoAba";
 import { AtoSheet } from "./AtoSheet";
 import { criarUnidade, definirLimite, ErroDeApi, editar, encerrar, type Ficha, reativar, suspender } from "./api";
 import { CHAVE_DAS_ORGANIZACOES, useFicha } from "./consultas";
-import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES } from "./texto";
+import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES, usoDoLimite } from "./texto";
 import { UsuariosAba } from "./usuarios/UsuariosAba";
 
 type Ato = "editar" | "suspender" | "reativar" | "encerrar" | "unidade" | "limite" | undefined;
@@ -86,7 +87,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
     contatoTelefone: resumo.contatoTelefone ?? "",
   });
   const [nomeDaUnidade, setNomeDaUnidade] = useState("");
-  const [limite, setLimite] = useState(String(resumo.limiteDeUnidades));
+  const [limite, setLimite] = useState(resumo.limiteDeUnidades === null ? "" : String(resumo.limiteDeUnidades));
   const [confirmacao, setConfirmacao] = useState("");
 
   const concluir = (texto: string) => {
@@ -95,7 +96,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
     void queryClient.invalidateQueries({ queryKey: CHAVE_DAS_ORGANIZACOES });
   };
   const fechar = () => setAto(undefined);
-  const cheia = resumo.unidades >= resumo.limiteDeUnidades;
+  const cheia = resumo.limiteDeUnidades !== null && resumo.unidades >= resumo.limiteDeUnidades;
   const limiteNumero = limite.trim() === "" ? null : Number(limite);
 
   return (
@@ -159,16 +160,23 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
           <Tab value="resumo">Resumo</Tab>
           <Tab value="unidades">Unidades</Tab>
           <Tab value="usuarios">Usuários</Tab>
+          <Tab value="plano">Plano</Tab>
           <Tab value="historico">Histórico</Tab>
         </TabList>
         <TabPanel value="resumo">
           <StatGrid label="Números da organização">
             <StatCard
               label="Unidades"
-              value={`${resumo.unidades} de ${resumo.limiteDeUnidades}`}
-              note={resumo.limiteProprio === null ? "limite padrão" : "limite próprio"}
+              value={usoDoLimite(resumo.unidades, resumo.limiteDeUnidades)}
+              note={
+                resumo.limiteProprio === null
+                  ? resumo.planoNome === null
+                    ? "limite padrão"
+                    : "limite do plano"
+                  : "limite próprio"
+              }
             />
-            <StatCard label="Usuários ativos" value={resumo.usuarios} />
+            <StatCard label="Usuários ativos" value={usoDoLimite(resumo.usuarios, resumo.limiteDeUsuarios)} />
             <StatCard
               label="Último acesso"
               value={encerrada ? "—" : haQuanto(resumo.ultimoAcesso)}
@@ -203,7 +211,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
         <TabPanel value="unidades">
           <SectionCard
             title="Unidades"
-            description={`${resumo.unidades} de ${resumo.limiteDeUnidades} (${resumo.limiteProprio === null ? "limite padrão" : "limite próprio"})`}
+            description={`${usoDoLimite(resumo.unidades, resumo.limiteDeUnidades)} (${resumo.limiteProprio === null ? (resumo.planoNome === null ? "limite padrão" : "limite do plano") : "limite próprio"})`}
             actions={
               <span className="ct-acoes-linha">
                 {pode("unidade_organizacao:definir_limite") && !encerrada ? (
@@ -236,6 +244,14 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
             organizacao={resumo.id}
             encerrada={encerrada}
             podeGerenciar={pode("usuario_organizacao:gerenciar")}
+          />
+        </TabPanel>
+        <TabPanel value="plano">
+          <PlanoAba
+            ficha={ficha}
+            encerrada={encerrada}
+            podeGerenciar={pode("plano:gerenciar")}
+            podeVer={pode("cobranca:ver")}
           />
         </TabPanel>
         <TabPanel value="historico">
@@ -334,7 +350,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
         aberta={ato === "unidade"}
         aoFechar={fechar}
         titulo="Criar unidade em nome da organização"
-        descricao={`Usa ${resumo.unidades + 1} de ${resumo.limiteDeUnidades} unidades.`}
+        descricao={`Usa ${usoDoLimite(resumo.unidades + 1, resumo.limiteDeUnidades)} unidades.`}
         confirmar="Criar unidade"
         valido={nomeDaUnidade.trim() !== ""}
         campos={

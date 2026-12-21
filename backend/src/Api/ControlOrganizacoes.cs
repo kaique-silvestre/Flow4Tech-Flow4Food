@@ -15,9 +15,12 @@ internal sealed record OrganizacaoResumoResponse(
     string? SuspensaoMotivo,
     DateTimeOffset? EncerradaEm,
     int Unidades,
-    int LimiteDeUnidades,
+    int? LimiteDeUnidades,
     int? LimiteProprio,
     int Usuarios,
+    int? LimiteDeUsuarios,
+    Guid? PlanoId,
+    string? PlanoNome,
     DateTimeOffset? UltimoAcesso,
     string? DonoNome,
     string? DonoEmail,
@@ -52,7 +55,9 @@ internal sealed record CriarUnidadeDaOrganizacaoRequest(string? Nome, string? Mo
 
 internal sealed record DefinirLimiteDeUnidadesRequest(int? Limite, string? Motivo);
 
-internal sealed record UnidadeCriadaResponse(Guid UnidadeId, int Usadas, int Limite);
+internal sealed record TrocarPlanoRequest(Guid? PlanoId, string? Motivo);
+
+internal sealed record UnidadeCriadaResponse(Guid UnidadeId, int Usadas, int? Limite);
 
 /// <summary>A business refusal: <see cref="Codigo"/> is stable (the screens translate it); the numbers are what the server found.</summary>
 internal sealed record ControlRecusaResponse(string Codigo, int? Usadas = null, int? Limite = null, IReadOnlyList<string>? Divergencias = null);
@@ -215,12 +220,26 @@ internal static class ControlOrganizacoes
             .Produces(StatusCodes.Status404NotFound)
             .Produces<ControlRecusaResponse>(StatusCodes.Status409Conflict)
             .Produces<ControlRecusaResponse>(StatusCodes.Status503ServiceUnavailable);
+
+        // F4-0285: the plan of the organization. The catalog is /control/api/planos; this route only moves one organization to a plan, with a reason.
+        app.MapPut("/control/api/organizacoes/{id:guid}/plano", async (Guid id, TrocarPlanoRequest body, HttpContext http, OrganizacoesDaPlataforma organizacoes, CancellationToken cancellationToken) =>
+                Resposta(await organizacoes.TrocarPlanoAsync(Ator(http), id, body.PlanoId ?? Guid.Empty, body.Motivo, cancellationToken)))
+            .WithName("controlTrocarPlanoDaOrganizacao")
+            .RequireControlSession(PermissoesDaPlataforma.PlanoGerenciar)
+            .WithBodyLimit(SmallBody)
+            .Produces<OrganizacaoResumoResponse>()
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces<ControlRecusaResponse>(StatusCodes.Status409Conflict)
+            .Produces<ControlRecusaResponse>(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static AtorDaPlataforma Ator(HttpContext http) => new(http.Administrador()!.AdministradorId, http.Connection.RemoteIpAddress?.ToString());
 
     private static OrganizacaoResumoResponse Resumir(ResumoDaOrganizacao o) =>
-        new(o.Id, o.Nome, o.Documento, o.ContatoEmail, o.ContatoTelefone, o.Situacao, o.SuspensaEm, o.SuspensaoMotivo, o.EncerradaEm, o.Unidades, o.LimiteEfetivoDeUnidades, o.LimiteProprio, o.Usuarios, o.UltimoAcesso, o.DonoNome, o.DonoEmail, o.CriadaEm);
+        new(o.Id, o.Nome, o.Documento, o.ContatoEmail, o.ContatoTelefone, o.Situacao, o.SuspensaEm, o.SuspensaoMotivo, o.EncerradaEm, o.Unidades, o.LimiteEfetivoDeUnidades, o.LimiteProprio, o.Usuarios, o.LimiteDeUsuarios, o.Plano?.Id, o.Plano?.Nome, o.UltimoAcesso, o.DonoNome, o.DonoEmail, o.CriadaEm);
 
     /// <summary>One mapping of the status of an act to HTTP: a refusal of scope is 404 with no body, a business refusal is 409 with its stable code.</summary>
     private static IResult Resposta<T>(ResultadoDaAcao<T> r) =>

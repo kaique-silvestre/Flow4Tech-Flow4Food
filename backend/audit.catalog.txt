@@ -145,6 +145,7 @@ operacao:encerrar-organizacao
 operacao:reativar-organizacao
 operacao:renomear-usuario
 operacao:suspender-organizacao
+operacao:trocar-plano
 organizacao:criar
 organizacao:criar-unidade
 organizacao:definir-limite-de-unidades
@@ -154,6 +155,7 @@ organizacao:falhar-ato
 organizacao:reativar
 organizacao:suspender
 organizacao:tentar
+organizacao:trocar-plano
 pagamento:estornar
 pagamento:registrar
 perfil-organizacao:aplicar-modelo
@@ -169,6 +171,8 @@ perfil:excluir
 perfil:remover-atribuicao
 permissao:definir-overrides
 permissao:negar-escalada
+plano:criar
+plano:editar
 produto:alterar
 produto:criar
 produto:grupos-opcao-definir

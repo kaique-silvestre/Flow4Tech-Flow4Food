@@ -57,7 +57,12 @@ const colunas: readonly Column<Resumo>[] = [
       </span>
     ),
   },
-  { key: "unidades", header: "Unidades", align: "end", cell: (o) => `${o.unidades}/${o.limiteDeUnidades}` },
+  {
+    key: "unidades",
+    header: "Unidades",
+    align: "end",
+    cell: (o) => (o.limiteDeUnidades === null ? `${o.unidades} (sem limite)` : `${o.unidades}/${o.limiteDeUnidades}`),
+  },
   { key: "usuarios", header: "Usuários ativos", align: "end", cell: (o) => o.usuarios },
   {
     key: "ultimo",

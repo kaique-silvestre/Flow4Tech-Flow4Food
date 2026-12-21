@@ -132,15 +132,38 @@ internal sealed class TravaDaOrganizacaoRow
     public int Usadas { get; set; }
 }
 
-/// <summary>Units of the organization on PostgreSQL (F4-0277), on the unit of work in progress. The organization row is locked first so the count and the insert are one decision.</summary>
-public sealed class PostgresUnidadesDaOrganizacao : IUnidadesDaOrganizacao
+internal sealed class PlanoRow
 {
-    public async Task<(int? LimiteProprio, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    public Guid Id { get; set; }
+
+    public string Nome { get; set; } = "";
+
+    public int? LimiteUsuarios { get; set; }
+
+    public int? LimiteUnidades { get; set; }
+}
+
+/// <summary>The plan of the organization of the unit of work in progress, through <c>app_plano_da_organizacao()</c> (migration 0390): the application credential has no privilege on the plan table.</summary>
+public sealed class PostgresPlanoDaOrganizacao : IPlanoDaOrganizacao
+{
+    public async Task<PlanoDaOrganizacao?> LerAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var linhas = await context.Database.SqlQuery<PlanoRow>(
+            $"SELECT r_plano_id AS \"Id\", r_plano_nome AS \"Nome\", r_limite_usuarios AS \"LimiteUsuarios\", r_limite_unidades AS \"LimiteUnidades\" FROM app_plano_da_organizacao()").ToListAsync(cancellationToken);
+        return linhas.Count == 0 ? null : new PlanoDaOrganizacao(linhas[0].Id, linhas[0].Nome, linhas[0].LimiteUsuarios, linhas[0].LimiteUnidades);
+    }
+}
+
+/// <summary>Units of the organization on PostgreSQL (F4-0277), on the unit of work in progress. The organization row is locked first so the count and the insert are one decision.</summary>
+public sealed class PostgresUnidadesDaOrganizacao(IPlanoDaOrganizacao planos) : IUnidadesDaOrganizacao
+{
+    public async Task<(int? LimiteProprio, PlanoDaOrganizacao? Plano, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
     {
         await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
         var linhas = await context.Database.SqlQuery<TravaDaOrganizacaoRow>(
             $"SELECT limite_unidades AS \"LimiteProprio\", (SELECT count(*)::integer FROM unidades) AS \"Usadas\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
-        return linhas.Count == 0 ? null : (linhas[0].LimiteProprio, linhas[0].Usadas);
+        return linhas.Count == 0 ? null : (linhas[0].LimiteProprio, await planos.LerAsync(organizacaoId, cancellationToken), linhas[0].Usadas);
     }
 
     public async Task<bool> NomeEmUsoAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken)
@@ -285,6 +308,7 @@ public static class OrganizacaoServices
         services.AddSingleton<IContextoDaSessaoStore, PostgresContextoDaSessaoStore>();
         services.AddSingleton<ContextoDaSessao>();
         services.AddScoped<UnidadesDoUsuario>();
+        services.AddSingleton<IPlanoDaOrganizacao, PostgresPlanoDaOrganizacao>();
         services.AddSingleton<IUnidadesDaOrganizacao, PostgresUnidadesDaOrganizacao>();
         services.AddSingleton<CriacaoDeUnidades>();
         services.AddSingleton<IConfiguracoesStore, PostgresConfiguracoesStore>();

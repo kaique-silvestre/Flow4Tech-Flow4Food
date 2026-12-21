@@ -66,7 +66,11 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
                 await InstanteAsync(reader, 11, cancellationToken),
                 await TextoAsync(reader, 12, cancellationToken),
                 await TextoAsync(reader, 13, cancellationToken),
-                await reader.GetFieldValueAsync<DateTimeOffset>(14, cancellationToken)));
+                await reader.GetFieldValueAsync<DateTimeOffset>(14, cancellationToken),
+                await reader.IsDBNullAsync(15, cancellationToken) ? null : reader.GetGuid(15),
+                await TextoAsync(reader, 16, cancellationToken),
+                await reader.IsDBNullAsync(17, cancellationToken) ? null : reader.GetInt32(17),
+                await reader.IsDBNullAsync(18, cancellationToken) ? null : reader.GetInt32(18)));
         }
 
         return linhas;
@@ -99,6 +103,19 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
     /// <summary>Ends the organization (marks it and suspends it). False when it already was ended.</summary>
     public Task<bool> EncerrarAsync(Guid organizacaoId, DateTimeOffset em, string motivo, CancellationToken cancellationToken = default) =>
         FuncaoAsync(Funcao.Encerrar, [Uuid("id", organizacaoId), Instante("em", em), Texto("motivo", motivo)], cancellationToken);
+
+    /// <summary>
+    /// Moves the organization to the plan (F4-0285): the function locks the organization row and refuses a plan whose limits are below the use. The word of the answer: <c>feito</c>, <c>plano-inexistente</c>,
+    /// <c>organizacao-inexistente</c>, <c>abaixo-do-uso-usuarios</c> or <c>abaixo-do-uso-unidades</c>.
+    /// </summary>
+    public async Task<string> DefinirPlanoAsync(Guid organizacaoId, Guid planoId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT plataforma_definir_plano_da_organizacao(@id, @plano)", connection);
+        command.Parameters.Add(Uuid("id", organizacaoId));
+        command.Parameters.Add(Uuid("plano", planoId));
+        return (string)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
 
     private enum Funcao
     {
@@ -155,4 +172,8 @@ public sealed record ResumoDeOrganizacaoLinha(
     DateTimeOffset? UltimoAcesso,
     string? DonoNome,
     string? DonoEmail,
-    DateTimeOffset CriadaEm);
+    DateTimeOffset CriadaEm,
+    Guid? PlanoId,
+    string? PlanoNome,
+    int? PlanoLimiteUsuarios,
+    int? PlanoLimiteUnidades);
