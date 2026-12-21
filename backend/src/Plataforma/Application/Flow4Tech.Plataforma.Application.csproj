@@ -5,5 +5,7 @@
     <ProjectReference Include="../../Identidade/Application/Flow4Tech.Identidade.Application.csproj" />
     <!-- Units of an organization and their limit (the rule the owner meets in the app): only through the public API (Application) of Organizacao. -->
     <ProjectReference Include="../../Organizacao/Application/Flow4Tech.Organizacao.Application.csproj" />
+    <!-- Profiles of an organization (list, model, assign): only through the public API (Application) of Permissoes. -->
+    <ProjectReference Include="../../Permissoes/Application/Flow4Tech.Permissoes.Application.csproj" />
   </ItemGroup>
 </Project>

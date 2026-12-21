@@ -90,6 +90,90 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
         return lista;
     }
 
+    // ---- aggregate reads for the Operation panel and the cockpit (migration 0380): counts and dates only, one function each, never a row of an organization ----
+
+    /// <summary>The outbox queue per organization, only the ones with something pending or failed.</summary>
+    public async Task<IReadOnlyList<FilaDoOutboxLinha>> FilasDoOutboxAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_organizacao_id, r_pendentes, r_falhas, r_mais_antiga_em FROM plataforma_filas_do_outbox()", connection);
+        var linhas = new List<FilaDoOutboxLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add(new FilaDoOutboxLinha(reader.GetGuid(0), reader.GetInt32(1), reader.GetInt32(2), await InstanteAsync(reader, 3, cancellationToken)));
+        }
+
+        return linhas;
+    }
+
+    /// <summary>What the audit chain verifier stored per organization (the last check and the violation it found, if any).</summary>
+    public async Task<IReadOnlyList<VerificacaoDaAuditoriaLinha>> VerificacaoDaAuditoriaAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_organizacao_id, r_verificado_em, r_violacao_sequencia, r_violacao_tipo FROM plataforma_verificacao_da_auditoria()", connection);
+        var linhas = new List<VerificacaoDaAuditoriaLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add(new VerificacaoDaAuditoriaLinha(
+                reader.GetGuid(0),
+                await reader.GetFieldValueAsync<DateTimeOffset>(1, cancellationToken),
+                await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetInt64(2),
+                await TextoAsync(reader, 3, cancellationToken)));
+        }
+
+        return linhas;
+    }
+
+    /// <summary>The usage counts of every organization: units, active users, last access and tabs of today and of the period (days in <paramref name="fuso"/>).</summary>
+    public async Task<IReadOnlyList<UsoDaOrganizacaoLinha>> UsoDasOrganizacoesAsync(DateTimeOffset agora, string fuso, int dias, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT r_organizacao_id, r_nome, r_suspensa_em, r_encerrada_em, r_criada_em, r_unidades, r_usuarios, r_ultimo_acesso, r_comandas_hoje, r_comandas_periodo FROM plataforma_uso_das_organizacoes(@agora, @fuso, @dias)",
+            connection);
+        command.Parameters.Add(Instante("agora", agora));
+        command.Parameters.Add(Texto("fuso", fuso));
+        command.Parameters.Add(new NpgsqlParameter("dias", NpgsqlTypes.NpgsqlDbType.Integer) { Value = dias });
+        var linhas = new List<UsoDaOrganizacaoLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add(new UsoDaOrganizacaoLinha(
+                reader.GetGuid(0),
+                reader.GetString(1),
+                await InstanteAsync(reader, 2, cancellationToken),
+                await InstanteAsync(reader, 3, cancellationToken),
+                await reader.GetFieldValueAsync<DateTimeOffset>(4, cancellationToken),
+                reader.GetInt32(5),
+                reader.GetInt32(6),
+                await InstanteAsync(reader, 7, cancellationToken),
+                reader.GetInt32(8),
+                reader.GetInt32(9)));
+        }
+
+        return linhas;
+    }
+
+    /// <summary>Tabs opened per day and organization over the last <paramref name="dias"/> days (days that had none are absent).</summary>
+    public async Task<IReadOnlyList<ComandasDoDiaLinha>> ComandasPorDiaAsync(DateTimeOffset agora, string fuso, int dias, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_organizacao_id, r_dia, r_comandas FROM plataforma_comandas_por_dia(@agora, @fuso, @dias)", connection);
+        command.Parameters.Add(Instante("agora", agora));
+        command.Parameters.Add(Texto("fuso", fuso));
+        command.Parameters.Add(new NpgsqlParameter("dias", NpgsqlTypes.NpgsqlDbType.Integer) { Value = dias });
+        var linhas = new List<ComandasDoDiaLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add(new ComandasDoDiaLinha(reader.GetGuid(0), await reader.GetFieldValueAsync<DateOnly>(1, cancellationToken), reader.GetInt32(2)));
+        }
+
+        return linhas;
+    }
+
     // ---- the acts that change the organization's own row: one SECURITY DEFINER function each (migration 0361) ----
 
     /// <summary>Edits the registration data. False when the organization does not exist.</summary>
@@ -177,3 +261,24 @@ public sealed record ResumoDeOrganizacaoLinha(
 
 /// <summary>One read receipt of an announcement: who (id and name) read it, in which organization, when.</summary>
 public sealed record LeituraDeComunicadoLinha(Guid OrganizacaoId, Guid UsuarioId, string Nome, DateTimeOffset LidoEm);
+/// <summary>One row of <c>plataforma_filas_do_outbox</c>: counts and the date of the oldest pending event, never the event.</summary>
+public sealed record FilaDoOutboxLinha(Guid OrganizacaoId, int Pendentes, int Falhas, DateTimeOffset? MaisAntigaEm);
+
+/// <summary>One row of <c>plataforma_verificacao_da_auditoria</c>: when the chain was last verified and the violation found, if any.</summary>
+public sealed record VerificacaoDaAuditoriaLinha(Guid OrganizacaoId, DateTimeOffset VerificadoEm, long? ViolacaoSequencia, string? ViolacaoTipo);
+
+/// <summary>One row of <c>plataforma_uso_das_organizacoes</c>.</summary>
+public sealed record UsoDaOrganizacaoLinha(
+    Guid OrganizacaoId,
+    string Nome,
+    DateTimeOffset? SuspensaEm,
+    DateTimeOffset? EncerradaEm,
+    DateTimeOffset CriadaEm,
+    int Unidades,
+    int Usuarios,
+    DateTimeOffset? UltimoAcesso,
+    int ComandasHoje,
+    int ComandasNoPeriodo);
+
+/// <summary>One row of <c>plataforma_comandas_por_dia</c>.</summary>
+public sealed record ComandasDoDiaLinha(Guid OrganizacaoId, DateOnly Dia, int Comandas);

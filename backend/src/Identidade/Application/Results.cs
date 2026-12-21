@@ -20,9 +20,20 @@ public enum StatusCriacao
 
 public sealed record ResultadoCriacaoDono(StatusCriacao Status, Guid? ContaId, IReadOnlyList<ProblemaDeSenha> Problemas);
 
-public sealed record ResultadoCriacaoOperacional(StatusCriacao Status, Guid? ContaId, CredencialTemporaria? Credencial);
+public sealed record ResultadoCriacaoOperacional(StatusCriacao Status, Guid? ContaId, CredencialTemporaria? Credencial, DateTimeOffset? ExpiraEm = null);
 
 public sealed record ResultadoProtecao(bool Permitido, RecusaDeProtecao? Recusa);
+
+/// <summary>The answer of naming or un-naming an owner in the name of the platform (F4-0278), in words the caller can use without the rules of the domain.</summary>
+public enum ResultadoDoDono
+{
+    Feito,
+    SemMudanca,
+    UltimoDono,
+    ContaInativa,
+    DonoPrecisaDeEmail,
+    NaoEncontrada,
+}
 
 public enum StatusTrocaDeSenha
 {

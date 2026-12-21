@@ -283,6 +283,14 @@ internal sealed class PostgresSessoesDoControl : ISessoesDoControl
             cancellationToken);
     }
 
+    public async Task<int> RevogarTodasExcetoAsync(Guid exceto, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE plataforma_sessoes SET revogada_em = {agora}, revogada_motivo = {motivo} WHERE id <> {exceto} AND revogada_em IS NULL",
+            cancellationToken);
+    }
+
     public async Task MarcarReautenticacaoAsync(Guid sessaoId, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());

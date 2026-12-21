@@ -28,6 +28,14 @@ public static class PlataformaServices
         services.AddSingleton<IHistoricoDaOrganizacao, PostgresHistoricoDaOrganizacao>();
         services.AddSingleton<IEscopoDosAdministradores, PostgresEscopoDosAdministradores>();
         services.AddSingleton<OrganizacoesDaPlataforma>();
+        services.AddSingleton<IUsuariosDaOrganizacao, PostgresUsuariosDaOrganizacao>();
+        services.AddSingleton<Flow4Tech.Permissoes.Application.PerfisPelaPlataforma>();
+        services.AddSingleton<UsuariosDasOrganizacoes>();
+        services.AddSingleton<ILeituraAgregada, LeituraAgregada>();
+        services.AddSingleton<IChavesGlobais, PostgresChavesGlobais>();
+        services.AddSingleton<PainelDeOperacao>();
+        services.AddSingleton<EmergenciaDaPlataforma>();
+        services.AddSingleton<CockpitDaPlataforma>();
         services.AddSingleton<IUnidadeDaPlataforma, UnidadeDaPlataforma>();
         services.AddSingleton<IAdministradores, PostgresAdministradores>();
         services.AddSingleton<ISessoesDoControl, PostgresSessoesDoControl>();

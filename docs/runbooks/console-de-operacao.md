@@ -69,3 +69,12 @@ O servidor web NÃO sobe sem `Flow4Tech__Tokens__AppKey` (obrigatória, mínimo 
 ## Provas
 
 `ConsoleDeOperacaoEndpointsTests` (PostgreSQL real, dois hosts como dois processos e o processo real de `dotnet Flow4Tech.Api.dll operar`).
+
+## Rotação de segredos
+O botão "Rotacionar segredos" do Control Tower (Operação > Emergência, só o super admin) revoga todas as sessões (as de todas as organizações e as dos outros administradores) e mostra estes passos; ele NÃO troca segredo nenhum, quem tem o host troca:
+1. Gere o valor novo de cada segredo (`openssl rand -base64 48` para chaves; `openssl rand -hex 24` para senhas de banco).
+2. Chave do app: mova o valor atual para `Flow4Tech__Tokens__AppKeyPrevious`, ponha a nova em `Flow4Tech__Tokens__AppKey` e faça o deploy; depois de 6 minutos remova `AppKeyPrevious`.
+3. Chave do control: troque `Flow4Tech__Tokens__ControlKey` (diferente de `AppKey` e `AppKeyPrevious`) e faça o deploy.
+4. Senhas de banco: troque `APP_DB_PASSWORD` e `PLATFORM_DB_PASSWORD` no ambiente e rode o migrador no deploy (ele aplica a senha nova nos papéis).
+5. Confira `/health/ready` e entre de novo no app e no Control Tower.
+O texto dos passos vive em `EmergenciaDaPlataforma.RoteiroDeRotacao`; um teste confere que este trecho existe.

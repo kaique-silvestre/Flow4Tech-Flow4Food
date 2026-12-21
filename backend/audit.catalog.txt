@@ -106,6 +106,16 @@ convite:criar
 convite:revogar
 dashboard:widgets-definir
 dashboard:widgets-restaurar
+emergencia:falhar-ato
+emergencia:impersonacao-desligar
+emergencia:impersonacao-religar
+emergencia:revogar-administradores
+emergencia:revogar-organizacao
+emergencia:revogar-todas
+emergencia:revogar-usuario
+emergencia:rotacionar-segredos
+emergencia:suspender-agora
+emergencia:tentar
 estoque:alerta-regra
 estoque:alerta-silenciar
 estoque:consumo-interno
@@ -147,6 +157,7 @@ operacao:definir-limite-de-unidades
 operacao:editar-organizacao
 operacao:encerrar-organizacao
 operacao:reativar-organizacao
+operacao:renomear-usuario
 operacao:suspender-organizacao
 organizacao:criar
 organizacao:criar-unidade
@@ -159,6 +170,7 @@ organizacao:suspender
 organizacao:tentar
 pagamento:estornar
 pagamento:registrar
+perfil-organizacao:aplicar-modelo
 perfil:ativar
 perfil:atribuir
 perfil:bloquear
@@ -195,4 +207,11 @@ sessao:revogar
 sessao:revogar-por-operador
 sessao:trocar-unidade
 unidade:criar
+usuario-organizacao:atribuir-perfil
+usuario-organizacao:criar
+usuario-organizacao:definir-dono
+usuario-organizacao:desativar
+usuario-organizacao:redefinir-acesso
+usuario-organizacao:remover-perfil
+usuario-organizacao:renomear
 voucher:emitir

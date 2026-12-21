@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Números batem com as organizações semeadas no teste
 - [ ] A credencial da plataforma lê só agregados, nunca linha de organização

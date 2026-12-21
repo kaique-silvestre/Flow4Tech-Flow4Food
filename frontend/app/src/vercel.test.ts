@@ -10,7 +10,9 @@ const openapi = JSON.parse(readFileSync(resolve(raiz, "backend/src/Api/openapi.j
   paths: Record<string, unknown>;
 };
 const caddyfile = readFileSync(resolve(raiz, "frontend/app/Caddyfile"), "utf8");
-const prefixos = [...new Set(Object.keys(openapi.paths).map((p) => p.split("/")[1] ?? ""))].filter(Boolean);
+const prefixos = [...new Set(Object.keys(openapi.paths).map((p) => p.split("/")[1] ?? ""))].filter(
+  (p) => p && p !== "control",
+); // /control/* is served by the control project, not the app's
 
 describe("vercel.json routes the API before the catch-all", () => {
   const indiceDoCoringa = vercel.rewrites.findIndex((r) => r.destination === "/index.html");
