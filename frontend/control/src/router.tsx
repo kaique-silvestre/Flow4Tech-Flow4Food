@@ -129,6 +129,7 @@ const FuncionalidadesPage = lazyRouteComponent(
   () => import("./features/funcionalidades/FuncionalidadesPage"),
   "FuncionalidadesPage",
 );
+const ComunicadosPage = lazyRouteComponent(() => import("./features/comunicados/ComunicadosPage"), "ComunicadosPage");
 const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
 
 /** The organizations (F4-0277): the list and, in a page of its own, the card of one. Both ask the permission of the screen. */
@@ -176,7 +177,18 @@ const telaRoutes = [
       </TelaPage>
     ),
   }),
-  telaRoute("/comunicados"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/comunicados",
+    component: () => (
+      <TelaPage id="comunicados">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os comunicados" />}>
+          <ComunicadosPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  telaRoute("/operacao"),
   createRoute({
     getParentRoute: () => appLayout,
     path: "/auditoria",

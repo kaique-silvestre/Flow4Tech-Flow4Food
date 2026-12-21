@@ -124,6 +124,7 @@ export function stubRede(informadas: Record<string, Resposta>) {
       new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
     // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
     "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),
+    "GET /comunicados": json([]),
     // The header names (company, unit, person) are incidental to most tests too.
     "GET /sessao/contexto": jsonDoContrato("get", "/sessao/contexto", 200, {
       organizacao: "Bar do Zé",

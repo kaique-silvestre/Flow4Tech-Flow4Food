@@ -8,9 +8,9 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Organização fora do alvo não recebe o comunicado
-- [ ] Expirado não aparece
-- [ ] Lido não volta e a leitura aparece na Control Tower
-- [ ] Exige `comunicado:publicar`
+- [x] Organização fora do alvo não recebe o comunicado
+- [x] Expirado não aparece
+- [x] Lido não volta e a leitura aparece na Control Tower
+- [x] Exige `comunicado:publicar`

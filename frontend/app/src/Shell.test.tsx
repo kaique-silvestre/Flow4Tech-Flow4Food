@@ -514,6 +514,45 @@ describe("the navigation follows the band of the window", () => {
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/entrar"));
   });
 
+  it("computer: an area the platform switched off leaves the menu, and an announcement shows once until the person marks it read", async () => {
+    larguraDaJanela(1440);
+    let lido = false;
+    const chamadas = stubRede({
+      ...pronta,
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "caixa:ver", "perfil:ver"] }),
+      "GET /funcionalidades": json({ ligadas: ["comandas"] }),
+      "GET /comunicados": () =>
+        json(
+          lido
+            ? []
+            : [
+                {
+                  id: "c1",
+                  titulo: "Manutenção de sábado",
+                  corpo: "Fora do ar das 2h às 3h.",
+                  tipo: "manutencao",
+                  publicadoEm: "2026-12-20T10:00:00Z",
+                  expiraEm: "2026-12-30T10:00:00Z",
+                },
+              ],
+        ),
+      "POST /comunicados/c1/lido": () => {
+        lido = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    await renderEm("/salao");
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: /Caixa/ })).toBeNull());
+    expect(within(nav).getByRole("link", { name: /Comandas/ })).toBeVisible();
+    expect(await screen.findByText("Manutenção de sábado")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Entendi" }));
+
+    await vi.waitFor(() => expect(screen.queryByText("Manutenção de sábado")).toBeNull());
+    expect(chamadas.some((c) => c.method === "POST" && c.path === "/comunicados/c1/lido")).toBe(true);
+  });
+
   it("computer: counts the open comandas beside Comandas and says how many are stalled", async () => {
     larguraDaJanela(1440);
     const comanda = (id: string, ultimaAtividadeEm: string) => ({
