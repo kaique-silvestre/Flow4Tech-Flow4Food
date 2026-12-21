@@ -17,6 +17,12 @@ public sealed class PlatformDatabase(Func<string?> connectionString) : IDisposab
             null)),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
+    /// <summary>True when the platform credential is configured on this host.</summary>
+    public bool Configured => connectionString() is not null;
+
+    /// <summary>The credential's data source, for the cross-organization door (<see cref="CrossTenantDatabase"/>).</summary>
+    internal NpgsqlDataSource Source => _source.Value;
+
     public async Task<PlatformTransaction> BeginAsync(CancellationToken cancellationToken = default)
     {
         var connection = await _source.Value.OpenConnectionAsync(cancellationToken);

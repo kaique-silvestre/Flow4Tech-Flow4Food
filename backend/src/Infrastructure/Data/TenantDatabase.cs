@@ -22,7 +22,7 @@ public sealed class TenantDatabase(NpgsqlDataSource dataSource)
             throw new ArgumentException("Organization id must not be empty.", nameof(context));
         }
 
-        var connection = await (OperatorDatabase.Current ?? dataSource).OpenConnectionAsync(cancellationToken);
+        var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         try
         {
             var transaction = await connection.BeginTransactionAsync(cancellationToken);

@@ -19,6 +19,12 @@ public static class PlataformaOrganizacaoAuditActions
     public const string Encerrar = "organizacao:encerrar";
     public const string DefinirLimiteDeUnidades = "organizacao:definir-limite-de-unidades";
     public const string CriarUnidade = "organizacao:criar-unidade";
+
+    /// <summary>Written FIRST, in its own transaction, before an act changes anything: an act never exists without a platform record, even if the process dies halfway (see docs/agents/plataforma.md).</summary>
+    public const string Tentar = "organizacao:tentar";
+
+    /// <summary>Written when the act threw after its attempt was recorded: says which act did not finish.</summary>
+    public const string FalharAto = "organizacao:falhar-ato";
 }
 
 /// <summary>Audit actions written in the ORGANIZATION's own trail when the platform edits it (the owner sees them). Each carries the administrator in <c>depois.operador</c>.</summary>
@@ -122,11 +128,9 @@ public interface IEscopoDosAdministradores
     Task AtribuirAsync(Guid administradorId, Guid organizacaoId, DateTimeOffset em, CancellationToken cancellationToken);
 }
 
-/// <summary>Runs work with the operator credential (the acts on organizations). <see cref="Configurado"/> false: nothing can be done on an organization from the Control Tower.</summary>
+/// <summary>Runs work with the platform credential as the one the platform registry uses (the idempotency keys of the creation of an organization). Tenant data keeps the application credential.</summary>
 public interface IOperadorDaPlataforma
 {
-    bool Configurado { get; }
-
     Task<T> ExecutarAsync<T>(Func<Task<T>> trabalho);
 }
 
@@ -144,9 +148,6 @@ public enum StatusDaAcao
 
     /// <summary>A business rule refused it; <see cref="ResultadoDaAcao{T}.Codigo"/> says which.</summary>
     Recusada,
-
-    /// <summary>The operator credential is not configured on this host.</summary>
-    Indisponivel,
 }
 
 public sealed record ResultadoDaAcao<T>(StatusDaAcao Status, T? Valor = default, string? Codigo = null, IReadOnlyDictionary<string, object?>? Detalhes = null);
@@ -192,11 +193,6 @@ public sealed class OrganizacoesDaPlataforma(
 
     public async Task<ResultadoDaAcao<PaginaDeOrganizacoes>> ListarAsync(Guid administradorId, string? busca, string? situacao, int pagina, int tamanho, CancellationToken cancellationToken)
     {
-        if (!operador.Configurado)
-        {
-            return new ResultadoDaAcao<PaginaDeOrganizacoes>(StatusDaAcao.Indisponivel);
-        }
-
         var meu = await EscopoAsync(administradorId, cancellationToken);
         var todas = (await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken))).Where(o => meu.Permite(o.Id)).ToList();
         var contagens = SituacaoDaOrganizacao.Todas.ToDictionary(s => s, s => todas.Count(o => o.Situacao == s), StringComparer.Ordinal);
@@ -226,11 +222,6 @@ public sealed class OrganizacoesDaPlataforma(
 
     public async Task<ResultadoDaAcao<FichaDaOrganizacao>> FichaAsync(Guid administradorId, Guid organizacaoId, CancellationToken cancellationToken)
     {
-        if (!operador.Configurado)
-        {
-            return new ResultadoDaAcao<FichaDaOrganizacao>(StatusDaAcao.Indisponivel);
-        }
-
         if (!(await EscopoAsync(administradorId, cancellationToken)).Permite(organizacaoId))
         {
             return new ResultadoDaAcao<FichaDaOrganizacao>(StatusDaAcao.NaoEncontrada);
@@ -253,11 +244,6 @@ public sealed class OrganizacoesDaPlataforma(
     {
         ArgumentNullException.ThrowIfNull(ator);
         ArgumentNullException.ThrowIfNull(comando);
-        if (!operador.Configurado)
-        {
-            return new ResultadoDaAcao<OrganizacaoCriada>(StatusDaAcao.Indisponivel);
-        }
-
         var quem = await QuemAsync(ator, cancellationToken);
         var meu = await EscopoAsync(ator.AdministradorId, cancellationToken);
         var r = await operador.ExecutarAsync(() => operacao.CriarOrganizacaoAsync(
@@ -314,6 +300,7 @@ public sealed class OrganizacoesDaPlataforma(
         return await AgirAsync(
             ator,
             organizacaoId,
+            PlataformaOrganizacaoAuditActions.Editar,
             async (quem, ct) =>
             {
                 var antes = await LerDadosAsync(organizacaoId, ct);
@@ -354,6 +341,7 @@ public sealed class OrganizacoesDaPlataforma(
         return AgirAsync(
             ator,
             organizacaoId,
+            PlataformaOrganizacaoAuditActions.Suspender,
             async (quem, ct) =>
             {
                 var status = await operacao.SuspenderAsync(quem, organizacaoId, porque, ct);
@@ -372,6 +360,7 @@ public sealed class OrganizacoesDaPlataforma(
         AgirAsync(
             ator,
             organizacaoId,
+            PlataformaOrganizacaoAuditActions.Reativar,
             async (quem, ct) =>
             {
                 var atual = await LerDadosAsync(organizacaoId, ct);
@@ -409,6 +398,7 @@ public sealed class OrganizacoesDaPlataforma(
         return AgirAsync(
             ator,
             organizacaoId,
+            PlataformaOrganizacaoAuditActions.Encerrar,
             async (quem, ct) =>
             {
                 var atual = await LerDadosAsync(organizacaoId, ct);
@@ -455,6 +445,7 @@ public sealed class OrganizacoesDaPlataforma(
         return AgirAsync(
             ator,
             organizacaoId,
+            PlataformaOrganizacaoAuditActions.DefinirLimiteDeUnidades,
             async (quem, ct) =>
             {
                 return await operacao.NaOrganizacaoAsync<Ato>(
@@ -508,18 +499,16 @@ public sealed class OrganizacoesDaPlataforma(
             return new ResultadoDaAcao<ResultadoDaCriacaoDeUnidade>(StatusDaAcao.Invalida);
         }
 
-        if (!operador.Configurado)
-        {
-            return new ResultadoDaAcao<ResultadoDaCriacaoDeUnidade>(StatusDaAcao.Indisponivel);
-        }
-
         if (!(await EscopoAsync(ator.AdministradorId, cancellationToken)).Permite(organizacaoId))
         {
             return new ResultadoDaAcao<ResultadoDaCriacaoDeUnidade>(StatusDaAcao.NaoEncontrada);
         }
 
         var quem = await QuemAsync(ator, cancellationToken);
-        return await unidadeDaPlataforma.ExecutarAsync(
+        return await ComTentativaAsync(
+            ator,
+            organizacaoId,
+            PlataformaOrganizacaoAuditActions.CriarUnidade,
             async ct =>
             {
                 var atual = await LerDadosAsync(organizacaoId, ct);
@@ -537,9 +526,15 @@ public sealed class OrganizacoesDaPlataforma(
                 switch (r.Status)
                 {
                     case StatusDaCriacaoDeUnidade.Criada:
-                        await auditoria.RegistrarAsync(
-                            Entrada(ator, PlataformaOrganizacaoAuditActions.CriarUnidade, organizacaoId, null, new JsonObject { ["unidade"] = nome.Trim(), ["usadas"] = r.Usadas, ["limite"] = r.Limite, ["motivo"] = porque }),
-                            ator.Ip,
+                        await unidadeDaPlataforma.ExecutarAsync(
+                            async c =>
+                            {
+                                await auditoria.RegistrarAsync(
+                                    Entrada(ator, PlataformaOrganizacaoAuditActions.CriarUnidade, organizacaoId, null, new JsonObject { ["unidade"] = nome.Trim(), ["usadas"] = r.Usadas, ["limite"] = r.Limite, ["motivo"] = porque }),
+                                    ator.Ip,
+                                    c);
+                                return true;
+                            },
                             ct);
                         return new ResultadoDaAcao<ResultadoDaCriacaoDeUnidade>(StatusDaAcao.Feito, r);
                     case StatusDaCriacaoDeUnidade.LimiteAtingido:
@@ -564,33 +559,29 @@ public sealed class OrganizacoesDaPlataforma(
     private async Task<ResultadoDaAcao<ResumoDaOrganizacao>> AgirAsync(
         AtorDaPlataforma ator,
         Guid organizacaoId,
+        string acao,
         Func<string, CancellationToken, Task<Ato>> ato,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ator);
-        if (!operador.Configurado)
-        {
-            return new ResultadoDaAcao<ResumoDaOrganizacao>(StatusDaAcao.Indisponivel);
-        }
-
         if (!(await EscopoAsync(ator.AdministradorId, cancellationToken)).Permite(organizacaoId))
         {
             return new ResultadoDaAcao<ResumoDaOrganizacao>(StatusDaAcao.NaoEncontrada);
         }
 
         var quem = await QuemAsync(ator, cancellationToken);
-        var (status, codigo) = await unidadeDaPlataforma.ExecutarAsync(
-            async ct =>
-            {
-                var (s, c, registro) = await operador.ExecutarAsync(() => ato(quem, ct));
-                if (s == StatusDaAcao.Feito && registro is not null)
+        var (status, codigo, registro) = await ComTentativaAsync(ator, organizacaoId, acao, ct => operador.ExecutarAsync(() => ato(quem, ct)), cancellationToken);
+        if (status == StatusDaAcao.Feito && registro is not null)
+        {
+            await unidadeDaPlataforma.ExecutarAsync(
+                async ct =>
                 {
                     await auditoria.RegistrarAsync(registro, ator.Ip, ct);
-                }
+                    return true;
+                },
+                cancellationToken);
+        }
 
-                return (s, c);
-            },
-            cancellationToken);
         if (status is not (StatusDaAcao.Feito or StatusDaAcao.JaEstava))
         {
             return new ResultadoDaAcao<ResumoDaOrganizacao>(status, Codigo: codigo);
@@ -599,6 +590,34 @@ public sealed class OrganizacoesDaPlataforma(
         var agora = (await operador.ExecutarAsync(() => consulta.ResumosAsync(organizacaoId, cancellationToken))).SingleOrDefault();
         return new ResultadoDaAcao<ResumoDaOrganizacao>(status, agora);
     }
+
+    /// <summary>
+    /// The order that leaves no act without a record. The platform trail and the organization's audit live in different database roles, so they cannot share one transaction without breaking the RLS: (1) the
+    /// attempt is appended to the platform trail and COMMITTED first; (2) the work runs (the change, with the organization's audit); (3) if it throws, a failure record is appended and the exception goes on;
+    /// (4) the caller appends the record of the finished act. A crash between 1 and 4 leaves the attempt, which says what was being done by whom.
+    /// </summary>
+    private async Task<T> ComTentativaAsync<T>(AtorDaPlataforma ator, Guid organizacaoId, string acao, Func<CancellationToken, Task<T>> trabalho, CancellationToken cancellationToken)
+    {
+        await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.Tentar, organizacaoId, acao, cancellationToken);
+        try
+        {
+            return await trabalho(cancellationToken);
+        }
+        catch (Exception)
+        {
+            await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.FalharAto, organizacaoId, acao, CancellationToken.None);
+            throw;
+        }
+    }
+
+    private Task<bool> RegistrarNaPlataformaAsync(AtorDaPlataforma ator, string tipo, Guid organizacaoId, string acao, CancellationToken cancellationToken) =>
+        unidadeDaPlataforma.ExecutarAsync(
+            async ct =>
+            {
+                await auditoria.RegistrarAsync(Entrada(ator, tipo, organizacaoId, null, new JsonObject { ["acao"] = acao }), ator.Ip, ct);
+                return true;
+            },
+            cancellationToken);
 
     private Task<DadosDaOrganizacao?> LerDadosAsync(Guid organizacaoId, CancellationToken cancellationToken) =>
         operacao.NaOrganizacaoAsync(organizacaoId, (_, inner) => dados.LerAsync(organizacaoId, inner), cancellationToken);

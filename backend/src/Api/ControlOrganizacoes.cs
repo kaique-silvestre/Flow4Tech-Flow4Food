@@ -234,6 +234,6 @@ internal static class ControlOrganizacoes
             StatusDaAcao.Invalida => Results.BadRequest(new ControlRecusaResponse("invalido")),
             StatusDaAcao.NaoEncontrada => Results.NotFound(),
             StatusDaAcao.Recusada => Results.Json(new ControlRecusaResponse(r.Codigo ?? "recusada", Divergencias: r.Detalhes?.GetValueOrDefault("divergencias") as IReadOnlyList<string>), statusCode: StatusCodes.Status409Conflict),
-            _ => Results.Json(new ControlRecusaResponse("operador-indisponivel"), statusCode: StatusCodes.Status503ServiceUnavailable),
+            _ => throw new InvalidOperationException($"Unmapped status {r.Status}."),
         };
 }

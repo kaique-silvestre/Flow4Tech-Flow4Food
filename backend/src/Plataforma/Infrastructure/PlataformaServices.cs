@@ -1,3 +1,4 @@
+using Flow4Tech.Identidade.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Plataforma.Application;
 using Flow4Tech.Plataforma.Domain;
@@ -12,15 +13,15 @@ public static class PlataformaServices
     /// application credential never sees these tables. <paramref name="opcoes"/> is read once, when the first service needs it (after every configuration source is loaded). Requires the Identidade
     /// module (hashing, tokens, e-mail, response-time floor).
     /// </summary>
-    public static IServiceCollection AddPlataforma(this IServiceCollection services, Func<IServiceProvider, string?> connectionString, Func<IServiceProvider, OpcoesDoControl> opcoes, Func<IServiceProvider, string?>? operador = null)
+    public static IServiceCollection AddPlataforma(this IServiceCollection services, Func<IServiceProvider, string?> connectionString, Func<IServiceProvider, OpcoesDoControl> opcoes, bool viaCredencialDaPlataforma = false)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(connectionString);
         ArgumentNullException.ThrowIfNull(opcoes);
         services.AddPlatformData(connectionString);
         services.AddSingleton(opcoes);
-        // The operator credential, for the acts on organizations (F4-0277): absent when not configured, and then those acts answer 503.
-        services.AddSingleton(provider => new OperatorDatabase(() => operador?.Invoke(provider)));
+        // The acts across organizations (F4-0277) run on the PLATFORM credential with its narrow privilege (migration 0361); the operator credential never enters the web host.
+        services.AddSingleton<CrossTenantDatabase>();
         services.AddSingleton<IOperadorDaPlataforma, OperadorDaPlataforma>();
         services.AddSingleton<IConsultaDeOrganizacoes, PostgresConsultaDeOrganizacoes>();
         services.AddSingleton<IDadosDaOrganizacao, PostgresDadosDaOrganizacao>();
@@ -40,6 +41,19 @@ public static class PlataformaServices
         services.AddSingleton<CriacaoDoSuperAdmin>();
         // The platform engine is registered as itself, NOT as IAuthorizationEngine: the organizations' engine keeps that registration.
         services.AddSingleton<AutorizacaoDaPlataforma>();
+        if (viaCredencialDaPlataforma)
+        {
+            // In the web host the suspension of the console's service goes through the platform role's function, not an UPDATE the application credential cannot do.
+            var original = services.LastOrDefault(d => d.ServiceType == typeof(IOrganizacoesDaPlataforma)) ?? throw new InvalidOperationException("AddPlataforma needs the Identidade module registered before it.");
+            services.Remove(original);
+            services.Add(new ServiceDescriptor(
+                typeof(IOrganizacoesDaPlataforma),
+                provider => new OrganizacoesDaPlataformaPelaCredencialDaPlataforma(
+                    (IOrganizacoesDaPlataforma)(original.ImplementationFactory?.Invoke(provider) ?? ActivatorUtilities.CreateInstance(provider, original.ImplementationType!)),
+                    provider.GetRequiredService<CrossTenantDatabase>()),
+                original.Lifetime));
+        }
+
         return services;
     }
 }

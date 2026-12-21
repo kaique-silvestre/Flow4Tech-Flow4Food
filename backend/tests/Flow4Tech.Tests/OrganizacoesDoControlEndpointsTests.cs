@@ -291,7 +291,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests(PlataformaDataba
         Assert.Equal(HttpStatusCode.Conflict, unidade.StatusCode); // the default limit is one unit
 
         // Platform trail: who, which act, which organization.
-        var trilha = await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_tipo = 'organizacao' AND objeto_id = @o ORDER BY sequencia", ("o", org.ToString("D")));
+        var trilha = await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_tipo = 'organizacao' AND objeto_id = @o AND acao <> 'organizacao:tentar' ORDER BY sequencia", ("o", org.ToString("D")));
         Assert.Equal(["organizacao:criar", "organizacao:editar", "organizacao:suspender"], trilha);
         var autor = await ConsultarAsync(db.OwnerConnection, "SELECT DISTINCT a.email FROM plataforma_auditoria t JOIN plataforma_administradores a ON a.id = t.administrador_id WHERE t.objeto_id = @o", ("o", org.ToString("D")));
         Assert.Equal([superEmail], autor);
@@ -523,7 +523,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests(PlataformaDataba
         Assert.Equal(HttpStatusCode.Forbidden, (await EnviarAsync(HttpMethod.Put, $"/control/api/organizacoes/{org}", financeiro, new { nome = "Mudou", motivo = "x" })).StatusCode);
 
         // A refusal changed nothing: only the allowed acts are in the trail.
-        Assert.Equal(["organizacao:criar", "organizacao:editar", "organizacao:suspender", "organizacao:definir-limite-de-unidades"], await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_id = @o ORDER BY sequencia", ("o", org.ToString("D"))));
+        Assert.Equal(["organizacao:criar", "organizacao:editar", "organizacao:suspender", "organizacao:definir-limite-de-unidades"], await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_id = @o AND acao <> 'organizacao:tentar' ORDER BY sequencia", ("o", org.ToString("D"))));
         Assert.Equal([nome], await DaOrganizacaoAsync(org, "SELECT nome FROM organizacoes"));
     }
 
@@ -592,5 +592,77 @@ public sealed partial class OrganizacoesDoControlEndpointsTests(PlataformaDataba
         Assert.Equal(string.Empty, await resposta.Content.ReadAsStringAsync());
         // The owner of an organization has no way to set a limit on the app side: the limit is the platform's.
         Assert.Empty(await ConsultarAsync(db.AppConnection, "SELECT 1 FROM information_schema.column_privileges WHERE grantee = 'flow4tech_app' AND table_name = 'organizacoes' AND column_name = 'limite_unidades' AND privilege_type = 'UPDATE'"));
+    }
+
+    [Fact]
+    public async Task The_platform_credential_does_only_what_the_acts_need_and_the_application_credential_gets_nothing_new()
+    {
+        // The platform role: no UPDATE on the organization row, no tenant table; only the registry, the list and the five acts.
+        await Assert.ThrowsAsync<PostgresException>(() => ConsultarAsync(db.PlatformConnection, "UPDATE organizacoes SET nome = nome RETURNING 1"));
+        await Assert.ThrowsAsync<PostgresException>(() => ConsultarAsync(db.PlatformConnection, "SELECT count(*) FROM contas"));
+        await Assert.ThrowsAsync<PostgresException>(() => ConsultarAsync(db.PlatformConnection, "SELECT count(*) FROM auditoria_registros"));
+        Assert.Equal(["False"], await ConsultarAsync(db.PlatformConnection, "SELECT plataforma_reativar_organizacao(gen_random_uuid())"));
+        Assert.Single(await ConsultarAsync(db.PlatformConnection, "SELECT count(*) FROM operacao_organizacoes"));
+        // The application role gets none of it: no function, no registry, no column of the organization beyond its name.
+        foreach (var assinatura in new[]
+        {
+            "plataforma_editar_organizacao(uuid,text,text,text,text)",
+            "plataforma_definir_limite_de_unidades(uuid,integer)",
+            "plataforma_suspender_organizacao(uuid,timestamptz,text)",
+            "plataforma_reativar_organizacao(uuid)",
+            "plataforma_encerrar_organizacao(uuid,timestamptz,text)",
+            "plataforma_resumo_das_organizacoes(uuid)",
+        })
+        {
+            Assert.Equal(["False"], await ConsultarAsync(db.OwnerConnection, $"SELECT has_function_privilege('flow4tech_app', '{assinatura}', 'EXECUTE')"));
+            Assert.Equal(["True"], await ConsultarAsync(db.OwnerConnection, $"SELECT has_function_privilege('flow4tech_plataforma', '{assinatura}', 'EXECUTE')"));
+        }
+
+        Assert.Equal(["False"], await ConsultarAsync(db.OwnerConnection, "SELECT has_table_privilege('flow4tech_app', 'operacao_organizacoes', 'SELECT')"));
+        // The console role lost the columns of 0360 (the web host does not use it any more).
+        Assert.Equal(["False"], await ConsultarAsync(db.OwnerConnection, "SELECT has_column_privilege('flow4tech_operador', 'organizacoes', 'limite_unidades', 'UPDATE')"));
+    }
+
+    [Fact]
+    public async Task The_attempt_is_recorded_before_the_change_and_a_failed_act_leaves_a_failure_record_and_no_change()
+    {
+        var (_, token) = await SuperAsync();
+        var (criada, _, _) = await CriarOrganizacaoAsync(token);
+        var org = criada.OrganizacaoId;
+        const string funcao = "plataforma_suspender_organizacao(uuid,timestamptz,text)";
+
+        await ConsultarAsync(db.OwnerConnection, $"REVOKE EXECUTE ON FUNCTION {funcao} FROM flow4tech_plataforma");
+        try
+        {
+            try
+            {
+                // The host may answer 500 or let the exception of the test server out: either way the act did not finish.
+                using var falha = await EnviarAsync(HttpMethod.Post, $"/control/api/organizacoes/{org}/suspender", token, new { motivo = "Falha induzida" });
+                Assert.Equal(HttpStatusCode.InternalServerError, falha.StatusCode);
+            }
+            catch (PostgresException)
+            {
+                // expected when the exception reaches the caller
+            }
+        }
+        finally
+        {
+            await ConsultarAsync(db.OwnerConnection, $"GRANT EXECUTE ON FUNCTION {funcao} TO flow4tech_plataforma");
+        }
+
+        // Nothing changed, and the platform trail says what was tried and that it did not finish.
+        Assert.Empty(await DaOrganizacaoAsync(org, "SELECT 1 FROM organizacoes WHERE suspensa_em IS NOT NULL"));
+        Assert.Equal(
+            ["organizacao:criar", "organizacao:tentar", "organizacao:falhar-ato"],
+            await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_tipo = 'organizacao' AND objeto_id = @o ORDER BY sequencia", ("o", org.ToString("D"))));
+
+        // With the grant back the same act works, and its attempt comes BEFORE its record.
+        using var feito = await EnviarAsync(HttpMethod.Post, $"/control/api/organizacoes/{org}/suspender", token, new { motivo = "Agora vai" });
+        Assert.Equal(HttpStatusCode.OK, feito.StatusCode);
+        var ordem = await ConsultarAsync(db.OwnerConnection, "SELECT acao FROM plataforma_auditoria WHERE objeto_tipo = 'organizacao' AND objeto_id = @o ORDER BY sequencia", ("o", org.ToString("D")));
+        Assert.Equal(["organizacao:tentar", "organizacao:suspender"], ordem.TakeLast(2));
+        // The history of the card hides the attempts.
+        using var ficha = await EnviarAsync(HttpMethod.Get, $"/control/api/organizacoes/{org}", token);
+        Assert.DoesNotContain("organizacao:tentar", (await LerAsync<FichaDto>(ficha)).Historico.Select(e => e.Acao));
     }
 }

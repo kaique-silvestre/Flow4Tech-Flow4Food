@@ -758,7 +758,6 @@ internal sealed class ControlFactory(PlataformaDatabase db, string? controlKey =
                 ["ConnectionStrings:Default"] = console ? db.OperatorConnection : db.AppConnection,
                 ["ConnectionStrings:Platform"] = console ? db.OperatorConnection : db.PlatformConnection,
                 // The acts of the Control Tower on organizations (F4-0277) use the console role's credential, only inside their own door.
-                ["ConnectionStrings:Operator"] = db.OperatorConnection,
                 ["Flow4Tech:Tokens:AppKey"] = "chave-de-teste-nao-usar-em-producao-0123456789",
                 ["Flow4Tech:Tokens:ControlKey"] = controlKey,
                 ["Flow4Tech:Plataforma:IpsPermitidos"] = "203.0.113.0/24",

@@ -218,8 +218,8 @@ if (proxyConfiavel)
 builder.Services.AddPlataforma(
     provider => DatabaseUrl.Resolve(provider.GetRequiredService<IConfiguration>().GetConnectionString("Platform"), provider.GetRequiredService<IConfiguration>()["PLATFORM_DATABASE_URL"]) ?? operatorConnection,
     provider => PlataformaConfiguration.Opcoes(provider.GetRequiredService<IConfiguration>()),
-    // The acts on organizations (F4-0277) use the operator role's credential, only inside the Control Tower's own door (OperatorDatabase); absent: those acts answer 503.
-    provider => operatorConnection ?? DatabaseUrl.Resolve(provider.GetRequiredService<IConfiguration>().GetConnectionString("Operator"), provider.GetRequiredService<IConfiguration>()["OPERATOR_DATABASE_URL"]));
+    // The acts on organizations (F4-0277) use the PLATFORM credential with its narrow privilege (migration 0361), only in the web host: the operator credential never enters it.
+    viaCredencialDaPlataforma: !operatorConsole);
 builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => new JwtEmissorDeTokens(
     provider.GetRequiredService<IClock>(),
     SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));

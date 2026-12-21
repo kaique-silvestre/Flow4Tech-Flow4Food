@@ -49,9 +49,7 @@ public sealed class CriacaoDeUnidades(IUnitOfWork unitOfWork, IUnidadesDaOrganiz
 {
     public const int MaximoNome = 120;
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>Creates a unit under the organization's row lock: the limit is checked first, then the name, and the audit record joins the unit of work.</summary>
     /// <param name="organizacao">The organization (from the session for the owner, chosen by the platform for an administrator).</param>
     /// <param name="vincular">The account that gets access to the new unit (the owner who created it); null for the platform.</param>
     /// <param name="operador">Who acts on the platform side; null when the owner acts (the audit record then names the account).</param>

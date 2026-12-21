@@ -142,8 +142,10 @@ organizacao:criar-unidade
 organizacao:definir-limite-de-unidades
 organizacao:editar
 organizacao:encerrar
+organizacao:falhar-ato
 organizacao:reativar
 organizacao:suspender
+organizacao:tentar
 pagamento:estornar
 pagamento:registrar
 perfil:ativar

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Flow4Tech.Identidade.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
 using Flow4Tech.Plataforma.Application;
@@ -6,11 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flow4Tech.Plataforma.Infrastructure;
 
-/// <summary>The operator credential as the application layer sees it (see <see cref="OperatorDatabase"/>).</summary>
-internal sealed class OperadorDaPlataforma(OperatorDatabase database) : IOperadorDaPlataforma
+/// <summary>The platform credential's cross-organization door as the application layer sees it (see <see cref="CrossTenantDatabase"/>).</summary>
+internal sealed class OperadorDaPlataforma(CrossTenantDatabase database) : IOperadorDaPlataforma
 {
-    public bool Configurado => database.Configured;
-
     public Task<T> ExecutarAsync<T>(Func<Task<T>> trabalho) => database.RunAsync(trabalho);
 }
 
@@ -67,8 +66,8 @@ internal sealed class DadosRow
     public DateTimeOffset? EncerradaEm { get; set; }
 }
 
-/// <summary>Reads of the platform screens over the organizations. Runs on the operator credential; the units and users are read under the organization's own context.</summary>
-internal sealed class PostgresConsultaDeOrganizacoes(OperatorDatabase database) : IConsultaDeOrganizacoes
+/// <summary>Reads of the platform screens over the organizations. The list runs on the platform credential (a function that visits each organization under its own context); the units and users are read under the organization's own context with the application credential.</summary>
+internal sealed class PostgresConsultaDeOrganizacoes(CrossTenantDatabase database) : IConsultaDeOrganizacoes
 {
     public async Task<IReadOnlyList<ResumoDaOrganizacao>> ResumosAsync(Guid? organizacaoId, CancellationToken cancellationToken) =>
         [.. (await database.ResumosAsync(organizacaoId, cancellationToken)).Select(l => new ResumoDaOrganizacao(
@@ -93,8 +92,11 @@ internal sealed class PostgresConsultaDeOrganizacoes(OperatorDatabase database) 
     }
 }
 
-/// <summary>The rows the platform edits on an organization, inside a unit of work of that organization on the operator credential (the columns are granted to that role only, migrations 0270 and 0360).</summary>
-internal sealed class PostgresDadosDaOrganizacao : IDadosDaOrganizacao
+/// <summary>
+/// The rows the platform edits on an organization. The READ runs in the organization's own unit of work (application credential, RLS). The WRITES are one SECURITY DEFINER function each (migration 0361) on the
+/// platform credential, in a transaction of their own: the application credential cannot update those columns and the platform credential holds no column of the organization.
+/// </summary>
+internal sealed class PostgresDadosDaOrganizacao(CrossTenantDatabase plataforma) : IDadosDaOrganizacao
 {
     public async Task<DadosDaOrganizacao?> LerAsync(Guid organizacaoId, CancellationToken cancellationToken)
     {
@@ -108,33 +110,41 @@ internal sealed class PostgresDadosDaOrganizacao : IDadosDaOrganizacao
         return linhas.Count == 0 ? null : new DadosDaOrganizacao(linhas[0].Nome, linhas[0].Documento, linhas[0].ContatoEmail, linhas[0].ContatoTelefone, linhas[0].LimiteProprio, linhas[0].Unidades, linhas[0].SuspensaEm, linhas[0].EncerradaEm);
     }
 
-    public async Task GravarAsync(Guid organizacaoId, string nome, string? documento, string? contatoEmail, string? contatoTelefone, CancellationToken cancellationToken)
-    {
-        await using var context = new PlataformaDoTenantDbContext(TenantUnitOfWork.Require(organizacaoId));
-        await context.Database.ExecuteSqlAsync(
-            $"UPDATE organizacoes SET nome = {nome}, documento = {documento}, contato_email = {contatoEmail}, contato_telefone = {contatoTelefone} WHERE id = {organizacaoId}",
-            cancellationToken);
-    }
+    public async Task GravarAsync(Guid organizacaoId, string nome, string? documento, string? contatoEmail, string? contatoTelefone, CancellationToken cancellationToken) =>
+        _ = await plataforma.EditarAsync(organizacaoId, nome, documento, contatoEmail, contatoTelefone, cancellationToken);
 
-    public async Task DefinirLimiteAsync(Guid organizacaoId, int? limite, CancellationToken cancellationToken)
-    {
-        await using var context = new PlataformaDoTenantDbContext(TenantUnitOfWork.Require(organizacaoId));
-        await context.Database.ExecuteSqlAsync($"UPDATE organizacoes SET limite_unidades = {limite} WHERE id = {organizacaoId}", cancellationToken);
-    }
+    public async Task DefinirLimiteAsync(Guid organizacaoId, int? limite, CancellationToken cancellationToken) =>
+        _ = await plataforma.DefinirLimiteAsync(organizacaoId, limite, cancellationToken);
 
-    public async Task<bool> EncerrarAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        await using var context = new PlataformaDoTenantDbContext(TenantUnitOfWork.Require(organizacaoId));
-        // Ending suspends too (what is already suspended keeps its own date and reason): the access states of the subscription take over later.
-        return await context.Database.ExecuteSqlAsync(
-            $"""
-            UPDATE organizacoes
-               SET encerrada_em = {agora}, encerramento_motivo = {motivo},
-                   suspensa_em = COALESCE(suspensa_em, {agora}), suspensao_motivo = COALESCE(suspensao_motivo, 'Organizacao encerrada')
-             WHERE id = {organizacaoId} AND encerrada_em IS NULL
-            """,
-            cancellationToken) == 1;
-    }
+    // Ending suspends too (what is already suspended keeps its own date and reason): the access states of the subscription take over later.
+    public Task<bool> EncerrarAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken) =>
+        plataforma.EncerrarAsync(organizacaoId, agora, motivo, cancellationToken);
+}
+
+/// <summary>
+/// The organization port of the console's service (<see cref="OperacaoDePlataforma"/>) for the WEB host: everything is the original, except that suspending and reactivating go through the platform role's
+/// functions (the application credential has no UPDATE on those columns, and the operator credential is never in this host). The audit record of the organization is still written by the service in its
+/// own unit of work.
+/// </summary>
+internal sealed class OrganizacoesDaPlataformaPelaCredencialDaPlataforma(IOrganizacoesDaPlataforma original, CrossTenantDatabase plataforma) : IOrganizacoesDaPlataforma
+{
+    public Task<bool> CriarSeAusenteAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken) => original.CriarSeAusenteAsync(organizacaoId, nome, cancellationToken);
+
+    public Task<Guid> GarantirUnidadeAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken) => original.GarantirUnidadeAsync(organizacaoId, nome, cancellationToken);
+
+    public Task VincularAsync(Guid organizacaoId, Guid contaId, Guid unidadeId, CancellationToken cancellationToken) => original.VincularAsync(organizacaoId, contaId, unidadeId, cancellationToken);
+
+    public Task ReporVinculoDoDonoUnicoAsync(Guid organizacaoId, Guid unidadeId, CancellationToken cancellationToken) => original.ReporVinculoDoDonoUnicoAsync(organizacaoId, unidadeId, cancellationToken);
+
+    public Task<CadastroDaOrganizacao> ObterCadastroAsync(Guid organizacaoId, CancellationToken cancellationToken) => original.ObterCadastroAsync(organizacaoId, cancellationToken);
+
+    public Task<EstadoDaOrganizacao?> ObterAsync(Guid organizacaoId, CancellationToken cancellationToken) => original.ObterAsync(organizacaoId, cancellationToken);
+
+    public Task<bool> SuspenderAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken) =>
+        plataforma.Configured ? plataforma.SuspenderAsync(organizacaoId, agora, motivo, cancellationToken) : original.SuspenderAsync(organizacaoId, motivo, agora, cancellationToken);
+
+    public Task<bool> ReativarAsync(Guid organizacaoId, CancellationToken cancellationToken) =>
+        plataforma.Configured ? plataforma.ReativarAsync(organizacaoId, cancellationToken) : original.ReativarAsync(organizacaoId, cancellationToken);
 }
 
 internal sealed class HistoricoRow
@@ -159,7 +169,7 @@ internal sealed class PostgresHistoricoDaOrganizacao : IHistoricoDaOrganizacao
             $"""
             SELECT a.em AS "Em", COALESCE(d.nome, '') AS "Por", a.acao AS "Acao", a.depois AS "Depois"
               FROM plataforma_auditoria a LEFT JOIN plataforma_administradores d ON d.id = a.administrador_id
-             WHERE a.objeto_tipo = 'organizacao' AND a.objeto_id = {id}
+             WHERE a.objeto_tipo = 'organizacao' AND a.objeto_id = {id} AND a.acao <> 'organizacao:tentar'
              ORDER BY a.sequencia DESC LIMIT {maximo}
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(l => new EventoDoHistorico(l.Em, l.Por, l.Acao, MotivoDe(l.Depois)))];
