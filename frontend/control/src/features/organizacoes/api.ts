@@ -36,7 +36,7 @@ interface UnidadeDaFicha {
   nome: string;
 }
 
-export interface UsuarioDaFicha {
+interface UsuarioDaFicha {
   id: string;
   nome: string;
   email: string | null;
@@ -127,7 +127,7 @@ export async function obter(id: string): Promise<Ficha> {
   return (await resposta.json()) as Ficha;
 }
 
-async function executar<T>(metodo: "POST" | "PUT", caminho: string, corpo: unknown): Promise<Resultado<T>> {
+export async function executar<T>(metodo: "POST" | "PUT", caminho: string, corpo: unknown): Promise<Resultado<T>> {
   let resposta: Response;
   try {
     resposta = await chamar(caminho, { method: metodo, body: JSON.stringify(corpo) });
@@ -136,7 +136,9 @@ async function executar<T>(metodo: "POST" | "PUT", caminho: string, corpo: unkno
   }
 
   if (resposta.ok) {
-    return { tipo: "ok", valor: (await resposta.json()) as T };
+    // 204: an act with nothing to answer.
+    const texto = await resposta.text();
+    return { tipo: "ok", valor: (texto === "" ? undefined : JSON.parse(texto)) as T };
   }
 
   switch (resposta.status) {

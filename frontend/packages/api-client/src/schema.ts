@@ -500,6 +500,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/api/organizacoes/{id}/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarUsuariosDaOrganizacao"];
+        put?: never;
+        post: operations["controlCriarUsuarioDaOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/perfis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarPerfisDaOrganizacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["controlEditarUsuarioDaOrganizacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}/redefinir-acesso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlRedefinirAcessoDoUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlDesativarUsuarioDaOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}/dono": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlDefinirDonoDoUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/perfis/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlAplicarModeloDePerfil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}/perfis/{perfilId}/atribuir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlAtribuirPerfilAoUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/usuarios/{contaId}/perfis/{perfilId}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlRemoverPerfilDoUsuario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/api/auditoria/registros": {
         parameters: {
             query?: never;
@@ -4374,6 +4518,10 @@ export interface components {
             formato: null | string;
             conteudoBase64: null | string;
         };
+        AplicarModeloRequest: {
+            chave: null | string;
+            motivo: null | string;
+        };
         AprovacaoDto: {
             /** Format: uuid */
             id: string;
@@ -5327,6 +5475,13 @@ export interface components {
             /** Format: int64 */
             valorDasPerdasCentavos: null | number | string;
         };
+        CredencialEmitidaResponse: {
+            /** Format: uuid */
+            id: null | string;
+            credencialTemporaria: string;
+            /** Format: date-time */
+            expiraEm: string;
+        };
         CredencialTemporariaResponse: {
             credencial: string;
             /** Format: date-time */
@@ -5444,6 +5599,12 @@ export interface components {
         CriarUnidadeRequest: {
             nome: null | string;
         };
+        CriarUsuarioRequest: {
+            usuario: null | string;
+            nome: null | string;
+            unidadeIds: null | string[];
+            motivo: null | string;
+        };
         CustoDoInsumoDto: {
             /** Format: int64 */
             valorEmEstoqueCentavos: number | string;
@@ -5505,6 +5666,10 @@ export interface components {
         DefinirDestinatarioDoResumoRequest: {
             secoes: string[];
             porEmail: boolean;
+        };
+        DefinirDonoRequest: {
+            dono: boolean;
+            motivo: null | string;
         };
         DefinirGruposDoProdutoRequest: {
             grupoIds: null | string[];
@@ -6618,6 +6783,10 @@ export interface components {
         MetodoErro: {
             codigo: string;
         };
+        ModeloAplicadoResponse: {
+            /** Format: uuid */
+            perfilId: null | string;
+        };
         ModeloCriadoDto: {
             chave: string;
             nome: string;
@@ -6653,6 +6822,14 @@ export interface components {
             linhasMaximas: number | string;
             /** Format: int32 */
             bytesMaximos: number | string;
+        };
+        ModeloOferecidoResponse: {
+            chave: string;
+            nome: string;
+            /** Format: int32 */
+            permissoes: number | string;
+            /** Format: uuid */
+            perfilId: null | string;
         };
         MotivoDaCompraRequest: {
             motivo: string;
@@ -7085,6 +7262,23 @@ export interface components {
             perdas: components["schemas"]["PerdaDto"][];
             origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
+        PerfilDaOrganizacaoResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            modeloChave: null | string;
+            ativo: boolean;
+            bloqueado: boolean;
+            /** Format: int32 */
+            regras: number | string;
+            /** Format: int32 */
+            titulares: number | string;
+        };
+        PerfilDoUsuarioResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
         PerfilDto: {
             /** Format: uuid */
             id: string;
@@ -7098,6 +7292,10 @@ export interface components {
         };
         PerfilErro: {
             codigo: string;
+        };
+        PerfisDaOrganizacaoResponse: {
+            perfis: components["schemas"]["PerfilDaOrganizacaoResponse"][];
+            modelos: components["schemas"]["ModeloOferecidoResponse"][];
         };
         PerfisDaPessoaResponse: {
             perfis: components["schemas"]["PerfilDto"][];
@@ -7476,6 +7674,10 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             identificacao: string;
+        };
+        RenomearUsuarioRequest: {
+            nome: null | string;
+            motivo: null | string;
         };
         RepeticaoErro: {
             codigo: string;
@@ -7924,6 +8126,11 @@ export interface components {
             id: string;
             nome: string;
         };
+        UnidadeDoUsuarioResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
         UnidadeRecusadaResponse: {
             codigo: string;
             /** Format: int32 */
@@ -7935,6 +8142,26 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        UsuarioDaOrganizacaoResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: null | string;
+            usuario: null | string;
+            dono: boolean;
+            ativo: boolean;
+            deveTrocarSenha: boolean;
+            /** Format: date-time */
+            credencialExpiraEm: null | string;
+            /** Format: date-time */
+            ultimoAcesso: null | string;
+            perfis: components["schemas"]["PerfilDoUsuarioResponse"][];
+            unidades: components["schemas"]["UnidadeDoUsuarioResponse"][];
+        };
+        UsuariosDaOrganizacaoResponse: {
+            usuarios: components["schemas"]["UsuarioDaOrganizacaoResponse"][];
+            unidades: components["schemas"]["UnidadeDoUsuarioResponse"][];
         };
         VendaDoGarcomDto: {
             /** Format: uuid */
@@ -9819,6 +10046,619 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlListarUsuariosDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuariosDaOrganizacaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlCriarUsuarioDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarUsuarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredencialEmitidaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlListarPerfisDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfisDaOrganizacaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlEditarUsuarioDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenomearUsuarioRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlRedefinirAcessoDoUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredencialEmitidaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlDesativarUsuarioDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlDefinirDonoDoUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirDonoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlAplicarModeloDePerfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarModeloRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloAplicadoResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloAplicadoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlAtribuirPerfilAoUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+                perfilId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlRemoverPerfilDoUsuario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                contaId: string;
+                perfilId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

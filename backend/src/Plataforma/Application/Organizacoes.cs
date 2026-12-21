@@ -596,33 +596,33 @@ public sealed class OrganizacoesDaPlataforma(
     /// attempt is appended to the platform trail and COMMITTED first; (2) the work runs (the change, with the organization's audit); (3) if it throws, a failure record is appended and the exception goes on;
     /// (4) the caller appends the record of the finished act. A crash between 1 and 4 leaves the attempt, which says what was being done by whom.
     /// </summary>
-    private async Task<T> ComTentativaAsync<T>(AtorDaPlataforma ator, Guid organizacaoId, string acao, Func<CancellationToken, Task<T>> trabalho, CancellationToken cancellationToken)
+    internal async Task<T> ComTentativaAsync<T>(AtorDaPlataforma ator, Guid organizacaoId, string acao, Func<CancellationToken, Task<T>> trabalho, CancellationToken cancellationToken, Guid? conta = null)
     {
-        await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.Tentar, organizacaoId, acao, cancellationToken);
+        await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.Tentar, organizacaoId, acao, cancellationToken, conta);
         try
         {
             return await trabalho(cancellationToken);
         }
         catch (Exception)
         {
-            await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.FalharAto, organizacaoId, acao, CancellationToken.None);
+            await RegistrarNaPlataformaAsync(ator, PlataformaOrganizacaoAuditActions.FalharAto, organizacaoId, acao, CancellationToken.None, conta);
             throw;
         }
     }
 
-    private Task<bool> RegistrarNaPlataformaAsync(AtorDaPlataforma ator, string tipo, Guid organizacaoId, string acao, CancellationToken cancellationToken) =>
+    internal Task<bool> RegistrarNaPlataformaAsync(AtorDaPlataforma ator, string tipo, Guid organizacaoId, string acao, CancellationToken cancellationToken, Guid? conta = null) =>
         unidadeDaPlataforma.ExecutarAsync(
             async ct =>
             {
-                await auditoria.RegistrarAsync(Entrada(ator, tipo, organizacaoId, null, new JsonObject { ["acao"] = acao }), ator.Ip, ct);
+                await auditoria.RegistrarAsync(Entrada(ator, tipo, organizacaoId, null, conta is { } c ? new JsonObject { ["acao"] = acao, ["conta"] = c.ToString("D") } : new JsonObject { ["acao"] = acao }), ator.Ip, ct);
                 return true;
             },
             cancellationToken);
 
-    private Task<DadosDaOrganizacao?> LerDadosAsync(Guid organizacaoId, CancellationToken cancellationToken) =>
+    internal Task<DadosDaOrganizacao?> LerDadosAsync(Guid organizacaoId, CancellationToken cancellationToken) =>
         operacao.NaOrganizacaoAsync(organizacaoId, (_, inner) => dados.LerAsync(organizacaoId, inner), cancellationToken);
 
-    private static AuditEntry Entrada(AtorDaPlataforma ator, string acao, Guid organizacaoId, JsonObject? antes, JsonObject? depois) => new()
+    internal static AuditEntry Entrada(AtorDaPlataforma ator, string acao, Guid organizacaoId, JsonObject? antes, JsonObject? depois) => new()
     {
         Action = acao,
         UserId = ator.AdministradorId,
@@ -632,17 +632,17 @@ public sealed class OrganizacoesDaPlataforma(
         After = depois,
     };
 
-    private Task<EscopoDoAdministrador> EscopoAsync(Guid administradorId, CancellationToken cancellationToken) =>
+    internal Task<EscopoDoAdministrador> EscopoAsync(Guid administradorId, CancellationToken cancellationToken) =>
         unidadeDaPlataforma.ExecutarAsync(ct => escopo.LerAsync(administradorId, ct), cancellationToken);
 
     /// <summary>The name that goes into the organization's own trail: the administrator's e-mail when it fits the operator-name rule, else a stable id.</summary>
-    private async Task<string> QuemAsync(AtorDaPlataforma ator, CancellationToken cancellationToken)
+    internal async Task<string> QuemAsync(AtorDaPlataforma ator, CancellationToken cancellationToken)
     {
         var administrador = await unidadeDaPlataforma.ExecutarAsync(ct => administradores.PorIdAsync(ator.AdministradorId, ct), cancellationToken);
         return administrador is not null && OperacaoDePlataforma.OperadorEhValido(administrador.Email) ? administrador.Email : $"admin-{ator.AdministradorId:N}";
     }
 
-    private static string? Motivo(string? motivo) => motivo?.Trim() is { Length: > 0 and <= MaximoMotivo } m ? m : null;
+    internal static string? Motivo(string? motivo) => motivo?.Trim() is { Length: > 0 and <= MaximoMotivo } m ? m : null;
 
     private static string? Vazio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

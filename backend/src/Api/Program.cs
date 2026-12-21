@@ -317,6 +317,7 @@ app.MapOrganizacao();
 app.MapSessao();
 app.MapControl();
 app.MapControlOrganizacoes();
+app.MapControlUsuarios();
 app.MapControlAuditoria();
 app.MapControlParametros();
 app.MapAcesso();

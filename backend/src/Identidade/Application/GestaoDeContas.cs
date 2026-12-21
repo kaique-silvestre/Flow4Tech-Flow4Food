@@ -416,6 +416,155 @@ public sealed class GestaoDeContas(
         return resultado;
     }
 
+    /// <summary>
+    /// Control Tower (F4-0278): an OPERATIONAL account made by the platform in the name of the organization: same rules and same temporary credential as <see cref="CriarOperacionalAsync"/> (returned ONCE, expires, forces the
+    /// change at the first login), but the actor is the administrator of the platform, not an account of the organization: his name and the reason go into the audit record, never a secret.
+    /// <paramref name="naMesmaUnidadeDeTrabalho"/> is the caller's own step (the links to units) and commits or rolls back WITH the account.
+    /// </summary>
+    public async Task<ResultadoCriacaoOperacional> CriarOperacionalPelaPlataformaAsync(Guid organizationId, string usuario, string nome, string operador, string motivo, Func<Guid, CancellationToken, Task>? naMesmaUnidadeDeTrabalho = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        if (!NomeDeUsuario.TryNormalize(usuario, out var usuarioNormalizado) || !NomeValido(nome))
+        {
+            return new ResultadoCriacaoOperacional(StatusCriacao.IdentificadorInvalido, null, null);
+        }
+
+        var credencial = temporary.Generate();
+        var hash = await hasher.HashAsync(PoliticaDeSenha.Normalizar(credencial), cancellationToken);
+        var id = EntityId.New().Value;
+        var expiraEm = clock.UtcNow + validade.Valor;
+        var created = await CriarAsync(
+            OrganizationContext.WithoutUnit(organizationId),
+            actorId: null,
+            new NovaConta(id, TipoConta.Operacional, nome.Trim(), null, usuarioNormalizado, false, clock.UtcNow),
+            hash,
+            deveTrocarSenha: true,
+            temporariaExpiraEm: expiraEm,
+            fundador: false,
+            new AuditEntry
+            {
+                Action = IdentidadeAuditActions.ContaCriar,
+                ObjectType = "conta",
+                ObjectId = id.ToString("D"),
+                After = new JsonObject { ["tipo"] = "operacional", ["usuario"] = usuarioNormalizado, ["dono"] = false, ["operador"] = operador, ["motivo"] = motivo },
+            },
+            cancellationToken,
+            naMesmaUnidadeDeTrabalho);
+        return created == CriarResultado.Criada
+            ? new ResultadoCriacaoOperacional(StatusCriacao.Criada, id, new CredencialTemporaria(credencial), expiraEm)
+            : new ResultadoCriacaoOperacional(StatusCriacao.Indisponivel, null, null);
+    }
+
+    /// <summary>
+    /// Control Tower (F4-0278): the platform generates a NEW temporary credential for an ACTIVE operational account (same rule as <see cref="RedefinirAcessoAsync"/>: accounts with e-mail recover by e-mail).
+    /// Returned ONCE, never stored, expires, forces the change at the next login; the credential version grows and the live sessions are revoked in the same unit of work. The record names the administrator.
+    /// </summary>
+    public async Task<ResultadoRedefinicao> RedefinirAcessoPelaPlataformaAsync(Guid organizationId, Guid contaId, string operador, string motivo, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        var credencial = temporary.Generate();
+        var hash = await hasher.HashAsync(PoliticaDeSenha.Normalizar(credencial), cancellationToken);
+        var agora = clock.UtcNow;
+        var expiraEm = agora + validade.Valor;
+        var context = OrganizationContext.WithoutUnit(organizationId);
+        var status = await unitOfWork.ExecuteAsync(
+            context,
+            async ct =>
+            {
+                var alvo = await contas.ObterAsync(organizationId, contaId, ct);
+                if (alvo is not { Ativa: true })
+                {
+                    return StatusRedefinicao.NaoEncontrada;
+                }
+
+                if (alvo.Tipo != TipoConta.Operacional)
+                {
+                    return StatusRedefinicao.ContaComEmail;
+                }
+
+                if (!await contas.RedefinirCredencialTemporariaAsync(organizationId, contaId, hash, expiraEm, ct))
+                {
+                    return StatusRedefinicao.NaoEncontrada;
+                }
+
+                var encerradas = await sessoes.RevogarVivasDaContaAsync(organizationId, contaId, OperacaoDeSessoes.Motivo, agora, ct);
+                await audit.RecordAsync(context, Entry(IdentidadeAuditActions.ContaRedefinirAcesso, AuditResult.Sucesso, contaId, null, new JsonObject { ["tipo"] = "operacional", ["operador"] = operador, ["motivo"] = motivo, ["sessoesEncerradas"] = encerradas }), ct);
+                return StatusRedefinicao.Redefinida;
+            },
+            cancellationToken);
+        return status == StatusRedefinicao.Redefinida
+            ? new ResultadoRedefinicao(status, new CredencialTemporaria(credencial), expiraEm)
+            : new ResultadoRedefinicao(status, null, null);
+    }
+
+    /// <summary>
+    /// Control Tower (F4-0278): names or un-names an owner in the name of the platform. The protection of the product holds whoever asks: the last active owner is never demoted (<see cref="RecusaDeProtecao.UltimoDono"/>),
+    /// an owner needs an e-mail account, a deactivated account is not touched. The owners are locked first (same order as <see cref="DesativarAsync"/>), so two changes serialize. A refusal is audited as <c>negado</c>.
+    /// </summary>
+    public async Task<ResultadoDoDono> DefinirDonoPelaPlataformaAsync(Guid organizationId, Guid contaId, bool dono, string operador, string motivo, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operador);
+        ArgumentException.ThrowIfNullOrWhiteSpace(motivo);
+        var context = OrganizationContext.WithoutUnit(organizationId);
+        var refusal = await unitOfWork.ExecuteAsync<RecusaDeProtecao?>(
+            context,
+            async ct =>
+            {
+                var owners = await contas.TravarDonosAtivosAsync(organizationId, ct);
+                var alvo = await contas.ObterAsync(organizationId, contaId, ct);
+                if (alvo is null)
+                {
+                    return RecusaDeProtecao.ContaInexistente;
+                }
+
+                if (!alvo.Ativa)
+                {
+                    return RecusaDeProtecao.ContaDesativada;
+                }
+
+                if (alvo.Dono == dono)
+                {
+                    return RecusaDeProtecao.SemMudanca;
+                }
+
+                if (dono && alvo.Tipo != TipoConta.Email)
+                {
+                    return RecusaDeProtecao.DonoPrecisaDeEmail;
+                }
+
+                if (!dono && owners <= 1)
+                {
+                    return RecusaDeProtecao.UltimoDono;
+                }
+
+                if (!await contas.DefinirDonoAsync(organizationId, contaId, dono, ct))
+                {
+                    return RecusaDeProtecao.ContaDesativada;
+                }
+
+                await audit.RecordAsync(context, Entry(IdentidadeAuditActions.ContaDefinirDono, AuditResult.Sucesso, contaId, new JsonObject { ["dono"] = !dono }, new JsonObject { ["dono"] = dono, ["operador"] = operador, ["motivo"] = motivo }), ct);
+                return null;
+            },
+            cancellationToken);
+
+        if (refusal is not null)
+        {
+            await audit.RecordDetachedAsync(context, Entry(IdentidadeAuditActions.ContaDefinirDono, AuditResult.Negado, contaId, null, new JsonObject { ["dono"] = dono, ["operador"] = operador, ["motivo"] = motivo, ["recusa"] = refusal.ToString() }), cancellationToken);
+        }
+
+        return refusal switch
+        {
+            null => ResultadoDoDono.Feito,
+            RecusaDeProtecao.SemMudanca => ResultadoDoDono.SemMudanca,
+            RecusaDeProtecao.UltimoDono => ResultadoDoDono.UltimoDono,
+            RecusaDeProtecao.ContaDesativada => ResultadoDoDono.ContaInativa,
+            RecusaDeProtecao.DonoPrecisaDeEmail => ResultadoDoDono.DonoPrecisaDeEmail,
+            _ => ResultadoDoDono.NaoEncontrada,
+        };
+    }
+
     /// <summary>Whether <paramref name="email"/> would be accepted as the e-mail of an account (the same normalization the creation uses).</summary>
     public static bool MesmoEmail(string? guardado, string? informado) =>
         EmailDeConta.TryNormalize(guardado, out var a) && EmailDeConta.TryNormalize(informado, out var b) && a == b;

@@ -143,6 +143,7 @@ operacao:definir-limite-de-unidades
 operacao:editar-organizacao
 operacao:encerrar-organizacao
 operacao:reativar-organizacao
+operacao:renomear-usuario
 operacao:suspender-organizacao
 organizacao:criar
 organizacao:criar-unidade
@@ -155,6 +156,7 @@ organizacao:suspender
 organizacao:tentar
 pagamento:estornar
 pagamento:registrar
+perfil-organizacao:aplicar-modelo
 perfil:ativar
 perfil:atribuir
 perfil:bloquear
@@ -191,4 +193,11 @@ sessao:revogar
 sessao:revogar-por-operador
 sessao:trocar-unidade
 unidade:criar
+usuario-organizacao:atribuir-perfil
+usuario-organizacao:criar
+usuario-organizacao:definir-dono
+usuario-organizacao:desativar
+usuario-organizacao:redefinir-acesso
+usuario-organizacao:remover-perfil
+usuario-organizacao:renomear
 voucher:emitir

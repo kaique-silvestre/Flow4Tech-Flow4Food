@@ -1,7 +1,5 @@
 import {
   Button,
-  type Column,
-  DataTable,
   EmptyState,
   LogItem,
   LogList,
@@ -14,7 +12,6 @@ import {
   TabList,
   TabPanel,
   Tabs,
-  Tag,
   TextField,
   ToneBadge,
 } from "@flow4tech/design-system";
@@ -23,45 +20,12 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdministrador } from "../../administrador";
 import { AtoSheet } from "./AtoSheet";
-import {
-  criarUnidade,
-  definirLimite,
-  ErroDeApi,
-  editar,
-  encerrar,
-  type Ficha,
-  reativar,
-  suspender,
-  type UsuarioDaFicha,
-} from "./api";
+import { criarUnidade, definirLimite, ErroDeApi, editar, encerrar, type Ficha, reativar, suspender } from "./api";
 import { CHAVE_DAS_ORGANIZACOES, useFicha } from "./consultas";
 import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES } from "./texto";
+import { UsuariosAba } from "./usuarios/UsuariosAba";
 
 type Ato = "editar" | "suspender" | "reativar" | "encerrar" | "unidade" | "limite" | undefined;
-
-const colunasDeUsuarios: readonly Column<UsuarioDaFicha>[] = [
-  {
-    key: "nome",
-    header: "Pessoa",
-    cell: (u) => (
-      <span className="ct-duas-linhas">
-        <b>{u.nome}</b>
-        <small>{u.email ?? u.usuario ?? "—"}</small>
-      </span>
-    ),
-  },
-  {
-    key: "perfil",
-    header: "Perfil",
-    cell: (u) => (u.perfis.length > 0 ? u.perfis.join(", ") : u.dono ? <Tag tone="accent">Dono</Tag> : "—"),
-  },
-  { key: "ultimo", header: "Último acesso", cell: (u) => haQuanto(u.ultimoAcesso) },
-  {
-    key: "situacao",
-    header: "Situação",
-    cell: (u) => <ToneBadge tone={u.ativo ? "success" : "neutral"}>{u.ativo ? "Ativo" : "Desativado"}</ToneBadge>,
-  },
-];
 
 function NaoEncontrada() {
   return (
@@ -268,17 +232,10 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
           </SectionCard>
         </TabPanel>
         <TabPanel value="usuarios">
-          <DataTable
-            caption="Usuários da organização"
-            columns={colunasDeUsuarios}
-            rows={ficha.usuarios}
-            rowKey={(u) => u.id}
-            tall
-            empty={
-              <EmptyState plain title="Nenhum usuário">
-                A organização ainda não tem contas.
-              </EmptyState>
-            }
+          <UsuariosAba
+            organizacao={resumo.id}
+            encerrada={encerrada}
+            podeGerenciar={pode("usuario_organizacao:gerenciar")}
           />
         </TabPanel>
         <TabPanel value="historico">

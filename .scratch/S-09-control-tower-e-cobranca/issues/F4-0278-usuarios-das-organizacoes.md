@@ -8,9 +8,9 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Usuário criado pela plataforma entra no app com troca obrigatória
-- [ ] Redefinir acesso revoga sessões e emite credencial temporária que expira
-- [ ] Rebaixar ou desativar o último dono é recusado
-- [ ] Exige `usuario_organizacao:gerenciar`; ato atribuído ao administrador nas duas auditorias
+- [x] Usuário criado pela plataforma entra no app com troca obrigatória
+- [x] Redefinir acesso revoga sessões e emite credencial temporária que expira
+- [x] Rebaixar ou desativar o último dono é recusado
+- [x] Exige `usuario_organizacao:gerenciar`; ato atribuído ao administrador nas duas auditorias

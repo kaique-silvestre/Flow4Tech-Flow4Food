@@ -15,6 +15,14 @@ const ACOES: Record<string, string> = {
   "organizacao:encerrar": "Encerrou a organização",
   "organizacao:definir-limite-de-unidades": "Alterou o limite de unidades",
   "organizacao:criar-unidade": "Criou uma unidade em nome da organização",
+  "usuario-organizacao:criar": "Criou um usuário",
+  "usuario-organizacao:renomear": "Mudou o nome de um usuário",
+  "usuario-organizacao:redefinir-acesso": "Redefiniu o acesso de um usuário",
+  "usuario-organizacao:desativar": "Desativou um usuário",
+  "usuario-organizacao:definir-dono": "Mudou quem é dono",
+  "usuario-organizacao:atribuir-perfil": "Deu um perfil a um usuário",
+  "usuario-organizacao:remover-perfil": "Tirou um perfil de um usuário",
+  "perfil-organizacao:aplicar-modelo": "Criou um perfil a partir de um modelo",
 };
 
 export const nomeDaAcao = (acao: string) => ACOES[acao] ?? acao;
@@ -67,6 +75,20 @@ export function mensagemDaRecusa(codigo: string, usadas?: number | null, limite?
       return "Esta tentativa já foi usada com outros dados. Feche e comece de novo.";
     case "dono-recusado":
       return "A organização foi criada, mas o dono não pôde ser: o e-mail já é usado em outra organização?";
+    case "usuario-em-uso":
+      return "Este nome de usuário já existe na organização.";
+    case "ultimo-dono":
+      return "A organização precisa de pelo menos um dono ativo: nomeie outro dono antes.";
+    case "conta-com-email":
+      return "Quem tem e-mail recupera o acesso pelo e-mail: não há credencial para gerar.";
+    case "conta-inativa":
+      return "A conta está desativada.";
+    case "dono-precisa-de-email":
+      return "Só quem entra com e-mail pode ser dono.";
+    case "perfil-inativo":
+      return "Este perfil está desativado e não pode ser dado a ninguém.";
+    case "dono-intocavel":
+      return "O dono nunca recebe um perfil com negação: ele precisa continuar com acesso.";
     default:
       return "A plataforma recusou o ato.";
   }
