@@ -1060,6 +1060,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/api/cobranca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlCobranca"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/pagamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlRegistrarPagamento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/ajuste-de-cobranca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlAjustarCobranca"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/api/funcionalidades": {
         parameters: {
             query?: never;
@@ -4941,12 +4989,35 @@ export interface components {
         AgendaErro: {
             codigo: string;
         };
+        AjustarCobrancaRequest: {
+            /** Format: int64 */
+            valorEmCentavos: null | number | string;
+            motivo: null | string;
+        };
         AjustarComissaoRequest: {
             /** Format: int64 */
             valorCentavos: number | string;
             motivo: string;
             /** Format: int32 */
             versao: number | string;
+        };
+        AjusteDeCobrancaResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organizacaoId: string;
+            /** Format: date-time */
+            vencimento: string;
+            /** Format: int64 */
+            precoEmCentavos: number | string;
+            /** Format: int64 */
+            valorEmCentavos: number | string;
+            moeda: string;
+            /** Format: int32 */
+            percentual: number | string;
+            motivo: string;
+            /** Format: date-time */
+            criadoEm: string;
         };
         AlterarCategoriaRequest: {
             nome: null | string;
@@ -5509,6 +5580,68 @@ export interface components {
             cmvPontosBase: null | number | string;
             produtos: components["schemas"]["CmvDoProdutoDto"][];
             origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        CobrancaLinhaResponse: {
+            /** Format: uuid */
+            organizacaoId: string;
+            nome: string;
+            planoNome: null | string;
+            /** Format: int64 */
+            precoEmCentavos: null | number | string;
+            /** Format: int64 */
+            valorEmCentavos: null | number | string;
+            /** Format: date-time */
+            vencimento: string;
+            /** Format: int32 */
+            diasDeAtraso: number | string;
+            /** Format: int32 */
+            toleranciaRestanteDias: number | string;
+            /** Format: date-time */
+            fimDaTolerancia: null | string;
+            /** Format: int32 */
+            diasParaVencer: number | string;
+        };
+        CobrancaPagamentoResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organizacaoId: string;
+            nome: string;
+            /** Format: int64 */
+            valorEmCentavos: number | string;
+            moeda: string;
+            /** Format: date */
+            pagoEm: string;
+            referencia: string;
+            observacao: null | string;
+            /** Format: date-time */
+            periodoDepois: string;
+            por: string;
+            /** Format: date-time */
+            registradoEm: string;
+        };
+        CobrancaResponse: {
+            /** Format: int64 */
+            mrrEmCentavos: number | string;
+            /** Format: int32 */
+            assinaturasAtivas: number | string;
+            /** Format: int64 */
+            aReceberEmCentavos: number | string;
+            /** Format: int64 */
+            emAtrasoEmCentavos: number | string;
+            /** Format: int32 */
+            suspensas: number | string;
+            /** Format: int64 */
+            suspensasEmCentavos: number | string;
+            moeda: string;
+            atrasadas: components["schemas"]["CobrancaLinhaResponse"][];
+            proximos: components["schemas"]["CobrancaLinhaResponse"][];
+            recentes: components["schemas"]["CobrancaPagamentoResponse"][];
+            provedor: string;
+            /** Format: int32 */
+            limiteDoAjustePercentual: null | number | string;
+            /** Format: date-time */
+            agora: string;
         };
         ColaboradorDto: {
             /** Format: uuid */
@@ -6468,6 +6601,8 @@ export interface components {
             unidadeAlvo: null | string;
             ligada: null | boolean;
             motivo: null | string;
+            /** Format: uuid */
+            planoAlvo?: null | string;
         };
         DefinirGruposDoProdutoRequest: {
             grupoIds: null | string[];
@@ -7602,6 +7737,7 @@ export interface components {
             catalogo: components["schemas"]["CatalogoItemResponse"][];
             regras: components["schemas"]["RegraDeFuncionalidadeResponse"][];
             podeAlterarGlobal: boolean;
+            planos: components["schemas"]["PlanoDaMatrizResponse"][];
         };
         MatrizDto: {
             permissoes: string[];
@@ -8324,6 +8460,12 @@ export interface components {
             /** Format: int64 */
             mesAnteriorCentavos: number | string;
         };
+        PlanoDaMatrizResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+        };
         PlanoRecusaResponse: {
             codigo: string;
             /** Format: int32 */
@@ -8638,6 +8780,15 @@ export interface components {
             /** Format: date */
             venceEm?: null | string;
         };
+        RegistrarPagamentoRequest: {
+            /** Format: int64 */
+            valorEmCentavos: null | number | string;
+            /** Format: date */
+            pagoEm: null | string;
+            referencia: null | string;
+            observacao: null | string;
+            reativar: null | boolean;
+        };
         RegraDeAlertaDto: {
             tipo: string;
             /** Format: double */
@@ -8673,6 +8824,9 @@ export interface components {
             autor: string;
             /** Format: date-time */
             alteradaEm: string;
+            /** Format: uuid */
+            planoId: null | string;
+            planoNome: null | string;
         };
         RegraDto: {
             efeito: null | string;
@@ -9405,6 +9559,13 @@ export interface components {
             /** Format: int32 */
             comandas: number | string;
         };
+        VisaoGeralReceitaResponse: {
+            /** Format: int64 */
+            mrrEmCentavos: number | string;
+            /** Format: int64 */
+            emAtrasoEmCentavos: number | string;
+            moeda: string;
+        };
         VisaoGeralResponse: {
             /** Format: int32 */
             ativas: number | string;
@@ -9425,6 +9586,7 @@ export interface components {
             tamanho: number | string;
             /** Format: int32 */
             emAtraso: number | string;
+            receita: null | components["schemas"]["VisaoGeralReceitaResponse"];
         };
         VisaoGeralUsoResponse: {
             /** Format: uuid */
@@ -13460,6 +13622,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssinaturaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlCobranca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CobrancaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlRegistrarPagamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrarPagamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssinaturaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlAjustarCobranca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustarCobrancaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteDeCobrancaResponse"];
                 };
             };
             /** @description Bad Request */

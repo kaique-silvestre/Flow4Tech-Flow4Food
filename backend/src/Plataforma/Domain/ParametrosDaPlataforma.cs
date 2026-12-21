@@ -86,6 +86,9 @@ public sealed record LimitesDosPerfis
         };
     }
 
+    /// <summary>The largest discount, in percent of the plan price, <paramref name="perfil"/> may give on one charge (F4-0287); null = no limit (the super admin).</summary>
+    public int? PercentualDoAjuste(string? perfil) => string.Equals(perfil, PerfisDaPlataforma.Super, StringComparison.Ordinal) ? null : AjustePercentual;
+
     private IReadOnlyDictionary<string, int> ProrrogarTestePorPerfil => new Dictionary<string, int>(StringComparer.Ordinal)
     {
         [PerfisDaPlataforma.Financeiro] = ProrrogarTesteFinanceiroDias,

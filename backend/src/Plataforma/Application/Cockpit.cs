@@ -1,5 +1,7 @@
 using System.Globalization;
+using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Kernel.Plataforma;
+using Flow4Tech.Plataforma.Domain;
 
 namespace Flow4Tech.Plataforma.Application;
 
@@ -18,8 +20,14 @@ public sealed record UsoNaTabela(Guid OrganizacaoId, string Nome, string Situaca
 
 public sealed record PaginaDeUso(IReadOnlyList<UsoNaTabela> Itens, int Total, int Pagina, int Tamanho);
 
-/// <summary>The cockpit. <see cref="Ativas"/> are the active subscriptions; <see cref="EmTeste"/> the ones in trial and <see cref="EmTesteAcabando"/> those whose trial ends within <see cref="RegrasDoCockpit.DiasDoTesteAcabando"/> days; <see cref="EmAtraso"/> the active ones past the due date (F4-0286). Revenue arrives with F4-0287.</summary>
-public sealed record Cockpit(int Ativas, int? EmTeste, int? EmTesteAcabando, int ComandasHoje, IReadOnlyList<DiaDoGrafico> Serie, IReadOnlyList<ItemDeAtencao> Atencao, PaginaDeUso Uso, int EmAtraso = 0);
+/// <summary>The revenue of the cockpit (F4-0287), in cents of BRL: the MRR of the active subscriptions and the money of the charges in delay.</summary>
+public sealed record ReceitaDoCockpit(long MrrEmCentavos, long EmAtrasoEmCentavos, string Moeda);
+
+/// <summary>
+/// The cockpit. <see cref="Ativas"/> are the active subscriptions; <see cref="EmTeste"/> the ones in trial and <see cref="EmTesteAcabando"/> those whose trial ends within <see cref="RegrasDoCockpit.DiasDoTesteAcabando"/>
+/// days; <see cref="EmAtraso"/> the active ones past the due date (F4-0286). <see cref="Receita"/> (F4-0287) only for an administrator with <c>cobranca:ver</c>; null for the others.
+/// </summary>
+public sealed record Cockpit(int Ativas, int? EmTeste, int? EmTesteAcabando, int ComandasHoje, IReadOnlyList<DiaDoGrafico> Serie, IReadOnlyList<ItemDeAtencao> Atencao, PaginaDeUso Uso, int EmAtraso = 0, ReceitaDoCockpit? Receita = null);
 
 /// <summary>Pure rules of the cockpit: what asks for attention and the words for it.</summary>
 public static class RegrasDoCockpit
@@ -95,7 +103,15 @@ public static class RegrasDoCockpit
 }
 
 /// <summary>The cockpit of the platform (F4-0282): only aggregates, from the narrow functions of migration 0380, filtered by the scope of the administrator.</summary>
-public sealed class CockpitDaPlataforma(ILeituraAgregada leitura, IAssinaturasDaOrganizacao assinaturasLidas, IOperadorDaPlataforma operador, IEscopoDosAdministradores escopo, IUnidadeDaPlataforma unidade, Flow4Tech.Kernel.IClock clock)
+public sealed class CockpitDaPlataforma(
+    ILeituraAgregada leitura,
+    IAssinaturasDaOrganizacao assinaturasLidas,
+    IOperadorDaPlataforma operador,
+    IEscopoDosAdministradores escopo,
+    IUnidadeDaPlataforma unidade,
+    CobrancaDaPlataforma cobranca,
+    AutorizacaoDaPlataforma autorizacao,
+    Flow4Tech.Kernel.IClock clock)
 {
     public const int TamanhoPadrao = 10;
     public const int TamanhoMaximo = 100;
@@ -120,6 +136,13 @@ public sealed class CockpitDaPlataforma(ILeituraAgregada leitura, IAssinaturasDa
             .OrderByDescending(u => u.ComandasHoje).ThenBy(u => u.Nome, StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace)).ThenBy(u => u.OrganizacaoId)
             .ToList();
         var tamanhoFinal = tamanho is < 1 or > TamanhoMaximo ? TamanhoPadrao : tamanho;
+        ReceitaDoCockpit? receita = null;
+        if ((await autorizacao.DecidirAsync(new Subject(administradorId, []), PermissoesDaPlataforma.CobrancaVer, new Scope(Guid.Empty), new DecisionContext(), cancellationToken)).IsAllowed)
+        {
+            var painel = await cobranca.ReceitaAsync(administradorId, cancellationToken);
+            receita = new ReceitaDoCockpit(painel.MrrEmCentavos, painel.EmAtrasoEmCentavos, CobrancaDaPlataforma.Moeda);
+        }
+
         var paginaFinal = Math.Max(1, pagina);
         return new Cockpit(
             meus.Count(u => Estado(assinaturas, u.OrganizacaoId) == EstadosDaAssinatura.Ativa),
@@ -129,7 +152,8 @@ public sealed class CockpitDaPlataforma(ILeituraAgregada leitura, IAssinaturasDa
             RegrasDoCockpit.Serie(RegrasDoCockpit.Hoje(agora), RegrasDoCockpit.DiasDoGrafico, dias.Where(d => ids.Contains(d.OrganizacaoId))),
             RegrasDoCockpit.Atencao(meus, filas.Where(f => ids.Contains(f.OrganizacaoId)).ToDictionary(f => f.OrganizacaoId), violadas, agora, assinaturas),
             new PaginaDeUso([.. tabela.Skip((paginaFinal - 1) * tamanhoFinal).Take(tamanhoFinal)], tabela.Count, paginaFinal, tamanhoFinal),
-            meus.Count(u => assinaturas.TryGetValue(u.OrganizacaoId, out var t) && t.EmAtraso(agora)));
+            meus.Count(u => assinaturas.TryGetValue(u.OrganizacaoId, out var t) && t.EmAtraso(agora)),
+            receita);
     }
 
     private static string Estado(Dictionary<Guid, AssinaturaDaOrganizacao> assinaturas, Guid id) => assinaturas.TryGetValue(id, out var a) ? a.Estado : EstadosDaAssinatura.Ativa;

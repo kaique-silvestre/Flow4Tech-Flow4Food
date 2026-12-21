@@ -95,4 +95,19 @@ describe("visão geral", () => {
     expect(await screen.findByText("Nada pedindo atenção agora.")).toBeInTheDocument();
     expect(screen.getByText("Nada encontrado")).toBeInTheDocument();
   });
+
+  it("shows the revenue with the money in delay when the administrator may see billing, and the delay count when not", async () => {
+    simularApi({
+      ...base,
+      "GET /control/api/visao-geral": json(
+        visao({ receita: { mrrEmCentavos: 3000000, emAtrasoEmCentavos: 69800, moeda: "BRL" } }),
+      ),
+    });
+    renderizarControl("/visao-geral");
+    const numeros = await screen.findByRole("region", { name: "Números da plataforma" });
+    expect(within(numeros).getByText("Receita mensal (MRR)")).toBeInTheDocument();
+    expect(within(numeros).getByText(/30\.000,00/)).toBeInTheDocument();
+    expect(within(numeros).getByText(/2 em atraso \(R\$\s698,00\)/)).toBeInTheDocument();
+    expect(within(numeros).queryByText("ativas além do vencimento")).not.toBeInTheDocument();
+  });
 });

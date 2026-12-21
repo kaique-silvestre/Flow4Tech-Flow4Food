@@ -35,6 +35,10 @@ interface Pendente {
 }
 
 function escopoDa(r: Regra): string {
+  if (r.planoId) {
+    return `Plano ${r.planoNome ?? ""}`.trim();
+  }
+
   if (r.unidadeId !== null) {
     return `${r.organizacaoNome ?? "Organização"} · ${r.unidadeNome ?? "Unidade"}`;
   }
@@ -231,8 +235,12 @@ export function FuncionalidadesPage() {
   }
 
   const { catalogo, regras, podeAlterarGlobal } = matriz.data;
-  const globalDe = (chave: string) => regras.find((r) => r.funcionalidade === chave && r.organizacaoId === null);
-  const excecoes = regras.filter((r) => r.organizacaoId !== null);
+  const planos = matriz.data.planos ?? [];
+  const globalDe = (chave: string) =>
+    regras.find((r) => r.funcionalidade === chave && r.organizacaoId === null && !r.planoId);
+  const doPlano = (chave: string, plano: string) =>
+    regras.find((r) => r.funcionalidade === chave && r.planoId === plano);
+  const excecoes = regras.filter((r) => r.organizacaoId !== null || Boolean(r.planoId));
   const nomeDe = (chave: string) => catalogo.find((c) => c.chave === chave)?.nome ?? chave;
 
   return (
@@ -264,18 +272,47 @@ export function FuncionalidadesPage() {
                     })
                   }
                 />
+                {planos.length > 0 ? (
+                  <fieldset className="fn-planos">
+                    <legend>Por plano</legend>
+                    {planos.map((p) => {
+                      const regra = doPlano(c.chave, p.id);
+                      return (
+                        <Switch
+                          key={p.id}
+                          label={regra ? p.nome : `${p.nome} (segue todas)`}
+                          aria-label={`${c.nome} no plano ${p.nome}`}
+                          checked={regra?.ligada ?? ligada}
+                          disabled={!pode || !podeAlterarGlobal}
+                          onCheckedChange={(valor) =>
+                            setPendente({
+                              alteracao: {
+                                funcionalidade: c.chave,
+                                organizacaoAlvo: null,
+                                unidadeAlvo: null,
+                                planoAlvo: p.id,
+                                ligada: valor,
+                              },
+                              rotulo: `${valor ? "Ligar" : "Desligar"} ${c.nome} no plano ${p.nome}`,
+                            })
+                          }
+                        />
+                      );
+                    })}
+                  </fieldset>
+                ) : null}
               </li>
             );
           })}
         </ul>
       </SectionCard>
-      <SectionCard title="Exceções por organização e unidade">
+      <SectionCard title="Exceções por plano, organização e unidade">
         {excecoes.length === 0 ? (
           <p className="ct-suave">Nenhuma exceção. Toda organização segue a regra de todas.</p>
         ) : (
           <ul className="fn-lista">
             {excecoes.map((r) => (
-              <li key={`${r.funcionalidade}-${r.organizacaoId}-${r.unidadeId ?? ""}`}>
+              <li key={`${r.funcionalidade}-${r.organizacaoId}-${r.unidadeId ?? ""}-${r.planoId ?? ""}`}>
                 <span className="ct-duas">
                   {nomeDe(r.funcionalidade)} · {escopoDa(r)}
                   <small>
@@ -292,6 +329,7 @@ export function FuncionalidadesPage() {
                           funcionalidade: r.funcionalidade,
                           organizacaoAlvo: r.organizacaoId,
                           unidadeAlvo: r.unidadeId,
+                          ...(r.planoId ? { planoAlvo: r.planoId } : {}),
                           ligada: null,
                         },
                         rotulo: `Remover a exceção de ${nomeDe(r.funcionalidade)} em ${escopoDa(r)}`,

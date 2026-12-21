@@ -43,7 +43,7 @@ public sealed class FuncionalidadesRulesTests
     public void The_count_of_affected_organizations_is_the_ones_whose_answer_changes()
     {
         var antes = new[] { Regra("estoque", Org, null, false) };
-        var todas = new[] { Org, Outra, Guid.NewGuid() };
+        var todas = new Dictionary<Guid, Guid?> { [Org] = null, [Outra] = null, [Guid.NewGuid()] = null };
 
         // Turning it off for all: the one already off does not change.
         Assert.Equal(2, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", null, null, false, todas));
@@ -53,6 +53,32 @@ public sealed class FuncionalidadesRulesTests
         Assert.Equal(0, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", Org, null, false, todas));
         // A unit exception that turns it on inside an organization that has it off.
         Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(antes, "estoque", Org, Unidade, true, todas));
+    }
+
+    [Fact]
+    public void The_rule_of_a_plan_is_below_the_organization_and_above_the_rule_for_all()
+    {
+        var basico = Guid.NewGuid();
+        var pro = Guid.NewGuid();
+        var regras = new[]
+        {
+            new RegraDeFuncionalidade("estoque", null, null, true, "m", Guid.Empty, DateTimeOffset.MinValue),
+            new RegraDeFuncionalidade("estoque", null, null, false, "m", Guid.Empty, DateTimeOffset.MinValue, basico),
+            Regra("estoque", Outra, null, true),
+        };
+
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, null, basico));
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, null, pro));
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Org, null));
+        // The organization's own rule beats its plan's.
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("estoque", regras, Outra, null, basico));
+        Assert.DoesNotContain("estoque", ResolucaoDeFuncionalidades.Ligadas(regras, Org, Unidade, basico));
+
+        // Turning it on again for the plan changes only the organizations of the plan that follow it.
+        var mapa = new Dictionary<Guid, Guid?> { [Org] = basico, [Outra] = basico, [Guid.NewGuid()] = pro, [Guid.NewGuid()] = null };
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(regras, "estoque", null, null, true, mapa, basico));
+        // Turning it off for all leaves the plan rule and Outra's rule alone: the organizations of pro and the one without a plan change.
+        Assert.Equal(2, ResolucaoDeFuncionalidades.Afetadas(regras, "estoque", null, null, false, mapa));
     }
 
     [Theory]

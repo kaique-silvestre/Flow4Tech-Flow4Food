@@ -3,7 +3,7 @@ namespace Flow4Tech.Plataforma.Domain;
 /// <summary>One closed catalog entry: the areas of the app menu that can be switched, in code.</summary>
 public sealed record FuncionalidadeDoCatalogo(string Chave, string Nome, string Grupo);
 
-/// <summary>The switchable areas of the app (closed list, F4-0283). The plan column arrives with F4-0285.</summary>
+/// <summary>The switchable areas of the app (closed list, F4-0283). A rule may aim at all organizations, at a plan (F4-0287), at one organization or at one unit.</summary>
 public static class CatalogoDeFuncionalidades
 {
     public const string Comandas = "comandas";
@@ -44,13 +44,19 @@ public static class CatalogoDeFuncionalidades
     public static bool Existe(string? chave) => chave is not null && Todas.Any(f => f.Chave == chave);
 }
 
-/// <summary>A stored rule. <see cref="OrganizacaoId"/> null = all organizations; with only the organization = that organization; with the unit too = the exception of that unit.</summary>
-public sealed record RegraDeFuncionalidade(string Funcionalidade, Guid? OrganizacaoId, Guid? UnidadeId, bool Ligada, string Motivo, Guid AdministradorId, DateTimeOffset AlteradaEm);
+/// <summary>
+/// A stored rule. <see cref="OrganizacaoId"/> and <see cref="PlanoId"/> null = all organizations; <see cref="PlanoId"/> = the organizations of that plan (F4-0287); only the organization = that organization; with the unit
+/// too = the exception of that unit. A rule never names a plan and an organization at once.
+/// </summary>
+public sealed record RegraDeFuncionalidade(string Funcionalidade, Guid? OrganizacaoId, Guid? UnidadeId, bool Ligada, string Motivo, Guid AdministradorId, DateTimeOffset AlteradaEm, Guid? PlanoId = null)
+{
+    public bool ParaTodas => OrganizacaoId is null && PlanoId is null;
+}
 
-/// <summary>The pure resolution: unit exception, then the organization's rule, then the rule for all, then the default (on). Nothing else decides.</summary>
+/// <summary>The pure resolution: unit exception, then the organization's rule, then the rule of its plan, then the rule for all, then the default (on). Nothing else decides.</summary>
 public static class ResolucaoDeFuncionalidades
 {
-    public static bool Efetiva(string chave, IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId)
+    public static bool Efetiva(string chave, IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId, Guid? planoId = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         var daChave = regras.Where(r => r.Funcionalidade == chave).ToList();
@@ -64,34 +70,40 @@ public static class ResolucaoDeFuncionalidades
             return daOrganizacao.Ligada;
         }
 
-        return daChave.FirstOrDefault(r => r.OrganizacaoId is null) is { } global ? global.Ligada : true;
+        if (planoId is { } p && daChave.FirstOrDefault(r => r.PlanoId == p) is { } doPlano)
+        {
+            return doPlano.Ligada;
+        }
+
+        return daChave.FirstOrDefault(r => r.ParaTodas) is { } global ? global.Ligada : true;
     }
 
-    public static IReadOnlySet<string> Ligadas(IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId)
+    public static IReadOnlySet<string> Ligadas(IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId, Guid? planoId = null)
     {
         var lista = regras.ToList();
-        return CatalogoDeFuncionalidades.Todas.Where(f => Efetiva(f.Chave, lista, organizacaoId, unidadeId)).Select(f => f.Chave).ToHashSet(StringComparer.Ordinal);
+        return CatalogoDeFuncionalidades.Todas.Where(f => Efetiva(f.Chave, lista, organizacaoId, unidadeId, planoId)).Select(f => f.Chave).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>
-    /// How many organizations change their state (at organization level) when <paramref name="nova"/> replaces <paramref name="antes"/>. For a rule of one unit: 1 when that unit's answer changes, else 0.
-    /// <paramref name="antes"/> is the full set of current rules; <paramref name="nova"/> null removes the rule at that level.
+    /// How many organizations change their state (at organization level) when the rule at the level (<paramref name="organizacaoId"/>, <paramref name="unidadeId"/>, <paramref name="planoId"/>) becomes
+    /// <paramref name="ligada"/> (null removes it). For a rule of one unit: 1 when that unit's answer changes, else 0. <paramref name="organizacoes"/> maps every organization to its plan (null = none).
     /// </summary>
-    public static int Afetadas(IReadOnlyCollection<RegraDeFuncionalidade> antes, string chave, Guid? organizacaoId, Guid? unidadeId, bool? ligada, IEnumerable<Guid> organizacoes)
+    public static int Afetadas(IReadOnlyCollection<RegraDeFuncionalidade> antes, string chave, Guid? organizacaoId, Guid? unidadeId, bool? ligada, IReadOnlyDictionary<Guid, Guid?> organizacoes, Guid? planoId = null)
     {
         ArgumentNullException.ThrowIfNull(antes);
         ArgumentNullException.ThrowIfNull(organizacoes);
-        var depois = antes.Where(r => !(r.Funcionalidade == chave && r.OrganizacaoId == organizacaoId && r.UnidadeId == unidadeId)).ToList();
+        var depois = antes.Where(r => !(r.Funcionalidade == chave && r.OrganizacaoId == organizacaoId && r.UnidadeId == unidadeId && r.PlanoId == planoId)).ToList();
         if (ligada is { } valor)
         {
-            depois.Add(new RegraDeFuncionalidade(chave, organizacaoId, unidadeId, valor, "", Guid.Empty, DateTimeOffset.MinValue));
+            depois.Add(new RegraDeFuncionalidade(chave, organizacaoId, unidadeId, valor, "", Guid.Empty, DateTimeOffset.MinValue, planoId));
         }
 
         if (unidadeId is { } u)
         {
-            return Efetiva(chave, antes, organizacaoId!.Value, u) != Efetiva(chave, depois, organizacaoId.Value, u) ? 1 : 0;
+            var plano = organizacoes.GetValueOrDefault(organizacaoId!.Value);
+            return Efetiva(chave, antes, organizacaoId.Value, u, plano) != Efetiva(chave, depois, organizacaoId.Value, u, plano) ? 1 : 0;
         }
 
-        return organizacoes.Count(o => (organizacaoId is null || organizacaoId == o) && Efetiva(chave, antes, o, null) != Efetiva(chave, depois, o, null));
+        return organizacoes.Count(o => (organizacaoId is null || organizacaoId == o.Key) && (planoId is null || planoId == o.Value) && Efetiva(chave, antes, o.Key, null, o.Value) != Efetiva(chave, depois, o.Key, null, o.Value));
     }
 }

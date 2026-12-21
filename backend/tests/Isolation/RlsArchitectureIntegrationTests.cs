@@ -46,6 +46,8 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["plataforma_planos"] = "catalog of plans (F4-0285); no privilege for the application role (it reads its own plan limits through app_plano_da_organizacao()), the platform role has SELECT, INSERT and UPDATE, never DELETE",
         ["plataforma_funcionalidades"] = "feature switches of the platform by organization and unit (F4-0283); no privilege for the application role, only the platform role uses it",
         ["plataforma_comunicados"] = "announcements of the platform (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_pagamentos"] = "manual payments recorded by the platform (F4-0287); no privilege for the application role, the platform role only SELECTs (the payment is written with the renewed period by the SECURITY DEFINER plataforma_registrar_pagamento)",
+        ["plataforma_ajustes_de_cobranca"] = "one-off discounts of a charge set by a platform administrator (F4-0287); no privilege for the application role, the platform role has SELECT and INSERT only",
         ["plataforma_comunicado_alvos"] = "organizations an announcement is aimed at (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 

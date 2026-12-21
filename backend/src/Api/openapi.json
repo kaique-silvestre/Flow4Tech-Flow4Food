@@ -4183,6 +4183,175 @@
         "x-permission": "assinatura:agendar_mudanca"
       }
     },
+    "/control/api/cobranca": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlCobranca",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CobrancaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "cobranca:ver"
+      }
+    },
+    "/control/api/organizacoes/{id}/pagamentos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlRegistrarPagamento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarPagamentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssinaturaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "assinatura:registrar_pagamento"
+      }
+    },
+    "/control/api/organizacoes/{id}/ajuste-de-cobranca": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlAjustarCobranca",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjustarCobrancaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjusteDeCobrancaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "cobranca:ajustar"
+      }
+    },
     "/control/api/funcionalidades": {
       "get": {
         "tags": [
@@ -20078,6 +20247,30 @@
           }
         }
       },
+      "AjustarCobrancaRequest": {
+        "required": [
+          "valorEmCentavos",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "valorEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AjustarComissaoRequest": {
         "required": [
           "valorCentavos",
@@ -20104,6 +20297,68 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AjusteDeCobrancaResponse": {
+        "required": [
+          "id",
+          "organizacaoId",
+          "vencimento",
+          "precoEmCentavos",
+          "valorEmCentavos",
+          "moeda",
+          "percentual",
+          "motivo",
+          "criadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "precoEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "valorEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "moeda": {
+            "type": "string"
+          },
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -22509,6 +22764,258 @@
           },
           "origem": {
             "$ref": "#/components/schemas/OrigemDoPeriodoDto"
+          }
+        }
+      },
+      "CobrancaLinhaResponse": {
+        "required": [
+          "organizacaoId",
+          "nome",
+          "planoNome",
+          "precoEmCentavos",
+          "valorEmCentavos",
+          "vencimento",
+          "diasDeAtraso",
+          "toleranciaRestanteDias",
+          "fimDaTolerancia",
+          "diasParaVencer"
+        ],
+        "type": "object",
+        "properties": {
+          "organizacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "planoNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "precoEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "valorEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "diasDeAtraso": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "toleranciaRestanteDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fimDaTolerancia": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "diasParaVencer": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CobrancaPagamentoResponse": {
+        "required": [
+          "id",
+          "organizacaoId",
+          "nome",
+          "valorEmCentavos",
+          "moeda",
+          "pagoEm",
+          "referencia",
+          "observacao",
+          "periodoDepois",
+          "por",
+          "registradoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "valorEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "moeda": {
+            "type": "string"
+          },
+          "pagoEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "referencia": {
+            "type": "string"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodoDepois": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "por": {
+            "type": "string"
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CobrancaResponse": {
+        "required": [
+          "mrrEmCentavos",
+          "assinaturasAtivas",
+          "aReceberEmCentavos",
+          "emAtrasoEmCentavos",
+          "suspensas",
+          "suspensasEmCentavos",
+          "moeda",
+          "atrasadas",
+          "proximos",
+          "recentes",
+          "provedor",
+          "limiteDoAjustePercentual",
+          "agora"
+        ],
+        "type": "object",
+        "properties": {
+          "mrrEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "assinaturasAtivas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aReceberEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "emAtrasoEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "suspensas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "suspensasEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "moeda": {
+            "type": "string"
+          },
+          "atrasadas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CobrancaLinhaResponse"
+            }
+          },
+          "proximos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CobrancaLinhaResponse"
+            }
+          },
+          "recentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CobrancaPagamentoResponse"
+            }
+          },
+          "provedor": {
+            "type": "string"
+          },
+          "limiteDoAjustePercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "agora": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -26660,6 +27167,13 @@
               "null",
               "string"
             ]
+          },
+          "planoAlvo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -31303,7 +31817,8 @@
         "required": [
           "catalogo",
           "regras",
-          "podeAlterarGlobal"
+          "podeAlterarGlobal",
+          "planos"
         ],
         "type": "object",
         "properties": {
@@ -31321,6 +31836,12 @@
           },
           "podeAlterarGlobal": {
             "type": "boolean"
+          },
+          "planos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanoDaMatrizResponse"
+            }
           }
         }
       },
@@ -34375,6 +34896,26 @@
           }
         }
       },
+      "PlanoDaMatrizResponse": {
+        "required": [
+          "id",
+          "nome",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
       "PlanoRecusaResponse": {
         "required": [
           "codigo"
@@ -35666,6 +36207,52 @@
           }
         }
       },
+      "RegistrarPagamentoRequest": {
+        "required": [
+          "valorEmCentavos",
+          "pagoEm",
+          "referencia",
+          "observacao",
+          "reativar"
+        ],
+        "type": "object",
+        "properties": {
+          "valorEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "referencia": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reativar": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "RegraDeAlertaDto": {
         "required": [
           "tipo",
@@ -35774,7 +36361,9 @@
           "ligada",
           "motivo",
           "autor",
-          "alteradaEm"
+          "alteradaEm",
+          "planoId",
+          "planoNome"
         ],
         "type": "object",
         "properties": {
@@ -35819,6 +36408,19 @@
           "alteradaEm": {
             "type": "string",
             "format": "date-time"
+          },
+          "planoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planoNome": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -38930,6 +39532,35 @@
           }
         }
       },
+      "VisaoGeralReceitaResponse": {
+        "required": [
+          "mrrEmCentavos",
+          "emAtrasoEmCentavos",
+          "moeda"
+        ],
+        "type": "object",
+        "properties": {
+          "mrrEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "emAtrasoEmCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "moeda": {
+            "type": "string"
+          }
+        }
+      },
       "VisaoGeralResponse": {
         "required": [
           "ativas",
@@ -38942,7 +39573,8 @@
           "total",
           "pagina",
           "tamanho",
-          "emAtraso"
+          "emAtraso",
+          "receita"
         ],
         "type": "object",
         "properties": {
@@ -39029,6 +39661,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "receita": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VisaoGeralReceitaResponse"
+              }
+            ]
           }
         }
       },

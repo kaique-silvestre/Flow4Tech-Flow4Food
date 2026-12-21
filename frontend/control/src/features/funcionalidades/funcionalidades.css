@@ -23,6 +23,23 @@
   border-bottom: 1px solid var(--f4-border);
 }
 
+.fn-planos {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fn-planos legend {
+  padding: 0;
+  margin-bottom: var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
 .fn-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

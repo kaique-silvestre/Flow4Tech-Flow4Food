@@ -5,12 +5,15 @@ namespace Flow4Tech.Api;
 
 internal sealed record CatalogoItemResponse(string Chave, string Nome, string Grupo);
 
-internal sealed record RegraDeFuncionalidadeResponse(string Funcionalidade, Guid? OrganizacaoId, string? OrganizacaoNome, Guid? UnidadeId, string? UnidadeNome, bool Ligada, string Motivo, string Autor, DateTimeOffset AlteradaEm);
+internal sealed record RegraDeFuncionalidadeResponse(string Funcionalidade, Guid? OrganizacaoId, string? OrganizacaoNome, Guid? UnidadeId, string? UnidadeNome, bool Ligada, string Motivo, string Autor, DateTimeOffset AlteradaEm, Guid? PlanoId, string? PlanoNome);
 
-internal sealed record MatrizDeFuncionalidadesResponse(IReadOnlyList<CatalogoItemResponse> Catalogo, IReadOnlyList<RegraDeFuncionalidadeResponse> Regras, bool PodeAlterarGlobal);
+/// <summary>A column of the matrix (F4-0287): a plan of the catalog; <c>ativo</c> false = archived.</summary>
+internal sealed record PlanoDaMatrizResponse(Guid Id, string Nome, bool Ativo);
 
-/// <summary><c>ligada</c> null removes the rule at that level (inherits). <c>organizacaoAlvo</c> null = all organizations.</summary>
-internal sealed record DefinirFuncionalidadeRequest(string? Funcionalidade, Guid? OrganizacaoAlvo, Guid? UnidadeAlvo, bool? Ligada, string? Motivo);
+internal sealed record MatrizDeFuncionalidadesResponse(IReadOnlyList<CatalogoItemResponse> Catalogo, IReadOnlyList<RegraDeFuncionalidadeResponse> Regras, bool PodeAlterarGlobal, IReadOnlyList<PlanoDaMatrizResponse> Planos);
+
+/// <summary><c>ligada</c> null removes the rule at that level (inherits). <c>organizacaoAlvo</c> and <c>planoAlvo</c> null = all organizations; <c>planoAlvo</c> = the organizations of a plan (never with an organization).</summary>
+internal sealed record DefinirFuncionalidadeRequest(string? Funcionalidade, Guid? OrganizacaoAlvo, Guid? UnidadeAlvo, bool? Ligada, string? Motivo, Guid? PlanoAlvo = null);
 
 internal sealed record AfetadasResponse(int Afetadas);
 
@@ -42,8 +45,9 @@ internal static class ControlFuncionalidadesEComunicados
                 var m = r.Valor!;
                 return Results.Ok(new MatrizDeFuncionalidadesResponse(
                     [.. m.Catalogo.Select(c => new CatalogoItemResponse(c.Chave, c.Nome, c.Grupo))],
-                    [.. m.Regras.Select(x => new RegraDeFuncionalidadeResponse(x.Funcionalidade, x.OrganizacaoId, x.OrganizacaoNome, x.UnidadeId, x.UnidadeNome, x.Ligada, x.Motivo, x.AdministradorNome, x.AlteradaEm))],
-                    m.PodeAlterarGlobal));
+                    [.. m.Regras.Select(x => new RegraDeFuncionalidadeResponse(x.Funcionalidade, x.OrganizacaoId, x.OrganizacaoNome, x.UnidadeId, x.UnidadeNome, x.Ligada, x.Motivo, x.AdministradorNome, x.AlteradaEm, x.PlanoId, x.PlanoNome))],
+                    m.PodeAlterarGlobal,
+                    [.. (m.Planos ?? []).Select(p => new PlanoDaMatrizResponse(p.Id, p.Nome, p.Ativo))]));
             })
             .WithName("controlListarFuncionalidades")
             .RequireControlSession(PermissoesDaPlataforma.PlataformaVer)
@@ -133,7 +137,7 @@ internal static class ControlFuncionalidadesEComunicados
 
     private static AtorDaPlataforma Ator(HttpContext http) => new(http.Administrador()!.AdministradorId, http.Connection.RemoteIpAddress?.ToString());
 
-    private static ComandoDeFuncionalidade Comando(DefinirFuncionalidadeRequest b) => new(b.Funcionalidade, b.OrganizacaoAlvo, b.UnidadeAlvo, b.Ligada, b.Motivo);
+    private static ComandoDeFuncionalidade Comando(DefinirFuncionalidadeRequest b) => new(b.Funcionalidade, b.OrganizacaoAlvo, b.UnidadeAlvo, b.Ligada, b.Motivo, b.PlanoAlvo);
 
     private static ComunicadoResumoResponse Resumir(ResumoDeComunicado r) =>
         new(r.Comunicado.Id, r.Comunicado.Titulo, r.Comunicado.Corpo, r.Comunicado.Tipo, r.Comunicado.ParaTodas, r.Comunicado.PublicadoEm, r.Comunicado.ExpiraEm, r.Estado, r.Comunicado.AdministradorNome, r.Destinatarias, r.Usuarios, r.Lidos);

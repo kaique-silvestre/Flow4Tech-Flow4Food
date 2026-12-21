@@ -332,6 +332,7 @@ app.MapControlAuditoria();
 app.MapControlParametros();
 app.MapControlPlanos();
 app.MapControlAssinaturas();
+app.MapControlCobranca();
 app.MapControlFuncionalidadesEComunicados();
 app.MapAppPlataforma();
 app.MapAssinaturaDoApp();

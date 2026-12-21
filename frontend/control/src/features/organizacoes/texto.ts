@@ -105,6 +105,16 @@ export function mensagemDaRecusa(codigo: string, usadas?: number | null, limite?
       return "A organização está encerrada: este ato não vale mais para ela.";
     case "acima-do-limite":
       return "O pedido está acima do limite do seu perfil. Peça a quem tem um limite maior.";
+    case "referencia-ja-registrada":
+      return "Já existe um pagamento com esta referência para esta organização.";
+    case "trava-de-emergencia":
+      return "A organização está travada por emergência: só o super admin a libera antes de registrar o pagamento.";
+    case "ja-ajustada":
+      return "Esta cobrança já foi ajustada.";
+    case "sem-preco":
+      return "O plano desta organização não tem preço: não há cobrança para ajustar.";
+    case "sem-vencimento":
+      return "Esta organização não tem cobrança em aberto (sem vencimento).";
     case "so-o-super-libera":
       return "Só o super admin libera uma organização bloqueada.";
     case "transicao-invalida":

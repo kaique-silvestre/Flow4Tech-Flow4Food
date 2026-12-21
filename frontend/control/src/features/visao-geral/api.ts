@@ -27,7 +27,15 @@ export interface Uso {
   ultimoAcesso: string | null;
 }
 
+/** The revenue (F4-0287), in integer cents; only for an administrator who may see billing, else null. */
+interface Receita {
+  mrrEmCentavos: number;
+  emAtrasoEmCentavos: number;
+  moeda: string;
+}
+
 export interface VisaoGeral {
+  receita?: Receita | null;
   ativas: number;
   emTeste: number | null;
   emTesteAcabando: number | null;

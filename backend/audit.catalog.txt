@@ -29,6 +29,7 @@ assinatura:fim-do-teste
 assinatura:iniciar-teste
 assinatura:prorrogar-teste
 assinatura:reativar
+assinatura:registrar-pagamento
 assinatura:suspender
 autenticacao:bloquear
 autenticacao:falhar
@@ -52,6 +53,7 @@ cliente:desfazer-importacao
 cliente:editar
 cliente:importar
 cliente:revogar-consentimento
+cobranca:ajustar
 colaborador:alterar
 colaborador:criar
 colaborador:desativar

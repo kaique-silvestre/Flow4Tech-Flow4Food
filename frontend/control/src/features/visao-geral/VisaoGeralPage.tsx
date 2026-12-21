@@ -3,6 +3,7 @@ import {
   Chip,
   DataTable,
   EmptyState,
+  formatBRL,
   Notice,
   Pagination,
   SearchField,
@@ -179,7 +180,19 @@ export function VisaoGeralPage() {
           value={dados.emTeste === null ? "—" : numero.format(dados.emTeste)}
           note={`${dados.emTesteAcabando ?? 0} acabam em até 3 dias`}
         />
-        <StatCard label="Em atraso" value={numero.format(dados.emAtraso)} note="ativas além do vencimento" />
+        {dados.receita ? (
+          <StatCard
+            label="Receita mensal (MRR)"
+            value={formatBRL(dados.receita.mrrEmCentavos)}
+            note={
+              dados.emAtraso > 0
+                ? `${numero.format(dados.emAtraso)} em atraso (${formatBRL(dados.receita.emAtrasoEmCentavos)})`
+                : "nada em atraso"
+            }
+          />
+        ) : (
+          <StatCard label="Em atraso" value={numero.format(dados.emAtraso)} note="ativas além do vencimento" />
+        )}
         <StatCard label="Comandas hoje" value={numero.format(dados.comandasHoje)} />
       </StatGrid>
       <Grafico serie={dados.serie} />

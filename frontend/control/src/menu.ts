@@ -1,7 +1,7 @@
 import type { IconName } from "@flow4tech/design-system";
 
 /** One screen of the Control Tower: where it lives, what it is called and the platform permissions that open it (any one of them; `02d` section 4, prototype `control-tower.html`). */
-export type Caminho =
+type Caminho =
   | "/visao-geral"
   | "/organizacoes"
   | "/cobranca"

@@ -229,6 +229,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "plataforma_filas_do_outbox",
                 "plataforma_leituras_do_comunicado",
                 "plataforma_reativar_organizacao",
+                "plataforma_registrar_pagamento",
                 "plataforma_resumo_das_organizacoes",
                 "plataforma_suspender_organizacao",
                 "plataforma_uso_das_organizacoes",

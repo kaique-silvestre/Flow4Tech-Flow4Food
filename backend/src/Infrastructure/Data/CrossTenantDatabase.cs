@@ -270,6 +270,38 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
+    /// <summary>
+    /// Registers a manual payment through <c>plataforma_registrar_pagamento</c> (migration 0410): ONE transaction checks the expected state and paid-until date, writes the new snapshot on the organization's
+    /// row under its own context and inserts the payment. Answers <c>feito</c>, <c>referencia-ja-registrada</c> or <c>estado-mudou</c>.
+    /// </summary>
+    public async Task<string> RegistrarPagamentoAsync(PagamentoLinha pagamento, AssinaturaLinha nova, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pagamento);
+        ArgumentNullException.ThrowIfNull(nova);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT plataforma_registrar_pagamento(@pagamento, @id, @esperado, @periodoEsperado, @estado, @modo, @desde, @motivo, @pago, @excecao, @valor, @moeda, @pagoEm, @referencia, @observacao, @administrador, @em)",
+            connection);
+        command.Parameters.Add(Uuid("pagamento", pagamento.Id));
+        command.Parameters.Add(Uuid("id", pagamento.OrganizacaoId));
+        command.Parameters.Add(Texto("esperado", pagamento.EstadoAntes));
+        command.Parameters.Add(InstanteOuNulo("periodoEsperado", pagamento.PeriodoAntes));
+        command.Parameters.Add(Texto("estado", nova.Estado));
+        command.Parameters.Add(Texto("modo", nova.Modo));
+        command.Parameters.Add(InstanteOuNulo("desde", nova.Desde));
+        command.Parameters.Add(Texto("motivo", nova.Motivo));
+        command.Parameters.Add(InstanteOuNulo("pago", nova.PeriodoPagoAte));
+        command.Parameters.Add(InstanteOuNulo("excecao", nova.ExcecaoAte));
+        command.Parameters.Add(new NpgsqlParameter("valor", NpgsqlTypes.NpgsqlDbType.Bigint) { Value = pagamento.ValorEmCentavos });
+        command.Parameters.Add(Texto("moeda", pagamento.Moeda));
+        command.Parameters.Add(new NpgsqlParameter("pagoEm", NpgsqlTypes.NpgsqlDbType.Date) { Value = pagamento.PagoEm });
+        command.Parameters.Add(Texto("referencia", pagamento.Referencia));
+        command.Parameters.Add(Texto("observacao", pagamento.Observacao));
+        command.Parameters.Add(Uuid("administrador", pagamento.AdministradorId));
+        command.Parameters.Add(Instante("em", pagamento.RegistradoEm));
+        return (string)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     /// <summary>The organizations the routines have to act on at <paramref name="agora"/> and why (<c>plataforma_assinaturas_devidas</c>).</summary>
     public async Task<IReadOnlyList<(Guid OrganizacaoId, string Razao)>> AssinaturasDevidasAsync(DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
@@ -386,3 +418,17 @@ public sealed record AssinaturaLinha(
     DateTimeOffset? ExcecaoAte,
     DateTimeOffset? LeituraAte,
     DateTimeOffset? SuspensaEm);
+
+/// <summary>A manual payment as <c>plataforma_registrar_pagamento</c> takes it: the state and paid-until date it expects to find (<see cref="EstadoAntes"/>, <see cref="PeriodoAntes"/>) and the money.</summary>
+public sealed record PagamentoLinha(
+    Guid Id,
+    Guid OrganizacaoId,
+    long ValorEmCentavos,
+    string Moeda,
+    DateOnly PagoEm,
+    string Referencia,
+    string? Observacao,
+    string EstadoAntes,
+    DateTimeOffset? PeriodoAntes,
+    Guid AdministradorId,
+    DateTimeOffset RegistradoEm);

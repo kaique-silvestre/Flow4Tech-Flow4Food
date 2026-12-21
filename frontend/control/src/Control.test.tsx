@@ -188,14 +188,31 @@ describe("shell e menu filtrado", () => {
     expect(within(menu).getByText("Operação e segurança")).toBeInTheDocument();
   });
 
-  it("opens an empty route per item with the permission it asks for", async () => {
-    simularApi({ "POST /control/renovar": json(sessao()), "GET /control/eu": json(perfilSuper) });
+  it("opens the screen of a menu item and marks it as the current one", async () => {
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(perfilSuper),
+      "GET /control/api/cobranca": json({
+        mrrEmCentavos: 0,
+        assinaturasAtivas: 0,
+        aReceberEmCentavos: 0,
+        emAtrasoEmCentavos: 0,
+        suspensas: 0,
+        suspensasEmCentavos: 0,
+        moeda: "BRL",
+        atrasadas: [],
+        proximos: [],
+        recentes: [],
+        provedor: "manual",
+        limiteDoAjustePercentual: null,
+        agora: "2026-12-21T12:00:00Z",
+      }),
+    });
     renderizarControl("/visao-geral");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("link", { name: "Cobrança" }));
     expect(await screen.findByRole("heading", { name: "Cobrança" })).toBeInTheDocument();
-    expect(screen.getByText("Em construção")).toBeInTheDocument();
-    expect(screen.getByText("cobranca:ver")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Números da cobrança" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cobrança" })).toHaveAttribute("aria-current", "page");
   });
 

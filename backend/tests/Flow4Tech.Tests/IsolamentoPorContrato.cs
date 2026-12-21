@@ -176,6 +176,8 @@ internal static class Recursos
         "organizacaoAlvo", "unidadeAlvo", "organizacoes",
         // F4-0285: the plan a platform administrator assigns to an organization. The plan is a GLOBAL record of the platform (plataforma_planos, no organizacao_id): there is no organization of another tenant to leak, and the route is declared global above.
         "planoId",
+        // F4-0287: the plan a feature rule aims at (a GLOBAL record of the platform, like planoId above).
+        "planoAlvo",
     };
 
     /// <summary>The kind a request-body property or query parameter names, or null when it is not a reference to an existing record. <paramref name="pai"/> is the property that holds the object (opcoes[].id).</summary>
@@ -405,6 +407,10 @@ internal static class IsolamentoRegistro
         ["controlAgendarMudanca"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlAssinaturasEndpointsTests.cs).",
         ["controlEncerrarAssinatura"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlAssinaturasEndpointsTests.cs).",
         ["controlCancelarAgendamento"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlAssinaturasEndpointsTests.cs).",
+        // F4-0287: manual billing. The panel only aggregates the organizations of the scope; the payment and the adjustment name the organization as the object of the act.
+        ["controlCobranca"] = "Sessao de administrador da plataforma (realm control, cobranca:ver): agregados de cobranca (MRR, atrasos, vencimentos) das organizacoes do escopo do administrador, sem dado de cliente alem de nome e valores; OrganizacoesDoControlEndpointsTests (arquivo da cobranca).",
+        ["controlRegistrarPagamento"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (arquivo da cobranca).",
+        ["controlAjustarCobranca"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (arquivo da cobranca).",
         ["controlCriarPlano"] = "Sessao de administrador da plataforma (realm control): cria um plano do catalogo (sem organizacao_id) com motivo na trilha da plataforma (OrganizacoesDoControlPlanosEndpointsTests).",
         ["controlEditarPlano"] = "Sessao de administrador da plataforma (realm control): edita um plano do catalogo (sem organizacao_id) e recusa limite abaixo do uso (OrganizacoesDoControlPlanosEndpointsTests).",
         // F4-0278: users and profiles of an organization in the Control Tower.

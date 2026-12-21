@@ -16,7 +16,7 @@ public sealed class AssinaturaRulesTests
     private static AssinaturaDaOrganizacao Em(string estado, string? modo = null) => new(estado, modo, Inicio, "x", null, null, 5, null, null);
 
     /// <summary>One act chosen by the byte, with amounts that are sometimes absurd so the refusals are exercised as much as the acceptances.</summary>
-    private static MudancaDaAssinatura Agir(AssinaturaDaOrganizacao a, byte tipo, int numero, bool super, DateTimeOffset agora) => (tipo % 14) switch
+    private static MudancaDaAssinatura Agir(AssinaturaDaOrganizacao a, byte tipo, int numero, bool super, DateTimeOffset agora) => (tipo % 15) switch
     {
         0 => MaquinaDaAssinatura.IniciarTeste(a, agora, agora.AddDays((numero % 400) - 20)),
         1 => MaquinaDaAssinatura.ProrrogarTeste(a, agora, (numero % 90) - 10),
@@ -31,6 +31,7 @@ public sealed class AssinaturaRulesTests
         10 => MaquinaDaAssinatura.FimDoTeste(a, agora, Padrao),
         11 => MaquinaDaAssinatura.FimDaTolerancia(a, agora, Padrao),
         12 => MaquinaDaAssinatura.FimDaJanela(a, agora),
+        13 => MaquinaDaAssinatura.RegistrarPagamento(a, agora, travaDeEmergencia: numero % 7 == 0, reativar: numero % 2 == 0),
         _ => MaquinaDaAssinatura.Aplicar(a, EstadosDaAssinatura.Todos[Math.Abs(numero % 5)], ModosDaSuspensao.Nenhum, agora, "m", Padrao),
     };
 

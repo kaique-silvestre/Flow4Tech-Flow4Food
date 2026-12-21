@@ -17,20 +17,32 @@ export interface Regra {
   motivo: string;
   autor: string;
   alteradaEm: string;
+  /** The plan the rule aims at (F4-0287); never with an organization. */
+  planoId?: string | null;
+  planoNome?: string | null;
+}
+
+/** A column of the matrix: a plan of the catalog (F4-0287). */
+interface PlanoDaMatriz {
+  id: string;
+  nome: string;
+  ativo: boolean;
 }
 
 export interface Matriz {
   catalogo: ItemDoCatalogo[];
   regras: Regra[];
   podeAlterarGlobal: boolean;
+  planos?: PlanoDaMatriz[];
 }
 
-/** `ligada` null removes the rule at that level (inherits); `organizacaoAlvo` null is the rule for all organizations. */
+/** `ligada` null removes the rule at that level (inherits); `organizacaoAlvo` and `planoAlvo` null is the rule for all organizations; `planoAlvo` = the organizations of a plan. */
 export interface Alteracao {
   funcionalidade: string;
   organizacaoAlvo: string | null;
   unidadeAlvo: string | null;
   ligada: boolean | null;
+  planoAlvo?: string | null;
 }
 
 export const CHAVE_DA_MATRIZ = ["control", "funcionalidades"] as const;

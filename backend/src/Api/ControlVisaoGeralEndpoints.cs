@@ -9,7 +9,9 @@ internal sealed record VisaoGeralAtencaoResponse(Guid OrganizacaoId, string Nome
 
 internal sealed record VisaoGeralUsoResponse(Guid OrganizacaoId, string Nome, string Situacao, int Unidades, int Usuarios, int ComandasHoje, int ComandasNoPeriodo, DateTimeOffset? UltimoAcesso);
 
-/// <summary>The cockpit numbers. <c>EmAtraso</c> counts the active subscriptions past their due date; revenue comes with the billing ticket.</summary>
+internal sealed record VisaoGeralReceitaResponse(long MrrEmCentavos, long EmAtrasoEmCentavos, string Moeda);
+
+/// <summary>The cockpit numbers. <c>EmAtraso</c> counts the active subscriptions past their due date; <c>Receita</c> (MRR and money in delay) only for an administrator with <c>cobranca:ver</c>, else null.</summary>
 internal sealed record VisaoGeralResponse(
     int Ativas,
     int? EmTeste,
@@ -21,7 +23,8 @@ internal sealed record VisaoGeralResponse(
     int Total,
     int Pagina,
     int Tamanho,
-    int EmAtraso);
+    int EmAtraso,
+    VisaoGeralReceitaResponse? Receita);
 
 /// <summary>The cockpit (F4-0282): aggregates by the platform credential's narrow functions, the scope of the administrator applied. Needs <c>plataforma:ver</c>.</summary>
 internal static class ControlVisaoGeralEndpoints
@@ -50,7 +53,8 @@ internal static class ControlVisaoGeralEndpoints
                     c.Uso.Total,
                     c.Uso.Pagina,
                     c.Uso.Tamanho,
-                    c.EmAtraso));
+                    c.EmAtraso,
+                    c.Receita is { } r ? new VisaoGeralReceitaResponse(r.MrrEmCentavos, r.EmAtrasoEmCentavos, r.Moeda) : null));
             })
             .WithName("controlVisaoGeral")
             .RequireControlSession(PermissoesDaPlataforma.PlataformaVer)

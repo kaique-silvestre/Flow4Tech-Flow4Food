@@ -25,17 +25,34 @@ public interface IRegrasDeFuncionalidade
 
     Task GravarAsync(RegraDeFuncionalidade regra, CancellationToken cancellationToken);
 
-    Task RemoverAsync(string funcionalidade, Guid? organizacaoId, Guid? unidadeId, CancellationToken cancellationToken);
+    Task RemoverAsync(string funcionalidade, Guid? organizacaoId, Guid? unidadeId, Guid? planoId, CancellationToken cancellationToken);
 
     Task<IReadOnlyDictionary<Guid, string>> NomesDosAutoresAsync(CancellationToken cancellationToken);
 }
 
-public sealed record ExcecaoDeFuncionalidade(string Funcionalidade, Guid? OrganizacaoId, string? OrganizacaoNome, Guid? UnidadeId, string? UnidadeNome, bool Ligada, string Motivo, string AdministradorNome, DateTimeOffset AlteradaEm);
+public sealed record ExcecaoDeFuncionalidade(
+    string Funcionalidade,
+    Guid? OrganizacaoId,
+    string? OrganizacaoNome,
+    Guid? UnidadeId,
+    string? UnidadeNome,
+    bool Ligada,
+    string Motivo,
+    string AdministradorNome,
+    DateTimeOffset AlteradaEm,
+    Guid? PlanoId = null,
+    string? PlanoNome = null);
 
-public sealed record MatrizDeFuncionalidades(IReadOnlyList<FuncionalidadeDoCatalogo> Catalogo, IReadOnlyList<ExcecaoDeFuncionalidade> Regras, bool PodeAlterarGlobal);
+/// <summary>A column of the matrix: a plan of the catalog (F4-0287). <see cref="Ativo"/> false = archived (its organizations stay on it, so its column stays).</summary>
+public sealed record PlanoDaMatriz(Guid Id, string Nome, bool Ativo);
 
-/// <summary>What the administrator asks: the key, the level (<see cref="OrganizacaoId"/> null = all; with <see cref="UnidadeId"/> = one unit) and the new state (null = remove the rule, inherit).</summary>
-public sealed record ComandoDeFuncionalidade(string? Funcionalidade, Guid? OrganizacaoId, Guid? UnidadeId, bool? Ligada, string? Motivo);
+public sealed record MatrizDeFuncionalidades(IReadOnlyList<FuncionalidadeDoCatalogo> Catalogo, IReadOnlyList<ExcecaoDeFuncionalidade> Regras, bool PodeAlterarGlobal, IReadOnlyList<PlanoDaMatriz>? Planos = null);
+
+/// <summary>
+/// What the administrator asks: the key, the level (<see cref="OrganizacaoId"/> and <see cref="PlanoId"/> null = all; <see cref="PlanoId"/> = the organizations of a plan; with <see cref="UnidadeId"/> = one unit)
+/// and the new state (null = remove the rule, inherit).
+/// </summary>
+public sealed record ComandoDeFuncionalidade(string? Funcionalidade, Guid? OrganizacaoId, Guid? UnidadeId, bool? Ligada, string? Motivo, Guid? PlanoId = null);
 
 public sealed record ResultadoDeFuncionalidade(int Afetadas);
 
@@ -45,6 +62,8 @@ public sealed record ResultadoDeFuncionalidade(int Afetadas);
 /// </summary>
 public sealed class FuncionalidadesDaPlataforma(
     IRegrasDeFuncionalidade regras,
+    ICatalogoDePlanos catalogo,
+    IPlanoDaOrganizacao planoDaOrganizacao,
     IConsultaDeOrganizacoes consulta,
     OperacaoDePlataforma operacao,
     IOperadorDaPlataforma operador,
@@ -55,9 +74,18 @@ public sealed class FuncionalidadesDaPlataforma(
 {
     private const int MaximoMotivo = 500;
 
-    /// <summary>The door the app asks (the server filter and the menu). Reads the rules on every call.</summary>
-    public async Task<IReadOnlySet<string>> LigadasAsync(Guid organizacaoId, Guid? unidadeId, CancellationToken cancellationToken = default) =>
-        ResolucaoDeFuncionalidades.Ligadas(await unidade.ExecutarAsync(regras.ListarAsync, cancellationToken), organizacaoId, unidadeId);
+    /// <summary>
+    /// The door the app asks (the server filter and the menu). Reads the rules on every call; the plan of the organization (<see cref="IPlanoDaOrganizacao"/>, in a unit of work of the organization) only when a
+    /// rule names a plan.
+    /// </summary>
+    public async Task<IReadOnlySet<string>> LigadasAsync(Guid organizacaoId, Guid? unidadeId, CancellationToken cancellationToken = default)
+    {
+        var todas = await unidade.ExecutarAsync(regras.ListarAsync, cancellationToken);
+        var plano = todas.Any(r => r.PlanoId is not null)
+            ? (await operacao.NaOrganizacaoAsync(organizacaoId, (_, ct) => planoDaOrganizacao.LerAsync(organizacaoId, ct), cancellationToken))?.Id
+            : null;
+        return ResolucaoDeFuncionalidades.Ligadas(todas, organizacaoId, unidadeId, plano);
+    }
 
     public async Task<ResultadoDaAcao<MatrizDeFuncionalidades>> ListarAsync(Guid administradorId, CancellationToken cancellationToken)
     {
@@ -66,6 +94,8 @@ public sealed class FuncionalidadesDaPlataforma(
         var visiveis = todas.Where(r => r.OrganizacaoId is null || meu.Permite(r.OrganizacaoId.Value)).ToList();
         var nomes = (await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken))).ToDictionary(o => o.Id, o => o.Nome);
         var autores = await unidade.ExecutarAsync(regras.NomesDosAutoresAsync, cancellationToken);
+        var planos = await unidade.ExecutarAsync(catalogo.ListarAsync, cancellationToken);
+        var nomesDosPlanos = planos.ToDictionary(p => p.Id, p => p.Nome);
         var unidades = new Dictionary<Guid, string>();
         foreach (var org in visiveis.Where(r => r.UnidadeId is not null).Select(r => r.OrganizacaoId!.Value).Distinct())
         {
@@ -87,9 +117,13 @@ public sealed class FuncionalidadesDaPlataforma(
                 r.Ligada,
                 r.Motivo,
                 autores.GetValueOrDefault(r.AdministradorId, ""),
-                r.AlteradaEm))
+                r.AlteradaEm,
+                r.PlanoId,
+                r.PlanoId is { } p && nomesDosPlanos.TryGetValue(p, out var np) ? np : null))
             .ToList();
-        return new ResultadoDaAcao<MatrizDeFuncionalidades>(StatusDaAcao.Feito, new MatrizDeFuncionalidades(CatalogoDeFuncionalidades.Todas, linhas, !meu.Restrito));
+        return new ResultadoDaAcao<MatrizDeFuncionalidades>(
+            StatusDaAcao.Feito,
+            new MatrizDeFuncionalidades(CatalogoDeFuncionalidades.Todas, linhas, !meu.Restrito, [.. planos.Select(p => new PlanoDaMatriz(p.Id, p.Nome, p.Ativo))]));
     }
 
     public async Task<ResultadoDaAcao<ResultadoDeFuncionalidade>> PreviaAsync(Guid administradorId, ComandoDeFuncionalidade comando, CancellationToken cancellationToken)
@@ -122,7 +156,7 @@ public sealed class FuncionalidadesDaPlataforma(
             {
                 await regras.TravarAsync(ct);
                 var todas = await regras.ListarAsync(ct);
-                var atual = todas.FirstOrDefault(r => r.Funcionalidade == chave && r.OrganizacaoId == comando.OrganizacaoId && r.UnidadeId == comando.UnidadeId);
+                var atual = todas.FirstOrDefault(r => r.Funcionalidade == chave && r.OrganizacaoId == comando.OrganizacaoId && r.UnidadeId == comando.UnidadeId && r.PlanoId == comando.PlanoId);
                 if ((atual is null && comando.Ligada is null) || (atual is not null && atual.Ligada == comando.Ligada))
                 {
                     return new ResultadoDaAcao<ResultadoDeFuncionalidade>(StatusDaAcao.JaEstava, new ResultadoDeFuncionalidade(0));
@@ -131,11 +165,11 @@ public sealed class FuncionalidadesDaPlataforma(
                 var afetadas = await ContarAsync(todas, comando, ct);
                 if (comando.Ligada is { } ligada)
                 {
-                    await regras.GravarAsync(new RegraDeFuncionalidade(chave, comando.OrganizacaoId, comando.UnidadeId, ligada, motivo, ator.AdministradorId, clock.UtcNow), ct);
+                    await regras.GravarAsync(new RegraDeFuncionalidade(chave, comando.OrganizacaoId, comando.UnidadeId, ligada, motivo, ator.AdministradorId, clock.UtcNow, comando.PlanoId), ct);
                 }
                 else
                 {
-                    await regras.RemoverAsync(chave, comando.OrganizacaoId, comando.UnidadeId, ct);
+                    await regras.RemoverAsync(chave, comando.OrganizacaoId, comando.UnidadeId, comando.PlanoId, ct);
                 }
 
                 await auditoria.RegistrarAsync(
@@ -145,8 +179,8 @@ public sealed class FuncionalidadesDaPlataforma(
                         UserId = ator.AdministradorId,
                         ObjectType = "funcionalidade",
                         ObjectId = chave,
-                        Before = new JsonObject { ["organizacaoId"] = comando.OrganizacaoId, ["unidadeId"] = comando.UnidadeId, ["ligada"] = atual?.Ligada },
-                        After = new JsonObject { ["organizacaoId"] = comando.OrganizacaoId, ["unidadeId"] = comando.UnidadeId, ["ligada"] = comando.Ligada, ["motivo"] = motivo, ["afetadas"] = afetadas },
+                        Before = new JsonObject { ["organizacaoId"] = comando.OrganizacaoId, ["unidadeId"] = comando.UnidadeId, ["planoId"] = comando.PlanoId, ["ligada"] = atual?.Ligada },
+                        After = new JsonObject { ["organizacaoId"] = comando.OrganizacaoId, ["unidadeId"] = comando.UnidadeId, ["planoId"] = comando.PlanoId, ["ligada"] = comando.Ligada, ["motivo"] = motivo, ["afetadas"] = afetadas },
                     },
                     ator.Ip,
                     ct);
@@ -157,22 +191,26 @@ public sealed class FuncionalidadesDaPlataforma(
 
     private async Task<int> ContarAsync(IReadOnlyList<RegraDeFuncionalidade> todas, ComandoDeFuncionalidade c, CancellationToken cancellationToken)
     {
-        var organizacoes = c.OrganizacaoId is { } so
-            ? [so]
-            : (await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken))).Select(o => o.Id).ToList();
-        return ResolucaoDeFuncionalidades.Afetadas(todas.ToList(), c.Funcionalidade!, c.OrganizacaoId, c.UnidadeId, c.Ligada, organizacoes);
+        var organizacoes = (await operador.ExecutarAsync(() => consulta.ResumosAsync(c.OrganizacaoId, cancellationToken))).ToDictionary(o => o.Id, o => o.Plano?.Id);
+        return ResolucaoDeFuncionalidades.Afetadas(todas.ToList(), c.Funcionalidade!, c.OrganizacaoId, c.UnidadeId, c.Ligada, organizacoes, c.PlanoId);
     }
 
     /// <summary>Input, scope and existence checks shared by the preview and the write; null = fine.</summary>
     private async Task<ResultadoDaAcao<ResultadoDeFuncionalidade>?> ValidarAsync(Guid administradorId, ComandoDeFuncionalidade c, bool exigeMotivo, CancellationToken cancellationToken)
     {
         var motivo = c.Motivo?.Trim();
-        if (!CatalogoDeFuncionalidades.Existe(c.Funcionalidade) || (c.UnidadeId is not null && c.OrganizacaoId is null) || (exigeMotivo && (motivo is null || motivo.Length is < 5 or > MaximoMotivo)))
+        if (!CatalogoDeFuncionalidades.Existe(c.Funcionalidade) || (c.UnidadeId is not null && c.OrganizacaoId is null) || (c.PlanoId is not null && c.OrganizacaoId is not null)
+            || (exigeMotivo && (motivo is null || motivo.Length is < 5 or > MaximoMotivo)))
         {
             return new ResultadoDaAcao<ResultadoDeFuncionalidade>(StatusDaAcao.Invalida);
         }
 
         var meu = await EscopoAsync(administradorId, cancellationToken);
+        if (c.PlanoId is { } planoId && await unidade.ExecutarAsync(ct => catalogo.ObterAsync(planoId, ct), cancellationToken) is null)
+        {
+            return new ResultadoDaAcao<ResultadoDeFuncionalidade>(StatusDaAcao.NaoEncontrada);
+        }
+
         if (c.OrganizacaoId is null)
         {
             return meu.Restrito ? new ResultadoDaAcao<ResultadoDeFuncionalidade>(StatusDaAcao.Recusada, Codigo: "escopo-insuficiente") : null;

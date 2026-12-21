@@ -22,6 +22,8 @@ internal sealed class RegraRow
     public Guid AdministradorId { get; set; }
 
     public DateTimeOffset AlteradaEm { get; set; }
+
+    public Guid? PlanoId { get; set; }
 }
 
 internal sealed class AutorRow
@@ -38,10 +40,11 @@ internal sealed class PostgresRegrasDeFuncionalidade : IRegrasDeFuncionalidade
     {
         await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
         var linhas = await context.Database.SqlQuery<RegraRow>($"""
-            SELECT funcionalidade AS "Funcionalidade", organizacao_id AS "OrganizacaoId", unidade_id AS "UnidadeId", ligada AS "Ligada", motivo AS "Motivo", administrador_id AS "AdministradorId", alterada_em AS "AlteradaEm"
+            SELECT funcionalidade AS "Funcionalidade", organizacao_id AS "OrganizacaoId", unidade_id AS "UnidadeId", ligada AS "Ligada", motivo AS "Motivo", administrador_id AS "AdministradorId", alterada_em AS "AlteradaEm",
+                   plano_id AS "PlanoId"
               FROM plataforma_funcionalidades
             """).ToListAsync(cancellationToken);
-        return [.. linhas.Select(l => new RegraDeFuncionalidade(l.Funcionalidade, l.OrganizacaoId, l.UnidadeId, l.Ligada, l.Motivo, l.AdministradorId, l.AlteradaEm))];
+        return [.. linhas.Select(l => new RegraDeFuncionalidade(l.Funcionalidade, l.OrganizacaoId, l.UnidadeId, l.Ligada, l.Motivo, l.AdministradorId, l.AlteradaEm, l.PlanoId))];
     }
 
     public async Task TravarAsync(CancellationToken cancellationToken)
@@ -56,19 +59,20 @@ internal sealed class PostgresRegrasDeFuncionalidade : IRegrasDeFuncionalidade
         await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
         await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO plataforma_funcionalidades (id, funcionalidade, organizacao_id, unidade_id, ligada, motivo, administrador_id, alterada_em)
-            VALUES ({EntityId.New().Value}, {regra.Funcionalidade}, {regra.OrganizacaoId}, {regra.UnidadeId}, {regra.Ligada}, {regra.Motivo}, {regra.AdministradorId}, {regra.AlteradaEm})
-            ON CONFLICT (funcionalidade, COALESCE(organizacao_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(unidade_id, '00000000-0000-0000-0000-000000000000'::uuid))
+            INSERT INTO plataforma_funcionalidades (id, funcionalidade, organizacao_id, unidade_id, plano_id, ligada, motivo, administrador_id, alterada_em)
+            VALUES ({EntityId.New().Value}, {regra.Funcionalidade}, {regra.OrganizacaoId}, {regra.UnidadeId}, {regra.PlanoId}, {regra.Ligada}, {regra.Motivo}, {regra.AdministradorId}, {regra.AlteradaEm})
+            ON CONFLICT (funcionalidade, COALESCE(organizacao_id, '00000000-0000-0000-0000-000000000000'::uuid), COALESCE(unidade_id, '00000000-0000-0000-0000-000000000000'::uuid),
+                         COALESCE(plano_id, '00000000-0000-0000-0000-000000000000'::uuid))
             DO UPDATE SET ligada = EXCLUDED.ligada, motivo = EXCLUDED.motivo, administrador_id = EXCLUDED.administrador_id, alterada_em = EXCLUDED.alterada_em
             """,
             cancellationToken);
     }
 
-    public async Task RemoverAsync(string funcionalidade, Guid? organizacaoId, Guid? unidadeId, CancellationToken cancellationToken)
+    public async Task RemoverAsync(string funcionalidade, Guid? organizacaoId, Guid? unidadeId, Guid? planoId, CancellationToken cancellationToken)
     {
         await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
         await context.Database.ExecuteSqlAsync(
-            $"DELETE FROM plataforma_funcionalidades WHERE funcionalidade = {funcionalidade} AND organizacao_id IS NOT DISTINCT FROM {organizacaoId} AND unidade_id IS NOT DISTINCT FROM {unidadeId}",
+            $"DELETE FROM plataforma_funcionalidades WHERE funcionalidade = {funcionalidade} AND organizacao_id IS NOT DISTINCT FROM {organizacaoId} AND unidade_id IS NOT DISTINCT FROM {unidadeId} AND plano_id IS NOT DISTINCT FROM {planoId}",
             cancellationToken);
     }
 

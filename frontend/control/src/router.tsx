@@ -12,7 +12,6 @@ import {
 import { Suspense, useEffect } from "react";
 import { aoEncerrarSessao, lerSessao, restaurar } from "./api";
 import { EntrarPage } from "./EntrarPage";
-import { type Caminho, telas } from "./menu";
 import { NovaSenhaPage } from "./NovaSenhaPage";
 import { Shell } from "./Shell";
 import { TelaPage } from "./TelaPage";
@@ -97,14 +96,6 @@ const appLayout = createRoute({
   component: Shell,
 });
 
-/** One empty route per item of the menu; the path is a literal so links and redirects stay typed. */
-const telaRoute = <P extends Caminho>(path: P) =>
-  createRoute({
-    getParentRoute: () => appLayout,
-    path,
-    component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path} />,
-  });
-
 /** The screen of the settings is its own chunk: the tabs, the sheet and the forms load only for who opens it (the entry stays under its budget). */
 const ConfiguracoesPage = lazyRouteComponent(
   () => import("./features/configuracoes/ConfiguracoesPage"),
@@ -126,6 +117,7 @@ const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes
 
 /** The plan catalog is its own chunk too (F4-0285). */
 const PlanosPage = lazyRouteComponent(() => import("./features/planos/PlanosPage"), "PlanosPage");
+const CobrancaPage = lazyRouteComponent(() => import("./features/cobranca/CobrancaPage"), "CobrancaPage");
 
 /** The audit screen is its own chunk too. */
 const FuncionalidadesPage = lazyRouteComponent(
@@ -179,7 +171,17 @@ const telaRoutes = [
       </TelaPage>
     ),
   }),
-  telaRoute("/cobranca"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/cobranca",
+    component: () => (
+      <TelaPage id="cobranca">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando a cobrança" />}>
+          <CobrancaPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   createRoute({
     getParentRoute: () => appLayout,
     path: "/planos",

@@ -26,6 +26,7 @@ public static class RecusasDaAssinatura
     public const string EstadoMudou = "estado-mudou";
     public const string AgendamentoInexistente = "agendamento-inexistente";
     public const string ConfirmacaoDiferente = "confirmacao-diferente";
+    public const string TravaDeEmergencia = "trava-de-emergencia";
 }
 
 /// <summary>
@@ -142,6 +143,34 @@ public static class MaquinaDaAssinatura
         }
 
         return ate <= agora || ate > agora.AddDays(MaximoDeDias) ? MudancaDaAssinatura.Nao(RecusasDaAssinatura.DataInvalida) : MudancaDaAssinatura.Ok(a with { ExcecaoAte = ate });
+    }
+
+    // ---- the payment (F4-0287) ----
+
+    /// <summary>Days a manual payment adds to the paid period (the prototype: "Soma 30 dias ao vencimento").</summary>
+    public const int DiasDoPeriodoPago = 30;
+
+    /// <summary>
+    /// A manual payment (F4-0287, story 43): the paid period runs <see cref="DiasDoPeriodoPago"/> days from the later of the current due date and now, so the organization is out of the delay, and a manual exception
+    /// is no longer needed. A suspended organization comes back to active (the edge "suspensa -> ativa: pagamento" of the table) unless <paramref name="reativar"/> is false; the emergency lock of the old suspension
+    /// is never lifted by a payment (only the super admin's reactivation does). Trial, blocked and ended organizations have no payment in the table.
+    /// </summary>
+    public static MudancaDaAssinatura RegistrarPagamento(AssinaturaDaOrganizacao a, DateTimeOffset agora, bool travaDeEmergencia, bool reativar)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        if (a.Estado is not (EstadosDaAssinatura.Ativa or EstadosDaAssinatura.Suspensa))
+        {
+            return MudancaDaAssinatura.Nao(RecusasDaAssinatura.TransicaoInvalida);
+        }
+
+        if (travaDeEmergencia)
+        {
+            return MudancaDaAssinatura.Nao(RecusasDaAssinatura.TravaDeEmergencia);
+        }
+
+        var base_ = a.PeriodoPagoAte is { } pago && pago > agora ? pago : agora;
+        var renovada = a with { PeriodoPagoAte = base_.AddDays(DiasDoPeriodoPago), ExcecaoAte = null };
+        return MudancaDaAssinatura.Ok(a.Estado == EstadosDaAssinatura.Suspensa && reativar ? Entrar(renovada, EstadosDaAssinatura.Ativa, null, agora, null) : renovada);
     }
 
     // ---- suspending, blocking, releasing, ending ----

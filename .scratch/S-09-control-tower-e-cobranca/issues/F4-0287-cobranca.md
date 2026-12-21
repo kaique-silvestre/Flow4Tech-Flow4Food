@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pagamento registrado tira a organização do atraso e da suspensão por inadimplência
 - [ ] Ajuste acima do limite do perfil é recusado

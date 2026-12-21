@@ -35,6 +35,9 @@ public static class PlataformaServices
         services.AddSingleton<IHistoricoDaAssinatura, PostgresHistoricoDaAssinatura>();
         services.AddSingleton<AssinaturasDaPlataforma>();
         services.AddSingleton<RotinaDaAssinatura>();
+        services.AddSingleton<IPortaDeCobranca, CobrancaManual>();
+        services.AddSingleton<IAjustesDeCobranca, PostgresAjustesDeCobranca>();
+        services.AddSingleton<CobrancaDaPlataforma>();
         services.AddSingleton<IUsuariosDaOrganizacao, PostgresUsuariosDaOrganizacao>();
         services.AddSingleton<Flow4Tech.Permissoes.Application.PerfisPelaPlataforma>();
         services.AddSingleton<UsuariosDasOrganizacoes>();
