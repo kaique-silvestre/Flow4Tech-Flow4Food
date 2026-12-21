@@ -65,12 +65,11 @@ public sealed class ConvitesTests
     [Fact]
     public async Task Accepting_over_the_plan_user_limit_is_refused_with_the_reason_and_keeps_the_invitation_valid()
     {
-        // The owner is the only active account and the plan allows one.
-        var servico = Criar(limiteDeUsuarios: 1);
-        await servico.ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
+        // Sent while the plan allowed two; by the time it is accepted the plan allows one and the owner is the only active account.
+        await Criar(limiteDeUsuarios: 2).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
         var token = TokenDoEmail(_email);
 
-        var recusado = await servico.AceitarAsync(token, Senha);
+        var recusado = await Criar(limiteDeUsuarios: 1).AceitarAsync(token, Senha);
 
         Assert.Equal(StatusAceite.LimiteDeUsuarios, recusado.Status);
         Assert.Equal((1, 1), (recusado.Usados, recusado.Limite));
