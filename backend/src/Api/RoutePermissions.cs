@@ -57,6 +57,7 @@ internal static class RoutePermissions
         "POST /refresh",
         "POST /logout",
         "POST /convites/aceitar",
+        "POST /impersonacao/entrar",
         "POST /recuperacao/solicitar",
         "POST /recuperacao/redefinir",
         "GET /login/google",

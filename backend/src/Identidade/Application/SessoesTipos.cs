@@ -39,14 +39,15 @@ public sealed record SessaoEmitida(
     string AccessToken,
     DateTimeOffset AccessExpiraEm,
     string RefreshToken,
-    DateTimeOffset SessaoExpiraEm)
+    DateTimeOffset SessaoExpiraEm,
+    ImpersonacaoParaOCliente? Impersonacao = null)
 {
     /// <summary>The refresh token is a secret: it prints as a placeholder.</summary>
     public override string ToString() => "[sessao emitida]";
 }
 
 /// <summary>The authenticated session of a request, read from the database on every request.</summary>
-public sealed record SessaoAutenticada(Guid SessaoId, Guid ContaId, Guid OrganizacaoId, Guid? UnidadeAtivaId, bool DeveTrocarSenha);
+public sealed record SessaoAutenticada(Guid SessaoId, Guid ContaId, Guid OrganizacaoId, Guid? UnidadeAtivaId, bool DeveTrocarSenha, ImpersonacaoDaRequisicao? Impersonacao = null);
 
 public sealed record SessaoResumo(Guid Id, Guid ContaId, Guid? UnidadeAtivaId, DateTimeOffset CriadaEm, DateTimeOffset UltimaAtividadeEm, DateTimeOffset ExpiraEm, string? Ip, string? Agente, bool Atual);
 
@@ -91,11 +92,16 @@ public sealed record SessaoParaRequisicao(
     DateTimeOffset ExpiraInatividadeEm,
     DateTimeOffset ExpiraEm,
     DateTimeOffset? RevogadaEm,
-    bool OrganizacaoSuspensa = false)
+    bool OrganizacaoSuspensa = false,
+    ImpersonacaoDaRequisicao? Impersonacao = null)
 {
-    /// <summary>Not revoked, inside both clocks, the account active, its credential version still the one the session was started with and the organization not suspended (F4-0250; read from the row on every call, so a suspension made by another process holds at once).</summary>
+    /// <summary>
+    /// Not revoked, inside both clocks, the account active, its credential version still the one the session was started with and the organization not suspended (F4-0250; read from the row on every
+    /// call, so a suspension made by another process holds at once). An IMPERSONATION works in any state of the organization (F4-0288, story 59): a suspended one does not end it, the clock of the
+    /// session (set to the end of the impersonation) and the revocation do.
+    /// </summary>
     public bool EstaViva(DateTimeOffset agora) =>
-        RevogadaEm is null && agora < ExpiraInatividadeEm && agora < ExpiraEm && ContaAtiva && VersaoCredencialDaSessao == VersaoCredencialDaConta && !OrganizacaoSuspensa;
+        RevogadaEm is null && agora < ExpiraInatividadeEm && agora < ExpiraEm && ContaAtiva && VersaoCredencialDaSessao == VersaoCredencialDaConta && (!OrganizacaoSuspensa || Impersonacao is not null);
 }
 
 public sealed record NovaSessao(
@@ -109,7 +115,8 @@ public sealed record NovaSessao(
     DateTimeOffset ExpiraInatividadeEm,
     DateTimeOffset ExpiraEm,
     string? Ip,
-    string? Agente);
+    string? Agente,
+    Guid? ImpersonacaoId = null);
 
 public sealed record RefreshEncontrado(Guid Id, Guid SessaoId, DateTimeOffset? UsadoEm);
 
@@ -143,6 +150,9 @@ public interface ISessaoStore
     Task<int> RevogarVivasDaOrganizacaoAsync(Guid organizacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
 
     Task DefinirUnidadeAtivaAsync(Guid organizacaoId, Guid sessaoId, Guid unidadeId, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every LIVE session opened by the impersonation and returns how many (F4-0288).</summary>
+    Task<int> RevogarDaImpersonacaoAsync(Guid organizacaoId, Guid impersonacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
 
     Task<SessaoParaListar?> ObterVivaAsync(Guid organizacaoId, Guid sessaoId, DateTimeOffset agora, CancellationToken cancellationToken);
 

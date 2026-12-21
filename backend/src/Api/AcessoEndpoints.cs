@@ -62,6 +62,7 @@ internal static class AcessoEndpoints
             })
             .WithName("criarConvite")
             .RequireSession()
+            .DenyDuringImpersonation()
             .RequirePermission(UsuarioPermissions.Convidar)
             .WithBodyLimit(CredentialBody)
             .Produces<ConviteResponse>(StatusCodes.Status201Created)
@@ -175,6 +176,7 @@ internal static class AcessoEndpoints
             })
             .WithName("redefinirAcessoDaConta")
             .RequireSession()
+            .DenyDuringImpersonation()
             .RequirePermission(UsuarioPermissions.RedefinirAcesso)
             .WithBodyLimit(SmallBody)
             .Produces<CredencialTemporariaResponse>()
@@ -254,7 +256,8 @@ internal static class AcessoEndpoints
                 }
             })
             .WithName("iniciarVinculoGoogle")
-            .RequireSession(allowWithoutUnit: true) // linking concerns the account, not a unit: a person just invited has no unit yet
+            .RequireSession(allowWithoutUnit: true)
+            .DenyDuringImpersonation() // linking concerns the account, not a unit: a person just invited has no unit yet
             .RequirePermission(ContaPermissions.GerirGoogle)
             .WithBodyLimit(CredentialBody)
             .Produces<IniciarGoogleResponse>()
@@ -269,6 +272,7 @@ internal static class AcessoEndpoints
                 await google.DesvincularAsync(request, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("desvincularGoogle")
             .RequireSession(allowWithoutUnit: true)
+            .DenyDuringImpersonation()
             .RequirePermission(ContaPermissions.GerirGoogle)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)

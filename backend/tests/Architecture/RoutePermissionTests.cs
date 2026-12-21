@@ -91,7 +91,7 @@ public sealed class RoutePermissionTests
         var publicOnes = endpoints.OfType<RouteEndpoint>().Where(e => e.Metadata.GetMetadata<SessionRequiredMetadata>() is null && e.Metadata.GetMetadata<ControlRouteMetadata>() is null && !RoutePermissions.Allowlist.Contains(e.RoutePattern.RawText ?? ""))
             .Select(KeyOf).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(
-            ["GET /login/google", "GET /login/google/retorno", "GET /version", "POST /convites/aceitar", "POST /login", "POST /logout", "POST /recuperacao/redefinir", "POST /recuperacao/solicitar", "POST /refresh"],
+            ["GET /login/google", "GET /login/google/retorno", "GET /version", "POST /convites/aceitar", "POST /impersonacao/entrar", "POST /login", "POST /logout", "POST /recuperacao/redefinir", "POST /recuperacao/solicitar", "POST /refresh"],
             publicOnes);
     }
 

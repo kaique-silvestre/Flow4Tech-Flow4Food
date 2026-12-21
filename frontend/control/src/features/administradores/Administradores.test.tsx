@@ -74,6 +74,7 @@ const ficha = (resumo: typeof bia) => ({
   sessoesAtivas: 2,
   desativadoEm: null,
   desativadoPor: null,
+  permissoes: [] as string[],
 });
 
 describe("lista de administradores", () => {

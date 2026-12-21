@@ -28,8 +28,8 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
         await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
         await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO sessoes (id, organizacao_id, conta_id, unidade_ativa_id, familia_id, deve_trocar_senha, versao_credencial, criada_em, ultima_atividade_em, expira_inatividade_em, expira_em, ip, agente)
-            VALUES ({sessao.Id}, {organizacaoId}, {sessao.ContaId}, {sessao.UnidadeAtivaId}, {sessao.FamiliaId}, {sessao.DeveTrocarSenha}, {sessao.VersaoCredencial}, {sessao.CriadaEm}, {sessao.CriadaEm}, {sessao.ExpiraInatividadeEm}, {sessao.ExpiraEm}, {sessao.Ip}, {sessao.Agente})
+            INSERT INTO sessoes (id, organizacao_id, conta_id, unidade_ativa_id, familia_id, deve_trocar_senha, versao_credencial, criada_em, ultima_atividade_em, expira_inatividade_em, expira_em, ip, agente, impersonacao_id)
+            VALUES ({sessao.Id}, {organizacaoId}, {sessao.ContaId}, {sessao.UnidadeAtivaId}, {sessao.FamiliaId}, {sessao.DeveTrocarSenha}, {sessao.VersaoCredencial}, {sessao.CriadaEm}, {sessao.CriadaEm}, {sessao.ExpiraInatividadeEm}, {sessao.ExpiraEm}, {sessao.Ip}, {sessao.Agente}, {sessao.ImpersonacaoId})
             """,
             cancellationToken);
     }
@@ -49,7 +49,9 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                          where s.Id == sessaoId
                          join c in context.Contas.AsNoTracking() on s.ContaId equals c.Id
                          join o in context.Organizacoes.AsNoTracking() on s.OrganizacaoId equals o.Id
-                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null })
+                         join i in context.Impersonacoes.AsNoTracking() on s.ImpersonacaoId equals i.Id into impersonacoes
+                         from i in impersonacoes.DefaultIfEmpty()
+                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null, Impersonacao = i })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
             ? null
@@ -65,7 +67,8 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                 row.Session.ExpiraInatividadeEm,
                 row.Session.ExpiraEm,
                 row.Session.RevogadaEm,
-                row.Suspensa);
+                row.Suspensa,
+                row.Impersonacao is null ? null : new ImpersonacaoDaRequisicao(row.Impersonacao.Id, row.Impersonacao.AdministradorId, row.Impersonacao.Modo));
     }
 
     public async Task<RefreshEncontrado?> ObterRefreshTravadoAsync(Guid organizacaoId, byte[] hash, CancellationToken cancellationToken)
@@ -131,6 +134,14 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
             cancellationToken);
     }
 
+    public async Task<int> RevogarDaImpersonacaoAsync(Guid organizacaoId, Guid impersonacaoId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE sessoes SET revogada_em = {agora}, revogada_motivo = {motivo} WHERE impersonacao_id = {impersonacaoId} AND revogada_em IS NULL",
+            cancellationToken);
+    }
+
     public async Task RevogarTodasDaContaAsync(Guid organizacaoId, Guid contaId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken) =>
         await RevogarOutrasDaContaAsync(organizacaoId, contaId, Guid.Empty, motivo, agora, cancellationToken);
 
@@ -177,4 +188,141 @@ public sealed class OutboxEventosDeSeguranca(OutboxWriter outbox) : IEventosDeSe
         ArgumentNullException.ThrowIfNull(organization);
         return outbox.AddAsync(TenantUnitOfWork.Require(organization.OrganizationId), organization, evento, cancellationToken);
     }
+}
+
+internal sealed class ImpersonacaoGuardadaRow
+{
+    public Guid Id { get; set; }
+
+    public Guid ContaId { get; set; }
+
+    public Guid AdministradorId { get; set; }
+
+    public string AdministradorNome { get; set; } = "";
+
+    public string Modo { get; set; } = "";
+
+    public string? Motivo { get; set; }
+
+    public int? Minutos { get; set; }
+
+    public DateTimeOffset CodigoExpiraEm { get; set; }
+
+    public DateTimeOffset? EntradaEm { get; set; }
+
+    public DateTimeOffset? FimEm { get; set; }
+
+    public DateTimeOffset? EncerradaEm { get; set; }
+}
+
+internal sealed class ImpersonacaoAbertaRow
+{
+    public Guid Id { get; set; }
+
+    public Guid AdministradorId { get; set; }
+
+    public string AdministradorNome { get; set; } = "";
+
+    public Guid ContaId { get; set; }
+
+    public string Modo { get; set; } = "";
+
+    public DateTimeOffset? EntradaEm { get; set; }
+
+    public DateTimeOffset? FimEm { get; set; }
+
+    public DateTimeOffset CodigoExpiraEm { get; set; }
+}
+
+internal sealed class FaixaRow
+{
+    public Guid Id { get; set; }
+
+    public string AdministradorNome { get; set; } = "";
+
+    public string OrganizacaoNome { get; set; } = "";
+
+    public string UsuarioNome { get; set; } = "";
+
+    public string Modo { get; set; } = "";
+
+    public DateTimeOffset FimEm { get; set; }
+}
+
+internal sealed class NomesRow
+{
+    public string Usuario { get; set; } = "";
+
+    public string Organizacao { get; set; } = "";
+}
+
+/// <summary>Impersonations on PostgreSQL (F4-0288). Joins the caller's unit of work; RLS filters, nothing filters on <c>organizacao_id</c> by hand.</summary>
+public sealed class PostgresImpersonacaoStore : IImpersonacaoStore
+{
+    public async Task InserirAsync(Guid organizacaoId, NovaImpersonacao nova, byte[] codigoHash, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(nova);
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO impersonacoes (id, organizacao_id, administrador_id, administrador_nome, conta_id, modo, motivo, minutos, codigo_hash, criada_em, codigo_expira_em)
+            VALUES ({nova.Id}, {organizacaoId}, {nova.AdministradorId}, {nova.AdministradorNome}, {nova.ContaId}, {nova.Modo}, {nova.Motivo}, {nova.Minutos}, {codigoHash}, {nova.CriadaEm}, {nova.CodigoExpiraEm})
+            """,
+            cancellationToken);
+    }
+
+    public async Task<ImpersonacaoGuardada?> ObterPorCodigoTravadoAsync(Guid organizacaoId, byte[] codigoHash, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var rows = await context.Database.SqlQuery<ImpersonacaoGuardadaRow>($"SELECT id AS \"Id\", conta_id AS \"ContaId\", administrador_id AS \"AdministradorId\", administrador_nome AS \"AdministradorNome\", modo AS \"Modo\", motivo AS \"Motivo\", minutos AS \"Minutos\", codigo_expira_em AS \"CodigoExpiraEm\", entrada_em AS \"EntradaEm\", fim_em AS \"FimEm\", encerrada_em AS \"EncerradaEm\" FROM impersonacoes WHERE codigo_hash = {codigoHash} FOR UPDATE").ToListAsync(cancellationToken);
+        return rows.Count == 0 ? null : Guardada(rows[0]);
+    }
+
+    public async Task<ImpersonacaoGuardada?> ObterAsync(Guid organizacaoId, Guid impersonacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var rows = await context.Database.SqlQuery<ImpersonacaoGuardadaRow>($"SELECT id AS \"Id\", conta_id AS \"ContaId\", administrador_id AS \"AdministradorId\", administrador_nome AS \"AdministradorNome\", modo AS \"Modo\", motivo AS \"Motivo\", minutos AS \"Minutos\", codigo_expira_em AS \"CodigoExpiraEm\", entrada_em AS \"EntradaEm\", fim_em AS \"FimEm\", encerrada_em AS \"EncerradaEm\" FROM impersonacoes WHERE id = {impersonacaoId}").ToListAsync(cancellationToken);
+        return rows.Count == 0 ? null : Guardada(rows[0]);
+    }
+
+    public async Task MarcarEntradaAsync(Guid organizacaoId, Guid impersonacaoId, DateTimeOffset entradaEm, DateTimeOffset fimEm, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync($"UPDATE impersonacoes SET entrada_em = {entradaEm}, fim_em = {fimEm} WHERE id = {impersonacaoId} AND entrada_em IS NULL", cancellationToken);
+    }
+
+    public async Task<bool> EncerrarAsync(Guid organizacaoId, Guid impersonacaoId, string por, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return await context.Database.ExecuteSqlAsync($"UPDATE impersonacoes SET encerrada_em = {agora}, encerrada_por = {por} WHERE id = {impersonacaoId} AND encerrada_em IS NULL", cancellationToken) == 1;
+    }
+
+    public async Task<IReadOnlyList<ImpersonacaoAberta>> ListarAbertasAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var rows = await context.Database
+            .SqlQuery<ImpersonacaoAbertaRow>($"SELECT id AS \"Id\", administrador_id AS \"AdministradorId\", administrador_nome AS \"AdministradorNome\", conta_id AS \"ContaId\", modo AS \"Modo\", entrada_em AS \"EntradaEm\", fim_em AS \"FimEm\", codigo_expira_em AS \"CodigoExpiraEm\" FROM impersonacoes WHERE encerrada_em IS NULL ORDER BY criada_em, id")
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new ImpersonacaoAberta(r.Id, r.AdministradorId, r.AdministradorNome, r.ContaId, r.Modo, r.EntradaEm, r.FimEm, r.CodigoExpiraEm))];
+    }
+
+    public async Task<ImpersonacaoParaOCliente?> ObterParaOClienteAsync(Guid organizacaoId, Guid impersonacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var rows = await context.Database
+            .SqlQuery<FaixaRow>($"SELECT i.id AS \"Id\", i.administrador_nome AS \"AdministradorNome\", o.nome AS \"OrganizacaoNome\", c.nome AS \"UsuarioNome\", i.modo AS \"Modo\", i.fim_em AS \"FimEm\" FROM impersonacoes i JOIN organizacoes o ON o.id = i.organizacao_id JOIN contas c ON c.organizacao_id = i.organizacao_id AND c.id = i.conta_id WHERE i.id = {impersonacaoId} AND i.fim_em IS NOT NULL")
+            .ToListAsync(cancellationToken);
+        return rows.Count == 0 ? null : new ImpersonacaoParaOCliente(rows[0].Id, rows[0].AdministradorNome, rows[0].OrganizacaoNome, rows[0].UsuarioNome, rows[0].Modo, rows[0].FimEm);
+    }
+
+    public async Task<(string Usuario, string Organizacao)?> NomesAsync(Guid organizacaoId, Guid contaId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var rows = await context.Database
+            .SqlQuery<NomesRow>($"SELECT c.nome AS \"Usuario\", o.nome AS \"Organizacao\" FROM contas c JOIN organizacoes o ON o.id = c.organizacao_id WHERE c.id = {contaId}")
+            .ToListAsync(cancellationToken);
+        return rows.Count == 0 ? null : (rows[0].Usuario, rows[0].Organizacao);
+    }
+
+    private static ImpersonacaoGuardada Guardada(ImpersonacaoGuardadaRow r) => new(r.Id, r.ContaId, r.AdministradorId, r.AdministradorNome, r.Modo, r.Motivo, r.Minutos, r.CodigoExpiraEm, r.EntradaEm, r.FimEm, r.EncerradaEm);
 }

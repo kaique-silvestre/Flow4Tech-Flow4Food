@@ -128,6 +128,7 @@ public static class IdentidadeServices
         services.AddSingleton<PostgresSessaoStore>();
         services.AddSingleton<ISessaoStore>(provider => provider.GetRequiredService<PostgresSessaoStore>());
         services.AddSingleton<IRevogacaoDeSessoes>(provider => provider.GetRequiredService<PostgresSessaoStore>());
+        services.AddSingleton<IImpersonacaoStore, PostgresImpersonacaoStore>();
         services.AddSingleton<IConvitesStore, PostgresConvitesStore>();
         services.AddSingleton<IRecuperacoesStore, PostgresRecuperacoesStore>();
         services.AddSingleton<IIdentidadesExternasStore, PostgresIdentidadesExternasStore>();

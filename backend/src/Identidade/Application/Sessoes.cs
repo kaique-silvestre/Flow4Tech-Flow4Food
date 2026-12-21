@@ -15,7 +15,7 @@ namespace Flow4Tech.Identidade.Application;
 /// <para>Nothing here reads the HTTP request: the host passes strings and gets strings. Every method opens (or joins) a unit of work of the organization it is about; the
 /// organization comes from a SIGNED token or from the refresh token's locator, and RLS refuses anything that does not match a real row.</para>
 /// </summary>
-public sealed class Sessoes(
+public sealed partial class Sessoes(
     IUnitOfWork unitOfWork,
     ISessaoStore store,
     IContaStore contas,
@@ -25,7 +25,9 @@ public sealed class Sessoes(
     IEventosDeSeguranca eventos,
     IClock clock,
     ISettings settings,
-    IAcessosConhecidos acessos)
+    IAcessosConhecidos acessos,
+    IImpersonacaoStore impersonacoes,
+    IChaveDeImpersonacao? chaveDeImpersonacao = null)
 {
     private const string RefreshPrefix = "r1";
 
@@ -132,7 +134,7 @@ public sealed class Sessoes(
         return Emitida(sessao.Id, contaId, organizacaoId, active, deveTrocarSenha, versaoCredencial, sessao.ExpiraEm, refresh, now);
     }
 
-    private SessaoEmitida Emitida(Guid sessaoId, Guid contaId, Guid organizacaoId, Guid? unidade, bool deveTrocarSenha, int versaoCredencial, DateTimeOffset expiraEm, string refresh, DateTimeOffset now) =>
+    private SessaoEmitida Emitida(Guid sessaoId, Guid contaId, Guid organizacaoId, Guid? unidade, bool deveTrocarSenha, int versaoCredencial, DateTimeOffset expiraEm, string refresh, DateTimeOffset now, ImpersonacaoParaOCliente? impersonacao = null) =>
         new(
             sessaoId,
             contaId,
@@ -142,7 +144,8 @@ public sealed class Sessoes(
             tokens.EmitirAcesso(RealmDeToken.App, new ClaimsDeAcesso(contaId, organizacaoId, sessaoId, versaoCredencial)),
             now + tokens.ValidadeDoAcesso,
             refresh,
-            expiraEm);
+            expiraEm,
+            impersonacao);
 
     // ---- every request --------------------------------------------------------------------------------------------------------------------------
 
@@ -166,6 +169,12 @@ public sealed class Sessoes(
                 var now = clock.UtcNow;
                 if (sessao is null || sessao.ContaId != claims.ContaId || sessao.VersaoCredencialDaSessao != claims.VersaoCredencial || !sessao.EstaViva(now))
                 {
+                    if (sessao is { Impersonacao: { } terminada, RevogadaEm: null } && sessao.ExpiraEm <= now)
+                    {
+                        // The clock of an impersonation ran out: nothing runs at that second, so the exit is recorded when the session is first refused after it.
+                        await FecharAsync(OrganizationContext.WithoutUnit(claims.OrganizacaoId), claims.OrganizacaoId, terminada.Id, terminada.AdministradorId, sessao.ContaId, sessao.Id, "tempo", now, null, ct, sessao.ExpiraEm);
+                    }
+
                     return null;
                 }
 
@@ -176,7 +185,7 @@ public sealed class Sessoes(
                     await store.TocarAtividadeAsync(claims.OrganizacaoId, sessao.Id, now, Min(now + relogios.Inatividade, sessao.ExpiraEm), ct);
                 }
 
-                return new SessaoAutenticada(sessao.Id, sessao.ContaId, claims.OrganizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha);
+                return new SessaoAutenticada(sessao.Id, sessao.ContaId, claims.OrganizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha, sessao.Impersonacao);
             },
             cancellationToken);
     }
@@ -231,7 +240,8 @@ public sealed class Sessoes(
                 await store.InserirRefreshAsync(organizacaoId, EntityId.New().Value, sessao.Id, nextHash, now, ct);
                 var relogios = await ConfiguracoesDeIdentidade.RelogiosAsync(settings, organizacaoId, now, ct);
                 await store.TocarAtividadeAsync(organizacaoId, sessao.Id, now, Min(now + relogios.Inatividade, sessao.ExpiraEm), ct);
-                var emitida = Emitida(sessao.Id, sessao.ContaId, organizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha, sessao.VersaoCredencialDaSessao, sessao.ExpiraEm, next, now);
+                var faixa = sessao.Impersonacao is { } imp ? await impersonacoes.ObterParaOClienteAsync(organizacaoId, imp.Id, ct) : null;
+                var emitida = Emitida(sessao.Id, sessao.ContaId, organizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha, sessao.VersaoCredencialDaSessao, sessao.ExpiraEm, next, now, faixa);
                 return new ResultadoRenovacao(StatusRenovacao.Renovada, emitida);
             },
             cancellationToken);

@@ -8,11 +8,11 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Ato durante a impersonação grava o administrador real como ator
-- [ ] Modo leitura recusa toda escrita no servidor; sessão expira no limite
-- [ ] Pedido fora da política (organização, modo, tempo, motivo) é recusado
-- [ ] A organização vê entrada e saída na auditoria dela
-- [ ] Funciona com a organização bloqueada
-- [ ] Chave global encerra as sessões de impersonação abertas
+- [x] Ato durante a impersonação grava o administrador real como ator
+- [x] Modo leitura recusa toda escrita no servidor; sessão expira no limite
+- [x] Pedido fora da política (organização, modo, tempo, motivo) é recusado
+- [x] A organização vê entrada e saída na auditoria dela
+- [x] Funciona com a organização bloqueada
+- [x] Chave global encerra as sessões de impersonação abertas

@@ -4,6 +4,9 @@ import { useSyncExternalStore } from "react";
 
 type SessaoResponse = components["schemas"]["SessaoResponse"];
 
+/** An administrator of the platform inside the account of a person (F4-0288): what the fixed strip shows. Names only; the server enforces the mode and the end. */
+type Impersonacao = NonNullable<SessaoResponse["impersonacao"]>;
+
 export type EstadoDaSessao =
   | { status: "desconhecida" }
   | { status: "anonima" }
@@ -15,6 +18,8 @@ export type EstadoDaSessao =
       deveTrocarSenha: boolean;
       requerSelecaoDeUnidade: boolean;
       unidadeAtivaId: string | null;
+      /** Null for a person signed in with their own password. */
+      impersonacao: Impersonacao | null;
     };
 
 const CSRF = { "X-F4T-Csrf": "1" } as const;
@@ -98,6 +103,7 @@ function deResposta(r: SessaoResponse): EstadoDaSessao {
     deveTrocarSenha: r.deveTrocarSenha,
     requerSelecaoDeUnidade: r.requerSelecaoDeUnidade,
     unidadeAtivaId: r.unidadeAtivaId ?? null,
+    impersonacao: r.impersonacao ?? null,
   };
 }
 
@@ -226,6 +232,34 @@ export async function entrar(credenciais: Credenciais): Promise<ResultadoDeEntra
   } catch {
     return { tipo: "erro" };
   }
+}
+
+export type ResultadoDaImpersonacao = "ok" | "invalida" | "desligada" | "erro";
+
+/** Exchanges the one-time code of the Control Tower for the impersonation session (F4-0288). The code is in the body of a POST, never in a URL the server sees. */
+export async function entrarComCodigo(codigo: string): Promise<ResultadoDaImpersonacao> {
+  try {
+    const { data, response } = await api.POST("/impersonacao/entrar", { body: { codigo }, headers: CSRF });
+    if (data) {
+      definir(deResposta(data));
+      return "ok";
+    }
+
+    return response.status === 409 ? "desligada" : response.status === 401 ? "invalida" : "erro";
+  } catch {
+    return "erro";
+  }
+}
+
+/** Ends the impersonation (the strip's button): the server revokes the session and the device forgets everything of the person. */
+export async function encerrarImpersonacao(): Promise<void> {
+  try {
+    await api.POST("/impersonacao/encerrar", { headers: CSRF });
+  } catch {
+    // Unreachable server: the device forgets the session anyway; the server clock ends it.
+  }
+
+  definir({ status: "anonima" });
 }
 
 export async function sair(): Promise<void> {

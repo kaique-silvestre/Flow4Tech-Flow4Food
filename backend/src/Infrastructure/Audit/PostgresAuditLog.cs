@@ -76,7 +76,8 @@ public sealed class PostgresAuditLog(TenantDatabase tenant, IClock clock) : IAud
             Correlation.Current,
             AuditHash.ToMicroseconds(clock.UtcNow),
             (last?.Sequencia ?? 0) + 1,
-            last?.Hash);
+            last?.Hash,
+            entry.AdministratorId);
 
         context.Registros.Add(new AuditRow
         {
@@ -85,6 +86,7 @@ public sealed class PostgresAuditLog(TenantDatabase tenant, IClock clock) : IAud
             UnidadeId = data.UnitId,
             UsuarioId = data.UserId,
             SessaoId = data.SessionId,
+            AdministradorId = data.AdministratorId,
             Acao = data.Action,
             ObjetoTipo = data.ObjectType,
             ObjetoId = data.ObjectId,

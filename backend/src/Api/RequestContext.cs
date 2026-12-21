@@ -1,3 +1,4 @@
+using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
 
@@ -13,6 +14,12 @@ internal sealed class SessionRequiredMetadata(bool allowWithoutUnit, bool allowP
     public bool AllowPasswordChangePending { get; } = allowPasswordChangePending;
 }
 
+/// <summary>Endpoint metadata (F4-0288): the route stays closed to an impersonation session in EVERY mode, because it hands out or changes a credential (password, Google link, temporary credential, invitation).</summary>
+internal sealed class DeniedDuringImpersonationMetadata;
+
+/// <summary>Endpoint metadata (F4-0288): the route is a write by its method but is allowed in a read-only impersonation (ending the impersonation itself).</summary>
+internal sealed class AllowedInReadOnlyImpersonationMetadata;
+
 internal static class RequestContextExtensions
 {
     /// <summary>
@@ -25,6 +32,24 @@ internal static class RequestContextExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.Add(endpoint => endpoint.Metadata.Add(new SessionRequiredMetadata(allowWithoutUnit, allowPasswordChangePending)));
+        return builder;
+    }
+
+    /// <summary>Closes the route to impersonation sessions in every mode (credentials and secrets: story 58). Always together with <see cref="RequireSession{TBuilder}"/>.</summary>
+    public static TBuilder DenyDuringImpersonation<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Add(endpoint => endpoint.Metadata.Add(new DeniedDuringImpersonationMetadata()));
+        return builder;
+    }
+
+    /// <summary>Lets a POST through a read-only impersonation (only the route that ends the impersonation).</summary>
+    public static TBuilder AllowInReadOnlyImpersonation<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Add(endpoint => endpoint.Metadata.Add(new AllowedInReadOnlyImpersonationMetadata()));
         return builder;
     }
 }
@@ -40,6 +65,9 @@ internal sealed class RequestContextAccessor : IRequestContext
     public Guid SessionId => (_session ?? throw NotResolved()).SessionId;
 
     public OrganizationContext Organization => _organization ?? throw NotResolved();
+
+    /// <summary>The platform administrator behind an impersonation session (F4-0288); null in a normal session. Audit records name it as the real actor.</summary>
+    public Guid? ImpersonatedBy => _session?.Impersonation?.AdministradorId;
 
     public AuthenticatedSession Session => _session ?? throw NotResolved();
 
@@ -85,6 +113,11 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
             return;
         }
 
+        if (session.Impersonation is { } impersonation && !await ImpersonationAllowedAsync(context, impersonation))
+        {
+            return;
+        }
+
         OrganizationContext organization;
         if (session.ActiveUnitId is { } unitId)
         {
@@ -111,4 +144,36 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
         context.RequestServices.GetRequiredService<RequestContextAccessor>().Set(session, organization);
         await next(context);
     }
+
+    /// <summary>
+    /// F4-0288. The server, not the front, refuses: a read-only impersonation never writes (every method but GET/HEAD/OPTIONS is a 403 <c>impersonacao-somente-leitura</c>, but the route that ends it), and no mode reaches the
+    /// routes that hand out or change a credential. The refusal is the answer; nothing was run.
+    /// </summary>
+    private static async Task<bool> ImpersonationAllowedAsync(HttpContext context, ImpersonacaoDaRequisicao impersonation)
+    {
+        var metadata = context.GetEndpoint()!.Metadata;
+        if (metadata.GetMetadata<DeniedDuringImpersonationMetadata>() is not null)
+        {
+            await Refuse(context, "impersonacao-sem-credenciais");
+            return false;
+        }
+
+        var safe = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) || HttpMethods.IsOptions(context.Request.Method);
+        if (impersonation.SomenteLeitura && !safe && metadata.GetMetadata<AllowedInReadOnlyImpersonationMetadata>() is null)
+        {
+            await Refuse(context, "impersonacao-somente-leitura");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static Task Refuse(HttpContext context, string code)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return context.Response.WriteAsJsonAsync(new ImpersonationRefusal(code));
+    }
 }
+
+/// <summary>The body of the refusal of an impersonation session: a stable code the app translates; never a reason beyond it.</summary>
+internal sealed record ImpersonationRefusal(string Codigo);

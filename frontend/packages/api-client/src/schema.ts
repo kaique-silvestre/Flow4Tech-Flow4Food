@@ -212,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/impersonacao/entrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["impersonacaoEntrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/impersonacao/encerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["impersonacaoEncerrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/login": {
         parameters: {
             query?: never;
@@ -493,6 +525,38 @@ export interface paths {
         };
         get?: never;
         put: operations["controlDefinirLimiteDeUnidades"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/impersonacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlImpersonacaoSituacao"];
+        put?: never;
+        post: operations["controlPedirImpersonacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/administradores/{id}/politica-de-impersonacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlPoliticaDeImpersonacao"];
+        put: operations["controlDefinirPoliticaDeImpersonacao"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5830,6 +5894,12 @@ export interface components {
         DefinirOverridesRequest: {
             regras: null | components["schemas"]["RegraDto"][];
         };
+        DefinirPoliticaDeImpersonacaoRequest: {
+            permiteEscrita: null | boolean;
+            /** Format: int32 */
+            minutosMaximos: null | number | string;
+            motivoObrigatorio: null | boolean;
+        };
         DefinirPrecoDaUnidadeRequest: {
             /** Format: int64 */
             precoCentavos: number | string;
@@ -6024,6 +6094,9 @@ export interface components {
             medida?: null | string;
             /** Format: int64 */
             valorTotalCentavos?: null | number | string;
+        };
+        EntrarImpersonacaoRequest: {
+            codigo: null | string;
         };
         EquipeErro: {
             codigo: string;
@@ -6339,6 +6412,41 @@ export interface components {
             /** Format: int32 */
             total: number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        ImpersonacaoPedidaResponse: {
+            /** Format: uuid */
+            impersonacaoId: string;
+            codigo: string;
+            /** Format: date-time */
+            expiraEm: string;
+            usuarioNome: string;
+            modo: string;
+            /** Format: int32 */
+            minutos: null | number | string;
+            urlDoApp: null | string;
+        };
+        ImpersonacaoRecusaResponse: {
+            codigo: string;
+        };
+        ImpersonacaoResponse: {
+            /** Format: uuid */
+            id: string;
+            administradorNome: string;
+            organizacaoNome: string;
+            usuarioNome: string;
+            modo: string;
+            /** Format: date-time */
+            fimEm: string;
+        };
+        ImpersonacaoSituacaoResponse: {
+            permitido: boolean;
+            razao: null | string;
+            livre: boolean;
+            permiteEscrita: boolean;
+            /** Format: int32 */
+            minutosMaximos: null | number | string;
+            motivoObrigatorio: boolean;
+            desligada: boolean;
         };
         ImportacaoAplicadaDto: {
             /** Format: uuid */
@@ -7428,6 +7536,14 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: null | number | string;
         };
+        PedirImpersonacaoRequest: {
+            /** Format: uuid */
+            contaId: null | string;
+            modo: null | string;
+            /** Format: int32 */
+            minutos: null | number | string;
+            motivo: null | string;
+        };
         Pendencia: {
             tipo: string;
             /** Format: int32 */
@@ -7590,6 +7706,14 @@ export interface components {
             mesCentavos: number | string;
             /** Format: int64 */
             mesAnteriorCentavos: number | string;
+        };
+        PoliticaDeImpersonacaoResponse: {
+            livre: boolean;
+            padrao: boolean;
+            permiteEscrita: boolean;
+            /** Format: int32 */
+            minutosMaximos: number | string;
+            motivoObrigatorio: boolean;
         };
         PontoPorHora: {
             /** Format: int32 */
@@ -8157,6 +8281,7 @@ export interface components {
             requerSelecaoDeUnidade: boolean;
             /** Format: date-time */
             sessaoExpiraEm: string;
+            impersonacao?: null | components["schemas"]["ImpersonacaoResponse"];
         };
         SilenciarAlertaRequest: {
             silenciado: boolean;
@@ -9191,6 +9316,92 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    impersonacaoEntrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntrarImpersonacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpersonacaoRecusaResponse"];
+                };
+            };
+        };
+    };
+    impersonacaoEncerrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -10313,6 +10524,224 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlImpersonacaoSituacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpersonacaoSituacaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlPedirImpersonacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirImpersonacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpersonacaoPedidaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlPoliticaDeImpersonacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliticaDeImpersonacaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlDefinirPoliticaDeImpersonacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirPoliticaDeImpersonacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliticaDeImpersonacaoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

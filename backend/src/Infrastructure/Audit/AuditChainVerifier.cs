@@ -221,5 +221,6 @@ public sealed class AuditChainVerifier(TenantDatabase tenant, OutboxWriter outbo
         row.CorrelationId,
         row.OcorridoEm,
         row.Sequencia,
-        row.HashAnterior);
+        row.HashAnterior,
+        row.AdministradorId);
 }
