@@ -8,7 +8,7 @@ public sealed class ImpersonacaoRulesTests
     private static readonly PoliticaDeImpersonacao Padrao = PoliticaDeImpersonacao.Padrao;
 
     [Fact]
-    public void The_default_policy_is_read_only_thirty_minutes_with_a_mandatory_reason()
+    public void R9_Impersonacao_The_default_policy_is_read_only_thirty_minutes_with_a_mandatory_reason()
     {
         Assert.False(Padrao.PermiteEscrita);
         Assert.Equal(30, Padrao.MinutosMaximos);

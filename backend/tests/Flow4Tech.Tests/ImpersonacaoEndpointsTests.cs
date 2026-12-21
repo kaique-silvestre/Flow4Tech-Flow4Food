@@ -209,7 +209,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     // ---- the super admin: free, and every act is the administrator's ----
 
     [Fact]
-    public async Task The_super_admin_enters_with_no_reason_and_no_time_limit_and_the_act_is_the_real_administrators_with_the_person_as_context()
+    public async Task R9_Impersonacao_The_super_admin_enters_with_no_reason_and_no_time_limit_and_the_act_is_the_real_administrators_with_the_person_as_context()
     {
         var (_, superToken, superId) = await SuperAsync();
         var casa = await OrganizacaoAsync(superToken);
@@ -256,7 +256,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     // ---- read-only is the server's refusal ----
 
     [Fact]
-    public async Task A_read_only_impersonation_reads_but_every_write_is_refused_on_the_server_and_ending_it_ends_the_session()
+    public async Task R9_Impersonacao_A_read_only_impersonation_reads_but_every_write_is_refused_on_the_server_and_ending_it_ends_the_session()
     {
         var (_, superToken, _) = await SuperAsync();
         var casa = await OrganizacaoAsync(superToken);
@@ -314,7 +314,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     // ---- the session ends on its own ----
 
     [Fact]
-    public async Task The_session_ends_at_the_limit_and_the_exit_is_recorded_for_the_organization()
+    public async Task R9_Impersonacao_The_session_ends_at_the_limit_and_the_exit_is_recorded_for_the_organization()
     {
         var (_, superToken, superId) = await SuperAsync();
         var casa = await OrganizacaoAsync(superToken);
@@ -334,7 +334,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     // ---- the policy, on the server ----
 
     [Fact]
-    public async Task A_request_outside_the_policy_is_refused_by_mode_time_reason_and_organization_and_the_super_admin_widens_the_policy()
+    public async Task R9_Impersonacao_A_request_outside_the_policy_is_refused_by_mode_time_reason_and_organization_and_the_super_admin_widens_the_policy()
     {
         var (_, superToken, superId) = await SuperAsync();
         var casa = await OrganizacaoAsync(superToken);
@@ -424,7 +424,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     [InlineData("/suspender", "leitura", "suspensa")]
     [InlineData("/suspender", "nenhum", "suspensa")]
     [InlineData("/bloquear", null, "bloqueada")]
-    public async Task An_impersonation_works_in_a_suspended_or_blocked_subscription_reading_only_and_still_without_exports(string ato, string? modo, string estado)
+    public async Task R9_Impersonacao_An_impersonation_works_in_a_suspended_or_blocked_subscription_reading_only_and_still_without_exports(string ato, string? modo, string estado)
     {
         var (_, superToken, _) = await SuperAsync();
         var casa = await OrganizacaoAsync(superToken);
@@ -498,7 +498,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     }
 
     [Fact]
-    public async Task A_person_of_another_organization_or_an_inactive_one_cannot_be_impersonated()
+    public async Task R9_Impersonacao_A_person_of_another_organization_or_an_inactive_one_cannot_be_impersonated()
     {
         var (_, superToken, _) = await SuperAsync();
         var a = await OrganizacaoAsync(superToken);
@@ -666,7 +666,7 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
     // ---- the global switch ----
 
     [Fact]
-    public async Task The_global_switch_refuses_new_requests_and_codes_and_ends_the_open_sessions_in_every_organization()
+    public async Task R9_Emergencia_The_global_switch_refuses_new_requests_and_codes_and_ends_the_open_sessions_in_every_organization()
     {
         var (_, superToken, superId) = await SuperAsync();
         var a = await OrganizacaoAsync(superToken);

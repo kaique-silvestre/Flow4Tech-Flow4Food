@@ -117,11 +117,11 @@ public sealed class AssinaturaRulesTests
     [InlineData("encerrada", "suspensa", false)]
     [InlineData("encerrada", "bloqueada", false)]
     [InlineData("encerrada", "encerrada", false)]
-    public void The_table_is_the_approved_one_plus_the_start_of_a_trial_only_from_active(string de, string para, bool permitida) =>
+    public void R9_Estado_The_table_is_the_approved_one_plus_the_start_of_a_trial_only_from_active(string de, string para, bool permitida) =>
         Assert.Equal(permitida, MaquinaDaAssinatura.Pode(de, para));
 
     [Fact]
-    public void Only_the_super_admin_releases_a_blocked_organization()
+    public void R9_Estado_Only_the_super_admin_releases_a_blocked_organization()
     {
         var bloqueada = Em(EstadosDaAssinatura.Bloqueada);
         Assert.Equal(RecusasDaAssinatura.SoOSuperLibera, MaquinaDaAssinatura.Reativar(bloqueada, false, false, Inicio, "m").Recusa);
@@ -132,7 +132,7 @@ public sealed class AssinaturaRulesTests
     }
 
     [Fact]
-    public void The_access_of_each_state_and_the_reading_window_of_an_ended_organization()
+    public void R9_Estado_The_access_of_each_state_and_the_reading_window_of_an_ended_organization()
     {
         Assert.Equal(NivelDeAcesso.Total, Em(EstadosDaAssinatura.EmTeste).Acesso(Inicio));
         Assert.Equal(NivelDeAcesso.Total, Em(EstadosDaAssinatura.Ativa).Acesso(Inicio));

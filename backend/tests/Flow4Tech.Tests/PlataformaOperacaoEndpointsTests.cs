@@ -279,7 +279,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task The_panel_needs_the_queue_permission_and_the_emergency_zone_is_only_the_super_admin()
+    public async Task R9_Emergencia_The_panel_needs_the_queue_permission_and_the_emergency_zone_is_only_the_super_admin()
     {
         var (_, superToken) = await SuperAsync();
         var (_, operacoes) = await AdministradorAsync("operacoes");
@@ -309,7 +309,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     // ---- emergency buttons ----
 
     [Fact]
-    public async Task Without_CONFIRMAR_or_without_a_reason_every_button_refuses_and_nothing_changes()
+    public async Task R9_Emergencia_Without_CONFIRMAR_or_without_a_reason_every_button_refuses_and_nothing_changes()
     {
         var (_, token) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoAsync(token);
@@ -339,7 +339,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task Revoking_an_organization_refuses_its_session_on_the_next_call_and_leaves_attempt_then_act_in_the_trail()
+    public async Task R9_Emergencia_Revoking_an_organization_refuses_its_session_on_the_next_call_and_leaves_attempt_then_act_in_the_trail()
     {
         var (_, token) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoAsync(token);
@@ -357,7 +357,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task Revoking_one_user_refuses_that_session_only_and_an_account_of_another_organization_is_404()
+    public async Task R9_Emergencia_Revoking_one_user_refuses_that_session_only_and_an_account_of_another_organization_is_404()
     {
         var (_, token) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoAsync(token);
@@ -374,7 +374,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task Suspending_now_refuses_the_session_on_the_next_call_and_Revoking_everyone_and_rotating_secrets_refuse_every_session_but_the_one_acting()
+    public async Task R9_Emergencia_Suspending_now_refuses_the_session_on_the_next_call_and_Revoking_everyone_and_rotating_secrets_refuse_every_session_but_the_one_acting()
     {
         var (_, token) = await SuperAsync();
         var (suspensa, donoSuspensa, _) = await OrganizacaoAsync(token);
@@ -403,7 +403,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task Revoking_administrators_refuses_their_sessions_on_the_next_call_and_keeps_the_session_that_pressed_the_button()
+    public async Task R9_Emergencia_Revoking_administrators_refuses_their_sessions_on_the_next_call_and_keeps_the_session_that_pressed_the_button()
     {
         var (_, token) = await SuperAsync();
         var (_, a) = await AdministradorAsync("suporte");
@@ -421,7 +421,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task The_impersonation_switch_is_data_the_panel_shows_and_repeating_it_writes_nothing()
+    public async Task R9_Emergencia_The_impersonation_switch_is_data_the_panel_shows_and_repeating_it_writes_nothing()
     {
         var (_, token) = await SuperAsync();
 
@@ -441,7 +441,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
     }
 
     [Fact]
-    public async Task A_failing_act_leaves_the_attempt_and_the_failure_record()
+    public async Task R9_Emergencia_A_failing_act_leaves_the_attempt_and_the_failure_record()
     {
         var (_, token) = await SuperAsync();
         var (org, _, _) = await OrganizacaoAsync(token);

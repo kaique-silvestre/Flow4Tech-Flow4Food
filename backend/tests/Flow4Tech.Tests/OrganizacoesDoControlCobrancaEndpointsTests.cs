@@ -49,7 +49,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
     }
 
     [Fact]
-    public async Task A_payment_takes_the_organization_out_of_the_delay_and_of_the_suspension_once_per_reference_with_both_trails()
+    public async Task R9_Estado_A_payment_takes_the_organization_out_of_the_delay_and_of_the_suspension_once_per_reference_with_both_trails()
     {
         var (superEmail, token) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoComDonoAsync(token);

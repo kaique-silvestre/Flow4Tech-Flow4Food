@@ -100,7 +100,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
     private Task AssinaturaNoBancoAsync(Guid org, string set) => ExecutarAsync(db.OwnerConnection, $"UPDATE organizacoes SET {set} WHERE id = @o", ("o", org));
 
     [Fact]
-    public async Task Each_state_lets_the_app_do_what_it_allows_and_refuses_the_rest_with_its_own_code()
+    public async Task R9_Estado_Each_state_lets_the_app_do_what_it_allows_and_refuses_the_rest_with_its_own_code()
     {
         var (_, token) = await SuperAsync();
         var (org, dono, nome) = await OrganizacaoComDonoAsync(token);
@@ -157,7 +157,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
     }
 
     [Fact]
-    public async Task Only_the_super_admin_releases_a_blocked_organization_and_the_profile_limits_hold_on_the_server()
+    public async Task R9_Estado_Only_the_super_admin_releases_a_blocked_organization_and_the_profile_limits_hold_on_the_server()
     {
         var (_, super) = await SuperAsync();
         var (financeiro, tokenFinanceiro) = await AdministradorAsync("financeiro");
@@ -191,7 +191,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
     }
 
     [Fact]
-    public async Task The_routines_apply_the_end_of_the_trial_the_tolerance_and_the_schedules_at_the_right_instant_and_never_twice()
+    public async Task R9_Estado_The_routines_apply_the_end_of_the_trial_the_tolerance_and_the_schedules_at_the_right_instant_and_never_twice()
     {
         var (_, super) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoComDonoAsync(super);
@@ -290,7 +290,7 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
     }
 
     [Fact]
-    public async Task The_emergency_suspension_of_the_console_stays_a_hard_lock_and_shows_as_a_suspended_subscription()
+    public async Task R9_Estado_The_emergency_suspension_of_the_console_stays_a_hard_lock_and_shows_as_a_suspended_subscription()
     {
         var (_, super) = await SuperAsync();
         var (org, dono, _) = await OrganizacaoComDonoAsync(super);
