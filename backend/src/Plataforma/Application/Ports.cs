@@ -121,6 +121,9 @@ public interface ISessoesDoControl
     /// <summary>Revokes every live session of the administrator; returns how many.</summary>
     Task<int> RevogarDoAdministradorAsync(Guid administradorId, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
 
+    /// <summary>Revokes every live session of every administrator but <paramref name="exceto"/> (the session of the one acting); returns how many.</summary>
+    Task<int> RevogarTodasExcetoAsync(Guid exceto, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
     /// <summary>Stamps that the person retyped the password in THIS session now (the window that lets them change administrators).</summary>
     Task MarcarReautenticacaoAsync(Guid sessaoId, DateTimeOffset agora, CancellationToken cancellationToken);
 

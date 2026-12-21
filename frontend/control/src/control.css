@@ -599,3 +599,23 @@ body {
   user-select: all;
   word-break: break-all;
 }
+
+/* Operação e visão geral (F4-0281, F4-0282) */
+.ct-botoes-emergencia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ct-lista-atencao,
+.ct-roteiro {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.ct-tabela-curta {
+  width: 100%;
+  font-size: 12px;
+  text-align: center;
+  table-layout: fixed;
+}

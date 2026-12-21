@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cada botão exercitado em teste: a sessão afetada é recusada na chamada seguinte
 - [ ] Sem CONFIRMAR ou sem motivo, recusa
