@@ -156,6 +156,64 @@ jobs:
           path: frontend/app/dist/bundle-report.json
           if-no-files-found: ignore
 
+  # F4-0289: the Control Tower front gets the same build and budget as the app (limits in frontend/control/bundle-budget.json; JS total 190 kB approved by the owner on 2026-12-21).
+  bundle-budget-control:
+    name: bundle budget (control)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @flow4tech/control build
+      - run: pnpm --filter @flow4tech/control bundle:check
+      - name: Keep the bundle report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-report-control
+          path: frontend/control/dist/bundle-report.json
+          if-no-files-found: ignore
+
+  # F4-0289: the Control Tower screens in the browser (production build, API answered in the page, no backend), axe STRICT in light and dark; screenshots kept.
+  control-e2e:
+    name: browser tests (playwright, control)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @flow4tech/control exec playwright install --with-deps chromium
+      - name: Playwright
+        run: pnpm --filter @flow4tech/control e2e
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-screenshots-control
+          path: frontend/control/e2e-results/screenshots
+          if-no-files-found: ignore
+      - name: Keep the accessibility report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-axe-control
+          path: frontend/control/e2e-results/axe
+          if-no-files-found: ignore
+
   # Browser tests (ticket 08): Playwright at 390x844 and 360x740 against the REAL API in docker compose, with the documented seed; screenshots are kept as an artifact.
   frontend-e2e:
     name: browser tests (playwright, real API) ${{ matrix.shard }}/3
@@ -724,8 +782,10 @@ jobs:
       - dead-code-frontend
       - frontend-tests
       - bundle-budget
+      - bundle-budget-control
       - mutation-tests
       - frontend-e2e
+      - control-e2e
       - unit-tests
       - integration-tests
       - architecture-tests
