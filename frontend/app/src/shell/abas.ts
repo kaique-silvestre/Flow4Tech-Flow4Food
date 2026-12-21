@@ -14,6 +14,8 @@ export interface TabItem {
   grupo?: (typeof GRUPOS)[number];
   /** The tab is absent (not disabled) for a caller who lacks it. */
   permissao: string;
+  /** The switchable area of the tab (F4-0283): absent when the platform has it off for this organization or unit. The server refuses the area's routes either way. */
+  funcionalidade?: string;
   /** Absent too when the unit has no tables to show (it does not use them, or none is registered). */
   requerMesas?: boolean;
   /** No tab of its own on the phone, where the bottom bar has room for the waiter's tabs and "Mais" only. */
@@ -27,6 +29,7 @@ const comandas: TabItem = {
   iconeNoCelular: "list",
   grupo: "Operação",
   permissao: "comanda:ver",
+  funcionalidade: "comandas",
 };
 const mesas: TabItem = {
   to: "/salao/mesas",
@@ -36,6 +39,7 @@ const mesas: TabItem = {
   grupo: "Operação",
   permissao: "mesa:ver",
   requerMesas: true,
+  funcionalidade: "mesas",
 };
 const caixa: TabItem = {
   to: "/salao/caixa",
@@ -44,6 +48,7 @@ const caixa: TabItem = {
   iconeNoCelular: "wallet",
   grupo: "Gestão",
   permissao: "caixa:ver",
+  funcionalidade: "caixa",
 };
 
 /** The tabs of the first slice, the ones the phone bar holds; each later step shows or hides its tab by the caller's permission. */
@@ -57,6 +62,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-comandas",
     grupo: "Operação",
     permissao: "dashboard:ver",
+    funcionalidade: "dashboard",
     semCelular: true,
   },
   { ...telasDoMais.aoVivo, grupo: "Operação" },
@@ -69,6 +75,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-clientes",
     grupo: "Operação",
     permissao: "cliente:ver",
+    funcionalidade: "clientes",
     semCelular: true,
   },
   {
@@ -77,6 +84,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-reservas",
     grupo: "Operação",
     permissao: "reserva:ver",
+    funcionalidade: "reservas",
     semCelular: true,
   },
   { ...telasDoMais.estoque, grupo: "Gestão" },
@@ -89,6 +97,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-caixa",
     grupo: "Gestão",
     permissao: "relatorio:ver-resumo-do-dia",
+    funcionalidade: "relatorios",
     semCelular: true,
   },
   {
@@ -97,6 +106,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-caixa",
     grupo: "Gestão",
     permissao: "relatorio:ver-vendas",
+    funcionalidade: "relatorios",
     semCelular: true,
   },
   {
@@ -105,6 +115,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-promocoes",
     grupo: "Gestão",
     permissao: "promocao:ver",
+    funcionalidade: "promocoes",
     semCelular: true,
   },
   {
@@ -113,6 +124,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-usuarios",
     grupo: "Gestão",
     permissao: "equipe:ver",
+    funcionalidade: "equipe",
     semCelular: true,
   },
   {
@@ -121,6 +133,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-reservas",
     grupo: "Gestão",
     permissao: "calendario:ver",
+    funcionalidade: "calendario",
     semCelular: true,
   },
   { ...telasDoMais.usuarios, grupo: "Administração" },
@@ -148,9 +161,14 @@ export function abasVisiveis(
   pode: (permissao: string) => boolean,
   temMesas: boolean,
   faixa?: Faixa,
+  ligada: (funcionalidade: string) => boolean = () => true,
 ): readonly TabItem[] {
   return tabs.filter(
-    (tab) => pode(tab.permissao) && (!tab.requerMesas || temMesas) && !(tab.semCelular && faixa === "celular"),
+    (tab) =>
+      pode(tab.permissao) &&
+      (!tab.requerMesas || temMesas) &&
+      !(tab.semCelular && faixa === "celular") &&
+      (tab.funcionalidade === undefined || ligada(tab.funcionalidade)),
   );
 }
 

@@ -33,6 +33,11 @@ public static class PlataformaServices
         services.AddSingleton<IUsuariosDaOrganizacao, PostgresUsuariosDaOrganizacao>();
         services.AddSingleton<Flow4Tech.Permissoes.Application.PerfisPelaPlataforma>();
         services.AddSingleton<UsuariosDasOrganizacoes>();
+        services.AddSingleton<ILeituraAgregada, LeituraAgregada>();
+        services.AddSingleton<IChavesGlobais, PostgresChavesGlobais>();
+        services.AddSingleton<PainelDeOperacao>();
+        services.AddSingleton<EmergenciaDaPlataforma>();
+        services.AddSingleton<CockpitDaPlataforma>();
         services.AddSingleton<IUnidadeDaPlataforma, UnidadeDaPlataforma>();
         services.AddSingleton<IAdministradores, PostgresAdministradores>();
         services.AddSingleton<ISessoesDoControl, PostgresSessoesDoControl>();
@@ -46,6 +51,14 @@ public static class PlataformaServices
         services.AddSingleton<IVersoesDeParametros, PostgresVersoesDeParametros>();
         services.AddSingleton<ConfiguracaoDaPlataforma>();
         services.AddSingleton<ILeitorDeParametros>(provider => provider.GetRequiredService<ConfiguracaoDaPlataforma>());
+        services.AddSingleton<IRegrasDeFuncionalidade, PostgresRegrasDeFuncionalidade>();
+        services.AddSingleton<FuncionalidadesDaPlataforma>();
+        services.AddSingleton<Flow4Tech.Kernel.Plataforma.IFuncionalidades, FuncionalidadesParaOApp>();
+        services.AddSingleton<IComunicados, PostgresComunicados>();
+        services.AddSingleton<ILeiturasDosComunicados, LeiturasDosComunicados>();
+        services.AddSingleton<IRecibosDeLeitura, RecibosDeLeitura>();
+        services.AddSingleton<ComunicadosDaPlataforma>();
+        services.AddSingleton<Flow4Tech.Kernel.Plataforma.IComunicadosDoApp, ComunicadosParaOApp>();
         services.AddSingleton<AcessoDoControl>();
         services.AddSingleton<CriacaoDoSuperAdmin>();
         services.AddSingleton<GestaoDeAdministradores>();

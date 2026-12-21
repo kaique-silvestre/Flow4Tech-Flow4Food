@@ -7,6 +7,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const visaoVazia = {
+  ativas: 0,
+  emTeste: null,
+  emTesteAcabando: null,
+  comandasHoje: 0,
+  serie: [],
+  atencao: [],
+  uso: [],
+  total: 0,
+  pagina: 1,
+  tamanho: 10,
+};
 const semSessao = { "POST /control/renovar": json({}, 401) };
 
 describe("entrada", () => {
@@ -22,6 +34,7 @@ describe("entrada", () => {
       ...semSessao,
       "POST /control/login": json(sessao()),
       "GET /control/eu": json(perfilSuper),
+      "GET /control/api/visao-geral": json(visaoVazia),
     });
     const { router } = renderizarControl("/entrar");
     const user = userEvent.setup();
@@ -29,7 +42,7 @@ describe("entrada", () => {
     await user.type(screen.getByLabelText("Senha"), "uma-senha-longa");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
-    expect(await screen.findByText("Em construção")).toBeInTheDocument();
+    expect(await screen.findByText("Organizações ativas")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/visao-geral");
     const login = chamadas.find((c) => c.path === "/control/login");
     expect(login?.body).toEqual({ email: "marina@flow4tech.com.br", senha: "uma-senha-longa" });
@@ -80,6 +93,7 @@ describe("troca obrigatoria de senha", () => {
       "POST /control/login": json(sessao({ deveTrocarSenha: true })),
       "POST /control/trocar-senha": json({}),
       "GET /control/eu": json(perfilSuper),
+      "GET /control/api/visao-geral": json(visaoVazia),
     });
     const { router } = renderizarControl("/entrar");
     const user = userEvent.setup();
@@ -96,7 +110,7 @@ describe("troca obrigatoria de senha", () => {
     await user.type(screen.getByLabelText("Repita a nova senha"), "uma-senha-nova-e-longa");
     await user.click(screen.getByRole("button", { name: "Trocar senha" }));
 
-    expect(await screen.findByText("Em construção")).toBeInTheDocument();
+    expect(await screen.findByText("Organizações ativas")).toBeInTheDocument();
     expect(chamadas.find((c) => c.path === "/control/trocar-senha")?.body).toEqual({
       senhaAtual: "temporaria",
       novaSenha: "uma-senha-nova-e-longa",

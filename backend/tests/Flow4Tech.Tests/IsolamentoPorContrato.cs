@@ -172,6 +172,8 @@ internal static class Recursos
     public static readonly IReadOnlySet<string> ChavesDoCliente = new HashSet<string>(StringComparer.Ordinal)
     {
         "rodadaId", "voucherId", "divisaoId", "importacaoId", "pagamentoId", "recebimentoId", "chave", "organizacaoDoLogin", "administrador",
+        // F4-0283/F4-0284: the organizations and unit a platform administrator aims an act at (routes of the realm control, declared global above): objects of the act, never the context of a request.
+        "organizacaoAlvo", "unidadeAlvo", "organizacoes",
     };
 
     /// <summary>The kind a request-body property or query parameter names, or null when it is not a reference to an existing record. <paramref name="pai"/> is the property that holds the object (opcoes[].id).</summary>
@@ -400,6 +402,16 @@ internal static class IsolamentoRegistro
         ["controlAplicarModeloDePerfil"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); a conta e o perfil so existem dentro do contexto dessa organizacao (RLS); OrganizacoesDoControlEndpointsTests (arquivo dos usuarios).",
         ["controlAtribuirPerfilAoUsuario"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); a conta e o perfil so existem dentro do contexto dessa organizacao (RLS); OrganizacoesDoControlEndpointsTests (arquivo dos usuarios).",
         ["controlRemoverPerfilDoUsuario"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); a conta e o perfil so existem dentro do contexto dessa organizacao (RLS); OrganizacoesDoControlEndpointsTests (arquivo dos usuarios).",
+        // F4-0281/F4-0282: Operation panel, emergency buttons and cockpit. Platform realm; the ids in bodies are organizations on purpose (the platform acts on every customer); aggregates only by narrow functions. Proved by PlataformaOperacaoEndpointsTests.
+        ["controlOperacaoPainel"] = "Sessao de administrador da plataforma (realm control): contagens agregadas das filas e da verificacao da auditoria por funcoes estreitas, sem linha de organizacao (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaRevogarOrganizacao"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): o identificador da organizacao e o objeto do ato; exige CONFIRMAR e motivo (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaRevogarUsuario"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): organizacao e conta no corpo sao o objeto do ato; conta de outra organizacao e 404 (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaRevogarTodas"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): revoga as sessoes de todas as organizacoes; exige CONFIRMAR e motivo (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaRevogarAdministradores"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): revoga as sessoes dos administradores, menos a de quem aperta; sem dado de organizacao (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaSuspenderOrganizacao"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): o identificador da organizacao e o objeto do ato; suspende pela funcao estreita da plataforma (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaRotacionarSegredos"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): revoga todas as sessoes e devolve o roteiro do runbook; nao troca segredo (PlataformaOperacaoEndpointsTests).",
+        ["controlEmergenciaImpersonacao"] = "Sessao de administrador da plataforma (realm control, seguranca:emergencia so do super): grava a chave global de impersonacao (tabela da plataforma, sem organizacao_id) (PlataformaOperacaoEndpointsTests).",
+        ["controlVisaoGeral"] = "Sessao de administrador da plataforma (realm control, plataforma:ver): so agregados por funcoes estreitas da credencial da plataforma, filtrados pelo escopo do administrador (PlataformaOperacaoEndpointsTests).",
         ["controlAuditoriaListar"] = "Sessao de administrador da plataforma (realm control): le a trilha da plataforma (tabela sem organizacao_id), sem dado de organizacao (PlataformaEntradaEndpointsTests, arquivo da auditoria).",
         ["controlAuditoriaVerificar"] = "Sessao de administrador da plataforma (realm control): refaz a cadeia da trilha da plataforma, sem dado de organizacao (PlataformaEntradaEndpointsTests, arquivo da auditoria).",
         ["controlParametros"] = "Sessao de administrador da plataforma (realm control): le os parametros globais da plataforma (sem organizacao_id), sem dado de organizacao (PlataformaConfiguracoesEndpointsTests).",
@@ -413,6 +425,14 @@ internal static class IsolamentoRegistro
         ["controlCriarAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: cria conta da plataforma, sem dado de organizacao.",
         ["controlDesativarAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: desativa conta da plataforma e encerra as sessoes dela, sem dado de organizacao.",
         ["controlMudarPerfilDoAdministrador"] = "Sessao de administrador da plataforma (realm control), senha redigitada recente: muda o perfil de uma conta da plataforma, sem dado de organizacao.",
+        ["marcarComunicadoComoLido"] = "Rota do app, sessao da propria pessoa: o identificador e o de um comunicado da PLATAFORMA (igual para toda organizacao, tabela sem organizacao_id), nao um registro de organizacao; so escreve o recibo da propria pessoa na propria organizacao (RLS) e recusa com 404 o comunicado que nao e dirigido a ela; FuncionalidadesEComunicadosEndpointsTests, An_announcement_reaches_only_its_target_is_read_once.",
+        // F4-0283 e F4-0284: funcionalidades e comunicados. Tabelas da plataforma (sem organizacao_id); a organizacao e unidade nomeadas no corpo sao o objeto do ato e o escopo do administrador decide (fora do escopo, 404); FuncionalidadesEComunicadosEndpointsTests.
+        ["controlListarFuncionalidades"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): le as regras de funcionalidade da plataforma, filtradas pelo escopo do administrador; FuncionalidadesEComunicadosEndpointsTests.",
+        ["controlPreviaDeFuncionalidade"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): conta as organizacoes afetadas sem gravar; a organizacao do corpo e o objeto do ato e o escopo decide (404); FuncionalidadesEComunicadosEndpointsTests.",
+        ["controlDefinirFuncionalidade"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): liga, desliga ou herda uma funcionalidade; a organizacao do corpo e o objeto do ato e o escopo decide (404); FuncionalidadesEComunicadosEndpointsTests.",
+        ["controlListarComunicados"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): lista os comunicados da plataforma com a leitura das organizacoes do escopo; FuncionalidadesEComunicadosEndpointsTests.",
+        ["controlObterComunicado"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): detalha um comunicado da plataforma (tabela sem organizacao_id) e a leitura por usuario das organizacoes do escopo; FuncionalidadesEComunicadosEndpointsTests.",
+        ["controlPublicarComunicado"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): publica comunicado da plataforma; as organizacoes do corpo sao o alvo e o escopo decide (404); FuncionalidadesEComunicadosEndpointsTests.",
     };
 
     /// <summary>
@@ -520,6 +540,7 @@ internal static class IsolamentoRegistro
     /// honestly with its reason; one that gains a control fails the suite until it is removed from here.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> SemControle = Agrupar(
+        ("A resposta vem da PLATAFORMA (regras de funcionalidade e comunicados, tabelas sem organizacao_id) filtrada pela organizacao da sessao, e a organizacao de B do teste nao tem regra nem comunicado proprio: nao ha dado de B para alcancar nem diferenca para medir. A prova positiva (a regra e o comunicado de B nao chegam a A, e o de A chega so a A) esta em FuncionalidadesEComunicadosEndpointsTests.", ["getFuncionalidades", "listComunicados"]),
         ("Na CRIACAO de um grupo o campo opcoes[].id nao referencia registro nenhum: o grupo e novo e nao tem opcoes existentes, entao o servico recusa qualquer id (GestaoDeOpcoes.Montar, existentes vazio: 400 para o id de B e para um id sorteado, iguais). B com o id da propria opcao tambem recebe 400: nao ha como B alcancar um registro por esse campo. A prova e a igualdade das respostas, a varredura de A (a tabela opcoes nao guarda id de B) e o snapshot de B; a alteracao (alterarGrupoDeOpcao) tem controle positivo.", [
             "criarGrupoDeOpcao"]));
 

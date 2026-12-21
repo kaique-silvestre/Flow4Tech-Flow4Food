@@ -128,6 +128,13 @@ const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes
 const PlanosPage = lazyRouteComponent(() => import("./features/planos/PlanosPage"), "PlanosPage");
 
 /** The audit screen is its own chunk too. */
+const FuncionalidadesPage = lazyRouteComponent(
+  () => import("./features/funcionalidades/FuncionalidadesPage"),
+  "FuncionalidadesPage",
+);
+const ComunicadosPage = lazyRouteComponent(() => import("./features/comunicados/ComunicadosPage"), "ComunicadosPage");
+const VisaoGeralPage = lazyRouteComponent(() => import("./features/visao-geral/VisaoGeralPage"), "VisaoGeralPage");
+const OperacaoPage = lazyRouteComponent(() => import("./features/operacao/OperacaoPage"), "OperacaoPage");
 const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
 
 /** The organizations (F4-0277): the list and, in a page of its own, the card of one. Both ask the permission of the screen. */
@@ -161,7 +168,17 @@ const organizacaoRoute = createRoute({
 const telaRoutes = [
   organizacoesRoute,
   organizacaoRoute,
-  telaRoute("/visao-geral"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/visao-geral",
+    component: () => (
+      <TelaPage id="visao">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando a visão geral" />}>
+          <VisaoGeralPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   telaRoute("/cobranca"),
   createRoute({
     getParentRoute: () => appLayout,
@@ -174,9 +191,39 @@ const telaRoutes = [
       </TelaPage>
     ),
   }),
-  telaRoute("/funcionalidades"),
-  telaRoute("/comunicados"),
-  telaRoute("/operacao"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/funcionalidades",
+    component: () => (
+      <TelaPage id="flags">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando as funcionalidades" />}>
+          <FuncionalidadesPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/comunicados",
+    component: () => (
+      <TelaPage id="comunicados">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os comunicados" />}>
+          <ComunicadosPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/operacao",
+    component: () => (
+      <TelaPage id="operacao">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando a operação" />}>
+          <OperacaoPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
   createRoute({
     getParentRoute: () => appLayout,
     path: "/auditoria",

@@ -8,9 +8,9 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Funcionalidade desligada some do menu do app e a rota responde recusa no servidor
-- [ ] Exceção por unidade vence a da organização
-- [ ] Confirmação mostra o número de organizações afetadas
-- [ ] Exige `feature_flag:gerenciar`
+- [x] Funcionalidade desligada some do menu do app e a rota responde recusa no servidor
+- [x] Exceção por unidade vence a da organização
+- [x] Confirmação mostra o número de organizações afetadas
+- [x] Exige `feature_flag:gerenciar`

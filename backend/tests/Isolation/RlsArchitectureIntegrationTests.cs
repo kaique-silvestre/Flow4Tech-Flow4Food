@@ -39,8 +39,12 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         // F4-0277: which organizations each administrator may act on (story 11); the same shape as the three above, platform role only.
         ["plataforma_escopo_organizacoes"] = "per-organization scope of the platform administrators; no privilege for the application role, only the platform role uses it",
         ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_chaves_globais"] = "history of the global switches of the platform (F4-0281, impersonation off); no privilege for the application role, the platform role has SELECT and INSERT only",
         ["plataforma_parametros_versoes"] = "versions of the global parameters of the platform (F4-0280); no privilege for the application role, the platform role has SELECT and INSERT only",
         ["plataforma_planos"] = "catalog of plans (F4-0285); no privilege for the application role (it reads its own plan limits through app_plano_da_organizacao()), the platform role has SELECT, INSERT and UPDATE, never DELETE",
+        ["plataforma_funcionalidades"] = "feature switches of the platform by organization and unit (F4-0283); no privilege for the application role, only the platform role uses it",
+        ["plataforma_comunicados"] = "announcements of the platform (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_comunicado_alvos"] = "organizations an announcement is aimed at (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 
     [Fact]
