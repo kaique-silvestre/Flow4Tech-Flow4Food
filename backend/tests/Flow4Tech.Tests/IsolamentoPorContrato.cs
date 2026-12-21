@@ -174,6 +174,8 @@ internal static class Recursos
         "rodadaId", "voucherId", "divisaoId", "importacaoId", "pagamentoId", "recebimentoId", "chave", "organizacaoDoLogin", "administrador",
         // F4-0283/F4-0284: the organizations and unit a platform administrator aims an act at (routes of the realm control, declared global above): objects of the act, never the context of a request.
         "organizacaoAlvo", "unidadeAlvo", "organizacoes",
+        // F4-0285: the plan a platform administrator assigns to an organization. The plan is a GLOBAL record of the platform (plataforma_planos, no organizacao_id): there is no organization of another tenant to leak, and the route is declared global above.
+        "planoId",
     };
 
     /// <summary>The kind a request-body property or query parameter names, or null when it is not a reference to an existing record. <paramref name="pai"/> is the property that holds the object (opcoes[].id).</summary>
