@@ -1,10 +1,17 @@
+import { Skeleton } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  lazyRouteComponent,
+  Outlet,
+  redirect,
+} from "@tanstack/react-router";
+import { Suspense, useEffect } from "react";
 import { aoEncerrarSessao, lerSessao, restaurar } from "./api";
 import { EntrarPage } from "./EntrarPage";
-import { OrganizacaoPage } from "./features/organizacoes/OrganizacaoPage";
-import { OrganizacoesPage } from "./features/organizacoes/OrganizacoesPage";
 import { type Caminho, telas } from "./menu";
 import { NovaSenhaPage } from "./NovaSenhaPage";
 import { Shell } from "./Shell";
@@ -98,13 +105,37 @@ const telaRoute = <P extends Caminho>(path: P) =>
     component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path} />,
   });
 
+/** The screen of the settings is its own chunk: the tabs, the sheet and the forms load only for who opens it (the entry stays under its budget). */
+const ConfiguracoesPage = lazyRouteComponent(
+  () => import("./features/configuracoes/ConfiguracoesPage"),
+  "ConfiguracoesPage",
+);
+
+/** The administrators screen is its own chunk too. */
+const AdministradoresPage = lazyRouteComponent(
+  () => import("./features/administradores/AdministradoresPage"),
+  "AdministradoresPage",
+);
+
+/** The organizations screens are their own chunks too. */
+const OrganizacoesPage = lazyRouteComponent(
+  () => import("./features/organizacoes/OrganizacoesPage"),
+  "OrganizacoesPage",
+);
+const OrganizacaoPage = lazyRouteComponent(() => import("./features/organizacoes/OrganizacaoPage"), "OrganizacaoPage");
+
+/** The audit screen is its own chunk too. */
+const AuditoriaPage = lazyRouteComponent(() => import("./features/auditoria/AuditoriaPage"), "AuditoriaPage");
+
 /** The organizations (F4-0277): the list and, in a page of its own, the card of one. Both ask the permission of the screen. */
 const organizacoesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/organizacoes",
   component: () => (
     <TelaPage id="orgs">
-      <OrganizacoesPage />
+      <Suspense fallback={<Skeleton rows={4} label="Carregando as organizações" />}>
+        <OrganizacoesPage />
+      </Suspense>
     </TelaPage>
   ),
 });
@@ -116,7 +147,9 @@ const organizacaoRoute = createRoute({
     const { id } = organizacaoRoute.useParams();
     return (
       <TelaPage id="orgs">
-        <OrganizacaoPage id={id} />
+        <Suspense fallback={<Skeleton rows={4} label="Carregando a organização" />}>
+          <OrganizacaoPage id={id} />
+        </Suspense>
       </TelaPage>
     );
   },
@@ -131,9 +164,39 @@ const telaRoutes = [
   telaRoute("/funcionalidades"),
   telaRoute("/comunicados"),
   telaRoute("/operacao"),
-  telaRoute("/auditoria"),
-  telaRoute("/administradores"),
-  telaRoute("/configuracoes"),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/auditoria",
+    component: () => (
+      <TelaPage id="auditoria">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando a auditoria" />}>
+          <AuditoriaPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/administradores",
+    component: () => (
+      <TelaPage id="admins">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando os administradores" />}>
+          <AdministradoresPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
+  createRoute({
+    getParentRoute: () => appLayout,
+    path: "/configuracoes",
+    component: () => (
+      <TelaPage id="config">
+        <Suspense fallback={<Skeleton rows={4} label="Carregando as configurações" />}>
+          <ConfiguracoesPage />
+        </Suspense>
+      </TelaPage>
+    ),
+  }),
 ];
 
 const routeTree = rootRoute.addChildren([indexRoute, entrarRoute, novaSenhaRoute, appLayout.addChildren(telaRoutes)]);

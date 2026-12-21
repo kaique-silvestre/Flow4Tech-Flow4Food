@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAdministrador } from "./administrador";
 import { sair, useSessao } from "./api";
+import { nomeDoPerfil } from "./features/administradores/perfis";
 import { menuFiltrado } from "./menu";
 
 function iniciais(nome: string): string {
@@ -16,8 +17,14 @@ function iniciais(nome: string): string {
 }
 
 /** The environment pill: Production is drawn the same way always, so the Control Tower is never mistaken for the customers' app. */
+const AMBIENTES: Record<string, string> = {
+  producao: "Produção",
+  homologacao: "Homologação",
+  desenvolvimento: "Desenvolvimento",
+};
+
 function nomeDoAmbiente(ambiente: string): string {
-  return ambiente.toLowerCase().startsWith("prod") ? "Produção" : ambiente;
+  return AMBIENTES[ambiente.toLowerCase()] ?? ambiente;
 }
 
 export function Shell() {
@@ -31,8 +38,10 @@ export function Shell() {
   useEffect(() => {
     if (sessao.status === "anonima") {
       void navigate({ to: "/entrar" });
+    } else if (sessao.status === "ativa" && sessao.deveTrocarSenha) {
+      void navigate({ to: "/nova-senha" });
     }
-  }, [sessao.status, navigate]);
+  }, [sessao, navigate]);
 
   const menu = dados ? menuFiltrado(dados.permissoes) : [];
 
@@ -78,7 +87,7 @@ export function Shell() {
             </span>
             <span className="ct-eu-texto">
               <b>{dados.nome}</b>
-              <small>{dados.perfil}</small>
+              <small>{nomeDoPerfil(dados.perfil)}</small>
             </span>
             <Button variant="ghost" size="sm" iconOnly aria-label="Sair" onClick={() => void aoSair()}>
               <Icon name="logout" size={18} />

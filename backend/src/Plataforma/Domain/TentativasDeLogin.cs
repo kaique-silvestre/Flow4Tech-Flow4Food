@@ -14,23 +14,29 @@ public sealed class TentativasDeLogin(int limite, TimeSpan bloqueio, TimeSpan ja
 
     public TimeSpan Bloqueio { get; } = bloqueio > TimeSpan.Zero ? bloqueio : throw new ArgumentOutOfRangeException(nameof(bloqueio));
 
-    /// <summary>True when an attempt for <paramref name="chave"/> is refused right now (before any lookup or hashing).</summary>
+    /// <summary>
+    /// True when an attempt for <paramref name="chave"/> is refused right now (before any lookup or hashing). It also fails CLOSED: when the map is full of keys that are all locked, a key it has no
+    /// room for is treated as locked (never as free), so filling the map cannot switch the lock off.
+    /// </summary>
     public bool Bloqueada(string chave, DateTimeOffset agora)
     {
         lock (_trava)
         {
-            return _registros.TryGetValue(chave, out var registro) && registro.BloqueadaAte > agora;
+            return _registros.TryGetValue(chave, out var registro)
+                ? registro.BloqueadaAte > agora
+                : _registros.Count >= maximoDeChaves && _registros.Values.Count(r => r.BloqueadaAte > agora) >= maximoDeChaves;
         }
     }
 
-    /// <summary>Counts a wrong attempt; the <see cref="Limite"/>-th one in the window starts the lock.</summary>
+    /// <summary>Counts a wrong attempt; the <see cref="Limite"/>-th one in the window starts the lock. A full map drops the oldest key that is NOT locked; it never drops a locked one.</summary>
     public void RegistrarFalha(string chave, DateTimeOffset agora)
     {
         lock (_trava)
         {
-            if (!_registros.TryGetValue(chave, out var registro) || agora - registro.UltimaFalha > janela)
+            var existe = _registros.TryGetValue(chave, out var registro);
+            if (!existe || agora - registro.UltimaFalha > janela)
             {
-                if (_registros.Count >= maximoDeChaves)
+                if (!existe && _registros.Count >= maximoDeChaves)
                 {
                     foreach (var vencida in _registros.Where(r => r.Value.BloqueadaAte <= agora && agora - r.Value.UltimaFalha > janela).Select(r => r.Key).ToList())
                     {
@@ -39,7 +45,13 @@ public sealed class TentativasDeLogin(int limite, TimeSpan bloqueio, TimeSpan ja
 
                     if (_registros.Count >= maximoDeChaves)
                     {
-                        return;
+                        var maisAntiga = _registros.Where(r => r.Value.BloqueadaAte <= agora).OrderBy(r => r.Value.UltimaFalha).Select(r => r.Key).FirstOrDefault();
+                        if (maisAntiga is null)
+                        {
+                            return; // every key is locked: Bloqueada answers true for this one too (closed)
+                        }
+
+                        _registros.Remove(maisAntiga);
                     }
                 }
 

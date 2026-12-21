@@ -123,6 +123,8 @@ internal static class ControlEndpoints
             .Produces<ControlEuResponse>()
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapControlAdministradores();
     }
 
     private static ClienteDoControl Cliente(HttpContext http) => new(http.Connection.RemoteIpAddress?.ToString(), http.Request.Headers.UserAgent.ToString());

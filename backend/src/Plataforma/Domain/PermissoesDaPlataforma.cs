@@ -52,4 +52,20 @@ public static class PermissoesDaPlataforma
         UnidadeOrganizacaoCriar, FeatureFlagGerenciar, ComunicadoPublicar, ConfiguracaoPlataformaEditar, SuporteImpersonar, SuporteImpersonarEscrita, SuporteImpersonarPoliticaConfigurar,
         AdminPlataformaGerenciar, AuditoriaPlataformaVer, OperacaoVerFilasEJobs, SegurancaEmergencia, ExportacaoDadosCliente,
     ];
+
+    private static readonly HashSet<string> SoLeitura = new(StringComparer.Ordinal)
+    {
+        PlataformaVer, OrganizacaoVer, CobrancaVer, AssinaturaVer, AuditoriaPlataformaVer, OperacaoVerFilasEJobs,
+    };
+
+    private static readonly HashSet<string> Limitadas = new(StringComparer.Ordinal)
+    {
+        CobrancaAjustar, AssinaturaProrrogarTeste, AssinaturaConcederCortesia, AssinaturaExcecaoManual,
+    };
+
+    /// <summary>The mark A of 02d section 4: the act is audited (every permission that changes something; the ones that only read are not).</summary>
+    public static bool Auditada(string permissao) => !SoLeitura.Contains(permissao);
+
+    /// <summary>The mark L of 02d section 4: the permission carries a limit per profile (decided where it is used, F4-0280 onwards).</summary>
+    public static bool ComLimite(string permissao) => Limitadas.Contains(permissao);
 }

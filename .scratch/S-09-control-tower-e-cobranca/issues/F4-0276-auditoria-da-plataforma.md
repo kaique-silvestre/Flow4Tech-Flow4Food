@@ -8,8 +8,8 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lista filtra por pessoa, tipo e período, paginada
-- [ ] Verificação acusa registro adulterado no banco e passa com a cadeia íntegra
-- [ ] Exige `auditoria_plataforma:ver`; sem ela, 403 e tela de permissão
+- [x] Lista filtra por pessoa, tipo e período, paginada
+- [x] Verificação acusa registro adulterado no banco e passa com a cadeia íntegra
+- [x] Exige `auditoria_plataforma:ver`; sem ela, 403 e tela de permissão

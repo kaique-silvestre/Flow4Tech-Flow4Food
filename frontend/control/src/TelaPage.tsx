@@ -2,6 +2,7 @@ import { Button, EmptyState, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useAdministrador } from "./administrador";
+import { nomeDoPerfil } from "./features/administradores/perfis";
 import { pode, type Tela, telas } from "./menu";
 
 function Permissoes({ de }: { de: Tela }) {
@@ -21,7 +22,7 @@ function SemPermissao({ tela, perfil }: { tela: Tela; perfil: string }) {
         Seu perfil não vê esta tela
       </h2>
       <p>
-        Perfil atual: <b>{perfil}</b>. Permissão necessária: <Permissoes de={tela} />.
+        Perfil atual: <b>{nomeDoPerfil(perfil)}</b>. Permissão necessária: <Permissoes de={tela} />.
       </p>
       <Link to="/visao-geral" className="ct-link-botao">
         Voltar à visão geral
@@ -30,7 +31,7 @@ function SemPermissao({ tela, perfil }: { tela: Tela; perfil: string }) {
   );
 }
 
-/** Every screen of the menu is, for now, an empty route with the permission it will ask for; the tickets that follow fill them. */
+/** Every screen of the menu is an empty route with the permission it asks for until its ticket fills it (`children`). */
 export function TelaPage({ id, children }: { id: string; children?: ReactNode }) {
   const tela = telas.find((t) => t.id === id);
   const administrador = useAdministrador();
@@ -55,22 +56,19 @@ export function TelaPage({ id, children }: { id: string; children?: ReactNode })
     return <SemPermissao tela={tela} perfil={administrador.data.perfil} />;
   }
 
-  // A screen that exists brings its own content (and its own heading); the others still say they are being built.
-  if (children !== undefined) {
-    return <>{children}</>;
-  }
-
   return (
     <>
       <div className="ct-cabeca">
         <h1>{tela.titulo}</h1>
       </div>
-      <section className="ct-vazio" aria-label="Em construção">
-        <h2 className="ct-titulo-cartao">Em construção</h2>
-        <p>
-          Esta tela ainda não existe. Permissão exigida: <Permissoes de={tela} />.
-        </p>
-      </section>
+      {children ?? (
+        <section className="ct-vazio" aria-label="Em construção">
+          <h2 className="ct-titulo-cartao">Em construção</h2>
+          <p>
+            Esta tela ainda não existe. Permissão exigida: <Permissoes de={tela} />.
+          </p>
+        </section>
+      )}
     </>
   );
 }

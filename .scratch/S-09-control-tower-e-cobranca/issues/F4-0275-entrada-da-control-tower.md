@@ -8,11 +8,11 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Super admin criado pelo console entra em `/control` e recebe token do realm control
-- [ ] Token do app é recusado em `/control` e token control é recusado no app
-- [ ] Login fora da lista de IP e a sexta tentativa errada são recusados com a mesma resposta genérica
-- [ ] Credencial da aplicação do app não lê nem grava as tabelas da plataforma
-- [ ] Todo ato de administrador grava a trilha da plataforma encadeada na mesma unidade de trabalho
-- [ ] Front `control` faz login, mostra barra e menu filtrado; rota sem permissão mostra a permissão que falta
+- [x] Super admin criado pelo console entra em `/control` e recebe token do realm control
+- [x] Token do app é recusado em `/control` e token control é recusado no app
+- [x] Login fora da lista de IP e a sexta tentativa errada são recusados com a mesma resposta genérica
+- [x] Credencial da aplicação do app não lê nem grava as tabelas da plataforma
+- [x] Todo ato de administrador grava a trilha da plataforma encadeada na mesma unidade de trabalho
+- [x] Front `control` faz login, mostra barra e menu filtrado; rota sem permissão mostra a permissão que falta

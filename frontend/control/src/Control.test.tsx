@@ -34,6 +34,7 @@ describe("entrada", () => {
     const login = chamadas.find((c) => c.path === "/control/login");
     expect(login?.body).toEqual({ email: "marina@flow4tech.com.br", senha: "uma-senha-longa" });
     expect(login?.headers.get("X-F4T-Csrf")).toBe("1");
+    expect(login?.credentials).toBe("include");
     expect(chamadas.find((c) => c.path === "/control/eu")?.headers.get("Authorization")).toBe("Bearer token-1");
     expect(screen.getByText("Produção")).toBeInTheDocument();
     expect(screen.getByText("IP permitido · 203.0.113.10")).toBeInTheDocument();
@@ -204,6 +205,39 @@ describe("shell e menu filtrado", () => {
     renderizarControl("/visao-geral");
     expect(await screen.findByText("Produção")).toBeInTheDocument();
     expect(screen.queryByText(/IP permitido/)).not.toBeInTheDocument();
+  });
+
+  it("sends the refresh cookie and the CSRF header on renewal and sign-out", async () => {
+    const { chamadas } = simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(perfilSuper),
+      "POST /control/sair": json({}),
+    });
+    renderizarControl("/visao-geral");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Sair" }));
+    await screen.findByLabelText("E-mail");
+    for (const c of chamadas.filter((x) => x.path === "/control/renovar" || x.path === "/control/sair")) {
+      expect(c.credentials).toBe("include");
+      expect(c.headers.get("X-F4T-Csrf")).toBe("1");
+    }
+  });
+
+  it("sends a 403 on the profile (temporary credential) to the password change, not to a no-permission screen", async () => {
+    simularApi({ "POST /control/renovar": json(sessao()), "GET /control/eu": json({}, 403) });
+    const { router } = renderizarControl("/visao-geral");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/nova-senha"));
+    expect(await screen.findByText("Troque a senha para continuar")).toBeInTheDocument();
+    expect(screen.queryByText("Seu perfil não vê esta tela")).not.toBeInTheDocument();
+  });
+
+  it("writes the environment code as the pill text", async () => {
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json({ ...perfilSuper, ambiente: "homologacao" }),
+    });
+    renderizarControl("/visao-geral");
+    expect(await screen.findByText("Homologação")).toBeInTheDocument();
   });
 
   it("offers a retry when the profile cannot be loaded", async () => {

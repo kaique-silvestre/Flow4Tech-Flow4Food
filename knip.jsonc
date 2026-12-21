@@ -6,10 +6,7 @@
   "workspaces": {
     ".": { "entry": [], "project": [] },
     "frontend/app": {},
-    "frontend/control": {
-      // O contrato da Control Tower esta declarado a mao em src/api.ts ate o back (F4-0275) gerar o schema; a integracao troca por este cliente.
-      "ignoreDependencies": ["@flow4tech/api-client"]
-    },
+    "frontend/control": {},
     "frontend/design-system": {
       // Usada por `@import` em styles.css, que o Knip nao le como import.
       "ignoreDependencies": ["@fontsource-variable/geist"]

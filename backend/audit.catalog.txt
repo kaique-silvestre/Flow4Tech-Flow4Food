@@ -1,7 +1,12 @@
 acesso:negar
+administrador:criar
 administrador:criar-super
+administrador:desativar
 administrador:entrar
 administrador:login-falhar
+administrador:mudar-perfil
+administrador:reautenticar
+administrador:reautenticar-falhar
 administrador:refresh-reutilizado
 administrador:sair
 administrador:trocar-senha
@@ -68,6 +73,8 @@ compra:estornar
 compra:importar-nfe
 compra:receber
 compra:registrar
+configuracao-plataforma:restaurar
+configuracao-plataforma:salvar
 configuracao:alterar
 configuracao:restaurar
 conta-pagar:alterar

@@ -238,6 +238,7 @@ builder.Services.AddScoped<IRequestContext>(provider => provider.GetRequiredServ
 builder.Services.AddScoped<ISessionSource, BearerSessionSource>();
 
 var app = builder.Build();
+PlataformaConfiguration.AvisarSeOEnderecoNaoEConfiavel(app.Configuration, app.Environment, app.Logger);
 // The operator console runs one command and exits; it needs no signing key.
 if (operatorConsole)
 {
@@ -316,6 +317,8 @@ app.MapOrganizacao();
 app.MapSessao();
 app.MapControl();
 app.MapControlOrganizacoes();
+app.MapControlAuditoria();
+app.MapControlParametros();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();

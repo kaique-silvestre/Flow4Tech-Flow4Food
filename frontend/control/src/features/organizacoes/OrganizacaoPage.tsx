@@ -141,7 +141,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
           {iniciais(resumo.nome)}
         </span>
         <div>
-          <h1>{resumo.nome}</h1>
+          <h2>{resumo.nome}</h2>
           <div className="ct-org-sub">
             <ToneBadge tone={situacao.tom}>{situacao.nome}</ToneBadge>
             <span>Cliente desde {data(resumo.criadaEm)}</span>

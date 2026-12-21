@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Administrador criado entra com credencial temporária e só vê o que o perfil permite
 - [ ] Desativar encerra as sessões dele na próxima chamada

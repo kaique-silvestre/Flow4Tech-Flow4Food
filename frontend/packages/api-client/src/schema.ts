@@ -292,6 +292,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/api/reautenticar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlReautenticar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/perfis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlPerfis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/administradores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlAdministradores"];
+        put?: never;
+        post: operations["controlCriarAdministrador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/administradores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlAdministrador"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/administradores/{id}/desativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlDesativarAdministrador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/administradores/{id}/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlMudarPerfilDoAdministrador"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/api/organizacoes": {
         parameters: {
             query?: never;
@@ -398,6 +494,86 @@ export interface paths {
         get?: never;
         put: operations["controlDefinirLimiteDeUnidades"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/auditoria/registros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlAuditoriaListar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/auditoria/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlAuditoriaVerificar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/parametros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlParametros"];
+        put: operations["controlSalvarParametros"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/parametros/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlHistoricoParametros"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/parametros/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlRestaurarParametros"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4917,6 +5093,108 @@ export interface components {
             unidade: string;
             usuario: string;
         };
+        ControlAdministradorCriadoResponse: {
+            /** Format: uuid */
+            id: string;
+            credencialTemporaria: string;
+            /** Format: date-time */
+            expiraEm: string;
+        };
+        ControlAdministradorFicha: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: string;
+            perfil: string;
+            superAdmin: boolean;
+            ativo: boolean;
+            pendente: boolean;
+            /** Format: date-time */
+            ultimoLoginEm: null | string;
+            ultimoIp: null | string;
+            /** Format: date-time */
+            criadoEm: string;
+            criadoPor: null | string;
+            /** Format: int32 */
+            sessoesAtivas: number | string;
+            /** Format: date-time */
+            desativadoEm: null | string;
+            desativadoPor: null | string;
+            permissoes: string[];
+        };
+        ControlAdministradorResumo: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: string;
+            perfil: string;
+            superAdmin: boolean;
+            ativo: boolean;
+            pendente: boolean;
+            /** Format: date-time */
+            ultimoLoginEm: null | string;
+            ultimoIp: null | string;
+        };
+        ControlAuditoriaItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            sequencia: number | string;
+            /** Format: date-time */
+            em: string;
+            /** Format: uuid */
+            administradorId: null | string;
+            administradorNome: null | string;
+            ip: null | string;
+            acao: string;
+            tipo: string;
+            resultado: string;
+            objetoTipo: null | string;
+            objetoId: null | string;
+            antes: null | string;
+            depois: null | string;
+            hashAnterior: string;
+            hash: string;
+        };
+        ControlAuditoriaPagina: {
+            itens: components["schemas"]["ControlAuditoriaItem"][];
+            /** Format: int64 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+            tipos: components["schemas"]["ControlAuditoriaTipo"][];
+            administradores: components["schemas"]["ControlAuditoriaPessoa"][];
+        };
+        ControlAuditoriaPessoa: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        ControlAuditoriaTipo: {
+            tipo: string;
+            /** Format: int64 */
+            total: number | string;
+        };
+        ControlAuditoriaVerificacao: {
+            integra: boolean;
+            /** Format: int64 */
+            registros: number | string;
+            /** Format: int64 */
+            primeiraSequenciaViolada: null | number | string;
+            tipo: null | string;
+            /** Format: date-time */
+            verificadoEm: string;
+        };
+        ControlCriarAdministradorRequest: {
+            nome: null | string;
+            email: null | string;
+            perfil: null | string;
+        };
+        ControlErro: {
+            codigo: string;
+        };
         ControlEuResponse: {
             /** Format: uuid */
             id: string;
@@ -4927,8 +5205,53 @@ export interface components {
             ip: null | string;
             ambiente: string;
         };
+        ControlHistoricoDeParametrosItem: {
+            /** Format: int32 */
+            versao: number | string;
+            motivo: string;
+            /** Format: uuid */
+            administradorId: string;
+            administradorNome: string;
+            /** Format: date-time */
+            criadaEm: string;
+            /** Format: int32 */
+            restauraVersao: null | number | string;
+            alterados: string[];
+            parametros: components["schemas"]["ParametrosDaPlataforma"];
+        };
         ControlLoginRequest: {
             email: null | string;
+            senha: null | string;
+        };
+        ControlMatrizDePerfis: {
+            perfis: string[];
+            permissoes: components["schemas"]["ControlPermissaoDaMatriz"][];
+        };
+        ControlMudarPerfilRequest: {
+            perfil: null | string;
+        };
+        ControlParametrosErro: {
+            codigo: string;
+            problemas: components["schemas"]["ControlProblemaDeParametro"][];
+            /** Format: int32 */
+            versaoAtual: null | number | string;
+        };
+        ControlParametrosResponse: {
+            /** Format: int32 */
+            versao: number | string;
+            parametros: components["schemas"]["ParametrosDaPlataforma"];
+        };
+        ControlPermissaoDaMatriz: {
+            nome: string;
+            auditada: boolean;
+            comLimite: boolean;
+            perfis: string[];
+        };
+        ControlProblemaDeParametro: {
+            campo: string;
+            codigo: string;
+        };
+        ControlReautenticarRequest: {
             senha: null | string;
         };
         ControlRecusaResponse: {
@@ -4938,6 +5261,19 @@ export interface components {
             /** Format: int32 */
             limite?: null | number | string;
             divergencias?: null | string[];
+        };
+        ControlRestaurarParametrosRequest: {
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: int32 */
+            versaoBase: number | string;
+            motivo: null | string;
+        };
+        ControlSalvarParametrosRequest: {
+            /** Format: int32 */
+            versaoBase: number | string;
+            motivo: null | string;
+            parametros: null | components["schemas"]["ParametrosDaPlataforma"];
         };
         ControlSessaoResponse: {
             token: string;
@@ -5805,6 +6141,10 @@ export interface components {
             /** Format: int64 */
             valorCentavos: null | number | string;
         };
+        IpPermitido: {
+            endereco?: string;
+            descricao?: string;
+        };
         ItemAlteradoDto: {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
@@ -6126,6 +6466,18 @@ export interface components {
         LerNotaRequest: {
             /** Format: byte */
             arquivo: string;
+        };
+        LimitesDosPerfis: {
+            /** Format: int32 */
+            prorrogarTesteFinanceiroDias?: number | string;
+            /** Format: int32 */
+            prorrogarTesteOperacoesDias?: number | string;
+            /** Format: int32 */
+            cortesiaDias?: number | string;
+            /** Format: int32 */
+            excecaoDias?: number | string;
+            /** Format: int32 */
+            ajustePercentual?: number | string;
         };
         LinhaDaFichaDto: {
             /** Format: uuid */
@@ -6620,6 +6972,38 @@ export interface components {
             comandas: null | components["schemas"]["ComandasDoPainel"];
             caixa: null | components["schemas"]["CaixaDoPainel"];
             estoque: null | components["schemas"]["EstoqueCriticoDoPainel"];
+        };
+        ParametrosDaPlataforma: {
+            assinaturas?: components["schemas"]["ParametrosDeAssinatura"];
+            plataforma?: components["schemas"]["ParametrosDaPlataformaGeral"];
+            acesso?: components["schemas"]["ParametrosDeAcesso"];
+        };
+        ParametrosDaPlataformaGeral: {
+            contatoEmail?: string;
+            contatoTelefone?: string;
+            /** Format: int32 */
+            limiteUsuarios?: number | string;
+            /** Format: int32 */
+            limiteUnidades?: number | string;
+            textoSuspensa?: string;
+            textoBloqueada?: string;
+            textoEncerrada?: string;
+        };
+        ParametrosDeAcesso: {
+            ips?: components["schemas"]["IpPermitido"][];
+        };
+        ParametrosDeAssinatura: {
+            /** Format: int32 */
+            testeDias?: number | string;
+            /** Format: int32 */
+            toleranciaDias?: number | string;
+            fimDoTeste?: string;
+            acessoDaSuspensa?: string;
+            /** Format: int32 */
+            janelaDeLeituraDias?: number | string;
+            /** Format: int32 */
+            retencaoMeses?: number | string;
+            limites?: components["schemas"]["LimitesDosPerfis"];
         };
         ParteDaDivisaoDto: {
             /** Format: int32 */
@@ -8527,6 +8911,337 @@ export interface operations {
             };
         };
     };
+    controlReautenticar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlReautenticarRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlPerfis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlMatrizDePerfis"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlAdministradores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAdministradorResumo"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlCriarAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlCriarAdministradorRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAdministradorCriadoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+        };
+    };
+    controlAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAdministradorFicha"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlDesativarAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+        };
+    };
+    controlMudarPerfilDoAdministrador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlMudarPerfilRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlErro"];
+                };
+            };
+        };
+    };
     controlListarOrganizacoes: {
         parameters: {
             query?: {
@@ -9110,6 +9825,290 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ControlRecusaResponse"];
                 };
+            };
+        };
+    };
+    controlAuditoriaListar: {
+        parameters: {
+            query?: {
+                q?: string;
+                administrador?: string;
+                tipo?: string;
+                de?: string;
+                ate?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAuditoriaPagina"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlAuditoriaVerificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlAuditoriaVerificacao"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlSalvarParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlSalvarParametrosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlHistoricoParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlHistoricoDeParametrosItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlRestaurarParametros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlRestaurarParametrosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlParametrosErro"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

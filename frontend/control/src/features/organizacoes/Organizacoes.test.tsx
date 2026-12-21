@@ -66,14 +66,14 @@ describe("organizacoes: lista", () => {
     await user.click(screen.getByRole("button", { name: /Suspensas/ }));
     await waitFor(() => {
       const ultimo = fetchSimulado.mock.calls
-        .map(([e]) => String(e))
+        .map(([e]) => (e instanceof Request ? e.url : String(e)))
         .filter((u) => u.includes("/control/api/organizacoes?"))
         .at(-1);
       expect(ultimo).toContain("situacao=suspensa");
       expect(ultimo).toContain("busca=z");
     });
     const urls = fetchSimulado.mock.calls
-      .map(([entrada]) => String(entrada))
+      .map(([entrada]) => (entrada instanceof Request ? entrada.url : String(entrada)))
       .filter((u) => u.includes("/control/api/organizacoes?"));
     const ultima = new URL(urls.at(-1) ?? "", "http://x").searchParams;
     expect(ultima.get("busca")).toBe("zé");

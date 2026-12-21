@@ -89,11 +89,8 @@ export function OrganizacoesPage() {
 
   return (
     <>
-      <div className="ct-cabeca ct-cabeca-acoes">
-        <div>
-          <h1>Organizações</h1>
-          <p className="ct-sub">Cada organização é um cliente. Abra uma para ver unidades, usuários e histórico.</p>
-        </div>
+      <div className="ct-cabeca-acoes">
+        <p className="ct-sub">Cada organização é um cliente. Abra uma para ver unidades, usuários e histórico.</p>
         {podeCriar ? (
           <Button onClick={() => setCriando(true)}>
             <Icon name="plus" size={16} /> Nova organização
