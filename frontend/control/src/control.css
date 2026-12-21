@@ -654,3 +654,16 @@ body {
   text-align: center;
   table-layout: fixed;
 }
+
+/* F4-0289: pages that stack sections keep the same vertical rhythm. */
+.ct-pilha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+}
+
+.ct-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}

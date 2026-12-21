@@ -172,7 +172,7 @@ export function VisaoGeralPage() {
   }
 
   return (
-    <>
+    <div className="ct-pilha">
       <StatGrid label="Números da plataforma">
         <StatCard label="Organizações ativas" value={numero.format(dados.ativas)} />
         <StatCard
@@ -198,7 +198,7 @@ export function VisaoGeralPage() {
       <Grafico serie={dados.serie} />
       <PrecisaDeAtencao itens={dados.atencao} />
 
-      <section aria-labelledby="vg-uso">
+      <section className="ct-secao" aria-labelledby="vg-uso">
         <h2 id="vg-uso" className="ct-titulo-cartao">
           Uso por organização
         </h2>
@@ -237,6 +237,6 @@ export function VisaoGeralPage() {
           }
         />
       </section>
-    </>
+    </div>
   );
 }

@@ -147,7 +147,7 @@ export function CobrancaPage() {
     centavos < (linha.precoEmCentavos ?? 0);
 
   return (
-    <>
+    <div className="ct-pilha">
       <p className="ct-sub">
         Cobrança manual: o pagamento chega por Pix ou boleto fora do sistema e é registrado aqui com a referência.
       </p>
@@ -185,7 +185,7 @@ export function CobrancaPage() {
           note={`${formatBRL(c.suspensasEmCentavos)}/mês parado`}
         />
       </StatGrid>
-      <section aria-labelledby="cb-atraso">
+      <section className="ct-secao" aria-labelledby="cb-atraso">
         <h2 id="cb-atraso" className="ct-titulo-cartao">
           Em atraso
         </h2>
@@ -198,7 +198,7 @@ export function CobrancaPage() {
           empty={<EmptyState plain title="Nada em atraso" />}
         />
       </section>
-      <section aria-labelledby="cb-proximos">
+      <section className="ct-secao" aria-labelledby="cb-proximos">
         <h2 id="cb-proximos" className="ct-titulo-cartao">
           Próximos vencimentos
         </h2>
@@ -211,7 +211,7 @@ export function CobrancaPage() {
           empty={<EmptyState plain title="Nenhum vencimento nos próximos 15 dias" />}
         />
       </section>
-      <section aria-labelledby="cb-recentes">
+      <section className="ct-cartao" aria-labelledby="cb-recentes">
         <h2 id="cb-recentes" className="ct-titulo-cartao">
           Pagamentos registrados
         </h2>
@@ -285,6 +285,6 @@ export function CobrancaPage() {
           void queryClient.invalidateQueries({ queryKey: CHAVE_DA_COBRANCA });
         }}
       />
-    </>
+    </div>
   );
 }
