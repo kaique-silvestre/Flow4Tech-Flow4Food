@@ -18,6 +18,7 @@ public sealed class UniqueKeysIncludeOrganizationIntegrationTests(PostgresFixtur
     {
         [("identidade_emails", "email")] = "global e-mail -> account lookup before any organization is known (login, recovery); no privilege for the application role, reached only through SECURITY DEFINER functions (RlsArchitectureIntegrationTests.Exempt)",
         [("operacao_organizacoes", "chave")] = "the creation key is chosen by the OPERATOR of the console, not by an organization; no privilege for the application role, only the console role reads it",
+        [("plataforma_funcionalidades", "funcionalidade")] = "a PLATFORM rule table (F4-0283): organizacao_id and unidade_id name the TARGET of a switch set by a platform administrator, not the owner of the row; no privilege for the application role, only the platform credential reads it (RlsArchitectureIntegrationTests.Exempt)",
         [("identidades_externas", "provedor, sub")] = "the subject a Google account presents is unique in the world: the login finds the account before any organization is known",
     };
 
