@@ -62,7 +62,11 @@ describe("entrada", () => {
   });
 
   it("restores a session from the refresh cookie without showing the sign-in", async () => {
-    simularApi({ "POST /control/renovar": json(sessao()), "GET /control/eu": json(perfilSuper) });
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(perfilSuper),
+      "GET /control/api/organizacoes": json({ itens: [], total: 0, pagina: 1, tamanho: 25, contagens: {} }),
+    });
     renderizarControl("/organizacoes");
     expect(await screen.findByRole("heading", { name: "Organizações" })).toBeInTheDocument();
   });

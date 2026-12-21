@@ -217,7 +217,9 @@ if (proxyConfiavel)
 // same tables with its own credential (it is a member of the platform role), which is how `operar criar-super-admin` runs.
 builder.Services.AddPlataforma(
     provider => DatabaseUrl.Resolve(provider.GetRequiredService<IConfiguration>().GetConnectionString("Platform"), provider.GetRequiredService<IConfiguration>()["PLATFORM_DATABASE_URL"]) ?? operatorConnection,
-    provider => PlataformaConfiguration.Opcoes(provider.GetRequiredService<IConfiguration>()));
+    provider => PlataformaConfiguration.Opcoes(provider.GetRequiredService<IConfiguration>()),
+    // The acts on organizations (F4-0277) use the operator role's credential, only inside the Control Tower's own door (OperatorDatabase); absent: those acts answer 503.
+    provider => operatorConnection ?? DatabaseUrl.Resolve(provider.GetRequiredService<IConfiguration>().GetConnectionString("Operator"), provider.GetRequiredService<IConfiguration>()["OPERATOR_DATABASE_URL"]));
 builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => new JwtEmissorDeTokens(
     provider.GetRequiredService<IClock>(),
     SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
@@ -313,6 +315,7 @@ app.MapGet("/health/ready", async (IConfiguration configuration, CancellationTok
 app.MapOrganizacao();
 app.MapSessao();
 app.MapControl();
+app.MapControlOrganizacoes();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();

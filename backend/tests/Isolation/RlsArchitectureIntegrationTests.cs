@@ -36,6 +36,8 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         // F4-0275 (D14): the identity of the Control Tower administrators belongs to the platform, not to an organization. No privilege for the application role; only the platform role (flow4tech_plataforma) uses them.
         ["plataforma_administradores"] = "administrators of the platform (Control Tower identity, D14): no organization owns them; no privilege for the application role, only the platform role uses them",
         ["plataforma_sessoes"] = "sessions of the platform administrators; no privilege for the application role, only the platform role uses them",
+        // F4-0277: which organizations each administrator may act on (story 11); the same shape as the three above, platform role only.
+        ["plataforma_escopo_organizacoes"] = "per-organization scope of the platform administrators; no privilege for the application role, only the platform role uses it",
         ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 

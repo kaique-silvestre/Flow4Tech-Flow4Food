@@ -132,8 +132,18 @@ mesa:definir-area
 metodo-pagamento:alterar
 metodo-pagamento:criar
 operacao:criar-organizacao
+operacao:definir-limite-de-unidades
+operacao:editar-organizacao
+operacao:encerrar-organizacao
 operacao:reativar-organizacao
 operacao:suspender-organizacao
+organizacao:criar
+organizacao:criar-unidade
+organizacao:definir-limite-de-unidades
+organizacao:editar
+organizacao:encerrar
+organizacao:reativar
+organizacao:suspender
 pagamento:estornar
 pagamento:registrar
 perfil:ativar
@@ -171,4 +181,5 @@ sessao:refresh-reutilizado
 sessao:revogar
 sessao:revogar-por-operador
 sessao:trocar-unidade
+unidade:criar
 voucher:emitir

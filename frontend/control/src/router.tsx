@@ -3,6 +3,8 @@ import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect } fr
 import { useEffect } from "react";
 import { aoEncerrarSessao, lerSessao, restaurar } from "./api";
 import { EntrarPage } from "./EntrarPage";
+import { OrganizacaoPage } from "./features/organizacoes/OrganizacaoPage";
+import { OrganizacoesPage } from "./features/organizacoes/OrganizacoesPage";
 import { type Caminho, telas } from "./menu";
 import { NovaSenhaPage } from "./NovaSenhaPage";
 import { Shell } from "./Shell";
@@ -96,9 +98,34 @@ const telaRoute = <P extends Caminho>(path: P) =>
     component: () => <TelaPage id={telas.find((t) => t.caminho === path)?.id ?? path} />,
   });
 
+/** The organizations (F4-0277): the list and, in a page of its own, the card of one. Both ask the permission of the screen. */
+const organizacoesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/organizacoes",
+  component: () => (
+    <TelaPage id="orgs">
+      <OrganizacoesPage />
+    </TelaPage>
+  ),
+});
+
+const organizacaoRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/organizacoes/$id",
+  component: function Organizacao() {
+    const { id } = organizacaoRoute.useParams();
+    return (
+      <TelaPage id="orgs">
+        <OrganizacaoPage id={id} />
+      </TelaPage>
+    );
+  },
+});
+
 const telaRoutes = [
+  organizacoesRoute,
+  organizacaoRoute,
   telaRoute("/visao-geral"),
-  telaRoute("/organizacoes"),
   telaRoute("/cobranca"),
   telaRoute("/planos"),
   telaRoute("/funcionalidades"),

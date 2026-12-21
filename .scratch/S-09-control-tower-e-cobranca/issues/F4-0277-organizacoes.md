@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Criar pela tela duas vezes com a mesma chave não duplica e o dono faz o primeiro login
 - [ ] Suspender pela tela recusa o app na próxima requisição; reativar restaura

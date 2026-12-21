@@ -1,0 +1,413 @@
+import {
+  Button,
+  type Column,
+  DataTable,
+  EmptyState,
+  LogItem,
+  LogList,
+  Notice,
+  SectionCard,
+  Skeleton,
+  StatCard,
+  StatGrid,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Tag,
+  TextField,
+  ToneBadge,
+} from "@flow4tech/design-system";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useAdministrador } from "../../administrador";
+import { AtoSheet } from "./AtoSheet";
+import {
+  criarUnidade,
+  definirLimite,
+  ErroDeApi,
+  editar,
+  encerrar,
+  type Ficha,
+  reativar,
+  suspender,
+  type UsuarioDaFicha,
+} from "./api";
+import { CHAVE_DAS_ORGANIZACOES, useFicha } from "./consultas";
+import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES } from "./texto";
+
+type Ato = "editar" | "suspender" | "reativar" | "encerrar" | "unidade" | "limite" | undefined;
+
+const colunasDeUsuarios: readonly Column<UsuarioDaFicha>[] = [
+  {
+    key: "nome",
+    header: "Pessoa",
+    cell: (u) => (
+      <span className="ct-duas-linhas">
+        <b>{u.nome}</b>
+        <small>{u.email ?? u.usuario ?? "—"}</small>
+      </span>
+    ),
+  },
+  {
+    key: "perfil",
+    header: "Perfil",
+    cell: (u) => (u.perfis.length > 0 ? u.perfis.join(", ") : u.dono ? <Tag tone="accent">Dono</Tag> : "—"),
+  },
+  { key: "ultimo", header: "Último acesso", cell: (u) => haQuanto(u.ultimoAcesso) },
+  {
+    key: "situacao",
+    header: "Situação",
+    cell: (u) => <ToneBadge tone={u.ativo ? "success" : "neutral"}>{u.ativo ? "Ativo" : "Desativado"}</ToneBadge>,
+  },
+];
+
+function NaoEncontrada() {
+  return (
+    <EmptyState
+      title="Organização não encontrada"
+      action={
+        <Link to="/organizacoes" className="ct-link-botao">
+          Voltar à lista
+        </Link>
+      }
+    >
+      Ela não existe ou não está entre as organizações atribuídas a você.
+    </EmptyState>
+  );
+}
+
+export function OrganizacaoPage({ id }: { id: string }) {
+  const ficha = useFicha(id);
+  if (ficha.isError) {
+    return ficha.error instanceof ErroDeApi && ficha.error.status === 404 ? (
+      <NaoEncontrada />
+    ) : (
+      <Notice
+        tone="error"
+        title="Não foi possível carregar a organização"
+        action={
+          <Button size="sm" onClick={() => void ficha.refetch()}>
+            Tentar novamente
+          </Button>
+        }
+      >
+        Verifique a conexão e tente de novo.
+      </Notice>
+    );
+  }
+
+  return ficha.data === undefined ? (
+    <Skeleton rows={5} label="Carregando a organização" />
+  ) : (
+    <Conteudo ficha={ficha.data} />
+  );
+}
+
+function Conteudo({ ficha }: { ficha: Ficha }) {
+  const queryClient = useQueryClient();
+  const administrador = useAdministrador();
+  const permissoes = administrador.data?.permissoes ?? [];
+  const pode = (p: string) => permissoes.includes(p);
+  const [ato, setAto] = useState<Ato>();
+  const [aviso, setAviso] = useState<string | undefined>();
+  const { resumo } = ficha;
+  const encerrada = resumo.situacao === "encerrada";
+  const situacao = SITUACOES[resumo.situacao];
+  const [edicao, setEdicao] = useState({
+    nome: resumo.nome,
+    documento: resumo.documento ?? "",
+    contatoEmail: resumo.contatoEmail ?? "",
+    contatoTelefone: resumo.contatoTelefone ?? "",
+  });
+  const [nomeDaUnidade, setNomeDaUnidade] = useState("");
+  const [limite, setLimite] = useState(String(resumo.limiteDeUnidades));
+  const [confirmacao, setConfirmacao] = useState("");
+
+  const concluir = (texto: string) => {
+    setAto(undefined);
+    setAviso(texto);
+    void queryClient.invalidateQueries({ queryKey: CHAVE_DAS_ORGANIZACOES });
+  };
+  const fechar = () => setAto(undefined);
+  const cheia = resumo.unidades >= resumo.limiteDeUnidades;
+  const limiteNumero = limite.trim() === "" ? null : Number(limite);
+
+  return (
+    <>
+      <div className="ct-org-cab">
+        <span className="ct-org-logo" aria-hidden="true">
+          {iniciais(resumo.nome)}
+        </span>
+        <div>
+          <h1>{resumo.nome}</h1>
+          <div className="ct-org-sub">
+            <ToneBadge tone={situacao.tom}>{situacao.nome}</ToneBadge>
+            <span>Cliente desde {data(resumo.criadaEm)}</span>
+          </div>
+        </div>
+        <div className="ct-org-acoes">
+          {pode("organizacao:editar") ? (
+            <Button variant="secondary" onClick={() => setAto("editar")}>
+              Editar dados
+            </Button>
+          ) : null}
+          {resumo.situacao === "ativa" && pode("assinatura:suspender") ? (
+            <Button variant="secondary" onClick={() => setAto("suspender")}>
+              Suspender
+            </Button>
+          ) : null}
+          {resumo.situacao === "suspensa" && pode("assinatura:reativar") ? (
+            <Button onClick={() => setAto("reativar")}>Reativar</Button>
+          ) : null}
+          {!encerrada && pode("organizacao:excluir") ? (
+            <Button variant="danger" onClick={() => setAto("encerrar")}>
+              Encerrar
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {aviso ? (
+        <Notice
+          tone="info"
+          action={
+            <Button size="sm" variant="ghost" onClick={() => setAviso(undefined)}>
+              Dispensar
+            </Button>
+          }
+        >
+          {aviso}
+        </Notice>
+      ) : null}
+      {resumo.situacao === "suspensa" && resumo.suspensaoMotivo ? (
+        <Notice tone="warning" title="Acesso suspenso">
+          {resumo.suspensaoMotivo}
+        </Notice>
+      ) : null}
+      {encerrada ? (
+        <Notice tone="warning" title="Organização encerrada">
+          Os dados ficam guardados. Nenhum ato vale mais para ela.
+        </Notice>
+      ) : null}
+      <Tabs defaultValue="resumo">
+        <TabList aria-label="Seções da organização">
+          <Tab value="resumo">Resumo</Tab>
+          <Tab value="unidades">Unidades</Tab>
+          <Tab value="usuarios">Usuários</Tab>
+          <Tab value="historico">Histórico</Tab>
+        </TabList>
+        <TabPanel value="resumo">
+          <StatGrid label="Números da organização">
+            <StatCard
+              label="Unidades"
+              value={`${resumo.unidades} de ${resumo.limiteDeUnidades}`}
+              note={resumo.limiteProprio === null ? "limite padrão" : "limite próprio"}
+            />
+            <StatCard label="Usuários ativos" value={resumo.usuarios} />
+            <StatCard
+              label="Último acesso"
+              value={encerrada ? "—" : haQuanto(resumo.ultimoAcesso)}
+              note={dataHora(resumo.ultimoAcesso)}
+            />
+          </StatGrid>
+          <SectionCard title="Dados da organização">
+            <dl className="ct-fatos">
+              <div>
+                <dt>Documento</dt>
+                <dd>{resumo.documento ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>E-mail de contato</dt>
+                <dd>{resumo.contatoEmail ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Telefone</dt>
+                <dd>{resumo.contatoTelefone ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Dono</dt>
+                <dd>
+                  {resumo.donoNome ?? "—"}
+                  <br />
+                  <span className="ct-sub">{resumo.donoEmail ?? ""}</span>
+                </dd>
+              </div>
+            </dl>
+          </SectionCard>
+        </TabPanel>
+        <TabPanel value="unidades">
+          <SectionCard
+            title="Unidades"
+            description={`${resumo.unidades} de ${resumo.limiteDeUnidades} (${resumo.limiteProprio === null ? "limite padrão" : "limite próprio"})`}
+            actions={
+              <span className="ct-acoes-linha">
+                {pode("unidade_organizacao:definir_limite") && !encerrada ? (
+                  <Button size="sm" variant="secondary" onClick={() => setAto("limite")}>
+                    Alterar limite
+                  </Button>
+                ) : null}
+                {pode("unidade_organizacao:criar") && !encerrada ? (
+                  <Button
+                    size="sm"
+                    onClick={() => setAto("unidade")}
+                    disabled={cheia}
+                    title={cheia ? "Limite atingido: aumente o limite primeiro" : undefined}
+                  >
+                    Criar unidade
+                  </Button>
+                ) : null}
+              </span>
+            }
+          >
+            <LogList label="Unidades da organização">
+              {ficha.unidades.map((u) => (
+                <LogItem key={u.id} title={u.nome} />
+              ))}
+            </LogList>
+          </SectionCard>
+        </TabPanel>
+        <TabPanel value="usuarios">
+          <DataTable
+            caption="Usuários da organização"
+            columns={colunasDeUsuarios}
+            rows={ficha.usuarios}
+            rowKey={(u) => u.id}
+            tall
+            empty={
+              <EmptyState plain title="Nenhum usuário">
+                A organização ainda não tem contas.
+              </EmptyState>
+            }
+          />
+        </TabPanel>
+        <TabPanel value="historico">
+          <SectionCard title="Histórico da organização" description="Cada linha tem autor, horário e motivo.">
+            {ficha.historico.length === 0 ? (
+              <p className="ct-sub">Nenhum ato da plataforma ainda.</p>
+            ) : (
+              <LogList label="Atos da plataforma nesta organização">
+                {ficha.historico.map((e) => (
+                  <LogItem
+                    key={`${e.em}-${e.acao}`}
+                    title={nomeDaAcao(e.acao)}
+                    detail={[e.por, dataHora(e.em), e.motivo].filter(Boolean).join(" · ")}
+                  />
+                ))}
+              </LogList>
+            )}
+          </SectionCard>
+        </TabPanel>
+      </Tabs>
+
+      <AtoSheet
+        aberta={ato === "editar"}
+        aoFechar={fechar}
+        titulo="Editar dados da organização"
+        confirmar="Salvar"
+        valido={edicao.nome.trim() !== ""}
+        campos={
+          <>
+            <TextField
+              label="Nome"
+              value={edicao.nome}
+              onChange={(e) => setEdicao({ ...edicao, nome: e.target.value })}
+            />
+            <TextField
+              label="Documento"
+              value={edicao.documento}
+              onChange={(e) => setEdicao({ ...edicao, documento: e.target.value })}
+            />
+            <TextField
+              label="E-mail de contato"
+              type="email"
+              value={edicao.contatoEmail}
+              onChange={(e) => setEdicao({ ...edicao, contatoEmail: e.target.value })}
+            />
+            <TextField
+              label="Telefone"
+              value={edicao.contatoTelefone}
+              onChange={(e) => setEdicao({ ...edicao, contatoTelefone: e.target.value })}
+            />
+          </>
+        }
+        enviar={(motivo) => editar(resumo.id, { ...edicao, motivo })}
+        aoConcluir={() => concluir("Dados atualizados.")}
+      />
+      <AtoSheet
+        aberta={ato === "suspender"}
+        aoFechar={fechar}
+        titulo="Suspender a organização"
+        descricao="Pausa reversível: o app recusa todas as pessoas na próxima requisição. Nada é apagado."
+        confirmar="Suspender"
+        perigo
+        enviar={(motivo) => suspender(resumo.id, motivo)}
+        aoConcluir={() => concluir("Organização suspensa. O app já a recusa.")}
+      />
+      <AtoSheet
+        aberta={ato === "reativar"}
+        aoFechar={fechar}
+        titulo="Reativar a organização"
+        descricao="O acesso volta por completo."
+        confirmar="Reativar"
+        motivoObrigatorio={false}
+        enviar={(motivo) => reativar(resumo.id, motivo)}
+        aoConcluir={() => concluir("Organização reativada.")}
+      />
+      <AtoSheet
+        aberta={ato === "encerrar"}
+        aoFechar={fechar}
+        titulo="Encerrar a organização"
+        descricao="Fim de contrato: a organização fica suspensa e marcada como encerrada, e os dados ficam guardados. Não volta por esta tela."
+        confirmar="Encerrar"
+        perigo
+        valido={confirmacao.trim() === resumo.nome}
+        campos={
+          <TextField
+            label="Digite o nome da organização para confirmar"
+            placeholder={resumo.nome}
+            value={confirmacao}
+            onChange={(e) => setConfirmacao(e.target.value)}
+          />
+        }
+        enviar={(motivo) => encerrar(resumo.id, motivo, confirmacao.trim())}
+        aoConcluir={() => concluir("Organização encerrada.")}
+      />
+      <AtoSheet
+        aberta={ato === "unidade"}
+        aoFechar={fechar}
+        titulo="Criar unidade em nome da organização"
+        descricao={`Usa ${resumo.unidades + 1} de ${resumo.limiteDeUnidades} unidades.`}
+        confirmar="Criar unidade"
+        valido={nomeDaUnidade.trim() !== ""}
+        campos={
+          <TextField label="Nome da unidade" value={nomeDaUnidade} onChange={(e) => setNomeDaUnidade(e.target.value)} />
+        }
+        enviar={(motivo) => criarUnidade(resumo.id, nomeDaUnidade.trim(), motivo)}
+        aoConcluir={() => {
+          setNomeDaUnidade("");
+          concluir("Unidade criada.");
+        }}
+      />
+      <AtoSheet
+        aberta={ato === "limite"}
+        aoFechar={fechar}
+        titulo="Alterar o limite de unidades"
+        descricao="Deixe em branco para voltar ao limite padrão. Nunca abaixo do que a organização já usa."
+        confirmar="Salvar limite"
+        valido={limiteNumero === null || (Number.isInteger(limiteNumero) && limiteNumero >= 1)}
+        campos={
+          <TextField
+            label="Limite de unidades"
+            type="number"
+            min={1}
+            value={limite}
+            onChange={(e) => setLimite(e.target.value)}
+          />
+        }
+        enviar={(motivo) => definirLimite(resumo.id, limiteNumero, motivo)}
+        aoConcluir={() => concluir("Limite de unidades atualizado.")}
+      />
+    </>
+  );
+}

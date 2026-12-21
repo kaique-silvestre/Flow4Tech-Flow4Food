@@ -125,6 +125,43 @@ public sealed class PostgresUnidadeVinculos : IUnidadeVinculos
     }
 }
 
+internal sealed class TravaDaOrganizacaoRow
+{
+    public int? LimiteProprio { get; set; }
+
+    public int Usadas { get; set; }
+}
+
+/// <summary>Units of the organization on PostgreSQL (F4-0277), on the unit of work in progress. The organization row is locked first so the count and the insert are one decision.</summary>
+public sealed class PostgresUnidadesDaOrganizacao : IUnidadesDaOrganizacao
+{
+    public async Task<(int? LimiteProprio, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var linhas = await context.Database.SqlQuery<TravaDaOrganizacaoRow>(
+            $"SELECT limite_unidades AS \"LimiteProprio\", (SELECT count(*)::integer FROM unidades) AS \"Usadas\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        return linhas.Count == 0 ? null : (linhas[0].LimiteProprio, linhas[0].Usadas);
+    }
+
+    public async Task<bool> NomeEmUsoAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return (await context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM unidades WHERE lower(nome) = lower({nome}) LIMIT 1").ToListAsync(cancellationToken)).Count > 0;
+    }
+
+    public async Task InserirAsync(Guid organizacaoId, Guid id, string nome, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync($"INSERT INTO unidades (id, organizacao_id, nome) VALUES ({id}, {organizacaoId}, {nome})", cancellationToken);
+    }
+
+    public async Task VincularAsync(Guid organizacaoId, Guid usuarioId, Guid unidadeId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync($"INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES ({organizacaoId}, {usuarioId}, {unidadeId}) ON CONFLICT DO NOTHING", cancellationToken);
+    }
+}
+
 internal sealed class ContextoRow
 {
     public string Organizacao { get; set; } = "";
@@ -248,6 +285,8 @@ public static class OrganizacaoServices
         services.AddSingleton<IContextoDaSessaoStore, PostgresContextoDaSessaoStore>();
         services.AddSingleton<ContextoDaSessao>();
         services.AddScoped<UnidadesDoUsuario>();
+        services.AddSingleton<IUnidadesDaOrganizacao, PostgresUnidadesDaOrganizacao>();
+        services.AddSingleton<CriacaoDeUnidades>();
         services.AddSingleton<IConfiguracoesStore, PostgresConfiguracoesStore>();
         services.AddSingleton(new CatalogoDeConfiguracoes(catalogo ?? []));
         services.AddSingleton<ISettings>(provider => new ResolvedorDeConfiguracoes(

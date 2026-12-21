@@ -358,3 +358,134 @@ body {
     flex-wrap: wrap;
   }
 }
+
+/* Organizacoes (F4-0277). */
+.ct-cabeca-acoes {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--f4-space-4);
+}
+
+.ct-sub {
+  margin: var(--f4-space-1) 0 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.ct-barra-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+  margin-bottom: var(--f4-space-4);
+}
+
+.ct-barra-lista .f4-search {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.ct-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.ct-duas-linhas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ct-duas-linhas small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.ct-org-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-4);
+  margin-bottom: var(--f4-space-4);
+}
+
+.ct-org-cab h1 {
+  margin: 0;
+  font-size: var(--f4-text-screen-title);
+}
+
+.ct-org-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-ink);
+  color: var(--f4-bg);
+  font-weight: 600;
+}
+
+.ct-org-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-3);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.ct-org-acoes,
+.ct-acoes-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.ct-org-acoes {
+  margin-left: auto;
+}
+
+.ct-fatos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--f4-space-4);
+  margin: 0;
+}
+
+.ct-fatos dt {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.ct-fatos dd {
+  margin: 2px 0 0;
+}
+
+.ct-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.ct-credencial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.ct-credencial p {
+  margin: 0;
+}
+
+.ct-credencial-valor {
+  padding: var(--f4-space-3);
+  border: 1px dashed var(--f4-border);
+  border-radius: var(--f4-radius-sm);
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+  user-select: all;
+  word-break: break-all;
+}

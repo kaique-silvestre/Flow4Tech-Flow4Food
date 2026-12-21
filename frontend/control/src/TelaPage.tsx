@@ -1,5 +1,6 @@
 import { Button, EmptyState, Skeleton } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useAdministrador } from "./administrador";
 import { pode, type Tela, telas } from "./menu";
 
@@ -30,7 +31,7 @@ function SemPermissao({ tela, perfil }: { tela: Tela; perfil: string }) {
 }
 
 /** Every screen of the menu is, for now, an empty route with the permission it will ask for; the tickets that follow fill them. */
-export function TelaPage({ id }: { id: string }) {
+export function TelaPage({ id, children }: { id: string; children?: ReactNode }) {
   const tela = telas.find((t) => t.id === id);
   const administrador = useAdministrador();
   if (tela === undefined) {
@@ -52,6 +53,11 @@ export function TelaPage({ id }: { id: string }) {
 
   if (!pode(administrador.data.permissoes, tela)) {
     return <SemPermissao tela={tela} perfil={administrador.data.perfil} />;
+  }
+
+  // A screen that exists brings its own content (and its own heading); the others still say they are being built.
+  if (children !== undefined) {
+    return <>{children}</>;
   }
 
   return (

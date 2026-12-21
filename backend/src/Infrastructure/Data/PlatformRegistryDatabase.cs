@@ -16,7 +16,7 @@ public sealed class PlatformRegistryDatabase(NpgsqlDataSource dataSource)
     public async Task<(Guid OrganizationId, bool Reserved)> ReserveAsync(string key, Guid candidateId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await (OperatorDatabase.Current ?? dataSource).OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var insert = new NpgsqlCommand(
             "INSERT INTO operacao_organizacoes (organizacao_id, chave) VALUES (@id, @key) ON CONFLICT (chave) DO NOTHING RETURNING organizacao_id",
@@ -41,7 +41,7 @@ public sealed class PlatformRegistryDatabase(NpgsqlDataSource dataSource)
     /// <summary>Every organization of the platform, by id.</summary>
     public async Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken = default)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await (OperatorDatabase.Current ?? dataSource).OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("SELECT organizacao_id FROM operacao_organizacoes ORDER BY organizacao_id", connection);
         var result = new List<Guid>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

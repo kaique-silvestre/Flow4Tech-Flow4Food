@@ -61,7 +61,7 @@ export interface paths {
         };
         get: operations["listUnidades"];
         put?: never;
-        post?: never;
+        post: operations["criarUnidade"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,6 +285,118 @@ export interface paths {
         };
         get: operations["controlEu"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlListarOrganizacoes"];
+        put?: never;
+        post: operations["controlCriarOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlObterOrganizacao"];
+        put: operations["controlEditarOrganizacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/suspender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlSuspenderOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlReativarOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/encerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlEncerrarOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/unidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlCriarUnidadeDaOrganizacao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/limite-de-unidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["controlDefinirLimiteDeUnidades"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4819,6 +4931,14 @@ export interface components {
             email: null | string;
             senha: null | string;
         };
+        ControlRecusaResponse: {
+            codigo: string;
+            /** Format: int32 */
+            usadas?: null | number | string;
+            /** Format: int32 */
+            limite?: null | number | string;
+            divergencias?: null | string[];
+        };
         ControlSessaoResponse: {
             token: string;
             /** Format: date-time */
@@ -4932,6 +5052,13 @@ export interface components {
         CriarMetodoRequest: {
             nome: null | string;
         };
+        CriarOrganizacaoRequest: {
+            chave: null | string;
+            nome: null | string;
+            primeiraUnidade: null | string;
+            donoEmail: null | string;
+            donoNome: null | string;
+        };
         CriarProdutoRequest: {
             codigo: null | string;
             nome: null | string;
@@ -4973,6 +5100,13 @@ export interface components {
             /** Format: uuid */
             mesaId: null | string;
             observacao: null | string;
+        };
+        CriarUnidadeDaOrganizacaoRequest: {
+            nome: null | string;
+            motivo: null | string;
+        };
+        CriarUnidadeRequest: {
+            nome: null | string;
         };
         CustoDoInsumoDto: {
             /** Format: int64 */
@@ -5042,6 +5176,11 @@ export interface components {
         DefinirLimiteDeFiadoRequest: {
             /** Format: int64 */
             limiteCentavos: number | string;
+        };
+        DefinirLimiteDeUnidadesRequest: {
+            /** Format: int32 */
+            limite: null | number | string;
+            motivo: null | string;
         };
         DefinirOverridesRequest: {
             regras: null | components["schemas"]["RegraDto"][];
@@ -5182,6 +5321,13 @@ export interface components {
             /** @default false */
             confirmarDuplicidade: boolean;
         };
+        EditarOrganizacaoRequest: {
+            nome: null | string;
+            documento: null | string;
+            contatoEmail: null | string;
+            contatoTelefone: null | string;
+            motivo: null | string;
+        };
         EmbalagemDto: {
             nome: string;
             /** Format: double */
@@ -5201,6 +5347,10 @@ export interface components {
             motivo: string;
             /** Format: date */
             validade?: null | string;
+        };
+        EncerrarOrganizacaoRequest: {
+            motivo: null | string;
+            confirmacao: null | string;
         };
         EntradaDeEstoqueRequest: {
             /** Format: double */
@@ -6158,6 +6308,9 @@ export interface components {
         MotivoDaContaRequest: {
             motivo: string;
         };
+        MotivoRequest: {
+            motivo: null | string;
+        };
         MovimentoDeEstoqueDto: {
             /** Format: uuid */
             id: string;
@@ -6294,6 +6447,86 @@ export interface components {
             precoCentavos: number | string;
             /** @default true */
             ativa: boolean;
+        };
+        OrganizacaoCriadaResponse: {
+            /** Format: uuid */
+            organizacaoId: string;
+            /** Format: uuid */
+            unidadeId: null | string;
+            /** Format: uuid */
+            donoId: null | string;
+            credencialTemporaria: null | string;
+            jaExistia: boolean;
+        };
+        OrganizacaoEventoResponse: {
+            /** Format: date-time */
+            em: string;
+            por: string;
+            acao: string;
+            motivo: null | string;
+        };
+        OrganizacaoFichaResponse: {
+            resumo: components["schemas"]["OrganizacaoResumoResponse"];
+            unidades: components["schemas"]["OrganizacaoUnidadeResponse"][];
+            usuarios: components["schemas"]["OrganizacaoUsuarioResponse"][];
+            historico: components["schemas"]["OrganizacaoEventoResponse"][];
+        };
+        OrganizacaoResumoResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            documento: null | string;
+            contatoEmail: null | string;
+            contatoTelefone: null | string;
+            situacao: string;
+            /** Format: date-time */
+            suspensaEm: null | string;
+            suspensaoMotivo: null | string;
+            /** Format: date-time */
+            encerradaEm: null | string;
+            /** Format: int32 */
+            unidades: number | string;
+            /** Format: int32 */
+            limiteDeUnidades: number | string;
+            /** Format: int32 */
+            limiteProprio: null | number | string;
+            /** Format: int32 */
+            usuarios: number | string;
+            /** Format: date-time */
+            ultimoAcesso: null | string;
+            donoNome: null | string;
+            donoEmail: null | string;
+            /** Format: date-time */
+            criadaEm: string;
+        };
+        OrganizacaoUnidadeResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        OrganizacaoUsuarioResponse: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: null | string;
+            usuario: null | string;
+            dono: boolean;
+            ativo: boolean;
+            perfis: string[];
+            /** Format: date-time */
+            ultimoAcesso: null | string;
+        };
+        OrganizacoesPaginaResponse: {
+            itens: components["schemas"]["OrganizacaoResumoResponse"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+            contagens: {
+                [key: string]: number | string;
+            };
         };
         OrigemDoPeriodo: {
             origem: string;
@@ -7286,10 +7519,33 @@ export interface components {
             /** Format: uuid */
             unidadeId: string;
         };
+        UnidadeCriadaPeloDonoResponse: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            usadas: number | string;
+            /** Format: int32 */
+            limite: number | string;
+        };
+        UnidadeCriadaResponse: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            usadas: number | string;
+            /** Format: int32 */
+            limite: number | string;
+        };
         UnidadeDeDestinoDto: {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        UnidadeRecusadaResponse: {
+            codigo: string;
+            /** Format: int32 */
+            usadas: number | string;
+            /** Format: int32 */
+            limite: number | string;
         };
         UnidadeResponse: {
             /** Format: uuid */
@@ -7629,6 +7885,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    criarUnidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarUnidadeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadeCriadaPeloDonoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadeRecusadaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadeRecusadaResponse"];
+                };
             };
         };
     };
@@ -8212,6 +8524,592 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    controlListarOrganizacoes: {
+        parameters: {
+            query?: {
+                busca?: string;
+                situacao?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacoesPaginaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlCriarOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarOrganizacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoCriadaResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoCriadaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlObterOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoFichaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlEditarOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditarOrganizacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlSuspenderOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlReativarOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlEncerrarOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncerrarOrganizacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlCriarUnidadeDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarUnidadeDaOrganizacaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnidadeCriadaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+        };
+    };
+    controlDefinirLimiteDeUnidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirLimiteDeUnidadesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacaoResumoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
             };
         };
     };

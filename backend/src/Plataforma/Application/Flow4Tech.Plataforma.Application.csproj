@@ -3,5 +3,7 @@
     <ProjectReference Include="../Domain/Flow4Tech.Plataforma.Domain.csproj" />
     <!-- Hashing, tokens of the control realm, the response-time floor and e-mail: only through the public API (Application) of Identidade. -->
     <ProjectReference Include="../../Identidade/Application/Flow4Tech.Identidade.Application.csproj" />
+    <!-- Units of an organization and their limit (the rule the owner meets in the app): only through the public API (Application) of Organizacao. -->
+    <ProjectReference Include="../../Organizacao/Application/Flow4Tech.Organizacao.Application.csproj" />
   </ItemGroup>
 </Project>

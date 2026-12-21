@@ -10,6 +10,10 @@
       "destination": "https://flow4tech-api-staging.up.railway.app/control/:path"
     },
     {
+      "source": "/control/api/:path*",
+      "destination": "https://flow4tech-api-staging.up.railway.app/control/api/:path*"
+    },
+    {
       "source": "/control/assets/:file*",
       "destination": "/assets/:file*"
     },

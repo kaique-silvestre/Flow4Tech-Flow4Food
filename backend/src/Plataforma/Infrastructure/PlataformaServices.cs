@@ -12,13 +12,21 @@ public static class PlataformaServices
     /// application credential never sees these tables. <paramref name="opcoes"/> is read once, when the first service needs it (after every configuration source is loaded). Requires the Identidade
     /// module (hashing, tokens, e-mail, response-time floor).
     /// </summary>
-    public static IServiceCollection AddPlataforma(this IServiceCollection services, Func<IServiceProvider, string?> connectionString, Func<IServiceProvider, OpcoesDoControl> opcoes)
+    public static IServiceCollection AddPlataforma(this IServiceCollection services, Func<IServiceProvider, string?> connectionString, Func<IServiceProvider, OpcoesDoControl> opcoes, Func<IServiceProvider, string?>? operador = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(connectionString);
         ArgumentNullException.ThrowIfNull(opcoes);
         services.AddPlatformData(connectionString);
         services.AddSingleton(opcoes);
+        // The operator credential, for the acts on organizations (F4-0277): absent when not configured, and then those acts answer 503.
+        services.AddSingleton(provider => new OperatorDatabase(() => operador?.Invoke(provider)));
+        services.AddSingleton<IOperadorDaPlataforma, OperadorDaPlataforma>();
+        services.AddSingleton<IConsultaDeOrganizacoes, PostgresConsultaDeOrganizacoes>();
+        services.AddSingleton<IDadosDaOrganizacao, PostgresDadosDaOrganizacao>();
+        services.AddSingleton<IHistoricoDaOrganizacao, PostgresHistoricoDaOrganizacao>();
+        services.AddSingleton<IEscopoDosAdministradores, PostgresEscopoDosAdministradores>();
+        services.AddSingleton<OrganizacoesDaPlataforma>();
         services.AddSingleton<IUnidadeDaPlataforma, UnidadeDaPlataforma>();
         services.AddSingleton<IAdministradores, PostgresAdministradores>();
         services.AddSingleton<ISessoesDoControl, PostgresSessoesDoControl>();
