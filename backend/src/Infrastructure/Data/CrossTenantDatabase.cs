@@ -219,6 +219,73 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
         return (string)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
+    // ---- the subscription (migration 0400): read every organization's, the single door that writes it, and what the routines owe ----
+
+    /// <summary>The subscription of every organization (or the one named), each read under its OWN context.</summary>
+    public async Task<IReadOnlyList<AssinaturaLinha>> AssinaturasAsync(Guid? organizacaoId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT r_id, r_estado, r_modo, r_desde, r_motivo, r_teste_fim, r_periodo_pago_ate, r_tolerancia_dias, r_excecao_ate, r_leitura_ate, r_suspensa_em FROM plataforma_assinaturas_das_organizacoes(@id)",
+            connection);
+        command.Parameters.Add(new NpgsqlParameter("id", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = organizacaoId is { } id ? id : DBNull.Value });
+        var linhas = new List<AssinaturaLinha>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add(new AssinaturaLinha(
+                reader.GetGuid(0),
+                reader.GetString(1),
+                await TextoAsync(reader, 2, cancellationToken),
+                await InstanteAsync(reader, 3, cancellationToken),
+                await TextoAsync(reader, 4, cancellationToken),
+                await InstanteAsync(reader, 5, cancellationToken),
+                await InstanteAsync(reader, 6, cancellationToken),
+                reader.GetInt32(7),
+                await InstanteAsync(reader, 8, cancellationToken),
+                await InstanteAsync(reader, 9, cancellationToken),
+                await InstanteAsync(reader, 10, cancellationToken)));
+        }
+
+        return linhas;
+    }
+
+    /// <summary>Writes the whole subscription snapshot if the state is still the expected one (<c>plataforma_assinatura_gravar</c>). False when it moved.</summary>
+    public async Task<bool> GravarAssinaturaAsync(Guid organizacaoId, string estadoEsperado, AssinaturaLinha nova, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(nova);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT plataforma_assinatura_gravar(@id, @esperado, @estado, @modo, @desde, @motivo, @teste, @pago, @tol, @excecao, @leitura)", connection);
+        command.Parameters.Add(Uuid("id", organizacaoId));
+        command.Parameters.Add(Texto("esperado", estadoEsperado));
+        command.Parameters.Add(Texto("estado", nova.Estado));
+        command.Parameters.Add(Texto("modo", nova.Modo));
+        command.Parameters.Add(InstanteOuNulo("desde", nova.Desde));
+        command.Parameters.Add(Texto("motivo", nova.Motivo));
+        command.Parameters.Add(InstanteOuNulo("teste", nova.TesteFim));
+        command.Parameters.Add(InstanteOuNulo("pago", nova.PeriodoPagoAte));
+        command.Parameters.Add(new NpgsqlParameter("tol", NpgsqlTypes.NpgsqlDbType.Integer) { Value = nova.ToleranciaDias });
+        command.Parameters.Add(InstanteOuNulo("excecao", nova.ExcecaoAte));
+        command.Parameters.Add(InstanteOuNulo("leitura", nova.LeituraAte));
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>The organizations the routines have to act on at <paramref name="agora"/> and why (<c>plataforma_assinaturas_devidas</c>).</summary>
+    public async Task<IReadOnlyList<(Guid OrganizacaoId, string Razao)>> AssinaturasDevidasAsync(DateTimeOffset agora, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT r_id, r_razao FROM plataforma_assinaturas_devidas(@agora)", connection);
+        command.Parameters.Add(Instante("agora", agora));
+        var linhas = new List<(Guid, string)>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            linhas.Add((reader.GetGuid(0), reader.GetString(1)));
+        }
+
+        return linhas;
+    }
+
     private enum Funcao
     {
         Editar,
@@ -248,6 +315,8 @@ public sealed class CrossTenantDatabase(PlatformDatabase platform)
     private static NpgsqlParameter Uuid(string nome, Guid valor) => new(nome, NpgsqlTypes.NpgsqlDbType.Uuid) { Value = valor };
 
     private static NpgsqlParameter Texto(string nome, string? valor) => new(nome, NpgsqlTypes.NpgsqlDbType.Text) { Value = valor is null ? DBNull.Value : valor };
+
+    private static NpgsqlParameter InstanteOuNulo(string nome, DateTimeOffset? valor) => new(nome, NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = valor is { } v ? v.ToUniversalTime() : DBNull.Value };
 
     private static NpgsqlParameter Instante(string nome, DateTimeOffset valor) => new(nome, NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = valor.ToUniversalTime() };
 
@@ -303,3 +372,17 @@ public sealed record UsoDaOrganizacaoLinha(
 
 /// <summary>One row of <c>plataforma_comandas_por_dia</c>.</summary>
 public sealed record ComandasDoDiaLinha(Guid OrganizacaoId, DateOnly Dia, int Comandas);
+
+/// <summary>One row of <c>plataforma_assinaturas_das_organizacoes</c>: the subscription columns of an organization, and the old emergency suspension (<c>suspensa_em</c>).</summary>
+public sealed record AssinaturaLinha(
+    Guid Id,
+    string Estado,
+    string? Modo,
+    DateTimeOffset? Desde,
+    string? Motivo,
+    DateTimeOffset? TesteFim,
+    DateTimeOffset? PeriodoPagoAte,
+    int ToleranciaDias,
+    DateTimeOffset? ExcecaoAte,
+    DateTimeOffset? LeituraAte,
+    DateTimeOffset? SuspensaEm);

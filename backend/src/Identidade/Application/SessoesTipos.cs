@@ -1,6 +1,8 @@
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Events;
 
+using Flow4Tech.Kernel.Plataforma;
+
 namespace Flow4Tech.Identidade.Application;
 
 /// <summary>Who a token is for. <see cref="App"/> is the customers' app; <see cref="Control"/> (Control Tower, phase 1B) is only a reserved value here: the realms have distinct keys and audiences and a token of one never validates in the other.</summary>
@@ -45,8 +47,8 @@ public sealed record SessaoEmitida(
     public override string ToString() => "[sessao emitida]";
 }
 
-/// <summary>The authenticated session of a request, read from the database on every request.</summary>
-public sealed record SessaoAutenticada(Guid SessaoId, Guid ContaId, Guid OrganizacaoId, Guid? UnidadeAtivaId, bool DeveTrocarSenha);
+/// <summary>The authenticated session of a request, read from the database on every request, with the subscription of its organization (what the person may do is decided from it on every request, F4-0286).</summary>
+public sealed record SessaoAutenticada(Guid SessaoId, Guid ContaId, Guid OrganizacaoId, Guid? UnidadeAtivaId, bool DeveTrocarSenha, AssinaturaDaOrganizacao Assinatura);
 
 public sealed record SessaoResumo(Guid Id, Guid ContaId, Guid? UnidadeAtivaId, DateTimeOffset CriadaEm, DateTimeOffset UltimaAtividadeEm, DateTimeOffset ExpiraEm, string? Ip, string? Agente, bool Atual);
 
@@ -91,8 +93,12 @@ public sealed record SessaoParaRequisicao(
     DateTimeOffset ExpiraInatividadeEm,
     DateTimeOffset ExpiraEm,
     DateTimeOffset? RevogadaEm,
-    bool OrganizacaoSuspensa = false)
+    bool OrganizacaoSuspensa = false,
+    AssinaturaDaOrganizacao? AssinaturaLida = null)
 {
+    /// <summary>The subscription of the organization as read with the session (F4-0286); an organization with no data is the default one: active, no due date.</summary>
+    public AssinaturaDaOrganizacao Assinatura => AssinaturaLida ?? AssinaturaDaOrganizacao.Padrao;
+
     /// <summary>Not revoked, inside both clocks, the account active, its credential version still the one the session was started with and the organization not suspended (F4-0250; read from the row on every call, so a suspension made by another process holds at once).</summary>
     public bool EstaViva(DateTimeOffset agora) =>
         RevogadaEm is null && agora < ExpiraInatividadeEm && agora < ExpiraEm && ContaAtiva && VersaoCredencialDaSessao == VersaoCredencialDaConta && !OrganizacaoSuspensa;

@@ -763,6 +763,8 @@ internal sealed class ControlFactory(PlataformaDatabase db, string? controlKey =
                 ["Flow4Tech:Plataforma:IpsPermitidos"] = "203.0.113.0/24",
                 ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
                 ["Flow4Tech:Outbox:IntervaloSegundos"] = "0",
+                // The routines of the subscription are called by the tests with the instant they choose, never by a timer.
+                ["Flow4Tech:Plataforma:AssinaturaRotinaSegundos"] = "0",
             }));
     }
 }

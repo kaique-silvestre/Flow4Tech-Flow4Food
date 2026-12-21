@@ -2,6 +2,7 @@ using System.Text.Json;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Plataforma.Application;
 using Microsoft.EntityFrameworkCore;
@@ -83,10 +84,14 @@ internal sealed class DadosRow
 /// <summary>Reads of the platform screens over the organizations. The list runs on the platform credential (a function that visits each organization under its own context); the units and users are read under the organization's own context with the application credential.</summary>
 internal sealed class PostgresConsultaDeOrganizacoes(CrossTenantDatabase database) : IConsultaDeOrganizacoes
 {
-    public async Task<IReadOnlyList<ResumoDaOrganizacao>> ResumosAsync(Guid? organizacaoId, CancellationToken cancellationToken) =>
-        [.. (await database.ResumosAsync(organizacaoId, cancellationToken)).Select(l => new ResumoDaOrganizacao(
+    public async Task<IReadOnlyList<ResumoDaOrganizacao>> ResumosAsync(Guid? organizacaoId, CancellationToken cancellationToken)
+    {
+        var assinaturas = (await database.AssinaturasAsync(organizacaoId, cancellationToken)).ToDictionary(a => a.Id);
+        return [.. (await database.ResumosAsync(organizacaoId, cancellationToken)).Select(l => new ResumoDaOrganizacao(
             l.Id, l.Nome, l.Documento, l.ContatoEmail, l.ContatoTelefone, l.SuspensaEm, l.SuspensaoMotivo, l.EncerradaEm, l.LimiteUnidades, l.Unidades, l.Usuarios, l.UltimoAcesso, l.DonoNome, l.DonoEmail, l.CriadaEm,
-            l.PlanoId is { } planoId ? new PlanoDaOrganizacao(planoId, l.PlanoNome ?? "", l.PlanoLimiteUsuarios, l.PlanoLimiteUnidades) : null))];
+            l.PlanoId is { } planoId ? new PlanoDaOrganizacao(planoId, l.PlanoNome ?? "", l.PlanoLimiteUsuarios, l.PlanoLimiteUnidades) : null,
+            assinaturas.TryGetValue(l.Id, out var a) ? new AssinaturaDaOrganizacao(a.Estado, a.Modo, a.Desde, a.Motivo, a.TesteFim, a.PeriodoPagoAte, a.ToleranciaDias, a.ExcecaoAte, a.LeituraAte) : null))];
+    }
 
     /// <summary>Inside a unit of work of the organization (opened by the caller): the units and the people of that organization, under its own context.</summary>
     public async Task<(IReadOnlyList<UnidadeDaFicha> Unidades, IReadOnlyList<UsuarioDaFicha> Usuarios)> DetalheAsync(Guid organizacaoId, CancellationToken cancellationToken)

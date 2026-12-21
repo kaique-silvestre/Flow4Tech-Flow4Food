@@ -1,4 +1,5 @@
 using Flow4Tech.Identidade.Application;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
@@ -49,7 +50,7 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                          where s.Id == sessaoId
                          join c in context.Contas.AsNoTracking() on s.ContaId equals c.Id
                          join o in context.Organizacoes.AsNoTracking() on s.OrganizacaoId equals o.Id
-                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null })
+                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null, Org = o })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
             ? null
@@ -65,7 +66,9 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                 row.Session.ExpiraInatividadeEm,
                 row.Session.ExpiraEm,
                 row.Session.RevogadaEm,
-                row.Suspensa);
+                row.Suspensa,
+                new AssinaturaDaOrganizacao(
+                    row.Org.AssinaturaEstado, row.Org.AssinaturaModo, row.Org.AssinaturaDesde, row.Org.AssinaturaMotivo, row.Org.TesteFim, row.Org.PeriodoPagoAte, row.Org.ToleranciaDias, row.Org.ExcecaoAte, row.Org.LeituraAte));
     }
 
     public async Task<RefreshEncontrado?> ObterRefreshTravadoAsync(Guid organizacaoId, byte[] hash, CancellationToken cancellationToken)

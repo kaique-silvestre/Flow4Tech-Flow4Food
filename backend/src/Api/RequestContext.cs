@@ -1,4 +1,5 @@
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Api;
@@ -13,8 +14,26 @@ internal sealed class SessionRequiredMetadata(bool allowWithoutUnit, bool allowP
     public bool AllowPasswordChangePending { get; } = allowPasswordChangePending;
 }
 
+/// <summary>Endpoint metadata: the route answers whatever the subscription allows (only the route that tells the person which state their organization is in).</summary>
+internal sealed class SemRestricaoDeAssinaturaMetadata;
+
+/// <summary>The body of a refusal by the subscription: <see cref="Codigo"/> is <c>assinatura-somente-leitura</c> (a write while the organization is read-only) or <c>assinatura-sem-acesso</c>; the screen translates it.</summary>
+internal sealed record AssinaturaRecusadaResponse(string Codigo, string Estado);
+
 internal static class RequestContextExtensions
 {
+    public const string CodigoSomenteLeitura = "assinatura-somente-leitura";
+    public const string CodigoSemAcesso = "assinatura-sem-acesso";
+
+    /// <summary>Marks a session route as reachable whatever the access of the subscription (F4-0286): used only by the route that reports it.</summary>
+    public static TBuilder SemRestricaoDeAssinatura<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Add(endpoint => endpoint.Metadata.Add(new SemRestricaoDeAssinaturaMetadata()));
+        return builder;
+    }
+
     /// <summary>
     /// Marks a route as authenticated: the request context is resolved from the session before the handler runs (401 without session, 403 without a link to the unit).
     /// By default a route is for a NORMAL session only: one that must still change its temporary password answers 403, and one with no active unit yet answers 403.
@@ -77,6 +96,22 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
+        }
+
+        // The one filter of the subscription (F4-0286): decided here from the row read with the session, on EVERY request, so a change made by the platform holds on the next call. Reading (GET, which includes
+        // the exports) is all a read-only organization may do; an organization with no access reaches only the route that tells it why.
+        if (context.GetEndpoint()?.Metadata.GetMetadata<SemRestricaoDeAssinaturaMetadata>() is null)
+        {
+            var acesso = session.Assinatura.Acesso(context.RequestServices.GetRequiredService<IClock>().UtcNow);
+            var leitura = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+            if (acesso == NivelDeAcesso.Nenhum || (acesso == NivelDeAcesso.Leitura && !leitura && !required.AllowPasswordChangePending))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(
+                    new AssinaturaRecusadaResponse(acesso == NivelDeAcesso.Nenhum ? RequestContextExtensions.CodigoSemAcesso : RequestContextExtensions.CodigoSomenteLeitura, session.Assinatura.Estado),
+                    context.RequestAborted);
+                return;
+            }
         }
 
         if (session.PasswordChangePending && !required.AllowPasswordChangePending)

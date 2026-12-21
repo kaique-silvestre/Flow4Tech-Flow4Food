@@ -24,7 +24,11 @@ internal sealed record OrganizacaoResumoResponse(
     DateTimeOffset? UltimoAcesso,
     string? DonoNome,
     string? DonoEmail,
-    DateTimeOffset CriadaEm);
+    DateTimeOffset CriadaEm,
+    string? ModoDaSuspensao = null,
+    DateTimeOffset? TesteFim = null,
+    DateTimeOffset? PeriodoPagoAte = null,
+    DateTimeOffset? FimDaTolerancia = null);
 
 internal sealed record OrganizacoesPaginaResponse(IReadOnlyList<OrganizacaoResumoResponse> Itens, int Total, int Pagina, int Tamanho, IReadOnlyDictionary<string, int> Contagens);
 
@@ -239,7 +243,7 @@ internal static class ControlOrganizacoes
     private static AtorDaPlataforma Ator(HttpContext http) => new(http.Administrador()!.AdministradorId, http.Connection.RemoteIpAddress?.ToString());
 
     private static OrganizacaoResumoResponse Resumir(ResumoDaOrganizacao o) =>
-        new(o.Id, o.Nome, o.Documento, o.ContatoEmail, o.ContatoTelefone, o.Situacao, o.SuspensaEm, o.SuspensaoMotivo, o.EncerradaEm, o.Unidades, o.LimiteEfetivoDeUnidades, o.LimiteProprio, o.Usuarios, o.LimiteDeUsuarios, o.Plano?.Id, o.Plano?.Nome, o.UltimoAcesso, o.DonoNome, o.DonoEmail, o.CriadaEm);
+        new(o.Id, o.Nome, o.Documento, o.ContatoEmail, o.ContatoTelefone, o.Situacao, o.SuspensaEm, o.SuspensaoMotivo, o.EncerradaEm, o.Unidades, o.LimiteEfetivoDeUnidades, o.LimiteProprio, o.Usuarios, o.LimiteDeUsuarios, o.Plano?.Id, o.Plano?.Nome, o.UltimoAcesso, o.DonoNome, o.DonoEmail, o.CriadaEm, o.Assinatura?.Modo, o.Assinatura?.TesteFim, o.Assinatura?.PeriodoPagoAte, o.Assinatura?.FimDaTolerancia);
 
     /// <summary>One mapping of the status of an act to HTTP: a refusal of scope is 404 with no body, a business refusal is 409 with its stable code.</summary>
     private static IResult Resposta<T>(ResultadoDaAcao<T> r) =>

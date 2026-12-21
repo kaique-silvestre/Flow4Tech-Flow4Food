@@ -65,6 +65,32 @@ public sealed record LimitesDosPerfis
     public int ExcecaoDias { get; init; } = 15;
 
     public int AjustePercentual { get; init; } = 20;
+
+    /// <summary>
+    /// The limit [L] of <paramref name="permissao"/> for <paramref name="perfil"/>, in days: null = no limit (the super admin), 0 = the profile has none to give. The profile only picks a row of this table
+    /// (data), nothing else branches on its name; the permission itself is still decided by the engine before this is asked.
+    /// </summary>
+    public int? DiasDoLimite(string permissao, string? perfil)
+    {
+        if (string.Equals(perfil, PerfisDaPlataforma.Super, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return permissao switch
+        {
+            PermissoesDaPlataforma.AssinaturaProrrogarTeste => ProrrogarTestePorPerfil.GetValueOrDefault(perfil ?? ""),
+            PermissoesDaPlataforma.AssinaturaConcederCortesia => CortesiaDias,
+            PermissoesDaPlataforma.AssinaturaExcecaoManual => ExcecaoDias,
+            _ => 0,
+        };
+    }
+
+    private IReadOnlyDictionary<string, int> ProrrogarTestePorPerfil => new Dictionary<string, int>(StringComparer.Ordinal)
+    {
+        [PerfisDaPlataforma.Financeiro] = ProrrogarTesteFinanceiroDias,
+        [PerfisDaPlataforma.Operacoes] = ProrrogarTesteOperacoesDias,
+    };
 }
 
 public sealed record ParametrosDaPlataformaGeral

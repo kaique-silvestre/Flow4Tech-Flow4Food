@@ -482,7 +482,7 @@ public sealed partial class PlataformaOperacaoEndpointsTests(PlataformaDatabase 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var v = await LerAsync<VisaoDto>(r);
         Assert.Equal(1, v.Ativas); // B is suspended
-        Assert.Null(v.EmTeste); // the subscriptions do not exist yet
+        Assert.Equal(0, v.EmTeste); // F4-0286: the subscriptions exist now, and nobody here is on a trial
         Assert.Equal(5, v.ComandasHoje);
         Assert.Equal(14, v.Serie.Count);
         Assert.Equal(5, v.Serie[^1].Comandas);
