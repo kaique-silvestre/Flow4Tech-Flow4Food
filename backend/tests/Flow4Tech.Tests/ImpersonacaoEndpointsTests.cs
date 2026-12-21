@@ -482,6 +482,151 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
         Assert.Equal("conta-inativa", (await LerAsync<RecusaDto>(inativa)).Codigo);
     }
 
+    // ---- the platform trail comes first ----
+
+    [Fact]
+    public async Task A_failure_after_the_attempt_leaves_tentar_and_falhar_ato_on_the_platform_trail_and_no_session()
+    {
+        var (_, superToken, _) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        using var pedido = await ControlAsync(HttpMethod.Post, Rota(casa.Id), superToken, new { contaId = casa.DonoId, modo = "leitura", minutos = 10 });
+        var pedida = await LerAsync<PedidaDto>(pedido);
+
+        // The failure is induced INSIDE the organization's unit of work, after the attempt was committed on the platform trail.
+        await ExecutarAsync("CREATE OR REPLACE FUNCTION falha_impersonada() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.impersonacao_id IS NOT NULL THEN RAISE EXCEPTION 'falha induzida'; END IF; RETURN NEW; END $$");
+        await ExecutarAsync("CREATE TRIGGER falha_impersonada BEFORE INSERT ON sessoes FOR EACH ROW EXECUTE FUNCTION falha_impersonada()");
+        try
+        {
+            try
+            {
+                using var entrada = await AppAsync(HttpMethod.Post, "/impersonacao/entrar", null, new { codigo = pedida.Codigo });
+                Assert.Equal(HttpStatusCode.InternalServerError, entrada.StatusCode);
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+            {
+                Assert.Contains("falha induzida", ex.ToString(), StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            await ExecutarAsync("DROP TRIGGER falha_impersonada ON sessoes");
+        }
+
+        var rastro = await ConsultarAsync(
+            "SELECT acao FROM plataforma_auditoria WHERE objeto_id = @o AND acao IN ('organizacao:tentar', 'organizacao:falhar-ato') AND depois LIKE '%impersonacao:entrada%' ORDER BY sequencia",
+            ("o", casa.Id.ToString("D")));
+        Assert.Equal(["organizacao:tentar", "organizacao:falhar-ato"], rastro);
+        Assert.Empty(await TrilhaAsync("impersonacao:entrada", casa.Id));
+        Assert.Equal("0", (await ConsultarAsync("SELECT count(*) FROM sessoes WHERE impersonacao_id IS NOT NULL AND organizacao_id = @o", ("o", casa.Id))).Single());
+        Assert.Equal("0", (await ConsultarAsync("SELECT count(*) FROM impersonacoes WHERE organizacao_id = @o AND entrada_em IS NOT NULL", ("o", casa.Id))).Single());
+    }
+
+    [Fact]
+    public async Task The_exit_is_attempted_before_it_is_done_and_both_are_on_the_platform_trail()
+    {
+        var (_, superToken, _) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        var (sessao, _) = await EntrarAsync(superToken, casa, "leitura", 10, null);
+        Assert.Equal(["organizacao:tentar"], await ConsultarAsync("SELECT acao FROM plataforma_auditoria WHERE objeto_id = @o AND acao = 'organizacao:tentar' AND depois LIKE '%impersonacao:entrada%'", ("o", casa.Id.ToString("D"))));
+
+        using var encerrar = await AppAsync(HttpMethod.Post, "/impersonacao/encerrar", sessao.AccessToken);
+        Assert.Equal(HttpStatusCode.NoContent, encerrar.StatusCode);
+
+        var saida = await ConsultarAsync("SELECT acao FROM plataforma_auditoria WHERE objeto_id = @o AND (acao = 'impersonacao:saida' OR (acao = 'organizacao:tentar' AND depois LIKE '%impersonacao:saida%')) ORDER BY sequencia", ("o", casa.Id.ToString("D")));
+        Assert.Equal(["organizacao:tentar", "impersonacao:saida"], saida);
+    }
+
+    // ---- review findings: every way out closes the impersonation, exports stay with the customer, the refusal is recorded ----
+
+    [Fact]
+    public async Task Logout_by_the_refresh_cookie_closes_the_impersonation_and_records_the_exit_with_the_administrator()
+    {
+        var (_, superToken, superId) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        using var pedido = await ControlAsync(HttpMethod.Post, Rota(casa.Id), superToken, new { contaId = casa.DonoId, modo = "leitura", minutos = 10 });
+        var pedida = await LerAsync<PedidaDto>(pedido);
+        using var entrada = await AppAsync(HttpMethod.Post, "/impersonacao/entrar", null, new { codigo = pedida.Codigo });
+        var cookie = entrada.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-f4t_refresh=", StringComparison.Ordinal)).Split(';')[0];
+
+        using var client = db.Api.CreateClient();
+        using var saida = new HttpRequestMessage(HttpMethod.Post, "/logout");
+        saida.Headers.Add("Cookie", cookie);
+        saida.Headers.Add("X-F4T-Csrf", "1");
+        using var resposta = await client.SendAsync(saida);
+        Assert.True(resposta.IsSuccessStatusCode, resposta.StatusCode.ToString());
+
+        Assert.Equal("administrador", Assert.Single(await ConsultarAsync("SELECT encerrada_por FROM impersonacoes WHERE organizacao_id = @o", ("o", casa.Id))));
+        Assert.Equal($"{casa.DonoId}|{superId}|sucesso", Assert.Single(await AuditoriaAsync(casa.Id, "impersonacao:encerrar")));
+        Assert.Equal($"{casa.DonoId}|{superId}|sucesso", Assert.Single(await AuditoriaAsync(casa.Id, "sessao:encerrar")));
+        Assert.Equal($"{superId}|sucesso", Assert.Single(await TrilhaAsync("impersonacao:saida", casa.Id)));
+    }
+
+    [Fact]
+    public async Task The_owner_revoking_the_impersonated_session_ends_the_impersonation_on_both_trails()
+    {
+        var (_, superToken, superId) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        await EntrarAsync(superToken, casa, "leitura", 10, null);
+        var sessaoId = Guid.Parse(Assert.Single(await ConsultarAsync("SELECT id FROM sessoes WHERE organizacao_id = @o AND impersonacao_id IS NOT NULL", ("o", casa.Id))));
+
+        using var revogar = await AppAsync(HttpMethod.Post, $"/sessoes/{sessaoId}/revogar", casa.Dono);
+        Assert.Equal(HttpStatusCode.NoContent, revogar.StatusCode);
+
+        Assert.Equal("revogada", Assert.Single(await ConsultarAsync("SELECT encerrada_por FROM impersonacoes WHERE organizacao_id = @o", ("o", casa.Id))));
+        Assert.Equal($"{casa.DonoId}|{superId}|sucesso", Assert.Single(await AuditoriaAsync(casa.Id, "impersonacao:encerrar")));
+        Assert.Equal($"{superId}|sucesso", Assert.Single(await TrilhaAsync("impersonacao:saida", casa.Id)));
+    }
+
+    [Fact]
+    public async Task The_operator_revoking_every_session_of_the_account_ends_the_impersonation()
+    {
+        var (_, superToken, superId) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        await EntrarAsync(superToken, casa, "leitura", 10, null);
+
+        await using var scope = db.Api.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Flow4Tech.Identidade.Application.OperacaoDeSessoes>().RevogarDaContaAsync(casa.Id, casa.DonoId, "operador-teste");
+
+        Assert.Equal("revogada", Assert.Single(await ConsultarAsync("SELECT encerrada_por FROM impersonacoes WHERE organizacao_id = @o", ("o", casa.Id))));
+        Assert.Equal($"{superId}|sucesso", Assert.Single(await TrilhaAsync("impersonacao:saida", casa.Id)));
+    }
+
+    [Fact]
+    public async Task The_csv_exports_and_the_attachment_download_are_refused_in_every_mode_and_the_refusal_is_recorded()
+    {
+        var (_, superToken, superId) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        var (sessao, _) = await EntrarAsync(superToken, casa, "escrita", 10, null);
+
+        foreach (var rota in new[] { "/relatorios/exportar?relatorio=vendas", "/relatorios/exportar-vendas", $"/financeiro/contas-a-pagar/{Guid.NewGuid()}/anexos/{Guid.NewGuid()}" })
+        {
+            using var recusada = await AppAsync(HttpMethod.Get, rota, sessao.AccessToken);
+            Assert.Equal(HttpStatusCode.Forbidden, recusada.StatusCode);
+            Assert.Equal("impersonacao-sem-credenciais", (await LerAsync<RecusaDto>(recusada)).Codigo);
+        }
+
+        Assert.Equal(3, (await AuditoriaAsync(casa.Id, "acesso:negar")).Count);
+        Assert.All(await AuditoriaAsync(casa.Id, "acesso:negar"), l => Assert.Equal($"{casa.DonoId}|{superId}|negado", l));
+    }
+
+    [Fact]
+    public async Task A_read_only_refusal_is_recorded_as_denied_with_the_administrator_and_the_unit_switch_still_works()
+    {
+        var (_, superToken, superId) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        var segunda = Guid.NewGuid();
+        await ExecutarAsync("INSERT INTO unidades (id, organizacao_id, nome) VALUES (@u, @o, 'Segunda')", ("u", segunda), ("o", casa.Id));
+        await ExecutarAsync("INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES (@o, @c, @u)", ("o", casa.Id), ("c", casa.DonoId), ("u", segunda));
+        var (sessao, _) = await EntrarAsync(superToken, casa, "leitura", 10, null);
+
+        using var escrita = await AppAsync(HttpMethod.Post, "/cardapio/categorias", sessao.AccessToken, new { nome = "Nao pode" });
+        Assert.Equal(HttpStatusCode.Forbidden, escrita.StatusCode);
+        Assert.Equal($"{casa.DonoId}|{superId}|negado", Assert.Single(await AuditoriaAsync(casa.Id, "acesso:negar")));
+
+        using var troca = await AppAsync(HttpMethod.Post, "/sessao/unidade-ativa", sessao.AccessToken, new { unidadeDestinoId = segunda });
+        Assert.Equal(HttpStatusCode.OK, troca.StatusCode);
+    }
+
     // ---- the global switch ----
 
     [Fact]

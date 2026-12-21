@@ -79,7 +79,7 @@ public sealed record NovaImpersonacao(
     DateTimeOffset CodigoExpiraEm);
 
 /// <summary>An impersonation still open (not ended): the clock may have passed its end without anyone closing it.</summary>
-public sealed record ImpersonacaoAberta(Guid Id, Guid AdministradorId, string AdministradorNome, Guid ContaId, string Modo, DateTimeOffset? EntradaEm, DateTimeOffset? FimEm, DateTimeOffset CodigoExpiraEm);
+public sealed record ImpersonacaoAberta(Guid Id, Guid AdministradorId, string AdministradorNome, Guid ContaId, string Modo, DateTimeOffset? EntradaEm, DateTimeOffset? FimEm, DateTimeOffset CodigoExpiraEm, bool SemSessaoViva = false);
 
 /// <summary>Storage of the impersonations of the current organization. EVERY member runs inside a unit of work of the organization (RLS filters).</summary>
 public interface IImpersonacaoStore
@@ -110,6 +110,19 @@ public interface IImpersonacaoStore
 public interface IChaveDeImpersonacao
 {
     Task<bool> DesligadaAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The platform trail of an impersonation entry or exit, in the order of every act on an organization (F4-0277): <see cref="TentarAsync"/> is COMMITTED before the act runs, <see cref="FalharAsync"/> when it did not
+/// finish, <see cref="ConcluirAsync"/> when it did. Implemented by the platform module; without one (a host with no Control Tower) no impersonation exists to record.
+/// </summary>
+public interface IRastroDaImpersonacao
+{
+    Task TentarAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, string? ip, CancellationToken cancellationToken);
+
+    Task FalharAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, string? ip, CancellationToken cancellationToken);
+
+    Task ConcluirAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, Guid impersonacaoId, string? ip, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -190,7 +203,45 @@ public sealed partial class Sessoes
         }
 
         var contexto = OrganizationContext.WithoutUnit(organizacaoId);
-        return await unitOfWork.ExecuteAsync(
+        if (rastro is null)
+        {
+            return await EntrarNaOrganizacaoAsync(contexto, organizacaoId, hash, cliente, cancellationToken);
+        }
+
+        // The attempt is on the platform trail, committed, BEFORE the session exists. A code that does not open (unknown, used, expired) is read first without locking: it leaves no record because nothing was tried.
+        var previa = await unitOfWork.ExecuteAsync(contexto, ct => impersonacoes.ObterPorCodigoTravadoAsync(organizacaoId, hash, ct), cancellationToken);
+        if (previa is null || previa.EntradaEm is not null || previa.EncerradaEm is not null || previa.CodigoExpiraEm <= clock.UtcNow)
+        {
+            return new ResultadoDaEntrada(StatusDaEntrada.Invalida);
+        }
+
+        await rastro.TentarAsync(AcaoDeEntrada, previa.AdministradorId, organizacaoId, previa.ContaId, cliente.Ip, cancellationToken);
+        ResultadoDaEntrada resultado;
+        try
+        {
+            resultado = await EntrarNaOrganizacaoAsync(contexto, organizacaoId, hash, cliente, cancellationToken);
+        }
+        catch (Exception)
+        {
+            await rastro.FalharAsync(AcaoDeEntrada, previa.AdministradorId, organizacaoId, previa.ContaId, cliente.Ip, CancellationToken.None);
+            throw;
+        }
+
+        if (resultado.Status != StatusDaEntrada.Entrou)
+        {
+            await rastro.FalharAsync(AcaoDeEntrada, previa.AdministradorId, organizacaoId, previa.ContaId, cliente.Ip, CancellationToken.None);
+            return resultado;
+        }
+
+        await rastro.ConcluirAsync(AcaoDeEntrada, previa.AdministradorId, organizacaoId, previa.ContaId, resultado.ImpersonacaoId!.Value, cliente.Ip, cancellationToken);
+        return resultado;
+    }
+
+    private const string AcaoDeEntrada = "impersonacao:entrada";
+    private const string AcaoDeSaida = "impersonacao:saida";
+
+    private Task<ResultadoDaEntrada> EntrarNaOrganizacaoAsync(OrganizationContext contexto, Guid organizacaoId, byte[] hash, ClienteDaSessao cliente, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteAsync(
             contexto,
             async ct =>
             {
@@ -228,7 +279,6 @@ public sealed partial class Sessoes
                 return new ResultadoDaEntrada(StatusDaEntrada.Entrou, emitida, imp.AdministradorId, organizacaoId, imp.Id, conta.Id);
             },
             cancellationToken);
-    }
 
     private async Task<SessaoEmitida> CriarImpersonadaAsync(Guid organizacaoId, Guid contaId, int versaoCredencial, ClienteDaSessao cliente, ImpersonacaoGuardada imp, DateTimeOffset fim, DateTimeOffset now, CancellationToken ct)
     {
@@ -246,7 +296,7 @@ public sealed partial class Sessoes
     /// The administrator ends the impersonation they are in (the strip's "Encerrar"). Revokes the session and the impersonation and records the exit in the organization's trail. False when the session is not an
     /// impersonation (nothing is done).
     /// </summary>
-    public Task<bool> EncerrarImpersonacaoAsync(IRequestContext request, ImpersonacaoDaRequisicao imp, CancellationToken cancellationToken = default)
+    public Task<bool> EncerrarImpersonacaoAsync(IRequestContext request, ImpersonacaoDaRequisicao imp, string? ip = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(imp);
@@ -257,7 +307,7 @@ public sealed partial class Sessoes
                 var organizacaoId = request.Organization.OrganizationId;
                 var now = clock.UtcNow;
                 await store.RevogarAsync(organizacaoId, request.SessionId, MotivoImpersonacaoEncerrada, now, ct);
-                await FecharAsync(request.Organization, organizacaoId, imp.Id, imp.AdministradorId, request.UserId, request.SessionId, "administrador", now, null, ct);
+                await FecharAsync(request.Organization, organizacaoId, imp.Id, imp.AdministradorId, request.UserId, request.SessionId, "administrador", now, null, ct, ip: ip);
                 return true;
             },
             cancellationToken);
@@ -288,10 +338,25 @@ public sealed partial class Sessoes
     }
 
     /// <summary>The impersonations whose clock ran out are closed here ("tempo") the next time the organization is touched by one: nothing runs at the exact second, so the exit record carries the real end in <c>fimEm</c>.</summary>
+    /// <summary>After sessions of an organization were revoked by any path (operator, recovery, owner), closes the impersonations that were left with no live session: row, <c>impersonacao:encerrar</c> in the organization and the exit on the platform trail.</summary>
+    public Task FecharImpersonacoesSemSessaoAsync(Guid organizacaoId, CancellationToken cancellationToken = default) =>
+        unitOfWork.ExecuteAsync(OrganizationContext.WithoutUnit(organizacaoId), async ct =>
+        {
+            await FecharVencidasAsync(OrganizationContext.WithoutUnit(organizacaoId), clock.UtcNow, ct);
+            return true;
+        }, cancellationToken);
+
     private async Task FecharVencidasAsync(OrganizationContext contexto, DateTimeOffset now, CancellationToken ct)
     {
         foreach (var aberta in await impersonacoes.ListarAbertasAsync(contexto.OrganizationId, ct))
         {
+            if (aberta.SemSessaoViva)
+            {
+                // Every session of it was revoked (logout, password change, owner, operator): the impersonation ends with them.
+                await FecharAsync(contexto, contexto.OrganizationId, aberta.Id, aberta.AdministradorId, aberta.ContaId, null, "revogada", now, null, ct);
+                continue;
+            }
+
             var venceu = aberta.EntradaEm is null ? aberta.CodigoExpiraEm <= now : aberta.FimEm <= now;
             if (venceu)
             {
@@ -300,11 +365,38 @@ public sealed partial class Sessoes
         }
     }
 
-    private async Task FecharAsync(OrganizationContext contexto, Guid organizacaoId, Guid impersonacaoId, Guid administradorId, Guid contaId, Guid? sessaoId, string por, DateTimeOffset now, int? revogadas, CancellationToken ct, DateTimeOffset? fimReal = null)
+    private async Task FecharAsync(OrganizationContext contexto, Guid organizacaoId, Guid impersonacaoId, Guid administradorId, Guid contaId, Guid? sessaoId, string por, DateTimeOffset now, int? revogadas, CancellationToken ct, DateTimeOffset? fimReal = null, string? ip = null)
+    {
+        // The exit is on the platform trail first (committed), then the organization closes it, then the finished exit is recorded: a crash in between leaves the attempt, never a silent exit.
+        if (rastro is not null)
+        {
+            await rastro.TentarAsync(AcaoDeSaida, administradorId, organizacaoId, contaId, ip, ct);
+        }
+
+        try
+        {
+            if (!await FecharNaOrganizacaoAsync(contexto, organizacaoId, impersonacaoId, administradorId, contaId, sessaoId, por, now, revogadas, fimReal, ct))
+            {
+                return;
+            }
+        }
+        catch (Exception) when (rastro is not null)
+        {
+            await rastro.FalharAsync(AcaoDeSaida, administradorId, organizacaoId, contaId, ip, CancellationToken.None);
+            throw;
+        }
+
+        if (rastro is not null)
+        {
+            await rastro.ConcluirAsync(AcaoDeSaida, administradorId, organizacaoId, contaId, impersonacaoId, ip, ct);
+        }
+    }
+
+    private async Task<bool> FecharNaOrganizacaoAsync(OrganizationContext contexto, Guid organizacaoId, Guid impersonacaoId, Guid administradorId, Guid contaId, Guid? sessaoId, string por, DateTimeOffset now, int? revogadas, DateTimeOffset? fimReal, CancellationToken ct)
     {
         if (!await impersonacoes.EncerrarAsync(organizacaoId, impersonacaoId, por, now, ct))
         {
-            return;
+            return false;
         }
 
         var depois = new JsonObject { ["por"] = por };
@@ -331,6 +423,7 @@ public sealed partial class Sessoes
                 After = depois,
             },
             ct);
+        return true;
     }
 
     private static JsonObject Resumo(string administradorNome, string modo, int? minutos, string? motivo, DateTimeOffset? fim = null)

@@ -9,7 +9,7 @@ namespace Flow4Tech.Identidade.Application;
 /// call is ONE unit of work of the organization (revoke plus audit record with the operator's name), so there is no revocation without its trace. The session row is the authority on every
 /// request (ADR-010), so the next call of a revoked session, in any process, is refused.
 /// </summary>
-public sealed class OperacaoDeSessoes(IUnitOfWork unitOfWork, ISessaoStore sessoes, IAuditLog audit, IClock clock)
+public sealed class OperacaoDeSessoes(IUnitOfWork unitOfWork, ISessaoStore sessoes, IAuditLog audit, IClock clock, Sessoes? sessoesDoApp = null)
 {
     public const string Motivo = "revogada-pelo-operador";
 
@@ -25,7 +25,7 @@ public sealed class OperacaoDeSessoes(IUnitOfWork unitOfWork, ISessaoStore sesso
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operador);
         var context = OrganizationContext.WithoutUnit(organizacaoId);
-        return await unitOfWork.ExecuteAsync(
+        var total = await unitOfWork.ExecuteAsync(
             context,
             async ct =>
             {
@@ -43,5 +43,12 @@ public sealed class OperacaoDeSessoes(IUnitOfWork unitOfWork, ISessaoStore sesso
                 return revogadas;
             },
             cancellationToken);
+        // An impersonation whose sessions were all revoked ends with them, on the organization's trail and on the platform's.
+        if (sessoesDoApp is not null)
+        {
+            await sessoesDoApp.FecharImpersonacoesSemSessaoAsync(organizacaoId, cancellationToken);
+        }
+
+        return total;
     }
 }

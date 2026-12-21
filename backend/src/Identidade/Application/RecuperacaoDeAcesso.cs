@@ -35,7 +35,8 @@ public sealed class RecuperacaoDeAcesso(
     IResponseTimeFloor floor,
     ITechnicalLog log,
     IClock clock,
-    OpcoesDeAcesso opcoes)
+    OpcoesDeAcesso opcoes,
+    Sessoes? sessoesDoApp = null)
 {
     private const string MotivoDeRevogacao = "recuperacao-de-acesso";
 
@@ -204,6 +205,11 @@ public sealed class RecuperacaoDeAcesso(
         if (!feito)
         {
             return Falha(StatusRecuperacao.TokenInvalido);
+        }
+
+        if (sessoesDoApp is not null)
+        {
+            await sessoesDoApp.FecharImpersonacoesSemSessaoAsync(organizationId, cancellationToken);
         }
 
         // The person proved the mailbox: a lock that a stranger's guesses put on the login of this address ends here (ticket 08).

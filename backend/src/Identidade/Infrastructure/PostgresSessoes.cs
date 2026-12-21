@@ -232,6 +232,8 @@ internal sealed class ImpersonacaoAbertaRow
     public DateTimeOffset? FimEm { get; set; }
 
     public DateTimeOffset CodigoExpiraEm { get; set; }
+
+    public bool SemSessaoViva { get; set; }
 }
 
 internal sealed class FaixaRow
@@ -301,9 +303,9 @@ public sealed class PostgresImpersonacaoStore : IImpersonacaoStore
     {
         await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
         var rows = await context.Database
-            .SqlQuery<ImpersonacaoAbertaRow>($"SELECT id AS \"Id\", administrador_id AS \"AdministradorId\", administrador_nome AS \"AdministradorNome\", conta_id AS \"ContaId\", modo AS \"Modo\", entrada_em AS \"EntradaEm\", fim_em AS \"FimEm\", codigo_expira_em AS \"CodigoExpiraEm\" FROM impersonacoes WHERE encerrada_em IS NULL ORDER BY criada_em, id")
+            .SqlQuery<ImpersonacaoAbertaRow>($"SELECT id AS \"Id\", administrador_id AS \"AdministradorId\", administrador_nome AS \"AdministradorNome\", conta_id AS \"ContaId\", modo AS \"Modo\", entrada_em AS \"EntradaEm\", fim_em AS \"FimEm\", codigo_expira_em AS \"CodigoExpiraEm\", (entrada_em IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sessoes s WHERE s.organizacao_id = impersonacoes.organizacao_id AND s.impersonacao_id = impersonacoes.id AND s.revogada_em IS NULL)) AS \"SemSessaoViva\" FROM impersonacoes WHERE encerrada_em IS NULL ORDER BY criada_em, id")
             .ToListAsync(cancellationToken);
-        return [.. rows.Select(r => new ImpersonacaoAberta(r.Id, r.AdministradorId, r.AdministradorNome, r.ContaId, r.Modo, r.EntradaEm, r.FimEm, r.CodigoExpiraEm))];
+        return [.. rows.Select(r => new ImpersonacaoAberta(r.Id, r.AdministradorId, r.AdministradorNome, r.ContaId, r.Modo, r.EntradaEm, r.FimEm, r.CodigoExpiraEm, r.SemSessaoViva))];
     }
 
     public async Task<ImpersonacaoParaOCliente?> ObterParaOClienteAsync(Guid organizacaoId, Guid impersonacaoId, CancellationToken cancellationToken)

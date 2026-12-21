@@ -27,7 +27,8 @@ public sealed partial class Sessoes(
     ISettings settings,
     IAcessosConhecidos acessos,
     IImpersonacaoStore impersonacoes,
-    IChaveDeImpersonacao? chaveDeImpersonacao = null)
+    IChaveDeImpersonacao? chaveDeImpersonacao = null,
+    IRastroDaImpersonacao? rastro = null)
 {
     private const string RefreshPrefix = "r1";
 
@@ -68,6 +69,7 @@ public sealed partial class Sessoes(
 
                 var emitida = await CriarAsync(contaId, organizacaoId, conta.VersaoCredencial, false, cliente, false, ct);
                 await store.RevogarOutrasDaContaAsync(organizacaoId, contaId, emitida.SessaoId, MotivoSenhaTrocada, clock.UtcNow, ct);
+                await FecharVencidasAsync(OrganizationContext.WithoutUnit(organizacaoId), clock.UtcNow, ct);
                 return emitida;
             },
             cancellationToken);
@@ -169,6 +171,11 @@ public sealed partial class Sessoes(
                 var now = clock.UtcNow;
                 if (sessao is null || sessao.ContaId != claims.ContaId || sessao.VersaoCredencialDaSessao != claims.VersaoCredencial || !sessao.EstaViva(now))
                 {
+                    if (sessao is { Impersonacao: not null, RevogadaEm: not null })
+                    {
+                        await FecharVencidasAsync(OrganizationContext.WithoutUnit(claims.OrganizacaoId), now, ct);
+                    }
+
                     if (sessao is { Impersonacao: { } terminada, RevogadaEm: null } && sessao.ExpiraEm <= now)
                     {
                         // The clock of an impersonation ran out: nothing runs at that second, so the exit is recorded when the session is first refused after it.
@@ -301,12 +308,19 @@ public sealed partial class Sessoes(
                     return;
                 }
 
+                if (sessao.Impersonacao is { } impersonada)
+                {
+                    // Leaving by the cookie ends the impersonation too: no open row with a dead session.
+                    await FecharAsync(context, organizacaoId, impersonada.Id, impersonada.AdministradorId, sessao.ContaId, sessao.Id, "administrador", clock.UtcNow, null, ct);
+                }
+
                 await audit.RecordAsync(
                     context,
                     new AuditEntry
                     {
                         Action = IdentidadeAuditActions.SessaoEncerrar,
                         Result = AuditResult.Sucesso,
+                        AdministratorId = sessao.Impersonacao?.AdministradorId,
                         UserId = sessao.ContaId,
                         SessionId = sessao.Id,
                         UnitId = sessao.UnidadeAtivaId,
@@ -384,6 +398,7 @@ public sealed partial class Sessoes(
                     return ResultadoRevogacao.NaoEncontrada;
                 }
 
+                await FecharVencidasAsync(request.Organization, clock.UtcNow, ct);
                 await audit.RecordAsync(
                     request,
                     new AuditEntry

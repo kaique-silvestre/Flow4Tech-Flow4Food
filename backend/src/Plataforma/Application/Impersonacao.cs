@@ -125,13 +125,6 @@ public sealed class ImpersonacaoDaPlataforma(
         return new ResultadoDaAcao<ImpersonacaoPedida>(StatusDaAcao.Feito, new ImpersonacaoPedida(r.ImpersonacaoId!.Value, r.Codigo!, r.CodigoExpiraEm!.Value, r.UsuarioNome ?? "", modo!, minutos));
     }
 
-    /// <summary>The administrator really entered the app (the code was exchanged): one record on the platform trail. Best effort by the caller: the organization's own trail is the one that must not miss it.</summary>
-    public Task<bool> RegistrarEntradaAsync(Guid administradorId, Guid organizacaoId, Guid contaId, Guid impersonacaoId, string? ip, CancellationToken cancellationToken) =>
-        RegistrarAsync(administradorId, PlataformaImpersonacaoAuditActions.Entrada, organizacaoId, contaId, impersonacaoId, ip, cancellationToken);
-
-    public Task<bool> RegistrarSaidaAsync(Guid administradorId, Guid organizacaoId, Guid contaId, Guid impersonacaoId, string? ip, CancellationToken cancellationToken) =>
-        RegistrarAsync(administradorId, PlataformaImpersonacaoAuditActions.Saida, organizacaoId, contaId, impersonacaoId, ip, cancellationToken);
-
     // ---- the policy of each administrator ----
 
     public async Task<ResultadoDaAcao<PoliticaDoAdministrador>> LerPoliticaAsync(Guid administradorId, CancellationToken cancellationToken)
@@ -214,15 +207,6 @@ public sealed class ImpersonacaoDaPlataforma(
             },
             cancellationToken);
 
-    private Task<bool> RegistrarAsync(Guid administradorId, string acao, Guid organizacaoId, Guid contaId, Guid impersonacaoId, string? ip, CancellationToken cancellationToken) =>
-        unidadeDaPlataforma.ExecutarAsync(
-            async ct =>
-            {
-                await auditoria.RegistrarAsync(Registro(administradorId, acao, organizacaoId, contaId, new JsonObject { ["impersonacao"] = impersonacaoId.ToString("D") }), ip, ct);
-                return true;
-            },
-            cancellationToken);
-
     private static AuditEntry Registro(Guid administradorId, string acao, Guid organizacaoId, Guid contaId, JsonObject depois)
     {
         depois["conta"] = contaId.ToString("D");
@@ -230,4 +214,29 @@ public sealed class ImpersonacaoDaPlataforma(
     }
 
     private static JsonObject Json(PoliticaDeImpersonacao p) => new() { ["permiteEscrita"] = p.PermiteEscrita, ["minutosMaximos"] = p.MinutosMaximos, ["motivoObrigatorio"] = p.MotivoObrigatorio };
+}
+
+/// <summary>
+/// The platform side of <see cref="IRastroDaImpersonacao"/>: <c>organizacao:tentar</c> / <c>organizacao:falhar-ato</c> (the same pair of every act on an organization, F4-0277) and the finished
+/// <c>impersonacao:entrada</c> / <c>impersonacao:saida</c>. It talks to the platform trail directly (not through <see cref="OrganizacoesDaPlataforma"/>, which sits above the session service).
+/// </summary>
+public sealed class RastroDaImpersonacao(IUnidadeDaPlataforma unidadeDaPlataforma, IAuditoriaDaPlataforma auditoria) : IRastroDaImpersonacao
+{
+    public Task TentarAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, string? ip, CancellationToken cancellationToken) =>
+        Gravar(PlataformaOrganizacaoAuditActions.Tentar, administradorId, organizacaoId, new JsonObject { ["acao"] = acao, ["conta"] = contaId.ToString("D") }, ip, cancellationToken);
+
+    public Task FalharAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, string? ip, CancellationToken cancellationToken) =>
+        Gravar(PlataformaOrganizacaoAuditActions.FalharAto, administradorId, organizacaoId, new JsonObject { ["acao"] = acao, ["conta"] = contaId.ToString("D") }, ip, cancellationToken);
+
+    public Task ConcluirAsync(string acao, Guid administradorId, Guid organizacaoId, Guid contaId, Guid impersonacaoId, string? ip, CancellationToken cancellationToken) =>
+        Gravar(acao, administradorId, organizacaoId, new JsonObject { ["conta"] = contaId.ToString("D"), ["impersonacao"] = impersonacaoId.ToString("D") }, ip, cancellationToken);
+
+    private Task<bool> Gravar(string acao, Guid administradorId, Guid organizacaoId, JsonObject depois, string? ip, CancellationToken cancellationToken) =>
+        unidadeDaPlataforma.ExecutarAsync(
+            async ct =>
+            {
+                await auditoria.RegistrarAsync(new AuditEntry { Action = acao, UserId = administradorId, ObjectType = "organizacao", ObjectId = organizacaoId.ToString("D"), After = depois }, ip, ct);
+                return true;
+            },
+            cancellationToken);
 }

@@ -24,7 +24,7 @@ internal static class ImpersonacaoEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.MapPost("/impersonacao/entrar", async (EntrarImpersonacaoRequest body, HttpContext http, Sessoes sessoes, ImpersonacaoDaPlataforma plataforma, IClock clock, ILoggerFactory logs, CancellationToken cancellationToken) =>
+        app.MapPost("/impersonacao/entrar", async (EntrarImpersonacaoRequest body, HttpContext http, Sessoes sessoes, IClock clock, CancellationToken cancellationToken) =>
             {
                 var r = await sessoes.EntrarComCodigoAsync(body.Codigo, SessaoEndpoints.Cliente(http), cancellationToken);
                 switch (r.Status)
@@ -32,7 +32,6 @@ internal static class ImpersonacaoEndpoints
                     case StatusDaEntrada.Desligada:
                         return Results.Json(new ImpersonacaoRecusaResponse("impersonacao-desligada"), statusCode: StatusCodes.Status409Conflict);
                     case StatusDaEntrada.Entrou:
-                        await TentarRegistrarAsync(logs, () => plataforma.RegistrarEntradaAsync(r.AdministradorId!.Value, r.OrganizacaoId!.Value, r.ContaId!.Value, r.ImpersonacaoId!.Value, http.Connection.RemoteIpAddress?.ToString(), cancellationToken));
                         return SessaoEndpoints.Entregar(http, r.Sessao!, clock);
                     default:
                         // One answer for unknown, malformed, used, expired and ended codes.
@@ -48,7 +47,7 @@ internal static class ImpersonacaoEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<ImpersonacaoRecusaResponse>(StatusCodes.Status409Conflict);
 
-        app.MapPost("/impersonacao/encerrar", async (RequestContextAccessor request, HttpContext http, Sessoes sessoes, ImpersonacaoDaPlataforma plataforma, ILoggerFactory logs, CancellationToken cancellationToken) =>
+        app.MapPost("/impersonacao/encerrar", async (RequestContextAccessor request, HttpContext http, Sessoes sessoes, CancellationToken cancellationToken) =>
             {
                 if (request.Session.Impersonation is not { } imp)
                 {
@@ -56,9 +55,8 @@ internal static class ImpersonacaoEndpoints
                     return Results.NotFound();
                 }
 
-                await sessoes.EncerrarImpersonacaoAsync(request, imp, cancellationToken);
+                await sessoes.EncerrarImpersonacaoAsync(request, imp, http.Connection.RemoteIpAddress?.ToString(), cancellationToken);
                 RefreshCookie.Clear(http.Response);
-                await TentarRegistrarAsync(logs, () => plataforma.RegistrarSaidaAsync(imp.AdministradorId, request.Organization.OrganizationId, request.UserId, imp.Id, http.Connection.RemoteIpAddress?.ToString(), cancellationToken));
                 return Results.NoContent();
             })
             .WithName("impersonacaoEncerrar")
@@ -70,18 +68,5 @@ internal static class ImpersonacaoEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound);
-    }
-
-    /// <summary>The platform trail is best effort here: the organization's own trail (same unit of work as the entry or the exit) is the record that cannot be missing, and a failure of the other must not undo or hide the session. It goes to the technical log.</summary>
-    private static async Task TentarRegistrarAsync(ILoggerFactory logs, Func<Task<bool>> registrar)
-    {
-        try
-        {
-            await registrar();
-        }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
-        {
-            logs.CreateLogger("Impersonacao").LogWarning("impersonacao.plataforma-sem-registro {Tipo}", ex.GetType().Name);
-        }
     }
 }

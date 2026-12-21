@@ -1,5 +1,7 @@
 using Flow4Tech.Identidade.Application;
+using System.Text.Json.Nodes;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Api;
@@ -113,7 +115,7 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
             return;
         }
 
-        if (session.Impersonation is { } impersonation && !await ImpersonationAllowedAsync(context, impersonation))
+        if (session.Impersonation is { } impersonation && !await ImpersonationAllowedAsync(context, session, impersonation))
         {
             return;
         }
@@ -149,23 +151,43 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
     /// F4-0288. The server, not the front, refuses: a read-only impersonation never writes (every method but GET/HEAD/OPTIONS is a 403 <c>impersonacao-somente-leitura</c>, but the route that ends it), and no mode reaches the
     /// routes that hand out or change a credential. The refusal is the answer; nothing was run.
     /// </summary>
-    private static async Task<bool> ImpersonationAllowedAsync(HttpContext context, ImpersonacaoDaRequisicao impersonation)
+    private static async Task<bool> ImpersonationAllowedAsync(HttpContext context, AuthenticatedSession session, ImpersonacaoDaRequisicao impersonation)
     {
         var metadata = context.GetEndpoint()!.Metadata;
         if (metadata.GetMetadata<DeniedDuringImpersonationMetadata>() is not null)
         {
-            await Refuse(context, "impersonacao-sem-credenciais");
+            await RefuseAndRecordAsync(context, session, impersonation, "impersonacao-sem-credenciais");
             return false;
         }
 
         var safe = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) || HttpMethods.IsOptions(context.Request.Method);
         if (impersonation.SomenteLeitura && !safe && metadata.GetMetadata<AllowedInReadOnlyImpersonationMetadata>() is null)
         {
-            await Refuse(context, "impersonacao-somente-leitura");
+            await RefuseAndRecordAsync(context, session, impersonation, "impersonacao-somente-leitura");
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>A refusal of the impersonation is a denied act of the administrator: it goes to the organization's trail as <c>negado</c> with the administrator and the person, never the body or the query string.</summary>
+    private static async Task RefuseAndRecordAsync(HttpContext context, AuthenticatedSession session, ImpersonacaoDaRequisicao impersonation, string code)
+    {
+        await context.RequestServices.GetRequiredService<IAuditLog>().RecordDetachedAsync(
+            new OrganizationContext(session.OrganizationId, Guid.Empty),
+            new AuditEntry
+            {
+                Action = PlatformAuditActions.AcessoNegar,
+                Result = AuditResult.Negado,
+                UserId = session.UserId,
+                SessionId = session.SessionId,
+                AdministratorId = impersonation.AdministradorId,
+                ObjectType = "impersonacao",
+                ObjectId = impersonation.Id.ToString("D"),
+                After = new JsonObject { ["codigo"] = code, ["metodo"] = context.Request.Method, ["rota"] = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText },
+            },
+            context.RequestAborted);
+        await Refuse(context, code);
     }
 
     private static Task Refuse(HttpContext context, string code)
