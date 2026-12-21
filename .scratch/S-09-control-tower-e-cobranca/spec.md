@@ -118,6 +118,17 @@ Decididas pelo dono em 2026-12-20: as quatro recomendações abaixo foram aprova
 3. **Quem pode impersonar** (F4-0288). Recomendação: super admin sem restrição (D15) e Suporte com política padrão só leitura, até 30 minutos, motivo obrigatório, só organizações atribuídas; escrita só por concessão individual do super admin (`suporte:impersonar_escrita`).
 4. **Cobrança manual ou provedor** (F4-0287). Recomendação: manual agora (registrar pagamento com referência do Pix/boleto), atrás de uma porta de cobrança que um provedor implemente depois (Asaas ou Pagar.me quando houver mais de ~10 clientes); sem dado de cartão no sistema.
 
+Decididas pelo dono em 2026-12-21:
+5. **Impersonação em organização suspensa ou bloqueada:** permitida, mas só leitura, mesmo pedida em modo escrita (a assinatura recusa a escrita; encerrar a impersonação passa; exportação segue negada).
+6. **Pagamento:** soma 30 dias a partir do maior entre o vencimento e hoje, e reativa a organização suspensa (nunca solta a trava de emergência do console).
+7. **Ajuste de cobrança:** só desconto; teto de 20% para quem não é super admin (o super sem teto).
+8. **Orçamento de JS do `control`:** 190 kB gzip no total (`frontend/control/bundle-budget.json`).
+
+## Em aberto
+- **Lista de IP da Control Tower não filtra pessoas:** front e app chegam à API por reescrita da Vercel, e a API vê o IP de saída da Vercel. Opções: proxy próprio que escreva `X-Forwarded-For` (como o Caddy do F4-0263) ou `control` chamando a API direto (exige CORS e cookie entre sítios).
+- **Retenção de dados padrão de 12 meses:** valor do protótipo; a spec não define.
+- **Organização nova sem plano:** nasce sem plano (1 unidade, usuários sem limite) até alguém escolher o plano.
+
 ## Testing Decisions
 - Bom teste olha só comportamento externo: o que a rota responde e o que fica gravado, nunca a classe interna.
 - Seams, do mais alto para o mais baixo: (1) **rota HTTP autenticada contra PostgreSQL real** (padrão `*EndpointsTests` com `WebApplicationFactory`; prior art `ConsoleDeOperacaoEndpointsTests`, `DoisTenantsEndpointsTests`), para todo ticket de back; (2) **regras puras em unitário** para a máquina de estados da assinatura, a resolução de funcionalidades e a política de impersonação (FsCheck nas transições: nenhuma sequência de ações leva a estado fora da tabela); (3) **componente do front** (Vitest + Testing Library, prior art `frontend/app`) e **e2e com axe** para as telas.

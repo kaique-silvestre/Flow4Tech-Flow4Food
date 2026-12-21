@@ -14,3 +14,5 @@
 - [ ] Ajuste acima do limite do perfil é recusado
 - [ ] MRR e atrasos batem com o semeado
 - [ ] Valores em centavos (`Money`)
+
+Decisão do dono (2026-12-21): pagamento soma 30 dias a partir do maior entre vencimento e hoje e reativa a suspensa; ajuste de cobrança só desconto, teto 20% para quem não é super admin.

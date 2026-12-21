@@ -40,7 +40,7 @@ Leia o arquivo ANTES de mexer na área; a raiz guarda só o que vale para todo a
 - **Identidade, sessões, login, convites, recuperação, Google**: `docs/agents/identidade.md`
 - **Contexto da requisição e a ordem dos middlewares** (`RequestContextMiddleware`, rota de ponta a ponta): `docs/agents/contexto-e-rota.md`
 - **Configurações em camadas** (`[SettingsCatalog]`, `ISettings`): `docs/agents/configuracoes.md`
-- **Control Tower, administradores da plataforma, `/control`** (módulo `Plataforma`, papel `flow4tech_plataforma`, trilha própria): `docs/agents/plataforma.md`
+- **Control Tower, administradores da plataforma, `/control`** (módulo `Plataforma`, papel `flow4tech_plataforma`, trilha própria, assinatura, cobrança, impersonação): `docs/agents/plataforma.md`
 - **Salão** (comandas, caixa, cardápio, mesas, pagamentos, front `/salao`): `docs/agents/salao.md`
 - **CI e testes** (cada job, FsCheck, Stryker, axe, orçamento de bundle, cobertura): `docs/agents/ci-gates.md`
 - Comandos do dia a dia, seed e2e: `docs/agents/project.md`; tracker: `docs/agents/issue-tracker.md`.
@@ -57,7 +57,7 @@ Leia o arquivo ANTES de mexer na área; a raiz guarda só o que vale para todo a
 - Respostas ao dono: português, curtas (até ~8 linhas), só estado e próxima ação; detalhe só se pedido. Sem tabelas nem lista do que já foi enviado.
 
 ## CI gates (resumo)
-Um pipeline em todo PR e em todo push em `dev-v2`/`main-v2`/`main`; o merge exige o job agregado `gates` verde. Bloqueiam: build + `dotnet format`, typecheck, lint (Biome), testes unitários, de integração (PostgreSQL real), de arquitetura (back e front, `architecture-frontend`, `dead-code-frontend`) e por módulo, `frontend-tests` e `coverage-back` (pisos de cobertura), `bundle-budget`, `mutation-tests` (piso por domínio), `frontend-e2e` (inclui axe), gitleaks, trivy, `openapi-contract`, auditoria de dependências. Informativo: DAST. Cada job, limite e comando local: `docs/agents/ci-gates.md`.
+Um pipeline em todo PR e em todo push em `dev-v2`/`main-v2`/`main`; o merge exige o job agregado `gates` verde. Bloqueiam: build + `dotnet format`, typecheck, lint (Biome), testes unitários, de integração (PostgreSQL real), de arquitetura (back e front, `architecture-frontend`, `dead-code-frontend`) e por módulo, `frontend-tests` e `coverage-back` (pisos de cobertura), `bundle-budget` (app e control), `mutation-tests` (piso por domínio), `frontend-e2e` e `control-e2e` (com axe), gitleaks, trivy, `openapi-contract`, auditoria de dependências. Informativo: DAST. Cada job, limite e comando local: `docs/agents/ci-gates.md`.
 
 ## Module-boundary rules
 - Layers: Domain -> Kernel only; Application -> Domain; Infrastructure and Interface -> Application. Never the reverse.

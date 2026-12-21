@@ -16,3 +16,5 @@
 - [x] A organização vê entrada e saída na auditoria dela
 - [x] Funciona com a organização bloqueada
 - [x] Chave global encerra as sessões de impersonação abertas
+
+Decisão do dono (2026-12-21): em organização suspensa ou bloqueada a impersonação vale só em leitura, mesmo pedida em modo escrita.
