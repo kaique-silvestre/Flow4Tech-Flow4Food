@@ -23,11 +23,15 @@ public static class PlataformaServices
         services.AddSingleton<IAdministradores, PostgresAdministradores>();
         services.AddSingleton<ISessoesDoControl, PostgresSessoesDoControl>();
         services.AddSingleton<IAuditoriaDaPlataforma, PostgresAuditoriaDaPlataforma>();
+        services.AddSingleton<IConsultaDaAuditoria, PostgresConsultaDaAuditoria>();
         services.AddSingleton(provider =>
         {
             var o = provider.GetRequiredService<OpcoesDoControl>();
             return new TentativasDeLogin(o.TentativasPorEmail, o.BloqueioDeLogin, TimeSpan.FromMinutes(30));
         });
+        services.AddSingleton<IVersoesDeParametros, PostgresVersoesDeParametros>();
+        services.AddSingleton<ConfiguracaoDaPlataforma>();
+        services.AddSingleton<ILeitorDeParametros>(provider => provider.GetRequiredService<ConfiguracaoDaPlataforma>());
         services.AddSingleton<AcessoDoControl>();
         services.AddSingleton<CriacaoDoSuperAdmin>();
         services.AddSingleton<GestaoDeAdministradores>();

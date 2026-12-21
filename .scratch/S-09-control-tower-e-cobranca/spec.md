@@ -112,7 +112,7 @@ Cockpit, configurações, operação e emergência
 - **Rotação de segredos:** o botão não troca segredo sozinho (segredo só por variável de ambiente); ele revoga sessões e mostra o roteiro do runbook. *(proposta)*
 
 ## Decisões do dono
-Cada uma trava os tickets indicados; a recomendação vale se o dono aprovar sem mudança.
+Decididas pelo dono em 2026-12-20: as quatro recomendações abaixo foram aprovadas como estão.
 1. **Preços e limites dos planos** (F4-0285). Recomendação: o catálogo é dado editável na tela, então o código não espera o número. Começar com um plano único "Piloto" sem preço e sem limite para a casa atual, e definir os planos de venda depois, pela tela. Se quiser número já: Essencial 1 unidade/10 usuários, Profissional 3/30, Rede ilimitado (preços a definir).
 2. **Tabela de estados da assinatura** (F4-0286). Recomendação: adotar F12 como está (em teste, ativa com tolerância, suspensa com modo escolhido, bloqueada só o super admin libera, encerrada final), padrões 30 dias de teste, 5 dias de tolerância, fim do teste vira suspensa só leitura, janela de leitura de 90 dias após encerrada; limites `[L]` do protótipo (prorrogar 30/15 dias, cortesia 60, exceção 15, ajuste 20%) como configuração.
 3. **Quem pode impersonar** (F4-0288). Recomendação: super admin sem restrição (D15) e Suporte com política padrão só leitura, até 30 minutos, motivo obrigatório, só organizações atribuídas; escrita só por concessão individual do super admin (`suporte:impersonar_escrita`).

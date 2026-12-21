@@ -87,6 +87,37 @@ public sealed class PlataformaRulesTests
         Assert.False(tentativas.Bloqueada("b@b.test", T0.AddHours(2)));
     }
 
+    [Fact]
+    public void A_full_map_never_frees_a_locked_key_and_closes_when_every_key_is_locked()
+    {
+        var tentativas = new TentativasDeLogin(1, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30), maximoDeChaves: 3);
+        tentativas.RegistrarFalha("a@b.test", T0); // limit 1: locked at once
+        tentativas.RegistrarFalha("b@b.test", T0.AddSeconds(1));
+        Assert.True(tentativas.Bloqueada("a@b.test", T0.AddSeconds(2)));
+
+        // Room for one more, so the map is full of locked keys: the new key is refused (closed), not free.
+        tentativas.RegistrarFalha("c@b.test", T0.AddSeconds(2));
+        tentativas.RegistrarFalha("d@b.test", T0.AddSeconds(3));
+        Assert.True(tentativas.Bloqueada("d@b.test", T0.AddSeconds(4)));
+        Assert.True(tentativas.Bloqueada("qualquer@b.test", T0.AddSeconds(4)));
+        Assert.True(tentativas.Bloqueada("a@b.test", T0.AddSeconds(4))); // none of the locked ones was dropped
+
+        // Once the locks end the map frees itself.
+        Assert.False(tentativas.Bloqueada("d@b.test", T0.AddMinutes(16)));
+    }
+
+    [Fact]
+    public void A_full_map_drops_the_oldest_unlocked_key_to_count_a_new_one()
+    {
+        var tentativas = new TentativasDeLogin(2, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30), maximoDeChaves: 2);
+        tentativas.RegistrarFalha("velha@b.test", T0);
+        tentativas.RegistrarFalha("nova@b.test", T0.AddSeconds(1));
+        tentativas.RegistrarFalha("terceira@b.test", T0.AddSeconds(2)); // drops velha
+        tentativas.RegistrarFalha("terceira@b.test", T0.AddSeconds(3));
+        Assert.True(tentativas.Bloqueada("terceira@b.test", T0.AddSeconds(4))); // the failures of the new key were counted
+        Assert.False(tentativas.Bloqueada("velha@b.test", T0.AddSeconds(4)));
+    }
+
     // ---- the address list ----
 
     [Theory]

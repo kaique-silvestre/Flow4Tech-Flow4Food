@@ -1,15 +1,19 @@
+import type { components } from "@flow4tech/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
-import type { Administrador, SessaoControlResponse } from "./api";
+import type { Administrador } from "./api";
 import { reiniciarSessaoParaTestes } from "./api";
 import { createControlRouter } from "./router";
 
 interface Chamada {
   method: string;
   path: string;
+  /** The query string, with its `?` (empty when there is none). */
+  search: string;
   headers: Headers;
+  credentials: RequestCredentials;
   body: unknown;
 }
 
@@ -19,14 +23,17 @@ type Resposta = Response | ((chamada: Chamada) => Response | Promise<Response>);
 export function simularApi(rotas: Record<string, Resposta>) {
   const chamadas: Chamada[] = [];
   const fetchSimulado = vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(entrada instanceof Request ? entrada.url : entrada.toString());
-    const method = (init?.method ?? "GET").toUpperCase();
-    const texto = typeof init?.body === "string" ? init.body : undefined;
+    const request = entrada instanceof Request ? entrada : new Request(entrada, init);
+    const url = new URL(request.url);
+    const method = request.method.toUpperCase();
+    const texto = await request.clone().text();
     const chamada: Chamada = {
       method,
       path: url.pathname,
-      headers: new Headers(init?.headers),
-      body: texto === undefined ? undefined : JSON.parse(texto),
+      search: url.search,
+      headers: request.headers,
+      credentials: request.credentials,
+      body: texto === "" ? undefined : JSON.parse(texto),
     };
     chamadas.push(chamada);
     const resposta = rotas[`${method} ${url.pathname}`];
@@ -42,7 +49,9 @@ export function simularApi(rotas: Record<string, Resposta>) {
 
 export const json = (corpo: unknown, status = 200) => Response.json(corpo, { status });
 
-export const sessao = (extra: Partial<SessaoControlResponse> = {}): SessaoControlResponse => ({
+export const sessao = (
+  extra: Partial<components["schemas"]["ControlSessaoResponse"]> = {},
+): components["schemas"]["ControlSessaoResponse"] => ({
   token: "token-1",
   expiraEm: new Date(Date.now() + 15 * 60_000).toISOString(),
   deveTrocarSenha: false,

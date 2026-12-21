@@ -26,6 +26,17 @@ public sealed class TokenDeAcessoTests
         return new JwtEmissorDeTokens(clock ?? new FixedClock(), options);
     }
 
+    [Fact]
+    public void The_control_key_must_differ_from_the_app_keys_and_the_message_never_carries_a_value()
+    {
+        var igual = Assert.Throws<InvalidOperationException>(() => Emissor(tweak: o => o.ControlKey = o.AppKey));
+        Assert.Contains("Flow4Tech:Tokens:ControlKey", igual.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(AppKey, igual.Message, StringComparison.Ordinal);
+        var anterior = Assert.Throws<InvalidOperationException>(() => Emissor(tweak: o => o.AppKeyPrevious = ControlKey));
+        Assert.Contains("AppKeyPrevious", anterior.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(ControlKey, anterior.Message, StringComparison.Ordinal);
+    }
+
     private static string Raw(string algorithm, string key, string audience = "app", string issuer = "flow4tech", DateTime? expires = null, DateTime? notBefore = null, string? kid = null, bool omitExpiration = false)
     {
         var descriptor = new SecurityTokenDescriptor
