@@ -98,6 +98,7 @@ internal static class OrganizacaoEndpoints
             })
             .WithName("trocarUnidadeAtiva")
             .RequireSession(allowWithoutUnit: true)
+            .AllowInReadOnlyImpersonation()
             .WithBodyLimit(1024)
             .RequirePermission(OrganizacaoPermissions.TrocarUnidade)
             .Produces<UnidadeAtivaResponse>()

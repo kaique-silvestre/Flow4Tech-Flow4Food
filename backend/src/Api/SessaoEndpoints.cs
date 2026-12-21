@@ -21,11 +21,15 @@ internal sealed record SessaoResponse(
     Guid? UnidadeAtivaId,
     bool DeveTrocarSenha,
     bool RequerSelecaoDeUnidade,
-    DateTimeOffset SessaoExpiraEm)
+    DateTimeOffset SessaoExpiraEm,
+    ImpersonacaoResponse? Impersonacao = null)
 {
     /// <summary>Carries the access token: it prints as a placeholder.</summary>
     public override string ToString() => "[sessao]";
 }
+
+/// <summary>What the fixed strip of the app shows during an impersonation (F4-0288): who really is in, where, as whom, in which mode and until when. Names only.</summary>
+internal sealed record ImpersonacaoResponse(Guid Id, string AdministradorNome, string OrganizacaoNome, string UsuarioNome, string Modo, DateTimeOffset FimEm);
 
 internal sealed record TrocarSenhaRequest(string? SenhaAtual, string? NovaSenha)
 {
@@ -174,6 +178,7 @@ internal static class SessaoEndpoints
             })
             .WithName("trocarSenha")
             .RequireSession(allowWithoutUnit: true, allowPasswordChangePending: true)
+            .DenyDuringImpersonation()
             .RequirePermission(SessaoPermissions.TrocarSenha)
             .WithBodyLimit(CredentialBody)
             .Produces<SessaoResponse>()
@@ -221,7 +226,7 @@ internal static class SessaoEndpoints
     internal static ClienteDaSessao Cliente(HttpContext http) => new(http.Connection.RemoteIpAddress?.ToString(), http.Request.Headers.UserAgent.ToString());
 
     /// <summary>The access token goes in the body (the client keeps it in memory), the refresh token only in the cookie; neither may be cached.</summary>
-    private static IResult Entregar(HttpContext http, SessaoEmitida emitida, IClock clock)
+    internal static IResult Entregar(HttpContext http, SessaoEmitida emitida, IClock clock)
     {
         http.Response.Headers.CacheControl = "no-store";
         RefreshCookie.Set(http.Response, emitida.RefreshToken, emitida.SessaoExpiraEm - clock.UtcNow);
@@ -232,6 +237,7 @@ internal static class SessaoEndpoints
             emitida.UnidadeAtivaId,
             emitida.DeveTrocarSenha,
             emitida.UnidadeAtivaId is null,
-            emitida.SessaoExpiraEm));
+            emitida.SessaoExpiraEm,
+            emitida.Impersonacao is { } i ? new ImpersonacaoResponse(i.Id, i.AdministradorNome, i.OrganizacaoNome, i.UsuarioNome, i.Modo, i.FimEm) : null));
     }
 }

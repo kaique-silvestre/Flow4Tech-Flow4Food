@@ -323,8 +323,10 @@ app.MapGet("/health/ready", async (IConfiguration configuration, CancellationTok
 
 app.MapOrganizacao();
 app.MapSessao();
+app.MapImpersonacao();
 app.MapControl();
 app.MapControlOrganizacoes();
+app.MapControlImpersonacao();
 app.MapControlUsuarios();
 app.MapControlAuditoria();
 app.MapControlParametros();

@@ -490,6 +490,76 @@
         "x-permission": "sessao:revogar-propria"
       }
     },
+    "/impersonacao/entrar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "impersonacaoEntrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntrarImpersonacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonacaoRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "impersonacao:entrar"
+      }
+    },
+    "/impersonacao/encerrar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "impersonacaoEncerrar",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "sessao:revogar-propria"
+      }
+    },
     "/control/login": {
       "post": {
         "tags": [
@@ -1659,6 +1729,233 @@
           }
         },
         "x-permission": "plano:gerenciar"
+      }
+    },
+    "/control/api/organizacoes/{id}/impersonacao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlImpersonacaoSituacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonacaoSituacaoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "suporte:impersonar"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlPedirImpersonacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedirImpersonacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonacaoPedidaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "suporte:impersonar"
+      }
+    },
+    "/control/api/administradores/{id}/politica-de-impersonacao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlPoliticaDeImpersonacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliticaDeImpersonacaoResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "admin_plataforma:gerenciar"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlDefinirPoliticaDeImpersonacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirPoliticaDeImpersonacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliticaDeImpersonacaoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "suporte:impersonar_politica_configurar"
       }
     },
     "/control/api/organizacoes/{id}/usuarios": {
@@ -26441,6 +26738,37 @@
           }
         }
       },
+      "DefinirPoliticaDeImpersonacaoRequest": {
+        "required": [
+          "permiteEscrita",
+          "minutosMaximos",
+          "motivoObrigatorio"
+        ],
+        "type": "object",
+        "properties": {
+          "permiteEscrita": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "minutosMaximos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivoObrigatorio": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "DefinirPrecoDaUnidadeRequest": {
         "required": [
           "precoCentavos"
@@ -27257,6 +27585,20 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "EntrarImpersonacaoRequest": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28554,6 +28896,140 @@
           },
           "origem": {
             "$ref": "#/components/schemas/OrigemDoPeriodoDto"
+          }
+        }
+      },
+      "ImpersonacaoPedidaResponse": {
+        "required": [
+          "impersonacaoId",
+          "codigo",
+          "expiraEm",
+          "usuarioNome",
+          "modo",
+          "minutos",
+          "urlDoApp"
+        ],
+        "type": "object",
+        "properties": {
+          "impersonacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usuarioNome": {
+            "type": "string"
+          },
+          "modo": {
+            "type": "string"
+          },
+          "minutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "urlDoApp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ImpersonacaoRecusaResponse": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "ImpersonacaoResponse": {
+        "required": [
+          "id",
+          "administradorNome",
+          "organizacaoNome",
+          "usuarioNome",
+          "modo",
+          "fimEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "administradorNome": {
+            "type": "string"
+          },
+          "organizacaoNome": {
+            "type": "string"
+          },
+          "usuarioNome": {
+            "type": "string"
+          },
+          "modo": {
+            "type": "string"
+          },
+          "fimEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImpersonacaoSituacaoResponse": {
+        "required": [
+          "permitido",
+          "razao",
+          "livre",
+          "permiteEscrita",
+          "minutosMaximos",
+          "motivoObrigatorio",
+          "desligada"
+        ],
+        "type": "object",
+        "properties": {
+          "permitido": {
+            "type": "boolean"
+          },
+          "razao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "livre": {
+            "type": "boolean"
+          },
+          "permiteEscrita": {
+            "type": "boolean"
+          },
+          "minutosMaximos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivoObrigatorio": {
+            "type": "boolean"
+          },
+          "desligada": {
+            "type": "boolean"
           }
         }
       },
@@ -33175,6 +33651,45 @@
           }
         }
       },
+      "PedirImpersonacaoRequest": {
+        "required": [
+          "contaId",
+          "modo",
+          "minutos",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "modo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Pendencia": {
         "required": [
           "tipo",
@@ -34035,6 +34550,38 @@
           "atualizadoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PoliticaDeImpersonacaoResponse": {
+        "required": [
+          "livre",
+          "padrao",
+          "permiteEscrita",
+          "minutosMaximos",
+          "motivoObrigatorio"
+        ],
+        "type": "object",
+        "properties": {
+          "livre": {
+            "type": "boolean"
+          },
+          "padrao": {
+            "type": "boolean"
+          },
+          "permiteEscrita": {
+            "type": "boolean"
+          },
+          "minutosMaximos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "motivoObrigatorio": {
+            "type": "boolean"
           }
         }
       },
@@ -36544,6 +37091,16 @@
           "sessaoExpiraEm": {
             "type": "string",
             "format": "date-time"
+          },
+          "impersonacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImpersonacaoResponse"
+              }
+            ]
           }
         }
       },

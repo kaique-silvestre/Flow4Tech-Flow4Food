@@ -576,3 +576,31 @@ button.app-org:focus-visible {
     display: none;
   }
 }
+
+/* F4-0288: faixa fixa da impersonação (U16 do ux-design: rosa-carmim, em todas as telas). */
+.f4-impersonacao {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-4);
+  padding: var(--f4-space-2) var(--f4-space-4);
+  background: var(--f4-error);
+  color: var(--f4-accent-ink);
+  font-weight: 500;
+}
+
+.f4-impersonacao b {
+  font-weight: 700;
+}
+
+.f4-impersonacao-sp {
+  flex: 1;
+}
+
+.f4-impersonacao-t {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

@@ -40,6 +40,10 @@ public static class PlataformaServices
         services.AddSingleton<UsuariosDasOrganizacoes>();
         services.AddSingleton<ILeituraAgregada, LeituraAgregada>();
         services.AddSingleton<IChavesGlobais, PostgresChavesGlobais>();
+        services.AddSingleton<IPoliticasDeImpersonacao, PostgresPoliticasDeImpersonacao>();
+        services.AddSingleton<IChaveDeImpersonacao, ChaveDeImpersonacaoDaPlataforma>();
+        services.AddSingleton<IRastroDaImpersonacao, RastroDaImpersonacao>();
+        services.AddSingleton<ImpersonacaoDaPlataforma>();
         services.AddSingleton<PainelDeOperacao>();
         services.AddSingleton<EmergenciaDaPlataforma>();
         services.AddSingleton<CockpitDaPlataforma>();

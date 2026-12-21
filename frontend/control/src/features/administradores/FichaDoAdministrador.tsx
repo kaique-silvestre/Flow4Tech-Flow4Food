@@ -11,6 +11,8 @@ import {
 } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useAdministrador } from "../../administrador";
+import { PoliticaDeImpersonacao } from "../impersonacao/PoliticaDeImpersonacao";
 import { chaves, desativarAdministrador, type Falha, mudarPerfilDoAdministrador, useFicha, usePerfis } from "./api";
 import { mensagemDaFalha, quando } from "./formato";
 import { descricoesDosPerfis, nomeDoPerfil, perfisDeFabrica, perfisOferecidos } from "./perfis";
@@ -39,6 +41,7 @@ export function FichaDoAdministrador({ id, aoFechar }: { id: string; aoFechar: (
   const [enviando, setEnviando] = useState(false);
 
   const dados = ficha.data;
+  const permissoesDaPessoa = useAdministrador().data?.permissoes ?? [];
   const protegida = dados?.superAdmin === true;
   const perfilAtual = perfilEscolhido ?? dados?.perfil ?? "";
   const editavel = dados !== undefined && !protegida && dados.ativo;
@@ -142,6 +145,13 @@ export function FichaDoAdministrador({ id, aoFechar }: { id: string; aoFechar: (
               </option>
             ))}
           </Select>
+          {dados.ativo ? (
+            <PoliticaDeImpersonacao
+              administrador={id}
+              impersona={dados.permissoes.includes("suporte:impersonar")}
+              podeEditar={permissoesDaPessoa.includes("suporte:impersonar_politica_configurar")}
+            />
+          ) : null}
           {editavel ? (
             <>
               <TextField

@@ -13,6 +13,9 @@ public interface IRequestContext
     Guid SessionId { get; }
 
     OrganizationContext Organization { get; }
+
+    /// <summary>The platform administrator behind the session when it is an impersonation (F4-0288): the real actor of every act of the request. Null for a normal session.</summary>
+    Guid? ImpersonatedBy => null;
 }
 
 public static class RequestContextUnitOfWorkExtensions

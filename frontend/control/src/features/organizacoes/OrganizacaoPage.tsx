@@ -19,6 +19,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdministrador } from "../../administrador";
+import { useSituacao } from "../impersonacao/api";
+import { ImpersonarSheet } from "../impersonacao/ImpersonarSheet";
+import { mensagemDaRecusa as razaoDaImpersonacao } from "../impersonacao/texto";
 import { PlanoAba } from "../planos/PlanoAba";
 import { AtoSheet } from "./AtoSheet";
 import { criarUnidade, definirLimite, ErroDeApi, editar, encerrar, type Ficha, reativar, suspender } from "./api";
@@ -77,6 +80,9 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
   const permissoes = administrador.data?.permissoes ?? [];
   const pode = (p: string) => permissoes.includes(p);
   const [ato, setAto] = useState<Ato>();
+  const [impersonando, setImpersonando] = useState(false);
+  const podeImpersonar = pode("suporte:impersonar");
+  const impersonacao = useSituacao(ficha.resumo.id, podeImpersonar);
   const [aviso, setAviso] = useState<string | undefined>();
   const { resumo } = ficha;
   const encerrada = resumo.situacao === "encerrada";
@@ -114,6 +120,20 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
           </div>
         </div>
         <div className="ct-org-acoes">
+          {podeImpersonar ? (
+            <Button
+              variant="secondary"
+              onClick={() => setImpersonando(true)}
+              disabled={impersonacao.data === undefined || !impersonacao.data.permitido}
+              title={
+                impersonacao.data?.permitido === false
+                  ? razaoDaImpersonacao[(impersonacao.data.razao ?? "erro") as keyof typeof razaoDaImpersonacao]
+                  : "Entrar como uma pessoa desta organização"
+              }
+            >
+              Impersonar
+            </Button>
+          ) : null}
           {pode("organizacao:editar") ? (
             <Button variant="secondary" onClick={() => setAto("editar")}>
               Editar dados
@@ -278,6 +298,14 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
         </TabPanel>
       </Tabs>
 
+      {impersonando && impersonacao.data ? (
+        <ImpersonarSheet
+          organizacao={resumo.id}
+          nomeDaOrganizacao={resumo.nome}
+          situacao={impersonacao.data}
+          aoFechar={() => setImpersonando(false)}
+        />
+      ) : null}
       <AtoSheet
         aberta={ato === "editar"}
         aoFechar={fechar}

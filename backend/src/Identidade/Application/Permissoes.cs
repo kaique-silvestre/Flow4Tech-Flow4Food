@@ -30,6 +30,16 @@ public static class AcessoPublicoPermissions
     public const string RedefinirSenha = "recuperacao:redefinir";
 }
 
+/// <summary>
+/// The one route a platform administrator reaches with no session: exchanging the one-time code the Control Tower handed over for the impersonation session (F4-0288). PUBLIC (<c>RoutePermissions.PublicWithoutSession</c>):
+/// the single-use code in the body is the credential, so the engine is not asked; the name exists so every route declares one catalog permission.
+/// </summary>
+[PermissionCatalog]
+public static class ImpersonacaoPermissions
+{
+    public const string Entrar = "impersonacao:entrar";
+}
+
 /// <summary>The signed-in person managing the Google link of THEIR OWN account (the factory profile <c>conta</c> holds it).</summary>
 [PermissionCatalog]
 public static class ContaPermissions

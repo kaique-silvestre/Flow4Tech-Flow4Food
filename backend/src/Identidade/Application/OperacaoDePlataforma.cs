@@ -127,7 +127,8 @@ public sealed partial class OperacaoDePlataforma(
     OperacaoDeSessoes sessoes,
     IAuditLog audit,
     IClock clock,
-    IVerificadorDeAuditoria verificador)
+    IVerificadorDeAuditoria verificador,
+    Sessoes sessoesDoApp)
 {
     private const int MaximoNome = 200;
     private const int MaximoMotivo = 500;
@@ -376,6 +377,41 @@ public sealed partial class OperacaoDePlataforma(
             catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
             {
                 // One organization failing must not stop an emergency command halfway: keep going and report which ones failed.
+                falhas.Add(organizacaoId);
+            }
+        }
+
+        return new ResultadoDaRevogacao(falhas.Count == 0 ? StatusDaOperacao.Feito : StatusDaOperacao.FalhaParcial, visitadas, total, falhas);
+    }
+
+    /// <summary>
+    /// The global "impersonation off" switch was turned on (F4-0288): every OPEN impersonation of every organization ends (sessions revoked, rows closed, an exit record in each organization's trail). Idempotent;
+    /// one organization failing does not stop the others (it is reported). The per-request check of the switch already refuses what this does not reach yet.
+    /// </summary>
+    public async Task<ResultadoDaRevogacao> EncerrarImpersonacoesAsync(string operador, CancellationToken cancellationToken = default)
+    {
+        if (!OperadorEhValido(operador))
+        {
+            return new ResultadoDaRevogacao(StatusDaOperacao.DadosInvalidos, 0, 0);
+        }
+
+        var total = 0;
+        var visitadas = 0;
+        var falhas = new List<Guid>();
+        foreach (var organizacaoId in await registro.ListarAsync(cancellationToken))
+        {
+            try
+            {
+                if (!await ExisteAsync(organizacaoId, cancellationToken))
+                {
+                    continue;
+                }
+
+                total += await sessoesDoApp.EncerrarImpersonacoesAsync(organizacaoId, "chave-global", cancellationToken);
+                visitadas++;
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+            {
                 falhas.Add(organizacaoId);
             }
         }

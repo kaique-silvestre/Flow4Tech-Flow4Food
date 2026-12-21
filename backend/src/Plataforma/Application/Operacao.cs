@@ -236,6 +236,7 @@ public sealed class EmergenciaDaPlataforma(
 
     public async Task<ResultadoDaAcao<ChaveGlobalVigente>> DefinirImpersonacaoDesligadaAsync(AtorDoControl ator, bool desligada, string? motivo, string? confirmacao, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(ator);
         if (Validar(motivo, confirmacao) is not { } porque)
         {
             return new ResultadoDaAcao<ChaveGlobalVigente>(StatusDaAcao.Invalida);
@@ -245,7 +246,7 @@ public sealed class EmergenciaDaPlataforma(
         await RegistrarTentativaAsync(ator, acao, "chave", "impersonacao-desligada", cancellationToken);
         try
         {
-            return await unidade.ExecutarAsync(
+            var r = await unidade.ExecutarAsync(
                 async ct =>
                 {
                     var atual = await chaves.ImpersonacaoDesligadaAsync(ct);
@@ -260,6 +261,18 @@ public sealed class EmergenciaDaPlataforma(
                     return new ResultadoDaAcao<ChaveGlobalVigente>(StatusDaAcao.Feito, await chaves.ImpersonacaoDesligadaAsync(ct));
                 },
                 cancellationToken);
+            if (desligada)
+            {
+                // F4-0288: turning it OFF ends every open impersonation (also on a repeat, which is how a partial sweep is finished). The per-request check of the switch already refuses them meanwhile.
+                var quem = await QuemAsync(ator, cancellationToken);
+                var fim = await operador.ExecutarAsync(() => operacao.EncerrarImpersonacoesAsync(quem, cancellationToken));
+                if (fim.Status == StatusDaOperacao.FalhaParcial)
+                {
+                    throw new InvalidOperationException("The sweep of the open impersonations did not reach every organization.");
+                }
+            }
+
+            return r;
         }
         catch (Exception)
         {

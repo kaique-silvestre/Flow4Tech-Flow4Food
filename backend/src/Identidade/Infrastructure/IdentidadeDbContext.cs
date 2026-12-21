@@ -74,6 +74,19 @@ internal sealed class SessaoRow
     public string? Ip { get; set; }
 
     public string? Agente { get; set; }
+
+    public Guid? ImpersonacaoId { get; set; }
+}
+
+internal sealed class ImpersonacaoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid AdministradorId { get; set; }
+
+    public string Modo { get; set; } = "";
 }
 
 internal sealed class SessaoRefreshRow
@@ -191,6 +204,8 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
 
     public DbSet<SessaoRow> Sessoes => Set<SessaoRow>();
 
+    public DbSet<ImpersonacaoRow> Impersonacoes => Set<ImpersonacaoRow>();
+
     public DbSet<SessaoRefreshRow> SessaoRefresh => Set<SessaoRefreshRow>();
 
     public DbSet<ConviteRow> Convites => Set<ConviteRow>();
@@ -253,6 +268,16 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.RevogadaMotivo).HasColumnName("revogada_motivo");
             e.Property(x => x.Ip).HasColumnName("ip");
             e.Property(x => x.Agente).HasColumnName("agente");
+            e.Property(x => x.ImpersonacaoId).HasColumnName("impersonacao_id");
+        });
+        modelBuilder.Entity<ImpersonacaoRow>(e =>
+        {
+            e.ToTable("impersonacoes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.AdministradorId).HasColumnName("administrador_id");
+            e.Property(x => x.Modo).HasColumnName("modo");
         });
         modelBuilder.Entity<SessaoRefreshRow>(e =>
         {
