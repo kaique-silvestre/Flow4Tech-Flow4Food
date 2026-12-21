@@ -171,7 +171,7 @@ internal static class Recursos
     /// <summary>Uuid fields the client chooses itself (a new round, a new payment, an import id, an idempotency key): not references to a record that exists, but the replay of another organization's value is still tried.</summary>
     public static readonly IReadOnlySet<string> ChavesDoCliente = new HashSet<string>(StringComparer.Ordinal)
     {
-        "rodadaId", "voucherId", "divisaoId", "importacaoId", "pagamentoId", "recebimentoId", "chave", "organizacaoDoLogin",
+        "rodadaId", "voucherId", "divisaoId", "importacaoId", "pagamentoId", "recebimentoId", "chave", "organizacaoDoLogin", "administrador",
     };
 
     /// <summary>The kind a request-body property or query parameter names, or null when it is not a reference to an existing record. <paramref name="pai"/> is the property that holds the object (opcoes[].id).</summary>
@@ -374,6 +374,12 @@ internal static class IsolamentoRegistro
         ["controlSair"] = Publica + " Encerra so a sessao do administrador que a chama.",
         ["controlTrocarSenha"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): age so sobre a senha do proprio administrador, sem dado de organizacao.",
         ["controlEu"] = "Sessao de administrador da plataforma (realm control): le o perfil do proprio administrador, sem dado de organizacao.",
+        ["controlAuditoriaListar"] = "Sessao de administrador da plataforma (realm control): le a trilha da plataforma (tabela sem organizacao_id), sem dado de organizacao (PlataformaEntradaEndpointsTests, arquivo da auditoria).",
+        ["controlAuditoriaVerificar"] = "Sessao de administrador da plataforma (realm control): refaz a cadeia da trilha da plataforma, sem dado de organizacao (PlataformaEntradaEndpointsTests, arquivo da auditoria).",
+        ["controlParametros"] = "Sessao de administrador da plataforma (realm control): le os parametros globais da plataforma (sem organizacao_id), sem dado de organizacao (PlataformaConfiguracoesEndpointsTests).",
+        ["controlHistoricoParametros"] = "Sessao de administrador da plataforma (realm control): le o historico dos parametros globais, sem dado de organizacao (PlataformaConfiguracoesEndpointsTests).",
+        ["controlSalvarParametros"] = "Sessao de administrador da plataforma (realm control): grava os parametros globais da plataforma (sem organizacao_id), sem dado de organizacao (PlataformaConfiguracoesEndpointsTests).",
+        ["controlRestaurarParametros"] = "Sessao de administrador da plataforma (realm control): restaura uma versao dos parametros globais, sem dado de organizacao (PlataformaConfiguracoesEndpointsTests).",
         ["controlReautenticar"] = "Sessao de administrador da plataforma (realm control, permissao admin_plataforma:gerenciar): confere a senha do proprio administrador e marca a propria sessao; sem dado de organizacao (PlataformaEntradaEndpointsTests).",
         ["controlPerfis"] = "Sessao de administrador da plataforma (realm control): catalogo fixo de perfis e permissoes da plataforma, sem dado de organizacao.",
         ["controlAdministradores"] = "Sessao de administrador da plataforma (realm control): lista as contas da plataforma (tabela sem organizacao_id), sem dado de organizacao.",
