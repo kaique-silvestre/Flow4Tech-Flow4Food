@@ -319,6 +319,8 @@ app.MapControl();
 app.MapControlOrganizacoes();
 app.MapControlAuditoria();
 app.MapControlParametros();
+app.MapControlOperacao();
+app.MapControlVisaoGeral();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();

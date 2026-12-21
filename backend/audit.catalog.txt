@@ -104,6 +104,16 @@ convite:criar
 convite:revogar
 dashboard:widgets-definir
 dashboard:widgets-restaurar
+emergencia:falhar-ato
+emergencia:impersonacao-desligar
+emergencia:impersonacao-religar
+emergencia:revogar-administradores
+emergencia:revogar-organizacao
+emergencia:revogar-todas
+emergencia:revogar-usuario
+emergencia:rotacionar-segredos
+emergencia:suspender-agora
+emergencia:tentar
 estoque:alerta-regra
 estoque:alerta-silenciar
 estoque:consumo-interno
