@@ -52,6 +52,17 @@ public sealed class ConvitesTests
     }
 
     [Fact]
+    public async Task Inviting_when_the_plan_user_limit_is_reached_is_refused_and_sends_nothing()
+    {
+        var recusado = await Criar(limiteDeUsuarios: 1).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null);
+
+        Assert.Equal(StatusConvite.LimiteDeUsuarios, recusado.Status);
+        Assert.Empty(_email.Enviadas);
+        Assert.Empty(_convites.Linhas);
+        Assert.Equal(StatusConvite.Criado, (await Criar(limiteDeUsuarios: 2).ConvidarAsync(_request, "nova@exemplo.com", "Nova", null, null)).Status);
+    }
+
+    [Fact]
     public async Task Accepting_over_the_plan_user_limit_is_refused_with_the_reason_and_keeps_the_invitation_valid()
     {
         // The owner is the only active account and the plan allows one.

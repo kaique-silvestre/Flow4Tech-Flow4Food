@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Npgsql;
 
 namespace Flow4Tech.Tests;
 
@@ -189,6 +190,40 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
         var pequeno = await CriarPlanoAsync(token, 1, 1);
         Assert.Equal("limite-de-usuarios-abaixo-do-uso", (await LerAsync<RecusaDto>(await TrocarPlanoAsync(token, org, pequeno.Id))).Codigo);
         Assert.Equal([plano.Id.ToString()], await DaOrganizacaoAsync(org, "SELECT plano_id FROM organizacoes"));
+    }
+
+    [Fact]
+    public async Task Editing_a_plan_limit_waits_for_the_lock_of_the_organizations_of_the_plan_that_account_creation_also_takes()
+    {
+        var (_, token) = await SuperAsync();
+        var (criada, _, _) = await CriarOrganizacaoAsync(token);
+        var org = criada.OrganizacaoId;
+        var plano = await CriarPlanoAsync(token, 5, null);
+        Assert.Equal(HttpStatusCode.OK, (await TrocarPlanoAsync(token, org, plano.Id)).StatusCode);
+
+        // Another transaction holds the organization row exactly as a creation of an account does (FOR NO KEY UPDATE) while the edit arrives.
+        await using var source = NpgsqlDataSource.Create(db.OwnerConnection);
+        await using var conexao = await source.OpenConnectionAsync();
+        await using var transacao = await conexao.BeginTransactionAsync();
+        await using (var trava = new NpgsqlCommand("SELECT set_config('app.organizacao_id', @o, true)", conexao, transacao))
+        {
+            trava.Parameters.AddWithValue("o", org.ToString());
+            await trava.ExecuteNonQueryAsync();
+        }
+
+        await using (var trava = new NpgsqlCommand("SELECT 1 FROM organizacoes WHERE id = @o FOR NO KEY UPDATE", conexao, transacao))
+        {
+            trava.Parameters.AddWithValue("o", org);
+            await trava.ExecuteScalarAsync();
+        }
+
+        var edicao = EnviarAsync(HttpMethod.Put, $"/control/api/planos/{plano.Id}", token, new { nome = plano.Nome, limiteUsuarios = 3, ativo = true, motivo = "Reduzir com a casa travada" });
+        await Task.Delay(1500);
+        Assert.False(edicao.IsCompleted, "the edit must wait for the organization's row lock");
+
+        await transacao.CommitAsync();
+        using var resposta = await edicao.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 
     [Fact]

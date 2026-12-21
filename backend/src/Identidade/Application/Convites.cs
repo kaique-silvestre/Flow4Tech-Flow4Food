@@ -68,6 +68,13 @@ public sealed class Convites(
                         return StatusConvite.JaEhMembro;
                     }
 
+                    // The plan's user limit (F4-0285): an invitation that could not be accepted is not sent. Acceptance checks again, under the same lock.
+                    var (limite, ativos) = await limiteDeUsuarios.TravarAsync(organizationId, ct);
+                    if (limite is { } teto && ativos >= teto)
+                    {
+                        return StatusConvite.LimiteDeUsuarios;
+                    }
+
                     await convites.RevogarPendentesDoEmailAsync(organizationId, normalizado, agora, ct);
                     await convites.InserirAsync(organizationId, new NovoConvite(id, normalizado, nome.Trim(), perfilId, unidadeInicialId, hash, request.UserId, agora, expiraEm), ct);
                     await audit.RecordAsync(

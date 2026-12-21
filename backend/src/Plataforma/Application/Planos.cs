@@ -33,7 +33,8 @@ public interface ICatalogoDePlanos
 
     Task InserirAsync(PlanoDaPlataforma plano, CancellationToken cancellationToken);
 
-    Task AtualizarAsync(PlanoDaPlataforma plano, CancellationToken cancellationToken);
+    /// <summary>Writes the plan through <c>plataforma_atualizar_plano</c>, which locks the organizations of the plan before checking the use: <c>feito</c>, <c>plano-inexistente</c>, <c>abaixo-do-uso-usuarios</c> or <c>abaixo-do-uso-unidades</c>.</summary>
+    Task<string> AtualizarAsync(PlanoDaPlataforma plano, CancellationToken cancellationToken);
 }
 
 /// <summary>The pure rules of the plans: what a plan may hold and when a limit would leave an organization over it.</summary>
@@ -164,7 +165,13 @@ public sealed class PlanosDaPlataforma(ICatalogoDePlanos catalogo, IConsultaDeOr
                     return (StatusDaAcao.JaEstava, null, antes);
                 }
 
-                await catalogo.AtualizarAsync(novo, ct);
+                var gravado = await catalogo.AtualizarAsync(novo, ct);
+                if (gravado != "feito")
+                {
+                    // A user or unit was created after the first reading: the locked check is the one that counts.
+                    return (StatusDaAcao.Recusada, gravado == "abaixo-do-uso-usuarios" ? RegrasDePlanos.UsuariosAbaixoDoUso : gravado == "abaixo-do-uso-unidades" ? RegrasDePlanos.UnidadesAbaixoDoUso : "plano-inexistente", null);
+                }
+
                 await auditoria.RegistrarAsync(Entrada(ator, PlataformaPlanoAuditActions.Editar, id, Documento(antes, null), Documento(novo, porque)), ator.Ip, ct);
                 return (StatusDaAcao.Feito, null, novo);
             },

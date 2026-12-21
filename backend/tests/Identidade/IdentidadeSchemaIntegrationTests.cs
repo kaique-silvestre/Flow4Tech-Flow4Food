@@ -217,6 +217,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "outbox_encerrar_pendencia",
                 "outbox_organizacoes_pendentes",
                 TriggerFunction,
+                "plataforma_atualizar_plano",
                 "plataforma_definir_limite_de_unidades",
                 "plataforma_definir_plano_da_organizacao",
                 "plataforma_editar_organizacao",

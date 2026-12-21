@@ -57,6 +57,7 @@ internal static class AcessoEndpoints
                     StatusConvite.NomeInvalido => Results.BadRequest(new AcessoErro("nome-invalido", [])),
                     StatusConvite.PerfilOuUnidadeInvalidos => Results.BadRequest(new AcessoErro("perfil-ou-unidade-invalidos", [])),
                     StatusConvite.JaEhMembro => Results.Conflict(new AcessoErro("ja-e-membro", [])),
+                    StatusConvite.LimiteDeUsuarios => Results.Conflict(new AcessoErro("limite-de-usuarios", [])),
                     _ => Results.StatusCode(StatusCodes.Status403Forbidden),
                 };
             })

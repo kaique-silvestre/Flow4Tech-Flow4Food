@@ -73,19 +73,15 @@ internal sealed class PostgresCatalogoDePlanos : ICatalogoDePlanos
             cancellationToken);
     }
 
-    public async Task AtualizarAsync(PlanoDaPlataforma plano, CancellationToken cancellationToken)
+    public async Task<string> AtualizarAsync(PlanoDaPlataforma plano, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plano);
         await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
         var preco = plano.PrecoMensal?.Cents;
-        await context.Database.ExecuteSqlAsync(
-            $"""
-            UPDATE plataforma_planos
-               SET nome = {plano.Nome}, preco_mensal_centavos = {preco}, moeda = {plano.PrecoMensal?.Currency ?? "BRL"}, limite_usuarios = {plano.LimiteUsuarios},
-                   limite_unidades = {plano.LimiteUnidades}, ativo = {plano.Ativo}, atualizado_em = {plano.AtualizadoEm}
-             WHERE id = {plano.Id}
-            """,
-            cancellationToken);
+        var moeda = plano.PrecoMensal?.Currency ?? "BRL";
+        var respostas = await context.Database.SqlQuery<string>(
+            $"SELECT plataforma_atualizar_plano({plano.Id}, {plano.Nome}, {preco}, {moeda}, {plano.LimiteUsuarios}, {plano.LimiteUnidades}, {plano.Ativo}, {plano.AtualizadoEm}) AS \"Value\"").ToListAsync(cancellationToken);
+        return respostas.Single();
     }
 
     private static PlanoDaPlataforma Mapear(PlanoDoCatalogoRow l) =>

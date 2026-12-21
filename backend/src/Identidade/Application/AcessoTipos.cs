@@ -163,6 +163,9 @@ public enum StatusConvite
     JaEhMembro,
     Negado,
     PerfilOuUnidadeInvalidos,
+
+    /// <summary>The organization already has as many active accounts as its plan allows (F4-0285): no invitation is sent.</summary>
+    LimiteDeUsuarios,
 }
 
 public sealed record ResultadoConvite(StatusConvite Status, Guid? ConviteId, DateTimeOffset? ExpiraEm, bool EmailEnviado);
