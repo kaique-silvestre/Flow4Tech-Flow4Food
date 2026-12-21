@@ -125,6 +125,21 @@ export function stubRede(informadas: Record<string, Resposta>) {
     // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
     "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),
     "GET /comunicados": json([]),
+    // The subscription is in good standing unless a test says otherwise (F4-0286).
+    "GET /assinatura/estado": json({
+      estado: "ativa",
+      acesso: "total",
+      modo: null,
+      motivo: null,
+      testeFim: null,
+      diasRestantesDoTeste: null,
+      periodoPagoAte: null,
+      emTolerancia: false,
+      fimDaTolerancia: null,
+      leituraAte: null,
+      texto: null,
+      contato: { email: "suporte@flow4tech.com.br", telefone: "" },
+    }),
     // The header names (company, unit, person) are incidental to most tests too.
     "GET /sessao/contexto": jsonDoContrato("get", "/sessao/contexto", 200, {
       organizacao: "Bar do Zé",

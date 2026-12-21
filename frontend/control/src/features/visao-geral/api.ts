@@ -2,7 +2,7 @@
 import { chamar } from "../../api";
 
 export type Nivel = "critico" | "atencao" | "info";
-type SituacaoDoUso = "ativa" | "suspensa" | "encerrada";
+type SituacaoDoUso = "em_teste" | "ativa" | "suspensa" | "bloqueada" | "encerrada";
 
 export interface Dia {
   dia: string;
@@ -31,6 +31,7 @@ export interface VisaoGeral {
   ativas: number;
   emTeste: number | null;
   emTesteAcabando: number | null;
+  emAtraso: number;
   comandasHoje: number;
   serie: Dia[];
   atencao: Atencao[];
@@ -42,7 +43,7 @@ export interface VisaoGeral {
 
 export interface Filtro {
   busca: string;
-  situacao: "todas" | SituacaoDoUso;
+  situacao: "todas" | SituacaoDoUso | "em-atraso";
   pagina: number;
 }
 

@@ -553,6 +553,87 @@ describe("the navigation follows the band of the window", () => {
     expect(chamadas.some((c) => c.method === "POST" && c.path === "/comunicados/c1/lido")).toBe(true);
   });
 
+  describe("subscription (F4-0286)", () => {
+    const estado = (extra: Record<string, unknown>) =>
+      json({
+        estado: "ativa",
+        acesso: "total",
+        modo: null,
+        motivo: null,
+        testeFim: null,
+        diasRestantesDoTeste: null,
+        periodoPagoAte: null,
+        emTolerancia: false,
+        fimDaTolerancia: null,
+        leituraAte: null,
+        texto: null,
+        contato: { email: "suporte@flow4tech.com.br", telefone: "" },
+        ...extra,
+      });
+
+    it("warns that the trial is ending", async () => {
+      larguraDaJanela(1440);
+      stubRede({ ...pronta, "GET /assinatura/estado": estado({ estado: "em_teste", diasRestantesDoTeste: 3 }) });
+      await renderEm("/salao");
+      expect(await screen.findByText("Seu teste termina em 3 dias")).toBeVisible();
+    });
+
+    it("warns about the late payment inside the tolerance and keeps the screen", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({ emTolerancia: true, fimDaTolerancia: "2026-12-30T12:00:00Z" }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Pagamento em atraso")).toBeVisible();
+      expect(screen.getByRole("main")).toBeVisible();
+    });
+
+    it("says read-only when the organization is suspended for reading, and keeps the screen", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({ estado: "suspensa", acesso: "leitura", modo: "leitura" }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Somente leitura")).toBeVisible();
+      expect(screen.getByText(/não alterar nada/)).toBeVisible();
+    });
+
+    it("replaces the content with the informative screen when there is no access, and shows the reason only when suspended", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({
+          estado: "suspensa",
+          acesso: "nenhum",
+          modo: "nenhum",
+          motivo: "Cobrança em aberto",
+        }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Acesso suspenso")).toBeVisible();
+      expect(screen.getByText(/Motivo: Cobrança em aberto/)).toBeVisible();
+      expect(screen.getByText(/suporte@flow4tech.com.br/)).toBeVisible();
+    });
+
+    it("shows a neutral screen for a blocked organization, with no reason", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({
+          estado: "bloqueada",
+          acesso: "nenhum",
+          motivo: null,
+          texto: "Fale com a Flow4Tech.",
+        }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Acesso indisponível no momento")).toBeVisible();
+      expect(screen.queryByText(/Motivo:/)).toBeNull();
+    });
+  });
+
   it("computer: counts the open comandas beside Comandas and says how many are stalled", async () => {
     larguraDaJanela(1440);
     const comanda = (id: string, ultimaAtividadeEm: string) => ({

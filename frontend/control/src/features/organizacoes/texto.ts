@@ -2,8 +2,10 @@ import type { Tone } from "@flow4tech/design-system";
 import type { Situacao } from "./api";
 
 export const SITUACOES: Record<Situacao, { nome: string; tom: Tone }> = {
+  em_teste: { nome: "Em teste", tom: "neutral" },
   ativa: { nome: "Ativa", tom: "success" },
   suspensa: { nome: "Suspensa", tom: "warning" },
+  bloqueada: { nome: "Bloqueada", tom: "alert" },
   encerrada: { nome: "Encerrada", tom: "neutral" },
 };
 
@@ -24,6 +26,23 @@ const ACOES: Record<string, string> = {
   "usuario-organizacao:atribuir-perfil": "Deu um perfil a um usuário",
   "usuario-organizacao:remover-perfil": "Tirou um perfil de um usuário",
   "perfil-organizacao:aplicar-modelo": "Criou um perfil a partir de um modelo",
+  "assinatura:iniciar-teste": "Iniciou um teste",
+  "assinatura:prorrogar-teste": "Prorrogou o teste",
+  "assinatura:converter": "Converteu o teste em assinatura",
+  "assinatura:conceder-cortesia": "Concedeu cortesia",
+  "assinatura:excecao-manual": "Concedeu exceção manual",
+  "assinatura:suspender": "Suspendeu a assinatura",
+  "assinatura:bloquear": "Bloqueou a organização",
+  "assinatura:reativar": "Reativou a assinatura",
+  "assinatura:cancelar": "Cancelou a assinatura (termina no fim do período pago)",
+  "assinatura:desfazer-cancelamento": "Desfez o cancelamento",
+  "assinatura:encerrar": "Encerrou a assinatura",
+  "assinatura:agendar": "Agendou uma mudança",
+  "assinatura:cancelar-agendamento": "Cancelou um agendamento",
+  "assinatura:aplicar-agendamento": "A rotina aplicou uma mudança agendada",
+  "assinatura:fim-do-teste": "A rotina encerrou o teste",
+  "assinatura:fim-da-tolerancia": "A rotina suspendeu por atraso",
+  "assinatura:fim-da-janela": "A rotina fechou a janela de leitura",
 };
 
 /** "2 de 5", or "2 (sem limite)": what is used against a limit that may not exist. */
@@ -84,6 +103,20 @@ export function mensagemDaRecusa(codigo: string, usadas?: number | null, limite?
       return "Já existe um item com este nome.";
     case "organizacao-encerrada":
       return "A organização está encerrada: este ato não vale mais para ela.";
+    case "acima-do-limite":
+      return "O pedido está acima do limite do seu perfil. Peça a quem tem um limite maior.";
+    case "so-o-super-libera":
+      return "Só o super admin libera uma organização bloqueada.";
+    case "transicao-invalida":
+      return "Este estado não pode ir para o pedido: a assinatura já mudou? Atualize a página.";
+    case "estado-mudou":
+      return "A assinatura mudou enquanto você olhava. Atualize e tente de novo.";
+    case "ja-tem-periodo-pago":
+      return "Esta organização já pagou: o teste só vale para quem nunca pagou.";
+    case "sem-periodo-pago":
+      return "Não há período pago para cancelar no fim dele. Para parar agora, encerre.";
+    case "agendamento-inexistente":
+      return "Este agendamento não existe mais.";
     case "confirmacao-diferente":
       return "O nome digitado não confere com o da organização.";
     case "chave-ja-usada":

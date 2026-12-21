@@ -14,15 +14,18 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAdministrador } from "../../administrador";
-import { ErroDeApi, type Resumo, type Situacao } from "./api";
+import { ErroDeApi, type FiltroDaLista, type Resumo } from "./api";
 import { useLista } from "./consultas";
 import { NovaOrganizacao } from "./NovaOrganizacao";
 import { haQuanto, SITUACOES } from "./texto";
 
-const CHIPS: readonly { chave: "todas" | Situacao; nome: string }[] = [
+const CHIPS: readonly { chave: FiltroDaLista["situacao"]; nome: string }[] = [
   { chave: "todas", nome: "Todas" },
   { chave: "ativa", nome: "Ativas" },
+  { chave: "em_teste", nome: "Em teste" },
+  { chave: "em-atraso", nome: "Em atraso" },
   { chave: "suspensa", nome: "Suspensas" },
+  { chave: "bloqueada", nome: "Bloqueadas" },
   { chave: "encerrada", nome: "Encerradas" },
 ];
 
@@ -76,7 +79,7 @@ export function OrganizacoesPage() {
   const navigate = useNavigate();
   const administrador = useAdministrador();
   const [busca, setBusca] = useState("");
-  const [situacao, setSituacao] = useState<"todas" | Situacao>("todas");
+  const [situacao, setSituacao] = useState<FiltroDaLista["situacao"]>("todas");
   const [escolhida, setEscolhida] = useState({ chave: "", pagina: 1 });
   const [criando, setCriando] = useState(false);
   const buscaAdiada = useAdiado(busca);

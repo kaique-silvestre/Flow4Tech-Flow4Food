@@ -22,6 +22,7 @@ import { useAdministrador } from "../../administrador";
 import { PlanoAba } from "../planos/PlanoAba";
 import { AtoSheet } from "./AtoSheet";
 import { criarUnidade, definirLimite, ErroDeApi, editar, encerrar, type Ficha, reativar, suspender } from "./api";
+import { AssinaturaAba } from "./assinatura/AssinaturaAba";
 import { CHAVE_DAS_ORGANIZACOES, useFicha } from "./consultas";
 import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES, usoDoLimite } from "./texto";
 import { UsuariosAba } from "./usuarios/UsuariosAba";
@@ -160,6 +161,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
           <Tab value="resumo">Resumo</Tab>
           <Tab value="unidades">Unidades</Tab>
           <Tab value="usuarios">Usuários</Tab>
+          <Tab value="assinatura">Assinatura</Tab>
           <Tab value="plano">Plano</Tab>
           <Tab value="historico">Histórico</Tab>
         </TabList>
@@ -245,6 +247,9 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
             encerrada={encerrada}
             podeGerenciar={pode("usuario_organizacao:gerenciar")}
           />
+        </TabPanel>
+        <TabPanel value="assinatura">
+          <AssinaturaAba organizacao={resumo.id} permissoes={permissoes} />
         </TabPanel>
         <TabPanel value="plano">
           <PlanoAba

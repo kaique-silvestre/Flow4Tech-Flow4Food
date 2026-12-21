@@ -1,7 +1,8 @@
 // The organizations of the Control Tower (F4-0277): the HTTP contract of /control/api/organizacoes and the answers a screen reads. Numbers are plain numbers (the generated schema allows strings for them).
 import { chamar } from "../../api";
 
-export type Situacao = "ativa" | "suspensa" | "encerrada";
+/** The five states of the subscription (F4-0286). */
+export type Situacao = "em_teste" | "ativa" | "suspensa" | "bloqueada" | "encerrada";
 
 export interface Resumo {
   id: string;
@@ -105,7 +106,8 @@ const BASE = "/control/api/organizacoes";
 
 export interface FiltroDaLista {
   busca: string;
-  situacao: "todas" | Situacao;
+  /** `em-atraso` is not a state: the active ones past their due date. */
+  situacao: "todas" | Situacao | "em-atraso";
   pagina: number;
 }
 
