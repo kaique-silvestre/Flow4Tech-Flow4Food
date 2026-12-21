@@ -9,10 +9,12 @@ import { BarraDeFila } from "./features/fila/BarraDeFila";
 import { useMapaDeMesas } from "./features/mesas/consultas";
 import { semMesas } from "./features/mesas/tipos";
 import { AlvoDoTituloContext, useAlvoDoTitulo } from "./features/pagina/titulo";
+import { useEstadoDaAssinatura } from "./features/sessao/assinatura";
 import { useContextoDaSessao } from "./features/sessao/contexto";
 import { useFuncionalidades } from "./features/sessao/funcionalidades";
 import { usePermissoes } from "./features/sessao/permissoes";
 import { useSessao } from "./features/sessao/sessao";
+import { AvisoDeAssinatura, TelaDaAssinatura } from "./shell/AvisoDeAssinatura";
 import { AvisoDeComunicado } from "./shell/AvisoDeComunicado";
 import { abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
 import { BuscaGlobal } from "./shell/busca";
@@ -88,6 +90,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const faixa = useFaixa();
   const celular = faixa === "celular";
   const funcionalidades = useFuncionalidades();
+  const assinatura = useEstadoDaAssinatura().data;
   const visiveis = abasVisiveis(tabs, permissoes.pode, temMesas, faixa, funcionalidades.ligada);
   const [escolha, guardarEscolha] = useEscolhaDoMenu();
   const recolhido = menuRecolhido(faixa, escolha);
@@ -181,6 +184,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             {/* The whole-screen comanda has no header: this is the one `h1` of the page, whatever the screen is showing (the comanda, loading, a failure). */}
             {telaCheia ? <h1 className="f4-visually-hidden">Comanda</h1> : null}
             <BarraDeFila />
+            <AvisoDeAssinatura estado={assinatura} />
             <AvisoDeComunicado />
             {permissoes.pode("estoque:alerta-receber") ? (
               <Suspense fallback={null}>
@@ -189,7 +193,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             ) : null}
             {/* Keyed by the unit: a screen open when the unit changes starts over, live stream included. */}
             <main key={unidade} className="app-content">
-              {children ?? <Outlet />}
+              {assinatura?.acesso === "nenhum" ? <TelaDaAssinatura estado={assinatura} /> : (children ?? <Outlet />)}
             </main>
             {celular && !telaCheia ? <BarraDeAbas tabs={visiveis} /> : null}
           </div>

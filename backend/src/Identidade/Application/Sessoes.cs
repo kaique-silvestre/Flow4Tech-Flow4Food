@@ -192,7 +192,7 @@ public sealed partial class Sessoes(
                     await store.TocarAtividadeAsync(claims.OrganizacaoId, sessao.Id, now, Min(now + relogios.Inatividade, sessao.ExpiraEm), ct);
                 }
 
-                return new SessaoAutenticada(sessao.Id, sessao.ContaId, claims.OrganizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha, sessao.Impersonacao);
+                return new SessaoAutenticada(sessao.Id, sessao.ContaId, claims.OrganizacaoId, sessao.UnidadeAtivaId, sessao.DeveTrocarSenha, sessao.Assinatura, sessao.Impersonacao);
             },
             cancellationToken);
     }

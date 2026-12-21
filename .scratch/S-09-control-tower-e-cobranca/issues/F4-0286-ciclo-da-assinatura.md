@@ -8,7 +8,7 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Toda transição fora da tabela é recusada (propriedade FsCheck)
 - [ ] Cada estado bloqueia e libera no app conforme a tabela, decidido no servidor (teste por estado)

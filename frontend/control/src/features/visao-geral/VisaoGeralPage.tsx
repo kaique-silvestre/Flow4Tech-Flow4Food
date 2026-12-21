@@ -18,12 +18,21 @@ import { type Atencao, type Dia, type Filtro, lerVisaoGeral, type Nivel, TAMANHO
 const SITUACOES: { id: Filtro["situacao"]; rotulo: string }[] = [
   { id: "todas", rotulo: "Todas" },
   { id: "ativa", rotulo: "Ativas" },
+  { id: "em_teste", rotulo: "Em teste" },
+  { id: "em-atraso", rotulo: "Em atraso" },
   { id: "suspensa", rotulo: "Suspensas" },
+  { id: "bloqueada", rotulo: "Bloqueadas" },
   { id: "encerrada", rotulo: "Encerradas" },
 ];
 
 const PALAVRA: Record<Nivel, string> = { critico: "Crítico", atencao: "Atenção", info: "Informação" };
-const SITUACAO: Record<Uso["situacao"], string> = { ativa: "Ativa", suspensa: "Suspensa", encerrada: "Encerrada" };
+const SITUACAO: Record<Uso["situacao"], string> = {
+  em_teste: "Em teste",
+  ativa: "Ativa",
+  suspensa: "Suspensa",
+  bloqueada: "Bloqueada",
+  encerrada: "Encerrada",
+};
 
 const numero = new Intl.NumberFormat("pt-BR");
 const diaCurto = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
@@ -168,10 +177,9 @@ export function VisaoGeralPage() {
         <StatCard
           label="Em teste"
           value={dados.emTeste === null ? "—" : numero.format(dados.emTeste)}
-          note={
-            dados.emTeste === null ? "Chega com as assinaturas" : `${dados.emTesteAcabando ?? 0} acabam em até 3 dias`
-          }
+          note={`${dados.emTesteAcabando ?? 0} acabam em até 3 dias`}
         />
+        <StatCard label="Em atraso" value={numero.format(dados.emAtraso)} note="ativas além do vencimento" />
         <StatCard label="Comandas hoje" value={numero.format(dados.comandasHoje)} />
       </StatGrid>
       <Grafico serie={dados.serie} />

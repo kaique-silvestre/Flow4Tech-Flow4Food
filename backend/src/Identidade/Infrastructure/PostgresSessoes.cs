@@ -1,4 +1,5 @@
 using Flow4Tech.Identidade.Application;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
@@ -51,7 +52,7 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                          join o in context.Organizacoes.AsNoTracking() on s.OrganizacaoId equals o.Id
                          join i in context.Impersonacoes.AsNoTracking() on s.ImpersonacaoId equals i.Id into impersonacoes
                          from i in impersonacoes.DefaultIfEmpty()
-                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null, Impersonacao = i })
+                         select new { Session = s, c.Ativa, c.VersaoCredencial, Suspensa = o.SuspensaEm != null, Impersonacao = i, Org = o })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
             ? null
@@ -68,6 +69,8 @@ public sealed class PostgresSessaoStore : ISessaoStore, IRevogacaoDeSessoes
                 row.Session.ExpiraEm,
                 row.Session.RevogadaEm,
                 row.Suspensa,
+                new AssinaturaDaOrganizacao(
+                    row.Org.AssinaturaEstado, row.Org.AssinaturaModo, row.Org.AssinaturaDesde, row.Org.AssinaturaMotivo, row.Org.TesteFim, row.Org.PeriodoPagoAte, row.Org.ToleranciaDias, row.Org.ExcecaoAte, row.Org.LeituraAte),
                 row.Impersonacao is null ? null : new ImpersonacaoDaRequisicao(row.Impersonacao.Id, row.Impersonacao.AdministradorId, row.Impersonacao.Modo));
     }
 

@@ -9,7 +9,7 @@ internal sealed record VisaoGeralAtencaoResponse(Guid OrganizacaoId, string Nome
 
 internal sealed record VisaoGeralUsoResponse(Guid OrganizacaoId, string Nome, string Situacao, int Unidades, int Usuarios, int ComandasHoje, int ComandasNoPeriodo, DateTimeOffset? UltimoAcesso);
 
-/// <summary><c>EmTeste</c> and <c>EmTesteAcabando</c> are null until the subscriptions exist; revenue and delay come with the billing ticket.</summary>
+/// <summary>The cockpit numbers. <c>EmAtraso</c> counts the active subscriptions past their due date; revenue comes with the billing ticket.</summary>
 internal sealed record VisaoGeralResponse(
     int Ativas,
     int? EmTeste,
@@ -20,7 +20,8 @@ internal sealed record VisaoGeralResponse(
     IReadOnlyList<VisaoGeralUsoResponse> Uso,
     int Total,
     int Pagina,
-    int Tamanho);
+    int Tamanho,
+    int EmAtraso);
 
 /// <summary>The cockpit (F4-0282): aggregates by the platform credential's narrow functions, the scope of the administrator applied. Needs <c>plataforma:ver</c>.</summary>
 internal static class ControlVisaoGeralEndpoints
@@ -31,7 +32,7 @@ internal static class ControlVisaoGeralEndpoints
 
         app.MapGet("/control/api/visao-geral", async (string? busca, string? situacao, int? pagina, int? tamanho, HttpContext http, CockpitDaPlataforma cockpit, CancellationToken cancellationToken) =>
             {
-                if ((busca is not null && busca.Length > 200) || (situacao is not null && situacao != "todas" && !SituacaoDaOrganizacao.Todas.Contains(situacao)))
+                if ((busca is not null && busca.Length > 200) || (situacao is not null && situacao != "todas" && !(SituacaoDaOrganizacao.Todas.Contains(situacao) || situacao == SituacaoDaOrganizacao.EmAtraso)))
                 {
                     return Results.BadRequest();
                 }
@@ -48,7 +49,8 @@ internal static class ControlVisaoGeralEndpoints
                     [.. c.Uso.Itens.Select(u => new VisaoGeralUsoResponse(u.OrganizacaoId, u.Nome, u.Situacao, u.Unidades, u.Usuarios, u.ComandasHoje, u.ComandasNoPeriodo, u.UltimoAcesso))],
                     c.Uso.Total,
                     c.Uso.Pagina,
-                    c.Uso.Tamanho));
+                    c.Uso.Tamanho,
+                    c.EmAtraso));
             })
             .WithName("controlVisaoGeral")
             .RequireControlSession(PermissoesDaPlataforma.PlataformaVer)

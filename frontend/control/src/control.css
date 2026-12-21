@@ -580,6 +580,41 @@ body {
   gap: var(--f4-space-3);
 }
 
+/* The five states of the subscription (F4-0286): the current one filled, the reachable ones outlined, the rest dim. The words say it too (color is never the only carrier). */
+.ct-faixa-estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--f4-space-2);
+  margin: 0 0 var(--f4-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.ct-faixa-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  color: var(--f4-ink-muted);
+}
+
+.ct-faixa-estado small {
+  font-size: var(--f4-text-meta);
+}
+
+.ct-faixa-estado--alcanca {
+  color: var(--f4-ink);
+  border-style: dashed;
+}
+
+.ct-faixa-estado--atual {
+  color: var(--f4-ink);
+  background: var(--f4-surface-2);
+  border: 2px solid var(--f4-ink);
+}
+
 .ct-credencial {
   display: flex;
   flex-direction: column;

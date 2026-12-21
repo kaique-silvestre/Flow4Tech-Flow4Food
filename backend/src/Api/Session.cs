@@ -1,9 +1,10 @@
 using Flow4Tech.Identidade.Application;
+using Flow4Tech.Kernel.Plataforma;
 
 namespace Flow4Tech.Api;
 
 /// <summary>What the authentication layer knows about a signed-in request. The organization comes from here and nowhere else (spec 5.1).</summary>
-internal sealed record AuthenticatedSession(Guid SessionId, Guid UserId, Guid OrganizationId, Guid? ActiveUnitId, bool PasswordChangePending, ImpersonacaoDaRequisicao? Impersonation = null);
+internal sealed record AuthenticatedSession(Guid SessionId, Guid UserId, Guid OrganizationId, Guid? ActiveUnitId, bool PasswordChangePending, AssinaturaDaOrganizacao Assinatura, ImpersonacaoDaRequisicao? Impersonation = null);
 
 /// <summary>
 /// Seam between the request context and the session (ticket 04). Reading returns null when there is no valid session. Switching the active unit is a write on the session row,
@@ -46,7 +47,7 @@ internal sealed class BearerSessionSource(Sessoes sessoes, IChaveDeImpersonacao?
             return null;
         }
 
-        return new AuthenticatedSession(authenticated.SessaoId, authenticated.ContaId, authenticated.OrganizacaoId, authenticated.UnidadeAtivaId, authenticated.DeveTrocarSenha, authenticated.Impersonacao);
+        return new AuthenticatedSession(authenticated.SessaoId, authenticated.ContaId, authenticated.OrganizacaoId, authenticated.UnidadeAtivaId, authenticated.DeveTrocarSenha, authenticated.Assinatura, authenticated.Impersonacao);
     }
 
     public Task SetActiveUnitAsync(AuthenticatedSession session, Guid unitId, CancellationToken cancellationToken)

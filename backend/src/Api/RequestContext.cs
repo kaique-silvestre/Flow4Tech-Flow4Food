@@ -1,6 +1,7 @@
 using Flow4Tech.Identidade.Application;
 using System.Text.Json.Nodes;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Organizacao.Application;
 
@@ -16,6 +17,12 @@ internal sealed class SessionRequiredMetadata(bool allowWithoutUnit, bool allowP
     public bool AllowPasswordChangePending { get; } = allowPasswordChangePending;
 }
 
+/// <summary>Endpoint metadata: the route answers whatever the subscription allows (only the route that tells the person which state their organization is in).</summary>
+internal sealed class SemRestricaoDeAssinaturaMetadata;
+
+/// <summary>The body of a refusal by the subscription: <see cref="Codigo"/> is <c>assinatura-somente-leitura</c> (a write while the organization is read-only) or <c>assinatura-sem-acesso</c>; the screen translates it.</summary>
+internal sealed record AssinaturaRecusadaResponse(string Codigo, string Estado);
+
 /// <summary>Endpoint metadata (F4-0288): the route stays closed to an impersonation session in EVERY mode, because it hands out or changes a credential (password, Google link, temporary credential, invitation).</summary>
 internal sealed class DeniedDuringImpersonationMetadata;
 
@@ -24,6 +31,18 @@ internal sealed class AllowedInReadOnlyImpersonationMetadata;
 
 internal static class RequestContextExtensions
 {
+    public const string CodigoSomenteLeitura = "assinatura-somente-leitura";
+    public const string CodigoSemAcesso = "assinatura-sem-acesso";
+
+    /// <summary>Marks a session route as reachable whatever the access of the subscription (F4-0286): used only by the route that reports it.</summary>
+    public static TBuilder SemRestricaoDeAssinatura<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.Add(endpoint => endpoint.Metadata.Add(new SemRestricaoDeAssinaturaMetadata()));
+        return builder;
+    }
+
     /// <summary>
     /// Marks a route as authenticated: the request context is resolved from the session before the handler runs (401 without session, 403 without a link to the unit).
     /// By default a route is for a NORMAL session only: one that must still change its temporary password answers 403, and one with no active unit yet answers 403.
@@ -109,13 +128,20 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
             return;
         }
 
+        // The one filter of the subscription (F4-0286), decided before anything else for a normal session. An impersonation (F4-0288) is filtered by the impersonation first, then by the subscription below.
+        if (session.Impersonation is null && !await SubscriptionAllowsAsync(context, session, required))
+        {
+            return;
+        }
+
         if (session.PasswordChangePending && !required.AllowPasswordChangePending)
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
 
-        if (session.Impersonation is { } impersonation && !await ImpersonationAllowedAsync(context, session, impersonation))
+        if (session.Impersonation is { } impersonation
+            && (!await ImpersonationAllowedAsync(context, session, impersonation) || !await SubscriptionAllowsAsync(context, session, required)))
         {
             return;
         }
@@ -145,6 +171,40 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
 
         context.RequestServices.GetRequiredService<RequestContextAccessor>().Set(session, organization);
         await next(context);
+    }
+
+    /// <summary>
+    /// The one filter of the subscription (F4-0286): decided from the row read with the session, on EVERY request, so a change made by the platform holds on the next call. Reading (GET, which includes the
+    /// exports) is all a read-only organization may do; an organization with no access reaches only the route that tells it why. An impersonation works in ANY state (story 59): with no access it is treated
+    /// as read-only, a read-only subscription still refuses its writes (but the route that ends the impersonation), and the routes closed to an impersonation were already refused before this.
+    /// </summary>
+    private static async Task<bool> SubscriptionAllowsAsync(HttpContext context, AuthenticatedSession session, SessionRequiredMetadata required)
+    {
+        var metadata = context.GetEndpoint()!.Metadata;
+        if (metadata.GetMetadata<SemRestricaoDeAssinaturaMetadata>() is not null)
+        {
+            return true;
+        }
+
+        var acesso = session.Assinatura.Acesso(context.RequestServices.GetRequiredService<IClock>().UtcNow);
+        if (session.Impersonation is not null && acesso == NivelDeAcesso.Nenhum)
+        {
+            acesso = NivelDeAcesso.Leitura;
+        }
+
+        var leitura = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+        var liberadaNaLeitura = required.AllowPasswordChangePending
+            || (session.Impersonation is not null && metadata.GetMetadata<AllowedInReadOnlyImpersonationMetadata>() is not null);
+        if (acesso == NivelDeAcesso.Total || (acesso == NivelDeAcesso.Leitura && (leitura || liberadaNaLeitura)))
+        {
+            return true;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(
+            new AssinaturaRecusadaResponse(acesso == NivelDeAcesso.Nenhum ? RequestContextExtensions.CodigoSemAcesso : RequestContextExtensions.CodigoSomenteLeitura, session.Assinatura.Estado),
+            context.RequestAborted);
+        return false;
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Kernel.Plataforma;
 using Flow4Tech.Organizacao.Application;
 using Ato = (Flow4Tech.Plataforma.Application.StatusDaAcao Status, string? Codigo, Flow4Tech.Kernel.Audit.AuditEntry? Registro);
 
@@ -40,13 +41,24 @@ public static class OperacaoOrganizacaoAuditActions
 
 public static class SituacaoDaOrganizacao
 {
-    public const string Ativa = "ativa";
-    public const string Suspensa = "suspensa";
-    public const string Encerrada = "encerrada";
+    public const string Ativa = EstadosDaAssinatura.Ativa;
+    public const string Suspensa = EstadosDaAssinatura.Suspensa;
+    public const string Encerrada = EstadosDaAssinatura.Encerrada;
 
-    public static IReadOnlyList<string> Todas { get; } = [Ativa, Suspensa, Encerrada];
+    /// <summary>The chip of the active subscriptions past their due date (inside the tolerance or an exception). It is a filter, not a state: those organizations are also counted as active.</summary>
+    public const string EmAtraso = "em-atraso";
 
+    /// <summary>The situations a screen can filter by: the five states of the subscription (F4-0286).</summary>
+    public static IReadOnlyList<string> Todas { get; } = EstadosDaAssinatura.Todos;
+
+    /// <summary>The situation of an organization that has no subscription read (only the old columns): kept for the callers that never read it.</summary>
     public static string De(DateTimeOffset? suspensaEm, DateTimeOffset? encerradaEm) => encerradaEm is not null ? Encerrada : suspensaEm is not null ? Suspensa : Ativa;
+
+    public static bool Confere(ResumoDaOrganizacao o, string? situacao, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        return string.IsNullOrEmpty(situacao) || situacao == "todas" || (situacao == EmAtraso ? o.Assinatura?.EmAtraso(agora) == true : o.Situacao == situacao);
+    }
 }
 
 public sealed record ResumoDaOrganizacao(
@@ -65,9 +77,10 @@ public sealed record ResumoDaOrganizacao(
     string? DonoNome,
     string? DonoEmail,
     DateTimeOffset CriadaEm,
-    PlanoDaOrganizacao? Plano = null)
+    PlanoDaOrganizacao? Plano = null,
+    AssinaturaDaOrganizacao? Assinatura = null)
 {
-    public string Situacao => SituacaoDaOrganizacao.De(SuspensaEm, EncerradaEm);
+    public string Situacao => Assinatura?.Estado ?? SituacaoDaOrganizacao.De(SuspensaEm, EncerradaEm);
 
     /// <summary>The own limit when the platform set one, else the plan's, else the default; null = no limit (F4-0285).</summary>
     public int? LimiteEfetivoDeUnidades => LimiteDeUnidades.Efetivo(LimiteProprio, Plano);
@@ -206,9 +219,11 @@ public sealed class OrganizacoesDaPlataforma(
     {
         var meu = await EscopoAsync(administradorId, cancellationToken);
         var todas = (await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken))).Where(o => meu.Permite(o.Id)).ToList();
+        var agora = clock.UtcNow;
         var contagens = SituacaoDaOrganizacao.Todas.ToDictionary(s => s, s => todas.Count(o => o.Situacao == s), StringComparer.Ordinal);
+        contagens[SituacaoDaOrganizacao.EmAtraso] = todas.Count(o => o.Assinatura?.EmAtraso(agora) == true);
         contagens["todas"] = todas.Count;
-        var filtradas = Filtrar(todas, busca, situacao);
+        var filtradas = Filtrar(todas, busca, situacao, agora);
         var tamanhoFinal = tamanho is < 1 or > TamanhoMaximo ? TamanhoPadrao : tamanho;
         var paginaFinal = Math.Max(1, pagina);
         var itens = filtradas.Skip((paginaFinal - 1) * tamanhoFinal).Take(tamanhoFinal).ToList();
@@ -216,12 +231,12 @@ public sealed class OrganizacoesDaPlataforma(
     }
 
     /// <summary>The pure part of the list: the situation chip and the search (name, document, owner), by name.</summary>
-    public static IReadOnlyList<ResumoDaOrganizacao> Filtrar(IEnumerable<ResumoDaOrganizacao> origem, string? busca, string? situacao)
+    public static IReadOnlyList<ResumoDaOrganizacao> Filtrar(IEnumerable<ResumoDaOrganizacao> origem, string? busca, string? situacao, DateTimeOffset? agora = null)
     {
         ArgumentNullException.ThrowIfNull(origem);
         var termo = busca?.Trim();
         return [.. origem
-            .Where(o => (string.IsNullOrEmpty(situacao) || situacao == "todas" || o.Situacao == situacao)
+            .Where(o => SituacaoDaOrganizacao.Confere(o, situacao, agora ?? DateTimeOffset.MinValue)
                         && (string.IsNullOrEmpty(termo)
                             || Contem(o.Nome, termo) || Contem(o.Documento, termo) || Contem(o.DonoNome, termo) || Contem(o.DonoEmail, termo) || Contem(o.ContatoEmail, termo)))
             .OrderBy(o => o.Nome, StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace))

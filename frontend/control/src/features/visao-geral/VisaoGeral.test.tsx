@@ -14,8 +14,9 @@ const serie = Array.from({ length: 14 }, (_, i) => ({
 
 const visao = (extra: Record<string, unknown> = {}) => ({
   ativas: 4,
-  emTeste: null,
-  emTesteAcabando: null,
+  emTeste: 3,
+  emTesteAcabando: 1,
+  emAtraso: 2,
   comandasHoje: 9,
   serie,
   atencao: [
@@ -58,7 +59,8 @@ describe("visão geral", () => {
     renderizarControl("/visao-geral");
 
     expect(await screen.findByText("Organizações ativas")).toBeInTheDocument();
-    expect(screen.getByText("Chega com as assinaturas")).toBeInTheDocument();
+    expect(screen.getByText("1 acabam em até 3 dias")).toBeInTheDocument();
+    expect(screen.getByText("ativas além do vencimento")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /comandas em 14 dias; hoje 9/ })).toBeInTheDocument();
     const atencao = screen.getByRole("heading", { name: "Precisa de atenção" }).closest("section") as HTMLElement;
     expect(within(atencao).getByText("Crítico")).toBeInTheDocument();

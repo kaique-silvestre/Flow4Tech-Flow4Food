@@ -420,6 +420,42 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
         Assert.Equal(HttpStatusCode.Unauthorized, await ComoOAppAsync(casa.Dono));
     }
 
+    [Theory]
+    [InlineData("/suspender", "leitura", "suspensa")]
+    [InlineData("/suspender", "nenhum", "suspensa")]
+    [InlineData("/bloquear", null, "bloqueada")]
+    public async Task An_impersonation_works_in_a_suspended_or_blocked_subscription_reading_only_and_still_without_exports(string ato, string? modo, string estado)
+    {
+        var (_, superToken, _) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        using var mudar = await ControlAsync(HttpMethod.Post, $"/control/api/organizacoes/{casa.Id}/assinatura{ato}", superToken, new { modo, motivo = "Cobranca em aberto" });
+        Assert.Equal(HttpStatusCode.OK, mudar.StatusCode);
+        if (modo != "leitura")
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, await ComoOAppAsync(casa.Dono));
+        }
+
+        // Write mode: the subscription, not the impersonation, still refuses the writes; reading passes even where the owner reaches nothing.
+        var (sessao, _) = await EntrarAsync(superToken, casa, "escrita", 30, null);
+
+        Assert.Equal(HttpStatusCode.OK, await ComoOAppAsync(sessao.AccessToken));
+        using var escrita = await AppAsync(HttpMethod.Post, "/cardapio/categorias", sessao.AccessToken, new { nome = "Nao pode" });
+        Assert.Equal(HttpStatusCode.Forbidden, escrita.StatusCode);
+        Assert.Equal("assinatura-somente-leitura", (await LerAsync<RecusaDto>(escrita)).Codigo);
+        Assert.Empty(await ConsultarAsync("SELECT 1 FROM categorias WHERE organizacao_id = @o AND nome = 'Nao pode'", ("o", casa.Id)));
+
+        // The exports stay closed to an impersonation in every state, by the impersonation's own code.
+        using var exportar = await AppAsync(HttpMethod.Get, "/relatorios/exportar?relatorio=vendas-por-produto", sessao.AccessToken);
+        Assert.Equal(HttpStatusCode.Forbidden, exportar.StatusCode);
+        Assert.Equal("impersonacao-sem-credenciais", (await LerAsync<RecusaDto>(exportar)).Codigo);
+
+        // Ending it is a write the subscription lets through.
+        using var encerrar = await AppAsync(HttpMethod.Post, "/impersonacao/encerrar", sessao.AccessToken);
+        Assert.Equal(HttpStatusCode.NoContent, encerrar.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await ComoOAppAsync(sessao.AccessToken));
+        Assert.Equal(estado, Assert.Single(await ConsultarAsync("SELECT assinatura_estado FROM organizacoes WHERE id = @o", ("o", casa.Id))));
+    }
+
     // ---- the one-time code ----
 
     [Fact]

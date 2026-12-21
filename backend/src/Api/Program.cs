@@ -220,6 +220,13 @@ builder.Services.AddPlataforma(
     provider => PlataformaConfiguration.Opcoes(provider.GetRequiredService<IConfiguration>()),
     // The acts on organizations (F4-0277) use the PLATFORM credential with its narrow privilege (migration 0361), only in the web host: the operator credential never enters it.
     viaCredencialDaPlataforma: !operatorConsole);
+// The routines of the subscription (F4-0286): end of trial, of tolerance and of the reading window, schedules and cancellations, run every Flow4Tech:Plataforma:AssinaturaRotinaSegundos seconds (default 60; 0 turns it off). Idempotent: several instances may run it.
+builder.Services.AddRotinaDaAssinatura(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Plataforma:AssinaturaRotinaSegundos", 60);
+    return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => new JwtEmissorDeTokens(
     provider.GetRequiredService<IClock>(),
     SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
@@ -324,8 +331,10 @@ app.MapControlUsuarios();
 app.MapControlAuditoria();
 app.MapControlParametros();
 app.MapControlPlanos();
+app.MapControlAssinaturas();
 app.MapControlFuncionalidadesEComunicados();
 app.MapAppPlataforma();
+app.MapAssinaturaDoApp();
 app.MapControlOperacao();
 app.MapControlVisaoGeral();
 app.MapAcesso();
