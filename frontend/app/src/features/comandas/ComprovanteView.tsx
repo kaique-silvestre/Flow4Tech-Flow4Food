@@ -115,6 +115,7 @@ export function CorpoDoComprovante({ c }: { c: Comprovante }) {
             <li key={n}>
               <span>
                 {p.metodoNome}
+                {p.clienteNome ? ` · ${p.clienteNome}` : ""}
                 {p.gorjetaCentavos > 0 ? ` · gorjeta ${formatBRL(p.gorjetaCentavos)}` : ""}
               </span>
               <span>{formatBRL(p.aplicadoCentavos)}</span>

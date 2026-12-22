@@ -10,8 +10,8 @@
 
 **tdd-scope:** required (seam: comprovante pela rota autenticada)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Linha de fiado do recibo traz o nome do cliente
-- [ ] Nenhum outro dado pessoal no recibo
-- [ ] Teste do caso permitido e de outra organização
+- [x] Linha de fiado do recibo traz o nome do cliente
+- [x] Nenhum outro dado pessoal no recibo
+- [x] Teste do caso permitido e de outra organização

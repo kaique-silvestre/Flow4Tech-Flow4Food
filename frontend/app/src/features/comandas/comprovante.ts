@@ -38,7 +38,13 @@ export interface Comprovante {
     pagoCentavos: number;
     saldoCentavos: number;
   };
-  pagamentos: { metodoNome: string; aplicadoCentavos: number; trocoCentavos: number; gorjetaCentavos: number }[];
+  pagamentos: {
+    metodoNome: string;
+    aplicadoCentavos: number;
+    trocoCentavos: number;
+    gorjetaCentavos: number;
+    clienteNome: string | null;
+  }[];
   partes: { numero: number; totalCentavos: number; pagoCentavos: number }[] | null;
 }
 
@@ -82,6 +88,7 @@ export function paraComprovante(d: ComprovanteDoServidor): Comprovante {
       aplicadoCentavos: Number(p.aplicadoCentavos),
       trocoCentavos: Number(p.trocoCentavos),
       gorjetaCentavos: Number(p.gorjetaCentavos),
+      clienteNome: p.clienteNome ?? null,
     })),
     partes: d.partes
       ? d.partes.map((p) => ({

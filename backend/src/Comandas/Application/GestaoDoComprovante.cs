@@ -138,9 +138,10 @@ public sealed class GestaoDoComprovante(
         var org = request.Organization;
         var itens = await rodadas.ListarItensAsync(org.OrganizationId, comanda.Id, ct);
         var dados = await descontos.ListarAsync(org.OrganizationId, comanda.Id, ct);
+        var clientes = await pagamentos.NomesDeFiadoDaComandaAsync(request, comanda.Id, ct);
         var pagos = (await pagamentos.ListarDaComandaAsync(request, comanda.Id, ct))
             .Where(p => p.Estado == "confirmado")
-            .Select(p => new PagamentoDoComprovante(p.MetodoNome, p.AplicadoCentavos, p.TrocoCentavos, p.GorjetaCentavos, p.RegistradoEm, p.DivisaoId, p.DivisaoParte))
+            .Select(p => new PagamentoDoComprovante(p.MetodoNome, p.AplicadoCentavos, p.TrocoCentavos, p.GorjetaCentavos, p.RegistradoEm, p.DivisaoId, p.DivisaoParte, clientes.GetValueOrDefault(p.Id)))
             .ToList();
         var divisao = await divisoes.UltimaDaComandaAsync(org.OrganizationId, comanda.Id, ct);
         var vigente = divisao is not null && divisao.Assinatura == RegrasDeDivisao.Assinatura(itens, dados, comanda.TaxaServicoPercentual, comanda.TaxaServicoRemovida);

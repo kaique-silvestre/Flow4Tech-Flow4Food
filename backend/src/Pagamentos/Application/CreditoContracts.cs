@@ -95,6 +95,9 @@ public interface ICreditoStore
     /// <summary>The credit sale a payment recorded; null when it recorded none.</summary>
     Task<LancamentoDeFiado?> AcharVendaDoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken);
 
+    /// <summary>The credit sales recorded for the comanda's payments (refunds are other rows), oldest first.</summary>
+    Task<IReadOnlyList<LancamentoDeFiado>> ListarVendasDaComandaAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken);
+
     /// <summary>The voucher use a payment recorded; null when it recorded none.</summary>
     Task<LancamentoDeVoucher?> AcharUsoDoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken);
 }

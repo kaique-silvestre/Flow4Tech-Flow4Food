@@ -12,8 +12,8 @@ internal sealed record ComprovanteDescontoDto(string Alvo, string Forma, decimal
 /// <summary>The bill in cents, in the fixed order of ADR-018: consumption, discounts, service fee on what is left, total, paid and balance.</summary>
 internal sealed record ComprovanteContaDto(long ConsumoCentavos, long DescontoCentavos, long TaxaServicoCentavos, bool TaxaServicoRemovida, decimal TaxaServicoPercentual, long TotalCentavos, long PagoCentavos, long SaldoCentavos);
 
-/// <summary>A payment line without who took it. <c>DivisaoParte</c> is the split part it paid.</summary>
-internal sealed record ComprovantePagamentoDto(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, int? DivisaoParte);
+/// <summary>A payment line without who took it. <c>DivisaoParte</c> is the split part it paid. <c>ClienteNome</c> is the customer of a credit (fiado) line, by name only; null on any other line.</summary>
+internal sealed record ComprovantePagamentoDto(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, int? DivisaoParte, string? ClienteNome);
 
 /// <summary>A part of the recorded split: what it owes of the bill, its share of the tip, and what was already applied to it.</summary>
 internal sealed record ComprovanteParteDto(int Numero, long ConsumoCentavos, long TaxaServicoCentavos, long TotalCentavos, long GorjetaCentavos, long PagoCentavos);
@@ -140,6 +140,6 @@ internal static class ComandasComprovanteEndpoints
             [.. c.Itens.Select(i => new ComprovanteItemDto(i.Descricao, i.Quantidade, i.UnitarioCentavos, i.TotalCentavos, i.Tipo, i.Observacao, [.. i.Opcoes]))],
             [.. c.Descontos.Select(d => new ComprovanteDescontoDto(d.Alvo, d.Forma, d.Percentual, d.AplicadoCentavos, d.Motivo))],
             new ComprovanteContaDto(c.Conta.ConsumoCentavos, c.Conta.DescontoCentavos, c.Conta.TaxaServicoCentavos, c.Conta.TaxaServicoRemovida, c.Conta.TaxaServicoPercentual, c.Conta.TotalCentavos, c.Conta.PagoCentavos, c.Conta.SaldoCentavos),
-            [.. c.Pagamentos.Select(p => new ComprovantePagamentoDto(p.MetodoNome, p.AplicadoCentavos, p.TrocoCentavos, p.GorjetaCentavos, p.RegistradoEm, p.DivisaoParte))],
+            [.. c.Pagamentos.Select(p => new ComprovantePagamentoDto(p.MetodoNome, p.AplicadoCentavos, p.TrocoCentavos, p.GorjetaCentavos, p.RegistradoEm, p.DivisaoParte, p.ClienteNome))],
             c.Partes is null ? null : [.. c.Partes.Select(p => new ComprovanteParteDto(p.Numero, p.ConsumoCentavos, p.TaxaServicoCentavos, p.TotalCentavos, p.GorjetaCentavos, p.PagoCentavos))]);
 }

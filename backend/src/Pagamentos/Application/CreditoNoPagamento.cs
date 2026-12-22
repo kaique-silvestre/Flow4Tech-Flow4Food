@@ -8,8 +8,21 @@ namespace Flow4Tech.Pagamentos.Application;
 /// The balance side of a payment line, always inside the payment's own unit of work. The balances are locked and changed BEFORE anything else of the payment takes a lock (the shift row, the audit chain),
 /// always credit accounts first and then vouchers, each in the order of their ids, so receipts, refunds and settlements never wait on each other in a circle.
 /// </summary>
-public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo clientes, IDecisaoDeFiado decisao, IDiaDeValidade dia, IClock clock)
+public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo clientes, IConsultaDeNomes nomes, IDecisaoDeFiado decisao, IDiaDeValidade dia, IClock clock)
 {
+    /// <summary>The name of the customer of each credit sale of the comanda, keyed by payment id (name only, ADR-017: never masked, no contact). Inside the caller's unit of work.</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> NomesDaComandaAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken)
+    {
+        var vendas = await store.ListarVendasDaComandaAsync(organizationId, comandaId, cancellationToken);
+        if (vendas.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        var porCliente = await nomes.NomesAsync(organizationId, [.. vendas.Select(v => v.ClienteId).Distinct()], cancellationToken);
+        return vendas.Where(v => v.PagamentoId is not null && porCliente.ContainsKey(v.ClienteId)).ToDictionary(v => v.PagamentoId!.Value, v => porCliente[v.ClienteId]);
+    }
+
     /// <summary>
     /// Takes the credit and voucher lines of a receipt from the balances; the result is keyed by payment id. The engine is asked ONCE, with the total sold on credit, before anything about a customer is
     /// looked at. Throws <see cref="CreditoRecusadoException"/> when any line is refused.

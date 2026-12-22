@@ -87,6 +87,13 @@ public sealed class GestaoDePagamentos(
             cancellationToken);
     }
 
+    /// <summary>The customer NAME (nothing else of the customer) of each credit (fiado) payment of the comanda, keyed by payment id; a payment sold on another method is absent.</summary>
+    public Task<IReadOnlyDictionary<Guid, string>> NomesDeFiadoDaComandaAsync(IRequestContext request, Guid comandaId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, ct => credito.NomesDaComandaAsync(request.Organization.OrganizationId, comandaId, ct), cancellationToken);
+    }
+
     /// <summary>
     /// Resolves the method of every line (an unknown one or another organization's is invalid, an inactive one is refused) and shares the balance among them with the pure rule. Reads only; the caller
     /// then writes with <see cref="RegistrarAsync"/> once it holds the comanda version.

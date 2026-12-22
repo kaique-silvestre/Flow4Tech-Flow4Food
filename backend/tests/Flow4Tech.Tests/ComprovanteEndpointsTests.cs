@@ -16,7 +16,7 @@ public sealed partial class ComandasEndpointsTests
 
     private sealed record ContaDoComprovanteBody(long ConsumoCentavos, long DescontoCentavos, long TaxaServicoCentavos, bool TaxaServicoRemovida, decimal TaxaServicoPercentual, long TotalCentavos, long PagoCentavos, long SaldoCentavos);
 
-    private sealed record PagamentoDoComprovanteBody(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, int? DivisaoParte);
+    private sealed record PagamentoDoComprovanteBody(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, int? DivisaoParte, string? ClienteNome = null);
 
     private sealed record ParteDoComprovanteBody(int Numero, long ConsumoCentavos, long TaxaServicoCentavos, long TotalCentavos, long GorjetaCentavos, long PagoCentavos);
 

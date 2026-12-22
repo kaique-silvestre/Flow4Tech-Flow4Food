@@ -53,6 +53,53 @@ public sealed partial class ComandasEndpointsTests
     }
 
     [Fact]
+    public async Task The_receipt_line_of_a_credit_sale_names_the_customer_and_shows_no_other_personal_data()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await OpenShiftAsync(client, t.Dono, 1000);
+        var (comanda, versao, _) = await ComandaWithConsumoAsync(client, t, 1000, 2, "FIN1");
+        var m = await EnableCreditMethodsAsync(client, t.Dono);
+        var cliente = (await RegisterCustomerAsync(client, t.Dono, NovoCliente("Maria Souza", "(11) 98765-4321", "Maria@Exemplo.com", "123.456.789-01"))).Id;
+        _ = await BodyAsync<ContaDeFiadoBody>(await SetLimitAsync(client, t.Dono, cliente, 5000), HttpStatusCode.OK);
+        var recebida = await ReceiveOkAsync(client, t.Dono, comanda, versao, CreditLine(m, cliente, 1200), Linha(MetodoId(m, "dinheiro"), 1000));
+        using (var fechada = await CloseAsync(client, t.Dono, comanda, recebida.Conta.Versao))
+        {
+            Assert.Equal(HttpStatusCode.OK, fechada.StatusCode);
+        }
+
+        using var resposta = await ReceiptAsync(client, t.Dono, comanda);
+        var bruto = await resposta.Content.ReadAsStringAsync();
+        var recibo = System.Text.Json.JsonSerializer.Deserialize<ComprovanteBody>(bruto, System.Text.Json.JsonSerializerOptions.Web)!;
+        Assert.Equal([("Conta crédito", "Maria Souza"), ("Dinheiro", null)], recibo.Pagamentos.Select(p => (p.MetodoNome, p.ClienteNome)));
+        foreach (var dado in new[] { "98765", "4321", "maria@", "exemplo", "12345678901", "123.456" })
+        {
+            Assert.DoesNotContain(dado, bruto, StringComparison.OrdinalIgnoreCase);
+        }
+
+        using var texto = await ReceiptAsync(client, t.Dono, comanda, texto: true);
+        var corpo = await texto.Content.ReadAsStringAsync();
+        Assert.Contains("Maria Souza", corpo, StringComparison.Ordinal);
+        Assert.DoesNotContain("98765", corpo, StringComparison.Ordinal);
+
+        // Once the debt is settled and the customer anonymized, the line no longer carries the old name.
+        _ = await BodyAsync<RecebimentoDeFiadoBody>(await SettleAsync(client, t.Dono, cliente, MetodoId(m, "dinheiro"), 1200), HttpStatusCode.Created);
+        using (var anonimizado = await SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/anonimizar", t.Dono))
+        {
+            Assert.Equal(HttpStatusCode.OK, anonimizado.StatusCode);
+        }
+
+        var depois = await BodyAsync<ComprovanteBody>(await ReceiptAsync(client, t.Dono, comanda), HttpStatusCode.OK);
+        Assert.Equal(["Cliente anonimizado", null], depois.Pagamentos.Select(p => p.ClienteNome));
+        using var textoDepois = await ReceiptAsync(client, t.Dono, comanda, texto: true);
+        Assert.DoesNotContain("Maria", await textoDepois.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        // Another organization cannot read this receipt.
+        await AssertErrorAsync(await ReceiptAsync(client, t.DonoB, comanda), HttpStatusCode.NotFound, "nao-encontrada");
+    }
+
+    [Fact]
     public async Task A_customer_buys_on_credit_only_inside_the_limit_which_starts_at_zero()
     {
         await using var api = new Api(_appConnection);

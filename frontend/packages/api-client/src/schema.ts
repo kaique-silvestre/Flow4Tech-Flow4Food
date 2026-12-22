@@ -4559,6 +4559,7 @@ export interface components {
             registradoEm: string;
             /** Format: int32 */
             divisaoParte: null | number | string;
+            clienteNome: null | string;
         };
         ComprovanteParteDto: {
             /** Format: int32 */

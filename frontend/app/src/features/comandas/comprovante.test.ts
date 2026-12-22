@@ -51,6 +51,25 @@ describe("paraComprovante", () => {
     expect(c.partes).toBeNull();
     expect(c.contaPedidaEm).toBeNull();
   });
+
+  it("keeps the customer name of a credit payment line and nothing else of the customer", () => {
+    const linha = { aplicadoCentavos: 1200, trocoCentavos: 0, gorjetaCentavos: 0 };
+    const c = paraComprovante({
+      ...dto,
+      pagamentos: [
+        { metodoNome: "Conta crédito", clienteNome: "Maria Souza", ...linha },
+        { metodoNome: "Pix", ...linha },
+      ],
+    } as never);
+    expect(c.pagamentos.map((p) => p.clienteNome)).toEqual(["Maria Souza", null]);
+    expect(Object.keys(c.pagamentos[0] ?? {}).sort()).toEqual([
+      "aplicadoCentavos",
+      "clienteNome",
+      "gorjetaCentavos",
+      "metodoNome",
+      "trocoCentavos",
+    ]);
+  });
 });
 
 describe("rotuloDoItem", () => {

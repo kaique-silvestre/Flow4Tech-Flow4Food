@@ -321,6 +321,13 @@ public sealed class PostgresCreditoStore : ICreditoStore
         return row is null ? null : Para(row);
     }
 
+    public async Task<IReadOnlyList<LancamentoDeFiado>> ListarVendasDaComandaAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken)
+    {
+        await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Lancamentos.AsNoTracking().Where(l => l.ComandaId == comandaId && l.Tipo == LancamentoDeFiado.Venda).OrderBy(l => l.RegistradoEm).ThenBy(l => l.Id).ToListAsync(cancellationToken);
+        return [.. rows.Select(Para)];
+    }
+
     public async Task<LancamentoDeVoucher?> AcharUsoDoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken)
     {
         await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));

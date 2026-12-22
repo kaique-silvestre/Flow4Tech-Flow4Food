@@ -18,8 +18,8 @@ public sealed record LinhaDoComprovante(string Descricao, int Quantidade, long U
 /// <summary>A discount given: <see cref="Alvo"/> is the item name, or "Comanda" for the whole bill; <see cref="AplicadoCentavos"/> is what the server computed when it was given.</summary>
 public sealed record DescontoDoComprovante(string Alvo, string Forma, decimal? Percentual, long AplicadoCentavos, string Motivo);
 
-/// <summary>A payment line without who took it: method name at the time, what was applied, the change, the tip, and the split part it paid.</summary>
-public sealed record PagamentoDoComprovante(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, Guid? DivisaoId, int? DivisaoParte);
+/// <summary>A payment line without who took it: method name at the time, what was applied, the change, the tip, and the split part it paid. <see cref="ClienteNome"/> is the customer of a credit (fiado) line, by NAME only (F4-0291); null on any other line.</summary>
+public sealed record PagamentoDoComprovante(string MetodoNome, long AplicadoCentavos, long TrocoCentavos, long GorjetaCentavos, DateTimeOffset RegistradoEm, Guid? DivisaoId, int? DivisaoParte, string? ClienteNome = null);
 
 /// <summary>A part of a recorded split: what it owes of the bill, its share of the tip and what was already applied to it.</summary>
 public sealed record ParteDoComprovante(int Numero, long ConsumoCentavos, long TaxaServicoCentavos, long TotalCentavos, long GorjetaCentavos, long PagoCentavos);
@@ -143,6 +143,11 @@ public static class RegrasDeComprovante
             foreach (var p in c.Pagamentos)
             {
                 t.Append(Par(p.MetodoNome, Reais(p.AplicadoCentavos))).Append('\n');
+                if (p.ClienteNome is not null)
+                {
+                    t.Append(Cortar("   Cliente: " + p.ClienteNome)).Append('\n');
+                }
+
                 if (p.TrocoCentavos > 0)
                 {
                     t.Append(Par("   Troco", Reais(p.TrocoCentavos))).Append('\n');
@@ -171,6 +176,9 @@ public static class RegrasDeComprovante
 
         return t.ToString();
     }
+
+    /// <summary>The line cut to the fixed width (the customer name allows 120 characters; control characters never get here, the name rule refuses them).</summary>
+    private static string Cortar(string linha) => linha.Length <= Largura ? linha : linha[..Largura];
 
     private static string Linha(char c) => new(c, Largura);
 

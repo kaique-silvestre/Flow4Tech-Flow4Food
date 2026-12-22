@@ -64,6 +64,20 @@ public sealed class ComprovanteRulesTests
     }
 
     [Fact]
+    public void A_credit_line_shows_the_customer_name_cut_to_the_width_of_the_text()
+    {
+        var longo = new string('M', 120);
+        var fiado = new PagamentoDoComprovante("Conta crédito", 2750, 0, 0, Agora, null, null, longo);
+        var curto = new PagamentoDoComprovante("Conta crédito", 1, 0, 0, Agora, null, null, "Maria Souza");
+        var c = RegrasDeComprovante.Montar(TipoDeComprovante.Recibo, Comanda(EstadoDaComanda.Fechada), [Item("Chopp", 1250, 2)], [], [fiado, curto], null, null, Agora);
+
+        var linhas = RegrasDeComprovante.Texto(c).Split('\n').Where(l => l.StartsWith("   Cliente: ", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(["   Cliente: " + new string('M', 28), "   Cliente: Maria Souza"], linhas);
+        Assert.All(linhas, l => Assert.True(l.Length <= 40));
+    }
+
+    [Fact]
     public void A_split_gives_each_part_what_it_owes_and_what_was_applied_to_it()
     {
         var a = Item("Chopp", 1000, 2);

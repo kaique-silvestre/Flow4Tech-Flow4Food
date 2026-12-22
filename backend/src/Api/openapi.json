@@ -18518,7 +18518,8 @@
           "trocoCentavos",
           "gorjetaCentavos",
           "registradoEm",
-          "divisaoParte"
+          "divisaoParte",
+          "clienteNome"
         ],
         "type": "object",
         "properties": {
@@ -18561,6 +18562,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "clienteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
