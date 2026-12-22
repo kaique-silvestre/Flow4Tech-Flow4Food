@@ -215,7 +215,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
         // be answered like a fresh id. The case only proves something if A's request with a FRESH id reaches the insert (a 2xx); otherwise it is refused before and the replay says nothing.
         async Task ReplaysAsync(RotaDoContrato rota, Func<string, string?> deA)
         {
-            foreach (var chave in CorpoDe(contrato, rota).Where(c => Recursos.ChavesDoCliente.Contains(c) && c != "organizacaoDoLogin").Distinct())
+            foreach (var chave in CorpoDe(contrato, rota).Where(c => (Recursos.ChavesDoCliente.Contains(c) || Recursos.EhChaveDaRota(rota.Id, c)) && c != "organizacaoDoLogin").Distinct())
             {
                 if (IsolamentoRegistro.ReplayDeclarado.ContainsKey($"{rota.Id}:{chave}"))
                 {
@@ -831,6 +831,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
         var partes = rota.Caminho.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return chave switch
         {
+            "id" when rota.Id == "abrirComanda" => "chave:comanda",
             "importacaoId" => partes.Length > 1 ? "importacao:" + partes[0] + partes[1] : null,
             "pagamentoId" => rota.Id == "receberRecebimentoDaComanda" ? "chave:pagamento-linha" : "chave:pagamento",
             "rodadaId" => rota.Id == "repetirUltimaRodada" ? "chave:rodada-repetida" : "chave:rodada",
@@ -872,7 +873,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
                 var tipo = e?["type"]?.ToString() ?? "";
                 var formato = e?["format"]?.ToString();
                 if (tipo.Contains("string", StringComparison.Ordinal) && !tipo.Contains("array", StringComparison.Ordinal) && e?["enum"] is null && formato is null or "email"
-                    && Recursos.DaPropriedade(nome) is null && !Recursos.ChavesDoCliente.Contains(nome) && !SegredosOuArquivos.Contains(nome))
+                    && Recursos.DaPropriedade(nome) is null && !Recursos.ChavesDoCliente.Contains(nome) && !Recursos.EhChaveDaRota(rota.Id, nome) && !SegredosOuArquivos.Contains(nome))
                 {
                     campos.Add(nome);
                 }
@@ -952,7 +953,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
             caminho = caminho.Replace("{" + p + "}", idsDoCaminho(tipo) ?? Guid.CreateVersion7().ToString("D"), StringComparison.Ordinal);
         }
 
-        var gerador = new GeradorDeCorpo(contrato, k => idsDoCorpo(k) is { } v ? JsonValue.Create(v) : null, marcador);
+        var gerador = new GeradorDeCorpo(contrato, k => idsDoCorpo(k) is { } v ? JsonValue.Create(v) : null, marcador, op.Id);
         var corpo = IsolamentoRegistroCorpos.Para(op.Id, k => idsDoCorpo(k), marcador, foco) ?? (op.Corpo is null ? null : gerador.Gerar(op.Corpo));
         var consulta = new List<string>();
         foreach (var q in op.Consulta)

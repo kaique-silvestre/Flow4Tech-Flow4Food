@@ -180,6 +180,18 @@ internal static class Recursos
         "planoAlvo",
     };
 
+    /// <summary>
+    /// Client-chosen ids whose property name is the generic <c>id</c> (so it cannot join <see cref="ChavesDoCliente"/> for every route): operationId -> the body properties that are keys the client chooses on THAT route.
+    /// <c>abrirComanda</c>: the id the offline queue made for the comanda (ADR-015, F4-0262); another organization's replay of it must be answered like a new id.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> ChavesPorRota = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
+    {
+        ["abrirComanda"] = new HashSet<string>(StringComparer.Ordinal) { "id" },
+    };
+
+    /// <summary>True when <paramref name="nome"/> is a client-chosen key on this route (<see cref="ChavesPorRota"/>).</summary>
+    public static bool EhChaveDaRota(string rotaId, string nome) => ChavesPorRota.TryGetValue(rotaId, out var nomes) && nomes.Contains(nome);
+
     /// <summary>The kind a request-body property or query parameter names, or null when it is not a reference to an existing record. <paramref name="pai"/> is the property that holds the object (opcoes[].id).</summary>
     public static string? DaPropriedade(string nome, string? pai = null)
     {
@@ -225,8 +237,10 @@ internal static class Recursos
 }
 
 /// <summary>Builds a request body from the contract schema: required properties only, references to existing records filled from the ids the caller hands in.</summary>
-internal sealed class GeradorDeCorpo(ContratoDaApi contrato, Func<string, JsonNode?> idDoRecurso, string marcador)
+internal sealed class GeradorDeCorpo(ContratoDaApi contrato, Func<string, JsonNode?> idDoRecurso, string marcador, string? rotaId = null)
 {
+    private bool EhChave(string nome) => Recursos.ChavesDoCliente.Contains(nome) || (rotaId is not null && Recursos.EhChaveDaRota(rotaId, nome));
+
     public JsonNode? Gerar(JsonNode? esquema) => Valor(esquema, "valor", null, 0);
 
     private JsonNode? Valor(JsonNode? bruto, string propriedade, string? pai, int fundo)
@@ -260,7 +274,7 @@ internal sealed class GeradorDeCorpo(ContratoDaApi contrato, Func<string, JsonNo
                 foreach (var (nome, filho) in o["properties"]?.AsObject() ?? [])
                 {
                     // Required properties, plus every reference to an existing record: the case must put B's id there even when the contract makes it optional.
-                    if (exigidas.Contains(nome) || EhReferencia(filho, nome, propriedade) || (Recursos.ChavesDoCliente.Contains(nome) && idDoRecurso("chave:" + nome) is not null))
+                    if (exigidas.Contains(nome) || EhReferencia(filho, nome, propriedade) || (EhChave(nome) && idDoRecurso("chave:" + nome) is not null))
                     {
                         obj[nome] = Valor(filho, nome, propriedade, fundo + 1);
                     }
@@ -313,7 +327,7 @@ internal sealed class GeradorDeCorpo(ContratoDaApi contrato, Func<string, JsonNo
         switch (formato)
         {
             case "uuid":
-                var tipo = Recursos.DaPropriedade(propriedade, pai) ?? (Recursos.ChavesDoCliente.Contains(propriedade) ? "chave:" + propriedade : null);
+                var tipo = Recursos.DaPropriedade(propriedade, pai) ?? (EhChave(propriedade) ? "chave:" + propriedade : null);
                 return (tipo is null ? null : idDoRecurso(tipo)?.DeepClone()) ?? Guid.CreateVersion7().ToString("D");
             case "date":
                 return DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -653,7 +667,7 @@ internal static class Cobertura
 
     /// <summary>Every uuid-typed field of the body and the query that is neither a known reference nor a declared client-chosen id: the suite refuses to guess, so a new kind of reference cannot slip through unmapped.</summary>
     public static List<string> UuidsSemTipo(ContratoDaApi contrato, RotaDoContrato op) =>
-        [.. Uuids(contrato, op).Where(u => u.Tipo is null && !Recursos.ChavesDoCliente.Contains(u.Nome))
+        [.. Uuids(contrato, op).Where(u => u.Tipo is null && !Recursos.ChavesDoCliente.Contains(u.Nome) && !Recursos.EhChaveDaRota(op.Id, u.Nome))
             .Select(u => $"{op.Chave} ({op.Id}): the uuid field '{u.Nome}' of the body or query is not mapped to a kind of record. Map it in Recursos.DaPropriedade (a reference to an existing record) or in Recursos.ChavesDoCliente (an id the client chooses).").Distinct()];
 
     private static List<(string Nome, string? Tipo)> Uuids(ContratoDaApi contrato, RotaDoContrato op)

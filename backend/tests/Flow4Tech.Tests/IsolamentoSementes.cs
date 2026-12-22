@@ -121,7 +121,7 @@ internal static class IsolamentoRegistroCorpos
             },
             "criarReserva" => new { nome = "B-Reserva", telefone = Telefone("11999990000", marcador), pessoas = 2, horario = DateTime.UtcNow.AddDays(1).ToString("O", System.Globalization.CultureInfo.InvariantCulture), mesaId = Id("mesa"), observacao = "B-obs" },
             "criarPromocao" => new { nome = "B-Promo", tipo = "percentual", percentual = 10m, todasAsUnidades = true, ativo = true, produtos = new[] { new { produtoId = Id("produto") } } },
-            "abrirComanda" => new { identificacao = (string?)null, mesaId = Id("mesa"), pessoas = 1 },
+            "abrirComanda" => new { id = Id("chave:id"), identificacao = (string?)null, mesaId = Id("mesa"), pessoas = 1 },
             "aplicarDescontoNaComanda" => new { versao = 1, percentual = 5m, motivo = "B-cliente", itemId = foco == "item" ? Id("item") : null },
             "previaDivisaoDaConta" => foco == "item"
                 ? new { modo = "item", grupos = (object?)new[] { new[] { Id("item") }, new[] { Id("item2") } }, gorjetaCentavos = 100 }
@@ -424,6 +424,11 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["chave:pagamento-linha"] = linha.ToString("D");
         await Ok(HttpMethod.Post, $"/clientes/{cliente}/vouchers", new { voucherId = voucher, valorCentavos = 100, motivo = "B-escolhido" });
         _ids["chave:voucher"] = voucher.ToString("D");
+
+        // The id the client chose for a comanda (abrirComanda, offline queue): a comanda no path case uses, so A claiming the id in a replay changes nothing else.
+        var daComanda = Guid.CreateVersion7();
+        await Ok(HttpMethod.Post, "/comandas", new { id = daComanda });
+        _ids["chave:comanda"] = daComanda.ToString("D");
 
         var outra = await AbrirAsync("Dividida");
         if (outra is { } dividida && await LancarAsync(dividida, produto.Value, opcao.Value) is { } vd
