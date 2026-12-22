@@ -281,8 +281,9 @@ describe("tab bar by permission", () => {
     expect(screen.queryByRole("link", { name: "Caixa" })).toBeNull();
   });
 
-  it("tells a caller without comanda:ver that the list is not theirs, and does not ask for it", async () => {
-    const chamadas = stubRede({ ...pronta, "GET /sessao/permissoes": json({ permissoes: ["caixa:ver"] }) });
+  it("tells a caller with no screen at all that the list is not theirs, and does not ask for it", async () => {
+    // A caller who holds another screen is sent there instead (perfis-de-fabrica.test.tsx); this one has none.
+    const chamadas = stubRede({ ...pronta, "GET /sessao/permissoes": json({ permissoes: [] }) });
 
     await renderEm("/salao");
 

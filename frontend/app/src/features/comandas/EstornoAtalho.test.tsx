@@ -102,7 +102,7 @@ describe("refund shortcut of the comandas screen on the web", () => {
       const chamadas = stubRede({
         ...central,
         ...pagamentos,
-        "GET /sessao/permissoes": permissoes("comanda:ver", "pagamento:ver"),
+        "GET /sessao/permissoes": permissoes("comanda:ver", "pagamento:estornar"),
       });
       const user = userEvent.setup();
       await renderEm(rota);
@@ -151,24 +151,26 @@ describe("refund shortcut of the caixa", () => {
     "GET /caixa/turnos/atual/movimentos": json([]),
     "GET /comandas": json(abertas),
   };
-  const podeTudo = permissoes("caixa:ver", "comanda:ver", "pagamento:ver");
+  const podeTudo = permissoes("caixa:ver", "comanda:ver", "pagamento:estornar");
 
   async function abrirEscolha(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: "Estornar pagamento" }));
     return within(await screen.findByRole("dialog", { name: "Estornar de qual comanda?" }));
   }
 
-  it.each([[["caixa:ver", "comanda:ver"]], [["caixa:ver", "pagamento:ver"]]])(
-    "is absent without both seeing comandas and payments (%j)",
-    async (lista) => {
-      stubRede({ ...caixa, "GET /sessao/permissoes": permissoes(...lista) });
+  it.each([
+    [["caixa:ver", "comanda:ver"]],
+    [["caixa:ver", "pagamento:estornar"]],
+    // The Caixa profile: sees comandas and payments, holds no refund rule.
+    [["caixa:ver", "comanda:ver", "pagamento:ver"]],
+  ])("is absent without both seeing comandas and holding a refund rule (%j)", async (lista) => {
+    stubRede({ ...caixa, "GET /sessao/permissoes": permissoes(...lista) });
 
-      await renderEm("/salao/caixa");
+    await renderEm("/salao/caixa");
 
-      await screen.findByRole("region", { name: "Resumo do seu turno" });
-      expect(screen.queryByRole("button", { name: "Estornar pagamento" })).toBeNull();
-    },
-  );
+    await screen.findByRole("region", { name: "Resumo do seu turno" });
+    expect(screen.queryByRole("button", { name: "Estornar pagamento" })).toBeNull();
+  });
 
   it("picks an open comanda by number, refunds it and reads the shift again", async () => {
     const chamadas = stubRede({ ...caixa, ...pagamentos, "GET /sessao/permissoes": podeTudo });

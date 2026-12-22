@@ -29,7 +29,7 @@ export function FolhasDaConta({
     ...(aberta ? { onPreConta: () => preConta.setAberta(true) } : {}),
     ...(aberta && desconto.temDesconto && pode("comanda:ver") ? { onDesconto: () => desconto.abrir(null) } : {}),
     ...(aberta && pode("comanda:dividir") ? { onDividir: divisao.abrir } : {}),
-    ...(pode("pagamento:ver") ? { onEstorno: () => estorno.setAberto(true) } : {}),
+    ...(pode("pagamento:estornar") ? { onEstorno: () => estorno.setAberto(true) } : {}),
   };
   return (
     <>
@@ -94,7 +94,7 @@ export function FolhasDaConta({
           onAtualizar={atualizarDados}
         />
       ) : null}
-      {pode("pagamento:ver") ? (
+      {pode("pagamento:estornar") ? (
         <EstornoSheet
           open={estorno.aberto}
           onOpenChange={estorno.setAberto}

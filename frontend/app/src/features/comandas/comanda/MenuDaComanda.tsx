@@ -169,7 +169,7 @@ export function acoesDoMenuDaComanda(
       ["separar", "comanda:transferir-item"],
       ["juntar", "comanda:juntar"],
       ["dividir", "comanda:dividir"],
-      ["estornar", "pagamento:ver"],
+      ["estornar", "pagamento:estornar"],
       ["renomear", "comanda:renomear"],
       ["dados", "comanda:alterar-dados"],
       ["garcom", "comanda:trocar-garcom"],

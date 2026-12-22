@@ -12,13 +12,14 @@ import { useEffect } from "react";
 import { ErroDeRota } from "./ErroDeRota";
 import { lerFiltros, paraBusca } from "./features/central/filtros";
 import { VoltarNoCelular } from "./features/comandas/comanda/Estados";
-import { SalaoLayout, SalaoRota } from "./features/comandas/Dividido";
+import { SalaoRota } from "./features/comandas/Dividido";
 import { EntryShell } from "./features/entrar/EntryShell";
 import { buscaDeRelatorios } from "./features/relatorios/logica";
 import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
 import { Shell } from "./Shell";
 import { abas } from "./shell/abas";
+import { SalaoDoPerfil } from "./shell/SalaoDoPerfil";
 
 /** When a session ends (button, expired, 401 after refresh) nothing the query cache holds (permissions, bills) stays for the next person on the device. */
 function RaizDaAplicacao() {
@@ -63,7 +64,7 @@ const salaoLayout = createRoute({
   getParentRoute: () => appLayout,
   id: "lista",
   validateSearch: buscaDoSalao,
-  component: SalaoLayout,
+  component: SalaoDoPerfil,
 });
 const salaoRoute = createRoute({
   getParentRoute: () => salaoLayout,

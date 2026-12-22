@@ -6,6 +6,7 @@ using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
+using Flow4Tech.Pagamentos.Application;
 using Flow4Tech.Permissoes.Application;
 
 namespace Flow4Tech.Api;
@@ -27,7 +28,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IDecisaoDeAjusteDeComissao ajuste, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IDecisaoDeAjusteDeComissao ajuste, IDecisaoDeEstorno estorno, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -40,11 +41,12 @@ internal static class PermissoesDoUsuarioEndpoints
 
                 // The price change is limited, and a limit with nothing measured denies: ask with a zero change, which fits any limit, so the answer is "may change a price at all".
                 // A daily cap reserves that zero, which needs a unit of work; this is a read, so it is always rolled back. The route that changes a price still decides with the real numbers.
-                // Internal consumption and paying a bill are limited the same way.
+                // Internal consumption, paying a bill, adjusting a commission and refunding a payment are limited the same way.
                 bool? podePreco = null;
                 var podeConsumo = false;
                 var podePagar = false;
                 var podeAjustar = false;
+                var podeEstornar = false;
                 try
                 {
                     await unitOfWork.ExecuteAsync<bool>(
@@ -54,6 +56,7 @@ internal static class PermissoesDoUsuarioEndpoints
                             podeConsumo = await consumo.PodeAsync(request, 0, ct);
                             podePagar = await pagamento.PodeAsync(request, 0, ct);
                             podeAjustar = await ajuste.PodeAsync(request, 0, ct);
+                            podeEstornar = await estorno.PodeAsync(request, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
                             throw new OperationCanceledException("Answered: roll back.");
                         },
@@ -82,6 +85,12 @@ internal static class PermissoesDoUsuarioEndpoints
                 if (podeAjustar && !permitidas.Contains(EquipePermissions.AjustarComissao))
                 {
                     permitidas.Add(EquipePermissions.AjustarComissao);
+                }
+
+                // The refund is limited by value too: holding any rule of it lets the app offer the window; each refund is still decided with its real cents.
+                if (podeEstornar && !permitidas.Contains(PagamentosPermissions.Estornar))
+                {
+                    permitidas.Add(PagamentosPermissions.Estornar);
                 }
 
                 permitidas.Sort(StringComparer.Ordinal);

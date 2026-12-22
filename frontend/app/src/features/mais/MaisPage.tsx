@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import { usePermissoes } from "../sessao/permissoes";
-import { telasDoMais } from "./telas";
+import { podeAbrir, telasDoMais } from "./telas";
 import { useSair } from "./useSair";
 import "./mais.css";
 
@@ -18,7 +18,7 @@ function Conteudo({ icone, rotulo }: { icone: IconName; rotulo: string }) {
 export function MaisPage() {
   const permissoes = usePermissoes();
   const sair = useSair();
-  const telas = Object.values(telasDoMais).filter((tela) => permissoes.pode(tela.permissao));
+  const telas = Object.values(telasDoMais).filter((tela) => podeAbrir(tela, permissoes.pode));
   return (
     <ul className="mais-lista">
       {telas.map((tela) => (

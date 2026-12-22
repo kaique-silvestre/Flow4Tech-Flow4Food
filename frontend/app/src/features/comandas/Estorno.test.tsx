@@ -108,7 +108,7 @@ describe("estorno window", () => {
   });
 
   it("refunds the whole balance with a reason and sends no value", async () => {
-    const chamadas = await abrir(["comanda:ver", "pagamento:ver"], {
+    const chamadas = await abrir(["comanda:ver", "pagamento:estornar"], {
       "POST /pagamentos/p1/estornos": json({ estorno: { id: "e1" }, saldoEstornavelCentavos: 0 }, { status: 201 }),
     });
     const user = userEvent.setup();
@@ -123,7 +123,7 @@ describe("estorno window", () => {
   });
 
   it("refunds a typed partial value", async () => {
-    const chamadas = await abrir(["comanda:ver", "pagamento:ver"], {
+    const chamadas = await abrir(["comanda:ver", "pagamento:estornar"], {
       "POST /pagamentos/p1/estornos": json({ estorno: { id: "e1" }, saldoEstornavelCentavos: 500 }, { status: 201 }),
     });
     const user = userEvent.setup();
@@ -141,7 +141,7 @@ describe("estorno window", () => {
   });
 
   it("a refusal above the limit says only that the value is not allowed and keeps the window open", async () => {
-    await abrir(["comanda:ver", "pagamento:ver"], {
+    await abrir(["comanda:ver", "pagamento:estornar"], {
       "POST /pagamentos/p1/estornos": json({ codigo: "negado" }, { status: 403 }),
     });
     const user = userEvent.setup();
@@ -155,7 +155,7 @@ describe("estorno window", () => {
   });
 
   it("says there is nothing to refund when everything was already refunded", async () => {
-    await abrir(["comanda:ver", "pagamento:ver"], { "GET /pagamentos/p1/estornos": json(estornos(0)) });
+    await abrir(["comanda:ver", "pagamento:estornar"], { "GET /pagamentos/p1/estornos": json(estornos(0)) });
     const user = userEvent.setup();
     const janela = await abrirJanela(user);
 

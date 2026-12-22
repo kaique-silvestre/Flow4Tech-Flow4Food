@@ -92,8 +92,8 @@ export function CaixaPage() {
   const resumo = leitura.data.tipo === "turno" ? leitura.data.resumo : null;
   const esperando = verTodos ? (pendentes.data?.length ?? 0) : 0;
   const veComandas = permissoes.pode("comanda:ver");
-  // The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments opens the window and the server decides.
-  const podeEstornar = permissoes.pode("pagamento:ver") && veComandas;
+  // The refund has a limit; /sessao/permissoes lists it for whoever holds any rule of it (each refund is still decided by the server with its value).
+  const podeEstornar = permissoes.pode("pagamento:estornar") && veComandas;
   // The tab lives in the address; one the caller may not see falls back to the first.
   const aba = abaDaUrl === "turnos" || (abaDaUrl === "aprovacoes" && verTodos) ? abaDaUrl : "agora";
   const irPara = (nova: string) =>

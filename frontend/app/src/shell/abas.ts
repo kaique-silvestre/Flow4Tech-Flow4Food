@@ -1,5 +1,5 @@
 import type { Faixa, IconName } from "@flow4tech/design-system";
-import { telasDoMais } from "../features/mais/telas";
+import { podeAbrir, telasDoMais } from "../features/mais/telas";
 
 /** The groups of the side menu, in order (prototype). */
 export const GRUPOS = ["Operação", "Gestão", "Administração"] as const;
@@ -14,6 +14,8 @@ export interface TabItem {
   grupo?: (typeof GRUPOS)[number];
   /** The tab is absent (not disabled) for a caller who lacks it. */
   permissao: string;
+  /** Other permissions that open the screen too: it shows when the caller holds `permissao` or any of these. */
+  ouPermissoes?: readonly string[];
   /** Absent too when the unit has no tables to show (it does not use them, or none is registered). */
   requerMesas?: boolean;
   /** No tab of its own on the phone, where the bottom bar has room for the waiter's tabs and "Mais" only. */
@@ -51,26 +53,12 @@ export const salaoTabs: readonly TabItem[] = [comandas, mesas, caixa];
 
 /** Every screen of the app, in the order the menu lists them inside each group. */
 export const abas: readonly TabItem[] = [
-  {
-    to: "/gestao/dashboard",
-    label: "Dashboard",
-    icone: "menu-comandas",
-    grupo: "Operação",
-    permissao: "dashboard:ver",
-    semCelular: true,
-  },
+  { ...telasDoMais.dashboard, grupo: "Operação" },
   { ...telasDoMais.aoVivo, grupo: "Operação" },
   comandas,
   mesas,
   { ...telasDoMais.cardapio, grupo: "Operação" },
-  {
-    to: "/gestao/clientes",
-    label: "Clientes",
-    icone: "menu-clientes",
-    grupo: "Operação",
-    permissao: "cliente:ver",
-    semCelular: true,
-  },
+  { ...telasDoMais.clientes, grupo: "Operação" },
   {
     to: "/gestao/reservas",
     label: "Reservas",
@@ -83,46 +71,11 @@ export const abas: readonly TabItem[] = [
   { ...telasDoMais.compras, grupo: "Gestão" },
   { ...telasDoMais.financeiro, grupo: "Gestão" },
   caixa,
-  {
-    to: "/gestao/resumo-do-dia",
-    label: "Resumo do dia",
-    icone: "menu-caixa",
-    grupo: "Gestão",
-    permissao: "relatorio:ver-resumo-do-dia",
-    semCelular: true,
-  },
-  {
-    to: "/gestao/relatorios",
-    label: "Relatórios",
-    icone: "menu-caixa",
-    grupo: "Gestão",
-    permissao: "relatorio:ver-vendas",
-    semCelular: true,
-  },
-  {
-    to: "/gestao/promocoes",
-    label: "Promoções",
-    icone: "menu-promocoes",
-    grupo: "Gestão",
-    permissao: "promocao:ver",
-    semCelular: true,
-  },
-  {
-    to: "/gestao/equipe",
-    label: "Equipe e comissões",
-    icone: "menu-usuarios",
-    grupo: "Gestão",
-    permissao: "equipe:ver",
-    semCelular: true,
-  },
-  {
-    to: "/gestao/calendario",
-    label: "Calendário",
-    icone: "menu-reservas",
-    grupo: "Gestão",
-    permissao: "calendario:ver",
-    semCelular: true,
-  },
+  { ...telasDoMais.resumoDoDia, grupo: "Gestão" },
+  { ...telasDoMais.relatorios, grupo: "Gestão" },
+  { ...telasDoMais.promocoes, grupo: "Gestão" },
+  { ...telasDoMais.equipe, grupo: "Gestão" },
+  { ...telasDoMais.calendario, grupo: "Gestão" },
   { ...telasDoMais.usuarios, grupo: "Administração" },
   {
     to: "/gestao/perfis",
@@ -150,7 +103,7 @@ export function abasVisiveis(
   faixa?: Faixa,
 ): readonly TabItem[] {
   return tabs.filter(
-    (tab) => pode(tab.permissao) && (!tab.requerMesas || temMesas) && !(tab.semCelular && faixa === "celular"),
+    (tab) => podeAbrir(tab, pode) && (!tab.requerMesas || temMesas) && !(tab.semCelular && faixa === "celular"),
   );
 }
 

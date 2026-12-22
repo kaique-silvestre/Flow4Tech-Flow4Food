@@ -120,6 +120,32 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal((2L, 2L), (await RefundRowsAsync(), await CountAsync("auditoria_registros WHERE acao = 'pagamento:estornar'")));
     }
 
+    private sealed record PermissoesDaSessao(List<string> Permissoes);
+
+    [Fact]
+    public async Task The_session_permissions_offer_the_refund_to_a_limited_rule_and_not_to_who_holds_none()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var gerente = await GiveRefundProfileAsync(api, Mudo, "Gerente de estorno", new RegraDeAcesso(RuleEffect.Allow, "pagamento:estornar", MaxValueCents: 1000));
+        var caixa = await GiveRefundProfileAsync(api, Garcom2, "Caixa sem estorno");
+
+        async Task<List<string>> OfAsync(string token)
+        {
+            using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<PermissoesDaSessao>())!.Permissoes;
+        }
+
+        var doGerente = await OfAsync(gerente);
+        var doCaixa = await OfAsync(caixa);
+        Assert.Contains("pagamento:estornar", doGerente);
+        Assert.Contains("pagamento:ver", doCaixa);
+        Assert.DoesNotContain("pagamento:estornar", doCaixa);
+        Assert.Contains("pagamento:estornar", await OfAsync(t.Dono));
+    }
+
     [Fact]
     public async Task A_refund_above_the_limit_of_the_profile_is_403_typed_writes_nothing_and_is_audited_while_one_within_it_passes()
     {

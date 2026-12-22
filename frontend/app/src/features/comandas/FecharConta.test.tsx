@@ -332,6 +332,7 @@ const COM_METODOS = [
   ...CAIXA,
   "comanda:dividir",
   "pagamento:ver",
+  "pagamento:estornar",
   "pagamento:registrar",
   "pagamento:dividir",
   "pagamento:registrar-gorjeta",

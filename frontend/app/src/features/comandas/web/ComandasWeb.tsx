@@ -126,8 +126,8 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
   const podeAbrir = permissoes.pode("comanda:abrir");
   const mudar = (parcial: Partial<FiltrosDaCentral>) =>
     void navigate({ to: ".", search: paraBusca({ ...filtros, ...parcial }), replace: true });
-  // The refund has a limit, so /sessao/permissoes does not say who may do it: seeing payments offers the window and the server decides.
-  const estornar = permissoes.pode("pagamento:ver")
+  // The refund has a limit; /sessao/permissoes lists it for whoever holds any rule of it, and the server decides each refund by its value.
+  const estornar = permissoes.pode("pagamento:estornar")
     ? (comanda: Comanda) => {
         setAviso(null);
         setEstornando(comanda);

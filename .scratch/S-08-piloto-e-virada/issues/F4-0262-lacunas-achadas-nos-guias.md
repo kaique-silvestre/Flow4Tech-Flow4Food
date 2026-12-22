@@ -6,17 +6,17 @@
 
 **Nature:** mixed
 
-**Status:** ready-for-agent
+**Status:** em andamento (parte A, menus e permissões, integrada; parte B: offline, fiado, assento)
 
-- [ ] Comissões: o menu exige `equipe:ver`, então Financeiro (paga) e Garçom (vê as próprias) não chegam à tela (confirmado no código)
-- [ ] Caixa vê "Estornar pagamento", mas o perfil não tem a permissão e o servidor recusa
-- [ ] Celular: "Mais" não leva a Relatórios, Resumo do dia, Dashboard, Clientes, Promoções, Equipe nem Calendário
+- [x] Comissões: o menu exige `equipe:ver`, então Financeiro (paga) e Garçom (vê as próprias) não chegam à tela (confirmado no código)
+- [x] Caixa vê "Estornar pagamento", mas o perfil não tem a permissão e o servidor recusa
+- [x] Celular: "Mais" não leva a Relatórios, Resumo do dia, Dashboard, Clientes, Promoções, Equipe nem Calendário
 - [ ] Abrir comanda sem internet não entra na fila, ao contrário do ADR-015
 - [ ] Recarregar sem internet leva à tela de entrada, sem como entrar
 - [ ] Caixa pode vender fiado, mas "Fechar conta" não deixa escolher o cliente
 - [ ] "Por assento" aparece na divisão, mas o lançamento não marca assento
-- [ ] Gerente não altera o preço de um produto existente
-- [ ] Estoquista e Financeiro entram em Comandas e recebem aviso de falta de permissão
+- [x] Gerente não altera o preço de um produto existente
+- [x] Estoquista e Financeiro entram em Comandas e recebem aviso de falta de permissão
 
 Só o primeiro item foi reconferido no código pelo orquestrador; os demais vêm do relatório do F4-0257 e devem ser reproduzidos antes de corrigir.
 

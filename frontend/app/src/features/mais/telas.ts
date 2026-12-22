@@ -1,3 +1,24 @@
+import type { IconName } from "@flow4tech/design-system";
+
+interface TelaDoMais {
+  to: string;
+  label: string;
+  icone: IconName;
+  iconeNoCelular: IconName;
+  permissao: string;
+  /** Other permissions that open the screen too (any one of them, or `permissao`). */
+  ouPermissoes?: readonly string[];
+  semCelular: true;
+}
+
+/** Whether the caller may open a screen: its permission, or any of the alternatives it lists. */
+export function podeAbrir(
+  tela: { permissao: string; ouPermissoes?: readonly string[] },
+  pode: (permissao: string) => boolean,
+): boolean {
+  return pode(tela.permissao) || (tela.ouPermissoes?.some(pode) ?? false);
+}
+
 /** The screens the phone reaches through "Mais" (owner decision, F4-0175 section 8 item 7); the side menu of the other bands lists them like any other. */
 export const telasDoMais = {
   aoVivo: {
@@ -48,4 +69,62 @@ export const telasDoMais = {
     permissao: "perfil:ver",
     semCelular: true,
   },
-} as const;
+  dashboard: {
+    to: "/gestao/dashboard",
+    label: "Dashboard",
+    icone: "menu-comandas",
+    iconeNoCelular: "grid",
+    permissao: "dashboard:ver",
+    semCelular: true,
+  },
+  clientes: {
+    to: "/gestao/clientes",
+    label: "Clientes",
+    icone: "menu-clientes",
+    iconeNoCelular: "users",
+    permissao: "cliente:ver",
+    semCelular: true,
+  },
+  resumoDoDia: {
+    to: "/gestao/resumo-do-dia",
+    label: "Resumo do dia",
+    icone: "menu-caixa",
+    iconeNoCelular: "check",
+    permissao: "relatorio:ver-resumo-do-dia",
+    semCelular: true,
+  },
+  relatorios: {
+    to: "/gestao/relatorios",
+    label: "Relatórios",
+    icone: "menu-caixa",
+    iconeNoCelular: "list",
+    permissao: "relatorio:ver-vendas",
+    semCelular: true,
+  },
+  promocoes: {
+    to: "/gestao/promocoes",
+    label: "Promoções",
+    icone: "menu-promocoes",
+    iconeNoCelular: "menu-promocoes",
+    permissao: "promocao:ver",
+    semCelular: true,
+  },
+  equipe: {
+    to: "/gestao/equipe",
+    label: "Equipe e comissões",
+    icone: "menu-usuarios",
+    iconeNoCelular: "users",
+    /** The screen has three sections, each with its own permission: any of them opens it (Financeiro pays commissions, the waiter sees their own). */
+    permissao: "equipe:ver",
+    ouPermissoes: ["comissao:ver", "comissao:ver-proprias", "comissao:configurar"],
+    semCelular: true,
+  },
+  calendario: {
+    to: "/gestao/calendario",
+    label: "Calendário",
+    icone: "menu-reservas",
+    iconeNoCelular: "calendar",
+    permissao: "calendario:ver",
+    semCelular: true,
+  },
+} as const satisfies Record<string, TelaDoMais>;
