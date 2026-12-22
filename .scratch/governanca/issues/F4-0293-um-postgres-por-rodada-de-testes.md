@@ -10,10 +10,10 @@
 
 **tdd-scope:** none (infra de teste; prova = suíte verde e contagem de contêineres)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Um contêiner PostgreSQL por processo de teste (assembly), reaproveitado por todas as classes
-- [ ] Cada classe recebe banco próprio clonado do modelo migrado; nenhum teste vê dado de outra classe
-- [ ] Papéis (`flow4tech_owner`, `flow4tech_app`) e RLS continuam iguais aos de produção; testes de migração/deploy que precisam de banco vazio continuam com banco vazio
-- [ ] Contêiner de teste com `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`
-- [ ] Suíte completa verde; tempo e número de contêineres antes/depois registrados
+- [x] Um contêiner PostgreSQL por processo de teste (assembly), reaproveitado por todas as classes
+- [x] Cada classe recebe banco próprio clonado do modelo migrado; nenhum teste vê dado de outra classe
+- [x] Papéis (`flow4tech_owner`, `flow4tech_app`) e RLS continuam iguais aos de produção; testes de migração/deploy que precisam de banco vazio continuam com banco vazio
+- [x] Contêiner de teste com `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`
+- [x] Suíte completa verde; tempo e número de contêineres antes/depois registrados

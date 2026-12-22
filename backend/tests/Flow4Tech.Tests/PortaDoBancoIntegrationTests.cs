@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -11,7 +10,7 @@ namespace Flow4Tech.Tests;
 /// </summary>
 public sealed class PortaDoBancoIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 

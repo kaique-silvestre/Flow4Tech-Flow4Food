@@ -1,7 +1,6 @@
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Isolation.Tests;
 
@@ -22,11 +21,8 @@ public sealed class PostgresFixture : IAsyncLifetime
     private const string OwnerPassword = "owner-pw";
     private const string AppPassword = "app-pw";
 
-    // The whole run shares one server and test classes run in parallel; each test environment opens several pools.
-    // The default max_connections (100) is exhausted (53300), so the test server gets a generous ceiling.
-    private readonly PostgreSqlContainer _container = PostgresDeTeste.Builder()
-        .WithCommand("-c", "max_connections=600")
-        .Build();
+    // The server is the one of the process (F4-0293), shared with whatever else in this process asks for a database.
+    private ServidorDeTeste _server = null!;
 
     public const string AppPasswordValue = AppPassword;
 
@@ -34,11 +30,12 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await _container.StartAsync();
-        await ExecuteAsSuperuser($"CREATE ROLE {OwnerRole} LOGIN PASSWORD '{OwnerPassword}' CREATEROLE");
+        _server = await PostgresDeTeste.ServidorAsync();
+        await ExecuteAsSuperuser($"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{OwnerRole}') THEN CREATE ROLE {OwnerRole} LOGIN PASSWORD '{OwnerPassword}' CREATEROLE; END IF; END $$");
     }
 
-    Task IAsyncLifetime.DisposeAsync() => _container.DisposeAsync().AsTask();
+    // The container belongs to the process, not to this fixture.
+    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
 
     /// <summary>Fresh, EMPTY database owned by the owner role: nothing migrated, nothing provisioned (what a new Railway environment looks like).</summary>
     public async Task<TestDatabase> CreateEmptyDatabaseAsync()
@@ -56,13 +53,18 @@ public sealed class PostgresFixture : IAsyncLifetime
         var db = new TestDatabase(Connection(OwnerRole, OwnerPassword, name), Connection(AppRole, AppPassword, name));
         await MigrationRunner.ApplyAsync(db.OwnerConnectionString, migrationsDirectory ?? RealMigrationsDirectory);
         // Provisioning (out of band, not in the repo): the migration creates the role NOLOGIN; ops give it a login.
-        await ExecuteAsSuperuser($"ALTER ROLE {AppRole} LOGIN PASSWORD '{AppPassword}'");
+        // Once per process: the role is cluster-wide and already has this login after the first database.
+        await PostgresDeTeste.PapeisAsync(async () =>
+        {
+            await ExecuteAsSuperuser($"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{AppRole}' AND rolcanlogin) THEN ALTER ROLE {AppRole} LOGIN PASSWORD '{AppPassword}'; END IF; END $$");
+            return 0;
+        });
         return db;
     }
 
     private string Connection(string user, string password, string database)
     {
-        var b = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
+        var b = new NpgsqlConnectionStringBuilder(_server.ConnectionString)
         {
             Username = user,
             Password = password,
@@ -72,13 +74,17 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>Cluster-level setup for tests (extra roles). Use unique role names: roles are shared by every database of the run.</summary>
-    public Task ExecuteAsSuperuserAsync(string sql) => ExecuteAsSuperuser(sql);
+    public Task ExecuteAsSuperuserAsync(string sql) => PostgresDeTeste.PapeisAsync(async () =>
+    {
+        await ExecuteAsSuperuser(sql);
+        return 0;
+    });
 
     public string ConnectionFor(string user, string password, string database) => Connection(user, password, database);
 
     private async Task ExecuteAsSuperuser(string sql)
     {
-        await using var connection = new NpgsqlConnection(_container.GetConnectionString());
+        await using var connection = new NpgsqlConnection(_server.ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();

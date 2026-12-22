@@ -19,7 +19,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -27,6 +26,7 @@ namespace Flow4Tech.Tests;
 /// F4-0250: the operator console against real PostgreSQL. Two separate hosts play the two processes: the API (application credential, RLS) answers HTTP, the console (its own credential,
 /// <c>flow4tech_operador</c>) runs the commands. Everything is observed from outside: HTTP status of the next call, rows in the database, the exit code and the output.
 /// </summary>
+[Collection(PapeisDoClusterDefinicao.Nome)]
 public sealed partial class ConsoleDeOperacaoEndpointsTests(ConsoleDeOperacaoDatabase db) : IClassFixture<ConsoleDeOperacaoDatabase>
 {
     private const string NovaSenha = "senha-longa-do-dono-2026";
@@ -644,7 +644,7 @@ public sealed partial class ConsoleDeOperacaoEndpointsTests(ConsoleDeOperacaoDat
         Assert.Equal(1, broken); // the console fails during the incident: this is the state the fix prevents from lasting
 
         using var output = new StringWriter();
-        var code = await MigratorHost.RunAsync(name => db.MigratorEnvironment.GetValueOrDefault(name), output, CancellationToken.None);
+        var code = await BancoMigrado.MigrarAsync(db.MigratorEnvironment, output);
         Assert.True(code == 0, output.ToString());
 
         var (fixedExit, text) = await RunAsync("reativar-organizacao", "--operador", Operador, "--organizacao", id);
@@ -764,7 +764,7 @@ internal sealed class ApiFactory(string connectionString, ILoggerProvider? logs 
 /// <summary>One migrated PostgreSQL for the class: the migrator provisions both logins (application and console), then two hosts open it, one per credential.</summary>
 public sealed class ConsoleDeOperacaoDatabase : IAsyncLifetime, IDisposable
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
     private ApiFactory? _api;
     private ApiFactory? _console;
 
@@ -790,22 +790,21 @@ public sealed class ConsoleDeOperacaoDatabase : IAsyncLifetime, IDisposable
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         OwnerConnection = owner.ConnectionString;
         var app = new NpgsqlConnectionStringBuilder(OwnerConnection) { Username = "flow4tech_app", Password = "app-secret-for-test" };
-        var op = new NpgsqlConnectionStringBuilder(OwnerConnection) { Username = "flow4tech_operador", Password = "operador-secret-for-test" };
+        var op = new NpgsqlConnectionStringBuilder(OwnerConnection) { Username = "flow4tech_operador", Password = BancoMigrado.OperatorPassword };
         AppConnection = app.ConnectionString;
         OperatorConnection = op.ConnectionString;
         AppUrl = new Uri($"postgres://{app.Username}:{app.Password}@{app.Host}:{app.Port}/{app.Database}");
         OperatorUrl = new Uri($"postgres://{op.Username}:{op.Password}@{op.Host}:{op.Port}/{op.Database}");
-        using var output = new StringWriter();
         var env = new Dictionary<string, string?>
         {
             ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
             ["APP_DB_PASSWORD"] = app.Password,
             ["OPERATOR_DB_PASSWORD"] = op.Password,
+            ["PLATFORM_DB_PASSWORD"] = BancoMigrado.PlatformPassword,
             ["ConnectionStrings__Default"] = AppConnection,
             ["MIGRATIONS_DIR"] = SessoesEndpointsTests.MigrationsDirectory(),
         };
         MigratorEnvironment = env;
-        Assert.True(await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None) == 0, output.ToString());
         _api = new ApiFactory(AppConnection);
         _console = new ApiFactory(OperatorConnection);
     }

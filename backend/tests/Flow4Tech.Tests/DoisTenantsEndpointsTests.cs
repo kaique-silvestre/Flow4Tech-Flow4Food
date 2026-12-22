@@ -14,7 +14,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -1572,7 +1571,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
 /// <summary>One migrated PostgreSQL for the class; every test creates its own two organizations, so none depends on another.</summary>
 public sealed class DoisTenantsDatabase : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
 
     public string AppConnection { get; private set; } = "";
 
@@ -1590,16 +1589,6 @@ public sealed class DoisTenantsDatabase : IAsyncLifetime
         var platform = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_plataforma", Password = "plataforma-secret-for-test-0123456789" };
         AppConnection = app.ConnectionString;
         PlatformConnection = platform.ConnectionString;
-        using var output = new StringWriter();
-        var env = new Dictionary<string, string?>
-        {
-            ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
-            ["APP_DB_PASSWORD"] = app.Password,
-            ["PLATFORM_DB_PASSWORD"] = platform.Password,
-            ["ConnectionStrings__Default"] = app.ConnectionString,
-            ["MIGRATIONS_DIR"] = SessoesEndpointsTests.MigrationsDirectory(),
-        };
-        Assert.True(await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None) == 0, output.ToString());
     }
 
     Task IAsyncLifetime.DisposeAsync() => _postgres.DisposeAsync().AsTask();

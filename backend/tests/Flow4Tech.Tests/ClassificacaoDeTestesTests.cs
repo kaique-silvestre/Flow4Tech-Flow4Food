@@ -24,7 +24,7 @@ public sealed class ClassificacaoDeTestesTests
 
         Assert.True(
             offenders.Count == 0,
-            "These test classes use a real database (Testcontainers) but their name has neither 'Endpoints' nor 'Integration', "
+            "These test classes use a real database (a database of the shared Testcontainers server) but their name has neither 'Endpoints' nor 'Integration', "
             + "so CI would run them in the unit job without Docker. Rename them: " + string.Join(", ", offenders));
     }
 
@@ -67,5 +67,5 @@ public sealed class ClassificacaoDeTestesTests
     }
 
     private static bool IsContainerType(Type type) =>
-        type.Namespace?.StartsWith("Testcontainers", StringComparison.Ordinal) == true;
+        type == typeof(BancoDeTeste) || type.Namespace?.StartsWith("Testcontainers", StringComparison.Ordinal) == true;
 }

@@ -17,7 +17,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -38,7 +37,7 @@ public sealed class CaixaEndpointsTests : IAsyncLifetime
     private static readonly Guid UnitB = Guid.Parse("0197b000-0000-7000-8000-0000000000b1");
     private static readonly Guid DonoB = Guid.Parse("0197b000-0000-7000-8000-0000000000e1");
 
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
     private string _appConnection = "";
 
     public async Task InitializeAsync()
@@ -47,15 +46,6 @@ public sealed class CaixaEndpointsTests : IAsyncLifetime
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
         _appConnection = app.ConnectionString;
-        using var output = new StringWriter();
-        var env = new Dictionary<string, string?>
-        {
-            ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
-            ["APP_DB_PASSWORD"] = app.Password,
-            ["ConnectionStrings__Default"] = app.ConnectionString,
-            ["MIGRATIONS_DIR"] = MigrationsDirectory(),
-        };
-        Assert.True(await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None) == 0, output.ToString());
 
         await using var ownerSource = NpgsqlDataSource.Create(owner.ConnectionString);
         foreach (var (org, unit, dono, email) in new[] { (OrgA, UnitA, DonoA, "dono@a.test"), (OrgB, UnitB, DonoB, "dono@b.test") })
@@ -88,17 +78,6 @@ public sealed class CaixaEndpointsTests : IAsyncLifetime
         }
 
         await command.ExecuteNonQueryAsync();
-    }
-
-    private static string MigrationsDirectory()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "modules.dependencies.json")))
-        {
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(dir?.FullName ?? throw new InvalidOperationException("backend root not found"), "migrations");
     }
 
     private sealed class Api(string connection) : WebApplicationFactory<Program>

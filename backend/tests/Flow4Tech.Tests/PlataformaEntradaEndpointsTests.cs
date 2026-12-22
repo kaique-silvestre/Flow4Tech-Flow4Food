@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -772,7 +771,7 @@ internal sealed class ControlFactory(PlataformaDatabase db, string? controlKey =
 /// <summary>One migrated PostgreSQL for the class; the migrator gives the three logins (application, console, platform), two hosts open it (the API and the console).</summary>
 public sealed class PlataformaDatabase : IAsyncLifetime, IDisposable
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
     private ControlFactory? _api;
     private ControlFactory? _console;
 
@@ -799,18 +798,6 @@ public sealed class PlataformaDatabase : IAsyncLifetime, IDisposable
         AppConnection = app.ConnectionString;
         OperatorConnection = op.ConnectionString;
         PlatformConnection = platform.ConnectionString;
-        using var output = new StringWriter();
-        var env = new Dictionary<string, string?>
-        {
-            ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
-            ["APP_DB_PASSWORD"] = app.Password,
-            ["OPERATOR_DB_PASSWORD"] = op.Password,
-            ["PLATFORM_DB_PASSWORD"] = platform.Password,
-            ["ConnectionStrings__Default"] = AppConnection,
-            ["MIGRATIONS_DIR"] = SessoesEndpointsTests.MigrationsDirectory(),
-        };
-        Assert.True(await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None) == 0, output.ToString());
-        Assert.Contains("flow4tech_plataforma has LOGIN", output.ToString(), StringComparison.Ordinal);
         _api = new ControlFactory(this);
         _console = new ControlFactory(this, console: true);
     }

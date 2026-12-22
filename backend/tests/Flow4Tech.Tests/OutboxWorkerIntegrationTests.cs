@@ -8,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -18,7 +17,7 @@ namespace Flow4Tech.Tests;
 /// </summary>
 public sealed class OutboxWorkerIntegrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
 
     public Task InitializeAsync() => _postgres.StartAsync();
 
@@ -27,7 +26,7 @@ public sealed class OutboxWorkerIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task The_host_delivers_the_backlog_of_every_organization_and_keeps_the_rows()
     {
-        var app = await MigrateAsync();
+        var app = MigrateAsync();
         await using var admin = NpgsqlDataSource.Create(_postgres.GetConnectionString());
         await SeedOrganizationAsync(admin, "a@bar-a.test");
         await SeedOrganizationAsync(admin, "b@bar-b.test");
@@ -48,7 +47,7 @@ public sealed class OutboxWorkerIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task An_interval_of_zero_leaves_the_worker_off()
     {
-        var app = await MigrateAsync();
+        var app = MigrateAsync();
         await using var admin = NpgsqlDataSource.Create(_postgres.GetConnectionString());
         await SeedOrganizationAsync(admin, "a@bar-a.test");
 
@@ -59,28 +58,8 @@ public sealed class OutboxWorkerIntegrationTests : IAsyncLifetime
         Assert.Equal(2L, await CountAsync(admin, "SELECT count(*) FROM outbox_eventos WHERE processado_em IS NULL"));
     }
 
-    private async Task<string> MigrateAsync()
-    {
-        var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
-        var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(directory!.FullName, "modules.dependencies.json")))
-        {
-            directory = directory.Parent;
-        }
-
-        var env = new Dictionary<string, string?>
-        {
-            ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
-            ["APP_DB_PASSWORD"] = app.Password,
-            ["ConnectionStrings__Default"] = app.ConnectionString,
-            ["MIGRATIONS_DIR"] = Path.Combine(directory.FullName, "migrations"),
-        };
-        using var output = new StringWriter();
-        var code = await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None);
-        Assert.True(code == 0, output.ToString());
-        return app.ConnectionString;
-    }
+    private string MigrateAsync() =>
+        new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Username = "flow4tech_app", Password = "app-secret-for-test" }.ConnectionString;
 
     /// <summary>One organization with an account and two pending events: one with a consumer (password changed) and one without.</summary>
     private static async Task SeedOrganizationAsync(NpgsqlDataSource admin, string email)

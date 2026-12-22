@@ -5,3 +5,4 @@ dfcfdcd60dd804639368f47ad0640f14d9c9331b:backend/tests/Flow4Tech.Tests/RequestCo
 dfcfdcd60dd804639368f47ad0640f14d9c9331b:backend/tests/Audit/TechnicalLogTests.cs:jwt:11
 923d77bc98fa3531f9e7627cfa4a24a33f58ecb1:backend/tests/Flow4Tech.Tests/PlataformaEntradaEndpointsTests.cs:generic-api-key:794
 backend/tests/Flow4Tech.Tests/PlataformaEntradaEndpointsTests.cs:generic-api-key:797
+backend/tests/Flow4Tech.Tests/BancoMigrado.cs:generic-api-key:14

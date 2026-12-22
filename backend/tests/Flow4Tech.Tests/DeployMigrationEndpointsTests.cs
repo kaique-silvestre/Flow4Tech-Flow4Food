@@ -4,16 +4,16 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
 /// <summary>Deploy order end to end on a real database: migrate with the owner credential, then the API serves readiness with the restricted one.</summary>
+[Collection(PapeisDoClusterDefinicao.Nome)]
 public sealed class DeployMigrationEndpointsTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
 
-    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task InitializeAsync() => _postgres.StartVazioAsync();
 
     Task IAsyncLifetime.DisposeAsync() => _postgres.DisposeAsync().AsTask();
 
@@ -23,7 +23,14 @@ public sealed class DeployMigrationEndpointsTests : IAsyncLifetime
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
 
-        // Before the migrator the app credential does not exist: the API reports not ready.
+        // A fresh environment has no app login: the shared server already gave it one (the template), so this test takes it away. It runs alone in the cluster-roles collection and the migrator below gives it back.
+        await using (var admin = NpgsqlDataSource.Create(owner.ConnectionString))
+        await using (var nologin = admin.CreateCommand("ALTER ROLE flow4tech_app NOLOGIN PASSWORD NULL"))
+        {
+            await nologin.ExecuteNonQueryAsync();
+        }
+
+        // Before the migrator the app credential does not work: the API reports not ready.
         await using (var beforeApi = new ApiFactory(app.ConnectionString))
         {
             using var before = beforeApi.CreateClient();
@@ -35,11 +42,14 @@ public sealed class DeployMigrationEndpointsTests : IAsyncLifetime
         {
             ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
             ["APP_DB_PASSWORD"] = app.Password,
+            ["OPERATOR_DB_PASSWORD"] = BancoMigrado.OperatorPassword,
+            ["PLATFORM_DB_PASSWORD"] = BancoMigrado.PlatformPassword,
             ["ConnectionStrings__Default"] = app.ConnectionString,
             ["MIGRATIONS_DIR"] = MigrationsDirectory(),
         };
-        var code = await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None);
+        var code = await BancoMigrado.MigrarAsync(env, output);
         Assert.True(code == 0, output.ToString());
+        Assert.Contains("role flow4tech_app has LOGIN and the configured password", output.ToString(), StringComparison.Ordinal);
 
         await using var api = new ApiFactory(app.ConnectionString);
         using var client = api.CreateClient();

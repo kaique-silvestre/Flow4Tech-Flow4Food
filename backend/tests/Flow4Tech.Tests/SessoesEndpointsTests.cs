@@ -19,7 +19,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace Flow4Tech.Tests;
 
@@ -1435,7 +1434,7 @@ public sealed class LatenciaDaSessaoEndpointsTests(SessoesEndpointsDatabase db) 
 /// <summary>One migrated PostgreSQL for the class (every test creates its own accounts, so they do not depend on each other).</summary>
 public sealed class SessoesEndpointsDatabase : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = PostgresDeTeste.Builder().Build();
+    private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
     private string _appConnection = "";
 
     public string AppConnection => _appConnection;
@@ -1448,15 +1447,6 @@ public sealed class SessoesEndpointsDatabase : IAsyncLifetime
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
         _appConnection = app.ConnectionString;
-        using var output = new StringWriter();
-        var env = new Dictionary<string, string?>
-        {
-            ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
-            ["APP_DB_PASSWORD"] = app.Password,
-            ["ConnectionStrings__Default"] = app.ConnectionString,
-            ["MIGRATIONS_DIR"] = SessoesEndpointsTests.MigrationsDirectory(),
-        };
-        Assert.True(await MigratorHost.RunAsync(name => env.GetValueOrDefault(name), output, CancellationToken.None) == 0, output.ToString());
 
         await using var ownerSource = NpgsqlDataSource.Create(owner.ConnectionString);
         var tenant = new TenantDatabase(ownerSource);

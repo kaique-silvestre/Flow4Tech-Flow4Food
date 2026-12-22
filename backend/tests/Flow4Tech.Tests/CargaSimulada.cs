@@ -524,11 +524,13 @@ public sealed class CargaSimulada(string ownerConnection)
         {
             ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
             ["APP_DB_PASSWORD"] = SenhaDoApp,
+            ["OPERATOR_DB_PASSWORD"] = BancoMigrado.OperatorPassword,
+            ["PLATFORM_DB_PASSWORD"] = BancoMigrado.PlatformPassword,
             ["ConnectionStrings__Default"] = app,
             ["MIGRATIONS_DIR"] = Path.Combine(dir?.FullName ?? throw new InvalidOperationException("backend root not found"), "migrations"),
         };
         using var saida = new StringWriter();
-        if (await MigratorHost.RunAsync(nome => env.GetValueOrDefault(nome), saida, CancellationToken.None) != 0)
+        if (await BancoMigrado.MigrarAsync(env, saida) != 0)
         {
             throw new InvalidOperationException(saida.ToString());
         }
