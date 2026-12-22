@@ -227,9 +227,12 @@ builder.Services.AddRotinaDaAssinatura(provider =>
     var seconds = configuration.GetValue("Flow4Tech:Plataforma:AssinaturaRotinaSegundos", 60);
     return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
-builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => new JwtEmissorDeTokens(
-    provider.GetRequiredService<IClock>(),
-    SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
+// The operator console issues and reads no token, so it needs no signing key; it still reaches Sessoes (an operator revocation closes the impersonations left without a session, F4-0288).
+builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => operatorConsole
+    ? new EmissorDoConsoleDeOperacao()
+    : new JwtEmissorDeTokens(
+        provider.GetRequiredService<IClock>(),
+        SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
 // Login protection (ticket 08, spec 5.5): the thresholds are the system layer of the bloqueio.* settings (Flow4Tech:Identidade:Bloqueio:{FalhasEmail,FalhasOperacional,BloqueioBaseSegundos,
 // BloqueioMaximoMinutos,FalhasPorIp,ContasPorIp,IpsPorConta}), read when the limiter is first needed (AddIdentidade builds it from ISettings), after every configuration source is loaded.
 builder.Services.Replace(ServiceDescriptor.Singleton<ISeloDeTransacao>(provider => new SeloDeTransacaoHmac(
