@@ -223,6 +223,7 @@ builder.Services.Replace(ServiceDescriptor.Singleton<IResponseTimeFloor>(provide
     TimeSpan.FromMilliseconds(provider.GetRequiredService<IConfiguration>().GetValue("Flow4Tech:Identidade:TempoMinimoDeLoginMs", 400)))));
 builder.Services.AddSingleton(provider => SessionConfiguration.Origins(provider.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<IUnidadesDaConta, UnidadesDaContaAdapter>();
+builder.Services.AddSingleton<IAplicadorDeConvite, AplicadorDeConviteAdapter>();
 builder.Services.AddScoped<RequestContextAccessor>();
 builder.Services.AddScoped<IRequestContext>(provider => provider.GetRequiredService<RequestContextAccessor>());
 // The one session source: the access token of the Authorization header, checked against the session row on every request (ticket 04). There is no test door.

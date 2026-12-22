@@ -16,6 +16,7 @@ public sealed class ConvitesTests
     private readonly FakeConvites _convites = new();
     private readonly RecordingAudit _audit = new();
     private readonly RecordingEvents _events = new();
+    private readonly RecordingAplicador _aplicador = new();
     private readonly FakeEmail _email = new();
     private readonly RecordingLog _log = new();
     private readonly Conta _dono;
@@ -29,7 +30,43 @@ public sealed class ConvitesTests
     }
 
     private Convites Criar() =>
-        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")));
+        new(new FakeUnitOfWork(), _convites, _contas, new FakeHasher(), new FakeCompromised(_vazada), _audit, _events, _email, _log, _clock, new OpcoesDeAcesso(TimeSpan.FromDays(7), TimeSpan.FromHours(1), new Uri("https://app.exemplo.com")), _aplicador);
+
+    private sealed class RecordingAplicador : IAplicadorDeConvite
+    {
+        public List<(Guid Conta, Guid ConvidadoPor, Guid? Perfil, Guid? Unidade)> Chamadas { get; } = [];
+
+        public Task AplicarAsync(OrganizationContext organization, Guid contaId, Guid convidadoPor, Guid? perfilId, Guid? unidadeId, CancellationToken cancellationToken)
+        {
+            Chamadas.Add((contaId, convidadoPor, perfilId, unidadeId));
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Accepting_hands_the_profile_unit_and_inviter_of_the_invitation_to_the_applier_once()
+    {
+        var perfil = Guid.NewGuid();
+        var unidade = Guid.NewGuid();
+        var servico = Criar();
+        await servico.ConvidarAsync(_request, "nova@exemplo.com", "Nova", perfil, unidade);
+
+        var aceite = await servico.AceitarAsync(TokenDoEmail(_email), Senha);
+
+        Assert.Equal(StatusAceite.Aceito, aceite.Status);
+        Assert.Equal([(aceite.ContaId!.Value, _dono.Id, (Guid?)perfil, (Guid?)unidade)], _aplicador.Chamadas);
+    }
+
+    [Fact]
+    public async Task A_refused_acceptance_applies_nothing()
+    {
+        var servico = Criar();
+        await servico.ConvidarAsync(_request, "nova@exemplo.com", "Nova", Guid.NewGuid(), null);
+
+        await servico.AceitarAsync(TokenDoEmail(_email), "curta");
+
+        Assert.Empty(_aplicador.Chamadas);
+    }
 
     private static string TokenDoEmail(FakeEmail email) => email.Enviadas.Single().Texto.Split("#token=")[1].Split(['\n', ' '])[0];
 

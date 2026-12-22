@@ -165,4 +165,5 @@ sessao:refresh-reutilizado
 sessao:revogar
 sessao:revogar-por-operador
 sessao:trocar-unidade
+usuario:vincular-unidade
 voucher:emitir

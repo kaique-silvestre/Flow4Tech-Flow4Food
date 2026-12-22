@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Identidade.Infrastructure;
+using Flow4Tech.Kernel;
 using Flow4Tech.Organizacao.Application;
+using Flow4Tech.Permissoes.Application;
 
 namespace Flow4Tech.Api;
 
@@ -50,4 +52,25 @@ internal sealed class UnidadesDaContaAdapter(IUnidadeVinculos vinculos) : IUnida
 {
     public async Task<IReadOnlyList<Guid>> ListarAsync(Guid organizacaoId, Guid contaId, CancellationToken cancellationToken) =>
         [.. (await vinculos.ListarDoUsuarioAsync(organizacaoId, contaId, cancellationToken)).Select(u => u.Id)];
+}
+
+/// <summary>
+/// Applies an accepted invitation's profile and unit inside the accept's unit of work (F4-0292). Identidade depends on neither module, so the host joins them: the profile goes through
+/// <see cref="GestaoDePerfis"/> with the INVITER's rights, the unit through <see cref="UnidadesDoUsuario"/>. Anything that is gone or no longer grantable is skipped, never an error.
+/// </summary>
+internal sealed class AplicadorDeConviteAdapter(GestaoDePerfis perfis, UnidadesDoUsuario unidades) : IAplicadorDeConvite
+{
+    public async Task AplicarAsync(OrganizationContext organization, Guid contaId, Guid convidadoPor, Guid? perfilId, Guid? unidadeId, CancellationToken cancellationToken)
+    {
+        if (perfilId is { } perfil)
+        {
+            _ = await perfis.AtribuirDoConviteAsync(organization, convidadoPor, contaId, perfil, cancellationToken);
+        }
+
+        if (unidadeId is { } unidade)
+        {
+            var pode = await perfis.ConvidantePodeNaUnidadeAsync(organization, convidadoPor, UsuarioPermissions.Convidar, unidade, cancellationToken);
+            _ = await unidades.VincularDoConviteAsync(organization, convidadoPor, contaId, unidade, pode, cancellationToken);
+        }
+    }
 }

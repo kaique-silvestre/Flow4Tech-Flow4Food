@@ -11,6 +11,16 @@ public interface IUnidadeVinculos
     Task<bool> TemVinculoAsync(Guid organizationId, Guid userId, Guid unitId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Unidade>> ListarDoUsuarioAsync(Guid organizationId, Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Links the user to the unit. False when the unit does not exist in the organization (removed meanwhile) or the link already exists; never throws for those.</summary>
+    Task<bool> VincularAsync(Guid organizationId, Guid userId, Guid unitId, CancellationToken cancellationToken);
+}
+
+[AuditCatalog]
+public static class UnidadesAuditActions
+{
+    /// <summary>A person was linked to a unit by an accepted invitation (the inviter is the actor).</summary>
+    public const string UsuarioVincularUnidade = "usuario:vincular-unidade";
 }
 
 /// <summary>
@@ -24,6 +34,49 @@ public sealed class UnidadesDoUsuario(IUnitOfWork unitOfWork, IUnidadeVinculos v
     {
         ArgumentNullException.ThrowIfNull(session);
         return unitOfWork.ExecuteAsync(session, ct => vinculos.TemVinculoAsync(session.OrganizationId, userId, session.UnitId, ct), cancellationToken);
+    }
+
+    /// <summary>
+    /// Links a person to the unit an invitation named. Runs INSIDE the caller's unit of work (the accept of the invitation), so it commits or rolls back with it. <paramref name="convidantePode"/> is the host's verdict on the inviter's authority over the unit (false: nothing is linked and the refusal is audited as <c>negado</c>). A unit removed since the
+    /// invitation, or a link that already exists, is not an error: nothing is written and false comes back. The actor is the inviter (no session).
+    /// </summary>
+    public async Task<bool> VincularDoConviteAsync(OrganizationContext organization, Guid convidadoPor, Guid contaId, Guid unidade, bool convidantePode, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        if (!convidantePode)
+        {
+            await audit.RecordAsync(
+                organization,
+                new AuditEntry
+                {
+                    Action = UnidadesAuditActions.UsuarioVincularUnidade,
+                    Result = AuditResult.Negado,
+                    UserId = convidadoPor,
+                    ObjectType = "usuario",
+                    ObjectId = contaId.ToString("D"),
+                    After = new JsonObject { ["unidadeId"] = unidade.ToString("D"), ["motivo"] = "convidante-sem-direito-na-unidade" },
+                },
+                cancellationToken);
+            return false;
+        }
+
+        if (!await vinculos.VincularAsync(organization.OrganizationId, contaId, unidade, cancellationToken))
+        {
+            return false;
+        }
+
+        await audit.RecordAsync(
+            organization,
+            new AuditEntry
+            {
+                Action = UnidadesAuditActions.UsuarioVincularUnidade,
+                UserId = convidadoPor,
+                ObjectType = "usuario",
+                ObjectId = contaId.ToString("D"),
+                After = new JsonObject { ["unidadeId"] = unidade.ToString("D") },
+            },
+            cancellationToken);
+        return true;
     }
 
     /// <summary>The units the signed-in user is linked to, by name.</summary>

@@ -123,6 +123,15 @@ public sealed class PostgresUnidadeVinculos : IUnidadeVinculos
             .Select(u => new Unidade(u.Id, u.Nome))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> VincularAsync(Guid organizationId, Guid userId, Guid unitId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) SELECT {organizationId}, {userId}, u.id FROM unidades u WHERE u.id = {unitId} ON CONFLICT DO NOTHING",
+            cancellationToken);
+        return rows == 1;
+    }
 }
 
 internal sealed class ContextoRow
@@ -247,7 +256,7 @@ public static class OrganizacaoServices
         services.AddSingleton<IUnidadeVinculos, PostgresUnidadeVinculos>();
         services.AddSingleton<IContextoDaSessaoStore, PostgresContextoDaSessaoStore>();
         services.AddSingleton<ContextoDaSessao>();
-        services.AddScoped<UnidadesDoUsuario>();
+        services.AddSingleton<UnidadesDoUsuario>();
         services.AddSingleton<IConfiguracoesStore, PostgresConfiguracoesStore>();
         services.AddSingleton(new CatalogoDeConfiguracoes(catalogo ?? []));
         services.AddSingleton<ISettings>(provider => new ResolvedorDeConfiguracoes(

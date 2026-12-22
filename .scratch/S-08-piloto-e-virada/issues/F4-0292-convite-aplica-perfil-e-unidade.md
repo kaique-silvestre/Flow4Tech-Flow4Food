@@ -10,9 +10,9 @@
 
 **tdd-scope:** required (seam: aceite pela rota autenticada contra PostgreSQL real)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Aceite com perfil e unidade: a pessoa entra com os dois
-- [ ] Aceite sem perfil ou unidade, ou com eles removidos: entra sem eles, sem erro
-- [ ] Atribuição auditada; reentrega do evento não duplica
-- [ ] Outra organização não é afetada
+- [x] Aceite com perfil e unidade: a pessoa entra com os dois
+- [x] Aceite sem perfil ou unidade, ou com eles removidos: entra sem eles, sem erro
+- [x] Atribuição auditada; reentrega do evento não duplica
+- [x] Outra organização não é afetada

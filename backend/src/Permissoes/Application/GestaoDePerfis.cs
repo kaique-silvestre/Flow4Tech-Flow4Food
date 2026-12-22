@@ -460,6 +460,89 @@ public sealed class GestaoDePerfis(
     public Task<ResultadoGestao> AtribuirAsync(IRequestContext request, Guid userId, Guid perfil, CancellationToken cancellationToken = default) =>
         AssignAsync(request, userId, perfil, give: true, cancellationToken);
 
+    /// <summary>
+    /// The profile an invitation named, given to the person who just accepted it. Runs INSIDE the caller's unit of work (the accept), with the INVITER'S rights as they are NOW: the inviter must still be an
+    /// active account allowed <c>permissao:atribuir</c> and must hold every right the profile carries (<see cref="GrantGuard"/>). A profile that is gone or inactive, or an inviter who may no longer hand it
+    /// out, is not an error: nothing is assigned and the refusal is returned (and audited as <c>negado</c> when it is an escalation). Repeating it assigns nothing twice and audits nothing twice.
+    /// </summary>
+    public async Task<ResultadoGestao> AtribuirDoConviteAsync(OrganizationContext organization, Guid convidadoPor, Guid contaId, Guid perfil, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        var organizationId = organization.OrganizationId;
+        var inviter = new ContextoDoConvidante(convidadoPor, organization);
+        var profile = await store.ObterAsync(organizationId, perfil, cancellationToken);
+        if (profile is not { Ativo: true })
+        {
+            return ResultadoGestao.NaoEncontrado;
+        }
+
+        var allowed = await store.ContaAtivaExisteAsync(organizationId, convidadoPor, cancellationToken) && await MayAsync(inviter, PerfisPermissions.Atribuir, cancellationToken);
+        var set = await policies.ObterAsync(organizationId, cancellationToken);
+        var effective = new List<RegraDeAcesso>(profile.Regras);
+        if (profile.AcompanhaModelo && profile.Modelo is not null)
+        {
+            effective.AddRange(await RulesOfKeyAsync(inviter, set, profile.Modelo, cancellationToken) ?? []);
+        }
+
+        var mine = await perfisDoUsuario.ListarAsync(organization, convidadoPor, cancellationToken);
+        if (!allowed || !CanGrantAll(set, new Subject(convidadoPor, mine), effective))
+        {
+            await audit.RecordAsync(
+                organization,
+                new AuditEntry
+                {
+                    Action = PerfisAuditActions.PermissaoNegarEscalada,
+                    Result = AuditResult.Negado,
+                    UserId = convidadoPor,
+                    ObjectType = "usuario",
+                    ObjectId = contaId.ToString("D"),
+                    After = new JsonObject { ["motivo"] = allowed ? "perfil-acima-do-que-possui" : "convidante-sem-direito" },
+                },
+                cancellationToken);
+            return ResultadoGestao.EscalacaoNegada;
+        }
+
+        if (await store.AtribuirAsync(organizationId, contaId, perfil, cancellationToken))
+        {
+            await audit.RecordAsync(
+                organization,
+                new AuditEntry
+                {
+                    Action = PerfisAuditActions.PerfilAtribuir,
+                    UserId = convidadoPor,
+                    ObjectType = "usuario",
+                    ObjectId = contaId.ToString("D"),
+                    After = new JsonObject { ["perfilId"] = ChavesDePerfil.Personalizado(perfil), ["perfil"] = profile.Nome },
+                },
+                cancellationToken);
+        }
+
+        return ResultadoGestao.Ok;
+    }
+
+    /// <summary>
+    /// Whether the inviter may still act on <paramref name="unidade"/>: an ACTIVE account the engine allows <paramref name="permissao"/> (the invitation permission, named by the caller) scoped to that unit.
+    /// Runs INSIDE the caller's unit of work. Never reads a profile name: the engine decides.
+    /// </summary>
+    public async Task<bool> ConvidantePodeNaUnidadeAsync(OrganizationContext organization, Guid convidadoPor, string permissao, Guid unidade, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentException.ThrowIfNullOrEmpty(permissao);
+        if (!await store.ContaAtivaExisteAsync(organization.OrganizationId, convidadoPor, cancellationToken))
+        {
+            return false;
+        }
+
+        var mine = await perfisDoUsuario.ListarAsync(organization, convidadoPor, cancellationToken);
+        var decision = await engine.DecidirAsync(new Subject(convidadoPor, mine), permissao, new Scope(organization.OrganizationId, unidade), new DecisionContext(), cancellationToken);
+        return decision.IsAllowed;
+    }
+
+    private sealed record ContextoDoConvidante(Guid UserId, OrganizationContext Organization) : IRequestContext
+    {
+        public Guid SessionId => Guid.Empty;
+    }
+
     /// <summary>Takes a custom profile from a person. Nobody removes a profile from themselves either.</summary>
     public Task<ResultadoGestao> RemoverAtribuicaoAsync(IRequestContext request, Guid userId, Guid perfil, CancellationToken cancellationToken = default) =>
         AssignAsync(request, userId, perfil, give: false, cancellationToken);

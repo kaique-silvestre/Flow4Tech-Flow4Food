@@ -13,7 +13,7 @@ namespace Flow4Tech.Identidade.Application;
 /// <item>Single use and expiry (<see cref="OpcoesDeAcesso.ValidadeDoConvite"/>): an expired, revoked, used, unknown or malformed token gets the SAME answer.</item>
 /// <item>The address is reserved on the platform only when the invitation is ACCEPTED: the link reached that mailbox, which is the proof of possession ticket 03 asked for.</item>
 /// <item>A new invitation to the same address revokes the old one. The inviter learns only whether the address already has an account in THEIR organization; another organization's accounts are invisible (RLS).</item>
-/// <item>The profile and the initial unit are stored and travel in the outbox event <c>identidade.convite-aceito</c>; applying them is the job of whoever owns profiles and units, with the inviter's rights (the anti-escalation guard lives there).</item>
+/// <item>The profile and the initial unit are stored, applied in the SAME unit of work as the accept through <see cref="IAplicadorDeConvite"/> (with the inviter's rights as they are then; the anti-escalation guard lives there) and still travel in the outbox event <c>identidade.convite-aceito</c>.</item>
 /// </list>
 /// </summary>
 public sealed class Convites(
@@ -27,7 +27,8 @@ public sealed class Convites(
     IEnviadorDeEmail email,
     ITechnicalLog log,
     IClock clock,
-    OpcoesDeAcesso opcoes)
+    OpcoesDeAcesso opcoes,
+    IAplicadorDeConvite aplicador)
 {
     private const int MaximoNome = 200;
 
@@ -214,6 +215,7 @@ public sealed class Convites(
                             After = new JsonObject { ["conta"] = contaId.ToString("D"), ["email"] = convite.Email },
                         },
                         ct);
+                    await aplicador.AplicarAsync(context, contaId, convite.CriadoPor, convite.PerfilId, convite.UnidadeId, ct);
                     await eventos.PublicarAsync(context, new ConviteAceito(EntityId.New().Value, organizationId, contaId, convite.Id, convite.PerfilId, convite.UnidadeId, convite.CriadoPor, agora), ct);
                 },
                 cancellationToken);

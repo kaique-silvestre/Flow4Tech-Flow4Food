@@ -191,6 +191,7 @@ internal sealed class IdentidadeEnv : IAsyncDisposable
             o.Bloqueio = options.Bloqueio;
         });
         services.AddSingleton<IUnidadesDaConta, SqlUnidadesDaConta>();
+        services.AddSingleton<IAplicadorDeConvite, SemAplicadorDeConvite>();
         services.Replace(ServiceDescriptor.Singleton<IPasswordHasher>(_ => new CountingHasher(new Argon2PasswordHasher(options.Argon2))));
         services.Replace(ServiceDescriptor.Singleton<IResponseTimeFloor>(new CountingFloor()));
         if (compromised is not null)
@@ -342,4 +343,10 @@ internal sealed class IdentidadeEnv : IAsyncDisposable
 
         return found;
     }
+}
+
+/// <summary>Identidade never reaches Permissoes or Organizacao: these tests accept invitations without applying the profile and unit (that is proven through the host, F4-0292).</summary>
+internal sealed class SemAplicadorDeConvite : IAplicadorDeConvite
+{
+    public Task AplicarAsync(OrganizationContext organization, Guid contaId, Guid convidadoPor, Guid? perfilId, Guid? unidadeId, CancellationToken cancellationToken) => Task.CompletedTask;
 }

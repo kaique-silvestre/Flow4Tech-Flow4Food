@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Flow4Tech.Identidade.Domain;
+using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Events;
 
 namespace Flow4Tech.Identidade.Application;
@@ -189,6 +190,15 @@ public sealed record ConviteAceito(Guid EventId, Guid OrganizacaoId, Guid ContaI
     public const string Type = "identidade.convite-aceito";
 
     public string EventType => Type;
+}
+
+/// <summary>
+/// Applies what an invitation asked for (profile, initial unit) to the account just created. Runs INSIDE the unit of work of the accept, so it commits or rolls back with it. The host adapts it over Permissoes
+/// and Organizacao (Identidade depends on neither). A profile or unit that is gone, or an inviter who may no longer hand the profile out, is NOT an error: the person gets in without it.
+/// </summary>
+public interface IAplicadorDeConvite
+{
+    Task AplicarAsync(OrganizationContext organization, Guid contaId, Guid convidadoPor, Guid? perfilId, Guid? unidadeId, CancellationToken cancellationToken);
 }
 
 // ---- recovery ------------------------------------------------------------------------------------------------------------------------------------
