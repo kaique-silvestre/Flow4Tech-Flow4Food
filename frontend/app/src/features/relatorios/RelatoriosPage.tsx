@@ -49,6 +49,7 @@ import {
   useVendasPorGarcom,
   useVendasPorProduto,
 } from "./dados";
+import { ExportarVendasDoPeriodo } from "./ExportarVendasDoPeriodo";
 import {
   buscaDeRelatorios,
   dataCurta,
@@ -489,6 +490,8 @@ export function RelatoriosPage() {
                   }}
                 />
               </div>
+
+              {podeExportar ? <ExportarVendasDoPeriodo key={dia ?? "hoje"} dia={dia} /> : null}
 
               {aviso ? <Notice tone="info">{aviso}</Notice> : null}
 

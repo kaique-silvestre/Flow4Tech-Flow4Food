@@ -417,3 +417,14 @@
   padding: 0 var(--f4-space-3);
   color: var(--f4-ink-muted);
 }
+
+.relatorios-exportar-vendas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--f4-space-2);
+}
+
+.relatorios-exportar-vendas .f4-notice {
+  flex-basis: 100%;
+}

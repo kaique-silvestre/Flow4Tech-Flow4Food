@@ -247,6 +247,19 @@ export function useCategoriasDoFiltro(enabled: boolean) {
   });
 }
 
+/** Hands a blob to the browser as a file named by the response (`content-disposition`) or by the fallback. */
+function baixar(conteudo: Blob, response: Response, nomePadrao: string) {
+  const nome = /filename="?([^";]+)"?/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? nomePadrao;
+  const endereco = URL.createObjectURL(conteudo);
+  const ancora = document.createElement("a");
+  ancora.href = endereco;
+  ancora.download = nome;
+  document.body.append(ancora);
+  ancora.click();
+  ancora.remove();
+  setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
+}
+
 export type RelatorioExportavel = "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas";
 export type ResultadoDaExportacao = "ok" | "negado" | "falhou";
 
@@ -275,16 +288,47 @@ export async function exportarRelatorio(
       return "falhou";
     }
 
-    const nome =
-      /filename="?([^";]+)"?/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? `${relatorio}.csv`;
-    const endereco = URL.createObjectURL(data as Blob);
-    const ancora = document.createElement("a");
-    ancora.href = endereco;
-    ancora.download = nome;
-    document.body.append(ancora);
-    ancora.click();
-    ancora.remove();
-    setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
+    baixar(data as Blob, response, `${relatorio}.csv`);
+    return "ok";
+  } catch {
+    return "falhou";
+  }
+}
+
+export type ResultadoDaExportacaoDeVendas = ResultadoDaExportacao | "excede-o-limite" | "invalido";
+
+/** Downloads the two files (comandas and pagamentos) of the sales export of a period (F4-0256). Both are fetched before either is handed to the browser, so a refusal gives no half export. */
+export async function exportarVendasDoPeriodo(de: string, ate: string): Promise<ResultadoDaExportacaoDeVendas> {
+  try {
+    const respostas = await Promise.all(
+      (["comandas", "pagamentos"] as const).map((arquivo) =>
+        api.GET("/relatorios/exportar-vendas", {
+          params: { query: { arquivo, ...(de ? { de } : {}), ...(ate ? { ate } : {}) } },
+          parseAs: "blob",
+        }),
+      ),
+    );
+    for (const { response } of respostas) {
+      if (response.status === 403) {
+        return "negado";
+      }
+
+      if (response.status === 422) {
+        return "excede-o-limite";
+      }
+
+      if (response.status === 400) {
+        return "invalido";
+      }
+    }
+
+    if (respostas.some(({ response, data }) => !response.ok || !data)) {
+      return "falhou";
+    }
+
+    respostas.forEach(({ data, response }, i) => {
+      baixar(data as Blob, response, `vendas-${i === 0 ? "comandas" : "pagamentos"}.csv`);
+    });
     return "ok";
   } catch {
     return "falhou";

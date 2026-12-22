@@ -10,8 +10,8 @@
 
 **tdd-scope:** required (seam: componente de Relatórios com o cliente da API)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Botão em Relatórios, só para quem tem a permissão da exportação
-- [ ] Baixa os dois arquivos do período escolhido
-- [ ] Runbook da virada atualizado (a exportação passa a ter tela)
+- [x] Botão em Relatórios, só para quem tem a permissão da exportação
+- [x] Baixa os dois arquivos do período escolhido
+- [x] Runbook da virada atualizado (a exportação passa a ter tela)
