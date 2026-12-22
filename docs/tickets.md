@@ -16,7 +16,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-05 | `.scratch/S-05-gestao-web-e-telas/` | 2026-11-15 | em andamento | a registrar |
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
-| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0098 |
+| S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
 
 ## Tickets
 
@@ -283,7 +283,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0259 | Portão de segurança S18 | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0259-portao-de-seguranca.md` | - | - | ready-for-agent |
 | F4-0260 | Ensaio da migração com dados reais anonimizados | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0260-ensaio-da-migracao.md` | - | - | blocked |
 | F4-0261 | Piloto, desligamento do antigo e fechamento da fase | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0261-piloto-e-fechamento.md` | - | - | blocked |
-| F4-0262 | Lacunas do app achadas ao escrever os guias (menu de comissões, estorno do caixa, menu do celular, offline, fiado) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0262-lacunas-achadas-nos-guias.md` | - | - | pendente |
+| F4-0262 | Lacunas do app achadas ao escrever os guias (menu de comissões, estorno do caixa, menu do celular, offline, fiado) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0262-lacunas-achadas-nos-guias.md` | - | - | ready-for-agent |
 | F4-0263 | API atrás do proxy: HSTS e endereço real do cliente (achados do F4-0258) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0263-api-atras-do-proxy.md` | `fix/F4-0263-api-atras-do-proxy` | - | em andamento |
 | F4-0264 | Excluir perfil usado em convite responde 500 em vez de 409 (achado do F4-0248) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0264-excluir-perfil-com-convite.md` | `fix/F4-0264-perfil-usado-em-convite` | - | done |
 | F4-0265 | Lançamentos simultâneos na mesma casa dão erro 500: deadlock entre a fila de eventos e a auditoria (achado do F4-0252) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0265-deadlock-no-salao.md` | `fix/F4-0265-deadlock-no-salao` | - | done |
@@ -295,3 +295,6 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0271 | Id de pagamento que já existe em outra organização responde 500 e revela que existe (achado do F4-0248) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0271-id-de-pagamento-de-outra-casa.md` | `fix/F4-0271-id-de-pagamento` | - | done |
 | F4-0272 | Saldo inicial em lote sem segurar os insumos: a venda do item espera a importação (achado do F4-0268) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0272-saldo-inicial-sem-segurar-o-insumo.md` | `fix/F4-0272-saldo-inicial-em-lote` | - | done |
 | F4-0273 | Dois testes que falham às vezes: contagem de comandos das fichas (soma os de outras classes) e painel ao vivo (pagamento antes de abrir a tela) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | - | `test/F4-0273-testes-instaveis` | - | done |
+| F4-0290 | Botão "Exportar vendas do período" em Relatórios | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0290-botao-exportar-vendas.md` | - | - | ready-for-agent |
+| F4-0291 | Nome do cliente nas linhas do recibo de fiado | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0291-cliente-no-recibo-de-fiado.md` | - | - | ready-for-agent |
+| F4-0292 | Aceitar convite aplica o perfil e a unidade escolhidos (hoje ninguém consome ConviteAceito) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0292-convite-aplica-perfil-e-unidade.md` | - | - | ready-for-agent |

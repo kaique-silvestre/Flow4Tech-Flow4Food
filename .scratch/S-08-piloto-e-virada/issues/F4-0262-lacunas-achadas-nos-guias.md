@@ -2,11 +2,11 @@
 
 **What to build:** Corrigir, antes do piloto, os pontos em que o app não deixa a pessoa fazer o que o perfil dela permite, ou oferece o que o servidor recusa. Achados do F4-0257.
 
-**Blocked by:** escolha do dono sobre quais entram antes do piloto
+**Blocked by:** None (dono, 2026-12-22: todas as lacunas entram antes do piloto)
 
 **Nature:** mixed
 
-**Status:** pendente
+**Status:** ready-for-agent
 
 - [ ] Comissões: o menu exige `equipe:ver`, então Financeiro (paga) e Garçom (vê as próprias) não chegam à tela (confirmado no código)
 - [ ] Caixa vê "Estornar pagamento", mas o perfil não tem a permissão e o servidor recusa
@@ -21,6 +21,7 @@
 Só o primeiro item foi reconferido no código pelo orquestrador; os demais vêm do relatório do F4-0257 e devem ser reproduzidos antes de corrigir.
 
 ## Perfis de fábrica: decisões do dono (achadas no F4-0249)
+Dono, 2026-12-22: os perfis ficam como estão por enquanto; a lista abaixo é só registro, fora deste ticket.
 Nenhum perfil foi mudado. Diferenças contra `02d`, conferidas em `ModelosDePerfil`:
 - [ ] Caixa: não estorna, não dá desconto e não abre comanda nem lança item
 - [ ] Gerente: não altera preço (`cardapio:preco-alterar`)
