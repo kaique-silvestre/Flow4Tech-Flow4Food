@@ -125,13 +125,6 @@ public sealed class PostgresUnidadeVinculos : IUnidadeVinculos
     }
 }
 
-internal sealed class TravaDaOrganizacaoRow
-{
-    public int? LimiteProprio { get; set; }
-
-    public int Usadas { get; set; }
-}
-
 internal sealed class PlanoRow
 {
     public Guid Id { get; set; }
@@ -161,9 +154,17 @@ public sealed class PostgresUnidadesDaOrganizacao(IPlanoDaOrganizacao planos) : 
     public async Task<(int? LimiteProprio, PlanoDaOrganizacao? Plano, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
     {
         await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
-        var linhas = await context.Database.SqlQuery<TravaDaOrganizacaoRow>(
-            $"SELECT limite_unidades AS \"LimiteProprio\", (SELECT count(*)::integer FROM unidades) AS \"Usadas\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
-        return linhas.Count == 0 ? null : (linhas[0].LimiteProprio, await planos.LerAsync(organizacaoId, cancellationToken), linhas[0].Usadas);
+        // Lock first, count after: under READ COMMITTED a statement's snapshot is taken before it waits for the lock, so a count read in the locking statement would miss the unit the
+        // creation that held the lock just committed. The second statement starts after the lock is held and sees it.
+        var limites = await context.Database.SqlQuery<int?>(
+            $"SELECT limite_unidades AS \"Value\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        if (limites.Count == 0)
+        {
+            return null;
+        }
+
+        var usadas = await context.Database.SqlQuery<int>($"SELECT count(*)::integer AS \"Value\" FROM unidades").SingleAsync(cancellationToken);
+        return (limites[0], await planos.LerAsync(organizacaoId, cancellationToken), usadas);
     }
 
     public async Task<bool> NomeEmUsoAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken)

@@ -30,12 +30,19 @@ public sealed class PostgresLimiteDeUsuarios : ILimiteDeUsuarios
     public async Task<(int? Limite, int Ativos)> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
     {
         await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        // Lock first, read after: under READ COMMITTED a statement's snapshot is taken before it waits for the lock, so counts read in the locking statement would miss the account
+        // the activation that held the lock just committed (and a plan edited meanwhile). The second statement starts after the lock is held and sees both.
+        var travada = await context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        if (travada.Count == 0)
+        {
+            return (null, 0);
+        }
+
         var linhas = await context.Database.SqlQuery<LimiteDeUsuariosRow>(
             $"""
             SELECT (SELECT r_limite_usuarios FROM app_plano_da_organizacao()) AS "Limite", (SELECT count(*)::integer FROM contas WHERE ativa) AS "Ativos"
-              FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE
             """).ToListAsync(cancellationToken);
-        return linhas.Count == 0 ? (null, 0) : (linhas[0].Limite, linhas[0].Ativos);
+        return (linhas[0].Limite, linhas[0].Ativos);
     }
 }
 
