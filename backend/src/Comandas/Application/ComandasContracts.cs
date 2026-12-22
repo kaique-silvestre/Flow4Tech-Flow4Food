@@ -124,7 +124,11 @@ public interface IComandasStore
     /// <summary>Hands out the next display number of the unit on the operating day: one upsert that locks the counter row until the unit of work ends (unique, gap-free; a rollback gives it back).</summary>
     Task<int> ProximoNumeroAsync(Guid organizationId, Guid unitId, DateOnly dia, CancellationToken cancellationToken);
 
-    Task InserirAsync(Guid organizationId, Comanda comanda, CancellationToken cancellationToken);
+    /// <summary>Inserts the comanda; false when its id already exists in the organization (nothing is written, the transaction stays usable). The id is unique per organization, never across them.</summary>
+    Task<bool> TentarInserirAsync(Guid organizationId, Comanda comanda, CancellationToken cancellationToken);
+
+    /// <summary>The comanda of the organization by id, in any unit and state; null when there is none (RLS hides other organizations).</summary>
+    Task<Comanda?> AcharNaOrganizacaoAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken);
 
     /// <summary>The comanda of the unit by id, any state; null when there is none in the unit.</summary>
     Task<Comanda?> AcharAsync(Guid organizationId, Guid unitId, Guid comandaId, CancellationToken cancellationToken);

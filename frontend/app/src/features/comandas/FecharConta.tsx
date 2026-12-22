@@ -16,6 +16,7 @@ import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { horaCurta, usePedirConta } from "./comprovante";
 import { type AcoesDoCabecalho, CabecalhoDaConta } from "./conta/CabecalhoDaConta";
+import { ClienteDoFiado } from "./conta/ClienteDoFiado";
 import { Cupom } from "./conta/Cupom";
 import { IconeDoMetodo } from "./conta/IconeDoMetodo";
 import {
@@ -72,6 +73,8 @@ type Fase =
 const DINHEIRO_SIMPLES: MetodoDeRecebimento = { id: "dinheiro-simples", nome: "Dinheiro", dinheiro: true };
 
 const GORJETA = "gorjeta";
+/** The stable key of the method that sells on credit (`RegrasDeCredito.Fiado`). */
+const CHAVE_DO_FIADO = "conta-credito";
 
 /** A numbered step of the receipt on the computer (prototype `.step`). */
 function Passo({ numero, id, children }: { numero: number; id?: string; children: string }) {
@@ -184,12 +187,16 @@ export function FecharContaSheet({
       return data
         .filter((m) => m.ativo)
         .sort((a, b) => Number(a.ordem) - Number(b.ordem))
-        .map((m) => ({ id: m.id, nome: m.nome, dinheiro: m.dinheiro }));
+        .map((m) => ({ id: m.id, nome: m.nome, dinheiro: m.dinheiro, fiado: m.chave === CHAVE_DO_FIADO }));
     },
   });
   const carregandoMetodos = podeVerMetodos && consultaMetodos.isPending;
   const modoAntigo = !podeVerMetodos || consultaMetodos.isError;
-  const metodos: readonly MetodoDeRecebimento[] = modoAntigo ? [DINHEIRO_SIMPLES] : (consultaMetodos.data ?? []);
+  // Selling on credit is `fiado:vender`: without it the method is not offered (the server would refuse it).
+  const podeVenderFiado = permissoes.pode("fiado:vender");
+  const metodos: readonly MetodoDeRecebimento[] = modoAntigo
+    ? [DINHEIRO_SIMPLES]
+    : (consultaMetodos.data ?? []).filter((m) => !m.fiado || podeVenderFiado);
   const podeVariasLinhas = !modoAntigo && permissoes.pode("pagamento:dividir");
   const podeGorjeta = !modoAntigo && permissoes.pode("pagamento:registrar-gorjeta");
 
@@ -473,6 +480,7 @@ export function FecharContaSheet({
             gorjetaCentavos: i === 0 && gorjetaCentavos > 0 ? gorjetaCentavos : null,
             divisaoId: parte && divisao ? divisao.id : null,
             divisaoParte: parte ? parte.numero : null,
+            ...(l.clienteId ? { clienteId: l.clienteId } : {}),
           })),
         },
       });
@@ -558,6 +566,11 @@ export function FecharContaSheet({
     } else if (ativo !== null) {
       setLinhas((atual) => atual.map((l) => (l.metodoId === ativo ? { ...l, digitos: apagarValor(l.digitos) } : l)));
     }
+  }
+
+  function escolherCliente(metodoId: string, clienteId: string | null) {
+    setLinhas((atual) => atual.map((l) => (l.metodoId === metodoId ? { ...l, clienteId } : l)));
+    setErro(undefined);
   }
 
   function alternar(metodoId: string) {
@@ -877,6 +890,17 @@ export function FecharContaSheet({
           ) : null}
         </ul>
       ) : null}
+
+      {linhas
+        .filter((l) => metodos.find((m) => m.id === l.metodoId)?.fiado)
+        .map((l) => (
+          <ClienteDoFiado
+            key={l.metodoId}
+            clienteId={l.clienteId ?? null}
+            desabilitado={enviando}
+            onEscolher={(id) => escolherCliente(l.metodoId, id)}
+          />
+        ))}
 
       {linhas.length > 0 || (podeGorjeta && ativo === GORJETA) ? (
         <div className="rc-teclado rc-compacto" ref={teclado}>

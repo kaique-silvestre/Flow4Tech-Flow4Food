@@ -635,6 +635,128 @@ describe("receive with the methods of the organization", () => {
   });
 });
 
+describe("sell on credit (fiado) in the bill", () => {
+  const FIADO = metodo("Fiado", 5, { chave: "conta-credito" });
+  const clienteDto = (id: string, nome: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    nome,
+    telefone: "31998712204",
+    email: null,
+    documento: null,
+    dadosMascarados: false,
+    consentimento: {
+      concedido: true,
+      quando: "2026-11-20T12:00:00Z",
+      finalidade: "atendimento",
+      versaoDoTexto: "1",
+      registradoPor: "u9",
+      revogadoEm: null,
+    },
+    estado: "ativo",
+    criadoEm: "2026-11-20T12:00:00Z",
+    ...extra,
+  });
+  const CLIENTES = [clienteDto("k1", "Dona Maria"), clienteDto("k2", "Seu João", { estado: "anonimizado" })];
+  const rede = (extra: Record<string, unknown> = {}) => ({
+    "GET /pagamentos/metodos": jsonDoContrato("get", "/pagamentos/metodos", 200, [...METODOS, FIADO]),
+    "GET /clientes": json(CLIENTES),
+    "GET /clientes/k1": json(CLIENTES[0]),
+    ...extra,
+  });
+  const COM_FIADO = [...COM_METODOS, "fiado:vender", "cliente:ver"];
+
+  it("offers Fiado only to who may sell on credit", async () => {
+    const sem = await abrirComMetodos(rede(), COM_METODOS);
+    expect(within(sem.folha).queryByRole("button", { name: "Fiado" })).toBeNull();
+  });
+
+  it("choosing Fiado asks for the customer, blocks the receipt until one is chosen, and sends the customer on the line", async () => {
+    const { chamadas, folha } = await abrirComMetodos(
+      rede({
+        "POST /comandas/c1/recebimentos": jsonDoContrato(
+          "post",
+          "/comandas/{comandaId}/recebimentos",
+          201,
+          recebimento([
+            {
+              metodo: "conta-credito",
+              metodoNome: "Fiado",
+              recebidoCentavos: 2750,
+              aplicadoCentavos: 2750,
+              trocoCentavos: 0,
+            },
+          ]),
+        ),
+        "POST /comandas/c1/fechar": jsonDoContrato(
+          "post",
+          "/comandas/{comandaId}/fechar",
+          200,
+          conta({ saldoCentavos: 0, pagoCentavos: 2750, versao: 4, estado: "fechada" }),
+        ),
+      }),
+      COM_FIADO,
+    );
+
+    await userEvent.click(chip(folha, "Fiado"));
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
+    expect(within(folha).getByText("Escolha o cliente de Fiado.")).toBeVisible();
+
+    // Only an active customer is offered.
+    const lista = await within(folha).findByRole("list", { name: "Clientes encontrados" });
+    expect(within(lista).getByText("Dona Maria")).toBeVisible();
+    expect(within(lista).queryByText("Seu João")).toBeNull();
+    await userEvent.click(within(lista).getByRole("button", { name: /Dona Maria/ }));
+
+    expect(await within(folha).findByText("Dona Maria")).toBeVisible();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeEnabled();
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
+
+    expect(await screen.findByText("Conta fechada")).toBeVisible();
+    const [chamada] = aoServidor(chamadas, "/comandas/c1/recebimentos");
+    expect(chamada!.body).toMatchObject({ linhas: [{ metodoId: "m-Fiado", recebidoCentavos: 2750, clienteId: "k1" }] });
+  });
+
+  it("lets the cashier change the customer before receiving", async () => {
+    const { folha } = await abrirComMetodos(rede(), COM_FIADO);
+
+    await userEvent.click(chip(folha, "Fiado"));
+    await userEvent.click(await within(folha).findByRole("button", { name: /Dona Maria/ }));
+    await userEvent.click(within(folha).getByRole("button", { name: "Trocar" }));
+
+    expect(await within(folha).findByRole("list", { name: "Clientes encontrados" })).toBeVisible();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
+  });
+
+  it("says in words when the customer cannot take more fiado, and keeps the line", async () => {
+    const { folha } = await abrirComMetodos(
+      rede({
+        "POST /comandas/c1/recebimentos": json({ codigo: "limite-excedido" }, { status: 409 }),
+        "GET /comandas/c1/conta": json(conta()),
+      }),
+      COM_FIADO,
+    );
+
+    await userEvent.click(chip(folha, "Fiado"));
+    await userEvent.click(await within(folha).findByRole("button", { name: /Dona Maria/ }));
+    await userEvent.click(within(folha).getByRole("button", { name: /^Receber/ }));
+
+    expect(await within(folha).findByRole("alert")).toHaveTextContent("passaria do limite");
+    expect(within(folha).getByText("Dona Maria")).toBeVisible();
+  });
+
+  it("without the permission to see customers it says so instead of an empty list", async () => {
+    const { folha } = await abrirComMetodos(rede({ "GET /clientes": new Response(null, { status: 403 }) }), [
+      ...COM_METODOS,
+      "fiado:vender",
+    ]);
+
+    await userEvent.click(chip(folha, "Fiado"));
+
+    expect(await within(folha).findByText(/permissão/i)).toBeVisible();
+    expect(within(folha).getByRole("button", { name: /^Receber/ })).toBeDisabled();
+  });
+});
+
 describe("receive the part of a split", () => {
   const parte = (numero: number, total: number): components["schemas"]["ParteDaDivisaoDto"] => ({
     numero,

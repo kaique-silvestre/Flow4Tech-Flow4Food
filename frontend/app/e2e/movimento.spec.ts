@@ -459,11 +459,8 @@ test("split sheet: preview loading, preview failure with retry, and the four oth
   await folha.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(folha.getByRole("list", { name: "Partes da divisão" }).getByRole("listitem")).toHaveCount(3);
 
-  // By seat: nothing carries a seat, so the server refuses and the sheet explains in words.
-  await folha.getByRole("button", { name: "Por assento" }).click();
-  await expect(folha.getByRole("alert")).toContainText("assento");
-  await expect(folha.getByRole("button", { name: "Dividir por item" })).toBeInViewport();
-  await shootNosTemas(page, "dividir-assento");
+  // By seat is not offered: launching an item cannot mark a seat yet.
+  await expect(folha.getByRole("button", { name: "Por assento" })).toHaveCount(0);
 
   // By item.
   await folha.getByRole("button", { name: "Por item", exact: true }).click();

@@ -2,8 +2,10 @@ import { BottomSheet, Button, Chip, Keypad, TextField } from "@flow4tech/design-
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ComponentType, useEffect, useState } from "react";
+import { enfileirarAbertura } from "../fila/fila";
 import { api } from "../sessao/sessao";
 import { acharMesaPorNumero, type Comanda, type Mesa, nomeExibido, paraComanda } from "./tipos";
+import { uuidv7 } from "./uuid";
 
 const MAXIMO_DIGITOS = 3;
 const CHIPS_VISIVEIS = 6;
@@ -107,12 +109,30 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, Janela }
       ? nome.trim() !== ""
       : entrada !== "";
 
-  async function abrir(corpo: { identificacao?: string; mesaId?: string }) {
+  /** No signal: the opening waits in the queue under the id made here and goes when the signal returns (ADR-015). The sheet closes; the queue bar shows it. */
+  function deixarNaFila(id: string, corpo: { identificacao?: string; mesaId?: string }, titulo: string) {
+    enfileirarAbertura({
+      comandaId: id,
+      abertura: { identificacao: corpo.identificacao ?? null, mesaId: corpo.mesaId ?? null },
+      titulo,
+      detalhe: "Abre quando a conexão voltar",
+    });
+    onOpenChange(false);
+  }
+
+  async function abrir(corpo: { identificacao?: string; mesaId?: string }, titulo: string) {
     setErro(undefined);
     setEnviando(true);
+    // The id is made before the request: if the answer is lost, the same id goes again from the queue and it is still one comanda.
+    const id = uuidv7();
     try {
+      if (!navigator.onLine) {
+        deixarNaFila(id, corpo, titulo);
+        return;
+      }
+
       const { data, response } = await api.POST("/comandas", {
-        body: { identificacao: corpo.identificacao ?? null, mesaId: corpo.mesaId ?? null, pessoas: null },
+        body: { id, identificacao: corpo.identificacao ?? null, mesaId: corpo.mesaId ?? null, pessoas: null },
       });
       if (data) {
         const comanda = paraComanda(data as unknown as Record<string, unknown>);
@@ -131,7 +151,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, Janela }
         setErro("Não foi possível abrir. Confira o número e tente de novo.");
       }
     } catch {
-      setErro("Sem conexão. Tente de novo.");
+      deixarNaFila(id, corpo, titulo);
     } finally {
       setEnviando(false);
     }
@@ -139,12 +159,13 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, Janela }
 
   async function confirmar(jaConfirmouOcupada = false) {
     if (etapa === "nome" || (janela && !mesaPorChip && !numerico)) {
-      await abrir({ identificacao: (janela ? texto : nome).trim() });
+      const digitado = (janela ? texto : nome).trim();
+      await abrir({ identificacao: digitado }, digitado);
       return;
     }
 
     if (!usaMesas) {
-      await abrir({ identificacao: `Comanda ${digitosEf}` });
+      await abrir({ identificacao: `Comanda ${digitosEf}` }, `Comanda ${digitosEf}`);
       return;
     }
 
@@ -158,7 +179,7 @@ export function NovaComandaSheet({ open, onOpenChange, mesas, comandas, Janela }
       return;
     }
 
-    await abrir({ mesaId: mesaAlvo.id });
+    await abrir({ mesaId: mesaAlvo.id }, `Mesa ${mesaAlvo.identificacao}`);
   }
 
   function escolherMesa(id: string) {

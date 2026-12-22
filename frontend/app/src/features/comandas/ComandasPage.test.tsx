@@ -2,11 +2,13 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fluxoControlavel, json, renderEm, sessaoJson, stubRede } from "../../test-utils";
+import { lerFila, processar, reiniciarFilaParaTestes } from "../fila/fila";
 import { acharMesaPorNumero, combinaBusca, nomeExibido, paraComanda, tempoDecorrido } from "./tipos";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  reiniciarFilaParaTestes();
 });
 
 const base = { "POST /refresh": json(sessaoJson()) };
@@ -295,6 +297,7 @@ describe("new comanda", () => {
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/novo"));
     expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toEqual({
+      id: expect.any(String),
       identificacao: null,
       mesaId: "m4",
       pessoas: null,
@@ -418,11 +421,73 @@ describe("new comanda", () => {
 
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toEqual({
+        id: expect.any(String),
         identificacao: "Comanda 7",
         mesaId: null,
         pessoas: null,
       }),
     );
+  });
+
+  it("opening with no signal waits in the queue under the id the client made, then goes when the signal returns", async () => {
+    const chamadas = stubRede({
+      ...base,
+      "GET /comandas": json([]),
+      "GET /mesas": json([]),
+      "POST /comandas": json(comanda(1, { id: "novo", identificacao: "Comanda 7" }), { status: 201 }),
+    });
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      await renderEm("/salao");
+      const folha = await abrirFolha();
+      await userEvent.click(within(folha).getByRole("button", { name: "7" }));
+      await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
+
+      await waitFor(() => expect(lerFila()).toHaveLength(1));
+      const acao = lerFila()[0];
+      expect(acao).toMatchObject({ tipo: "abertura", estado: "pendente", titulo: "Comanda 7" });
+      expect(acao?.abertura).toEqual({ identificacao: "Comanda 7", mesaId: null });
+      expect(chamadas.filter((c) => c.path === "/comandas" && c.method === "POST")).toHaveLength(0);
+      expect(screen.queryByRole("dialog", { name: "Nova comanda" })).toBeNull();
+
+      online.mockReturnValue(true);
+      await processar();
+      const envios = chamadas.filter((c) => c.path === "/comandas" && c.method === "POST");
+      expect(envios).toHaveLength(1);
+      expect(envios[0]?.body).toEqual({ id: acao?.id, identificacao: "Comanda 7", mesaId: null, pessoas: null });
+      expect(lerFila()).toEqual([]);
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it("a lost answer queues the opening under the same id it was sent with", async () => {
+    let tentativa = 0;
+    const chamadas = stubRede({
+      ...base,
+      "GET /comandas": json([]),
+      "GET /mesas": json([]),
+      "POST /comandas": () => {
+        tentativa += 1;
+        if (tentativa === 1) {
+          throw new TypeError("network");
+        }
+
+        return json(comanda(1, { id: "novo" }), { status: 201 });
+      },
+    });
+    await renderEm("/salao");
+    const folha = await abrirFolha();
+    await userEvent.click(within(folha).getByRole("button", { name: "7" }));
+    await userEvent.click(within(folha).getByRole("button", { name: "OK" }));
+
+    // The first try is lost; the queue sends the same id again and the server keeps one comanda.
+    const abrirPosts = () => chamadas.filter((c) => c.path === "/comandas" && c.method === "POST");
+    await waitFor(() => expect(abrirPosts()).toHaveLength(2));
+    const ids = abrirPosts().map((c) => (c.body as { id: string }).id);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    await waitFor(() => expect(lerFila()).toEqual([]));
   });
 
   it("gives the comanda a free name", async () => {
@@ -443,6 +508,7 @@ describe("new comanda", () => {
 
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toEqual({
+        id: expect.any(String),
         identificacao: "Ana",
         mesaId: null,
         pessoas: null,
@@ -544,6 +610,7 @@ describe("new comanda window on the computer", () => {
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/comanda/novo"));
     expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toEqual({
+      id: expect.any(String),
       identificacao: null,
       mesaId: "m4",
       pessoas: null,
@@ -570,6 +637,7 @@ describe("new comanda window on the computer", () => {
 
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.path === "/comandas" && c.method === "POST")?.body).toEqual({
+        id: expect.any(String),
         identificacao: "Carlos",
         mesaId: null,
         pessoas: null,

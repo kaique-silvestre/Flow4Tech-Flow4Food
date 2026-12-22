@@ -170,7 +170,7 @@ public sealed class GestaoDeReservas(
                     return new ResultadoDeReservar(ResultadoDeReserva.EstadoInvalido, reserva);
                 }
 
-                var aberta = await comandas.AbrirAsync(request, null, reserva.MesaId, reserva.Pessoas, ct);
+                var aberta = await comandas.AbrirAsync(request, null, reserva.MesaId, reserva.Pessoas, cancellationToken: ct);
                 if (aberta.Resultado != ResultadoDeComanda.Ok || aberta.Comanda is null)
                 {
                     return new ResultadoDeReservar(

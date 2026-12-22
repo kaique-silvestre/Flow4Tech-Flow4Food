@@ -833,17 +833,26 @@ public sealed class PostgresComandasStore : IComandasStore
         return await context.Numeracoes.AsNoTracking().Where(n => n.UnidadeId == unitId && n.DiaOperacional == dia).Select(n => n.Ultimo).SingleAsync(cancellationToken);
     }
 
-    public async Task InserirAsync(Guid organizationId, Comanda comanda, CancellationToken cancellationToken)
+    public async Task<bool> TentarInserirAsync(Guid organizationId, Comanda comanda, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comanda);
         await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
         var estado = RegrasDeComanda.Palavra(comanda.Estado);
-        await context.Database.ExecuteSqlAsync(
+        var linhas = await context.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO comandas (id, organizacao_id, unidade_id, dia_operacional, numero, identificacao, mesa_id, canal, garcom_id, pessoas, estado, aberta_em, fechada_em, taxa_servico_percentual, taxa_servico_removida, versao)
             VALUES ({comanda.Id}, {organizationId}, {comanda.UnidadeId}, {comanda.DiaOperacional}, {comanda.Numero}, {comanda.Identificacao}, {comanda.MesaId}, {comanda.Canal}, {comanda.GarcomId}, {comanda.Pessoas}, {estado}, {comanda.AbertaEm}, {comanda.FechadaEm}, {comanda.TaxaServicoPercentual}, {comanda.TaxaServicoRemovida}, {comanda.Versao})
+            ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
+        return linhas == 1;
+    }
+
+    public async Task<Comanda?> AcharNaOrganizacaoAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        var c = await context.Comandas.AsNoTracking().Where(x => x.Id == comandaId).FirstOrDefaultAsync(cancellationToken);
+        return c is null ? null : ParaComanda(c);
     }
 
     public async Task<Comanda?> AcharAsync(Guid organizationId, Guid unitId, Guid comandaId, CancellationToken cancellationToken)

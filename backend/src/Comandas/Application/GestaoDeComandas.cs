@@ -22,6 +22,25 @@ public enum ResultadoDeComanda
     ForaDoHorario,
 }
 
+/// <summary>Thrown inside the unit of work (so the display number goes back) when the client id was taken by a request that committed first; the public method turns it into the repeat answer.</summary>
+public sealed class AberturaJaFeitaException : InvalidOperationException
+{
+    public AberturaJaFeitaException()
+        : base("Comanda ja aberta com este id.")
+    {
+    }
+
+    public AberturaJaFeitaException(string message)
+        : base(message)
+    {
+    }
+
+    public AberturaJaFeitaException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
 public sealed record ResultadoDeAbrir(ResultadoDeComanda Resultado, Comanda? Comanda = null, int? VersaoAtual = null);
 
 /// <summary>
@@ -43,9 +62,50 @@ public sealed class GestaoDeComandas(
 {
     public const int LimiteDaLista = 200;
 
-    public Task<ResultadoDeAbrir> AbrirAsync(IRequestContext request, string? identificacao, Guid? mesaId, int? pessoas, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// <paramref name="comandaId"/> is the id the client made (the offline queue, ADR-015; a UUID v7, else invalid). It is unique per organization: opening again with the same id by the same waiter in the same unit answers with the
+    /// comanda already opened (whatever its state now) and changes nothing; the id of another waiter or of a sibling unit is invalid; an id that exists only in ANOTHER organization is simply a new id. Two identical requests at once
+    /// are one comanda. Without it the server makes the id.
+    /// </summary>
+    public async Task<ResultadoDeAbrir> AbrirAsync(IRequestContext request, string? identificacao, Guid? mesaId, int? pessoas, Guid? comandaId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (comandaId is { } pedido && !EhUuidV7(pedido))
+        {
+            return new ResultadoDeAbrir(ResultadoDeComanda.Invalido);
+        }
+
+        try
+        {
+            return await AbrirNovaAsync(request, identificacao, mesaId, pessoas, comandaId, cancellationToken);
+        }
+        catch (AberturaJaFeitaException) when (comandaId is { } id)
+        {
+            // Another request with the same id won the race and its comanda is committed now (this unit of work rolled back, and gave the number back): answer as a repeat.
+            return await unitOfWork.ExecuteAsync(
+                request.Organization,
+                async ct => await ResponderRepeticaoAsync(request, id, ct) ?? new ResultadoDeAbrir(ResultadoDeComanda.Invalido),
+                cancellationToken);
+        }
+    }
+
+    private static bool EhUuidV7(Guid id) => id.Version == 7;
+
+    private async Task<ResultadoDeAbrir?> ResponderRepeticaoAsync(IRequestContext request, Guid id, CancellationToken ct)
+    {
+        var existente = await store.AcharNaOrganizacaoAsync(request.Organization.OrganizationId, id, ct);
+        if (existente is null)
+        {
+            return null;
+        }
+
+        return existente.UnidadeId == request.Organization.UnitId && existente.GarcomId == request.UserId
+            ? new ResultadoDeAbrir(ResultadoDeComanda.Ok, existente)
+            : new ResultadoDeAbrir(ResultadoDeComanda.Invalido);
+    }
+
+    private Task<ResultadoDeAbrir> AbrirNovaAsync(IRequestContext request, string? identificacao, Guid? mesaId, int? pessoas, Guid? comandaId, CancellationToken cancellationToken)
+    {
         return unitOfWork.ExecuteAsync(
             request,
             async ct =>
@@ -57,6 +117,11 @@ public sealed class GestaoDeComandas(
                 }
 
                 var org = request.Organization;
+                if (comandaId is { } pedido && await ResponderRepeticaoAsync(request, pedido, ct) is { } repetida)
+                {
+                    return repetida;
+                }
+
                 var agora = clock.UtcNow;
                 if (!await horario.EstaAbertoAsync(org, agora, ct))
                 {
@@ -83,7 +148,7 @@ public sealed class GestaoDeComandas(
                 var dia = await dias.AtualAsync(org, ct);
                 var numero = await store.ProximoNumeroAsync(org.OrganizationId, org.UnitId, dia, ct);
                 var comanda = new Comanda(
-                    EntityId.New().Value,
+                    comandaId ?? EntityId.New().Value,
                     org.UnitId,
                     dia,
                     numero,
@@ -98,7 +163,10 @@ public sealed class GestaoDeComandas(
                     taxa,
                     false,
                     1);
-                await store.InserirAsync(org.OrganizationId, comanda, ct);
+                if (!await store.TentarInserirAsync(org.OrganizationId, comanda, ct))
+                {
+                    throw new AberturaJaFeitaException();
+                }
 
                 var depois = new JsonObject { ["numero"] = numero, ["identificacao"] = comanda.Identificacao, ["taxaServicoPercentual"] = taxa };
                 if (comanda.MesaId is { } mesaUsada)

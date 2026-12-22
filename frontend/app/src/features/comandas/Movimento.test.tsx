@@ -421,21 +421,16 @@ describe("split the bill", () => {
     expect(await folha.findByText("Parte 1")).toBeInTheDocument();
   });
 
-  it("seat mode: the server refusing it (no seats) is explained in words", async () => {
-    await abrir(TODAS, {
-      "POST /comandas/c1/divisao/previa": (c: { body: { modo: string } }) =>
-        c.body.modo === "assento"
-          ? jsonDoContrato("post", "/comandas/{comandaId}/divisao/previa", 400, { codigo: "invalido" })
-          : previa("iguais", [3025, 3025]),
-    });
+  it("the split does not offer 'Por assento' while the launch cannot mark a seat", async () => {
+    await abrir(TODAS, { "POST /comandas/c1/divisao/previa": previa("iguais", [3025, 3025]) });
     const user = userEvent.setup();
     await abrirMenuEEscolher(user, "Dividir a conta");
     const folha = within(await screen.findByRole("dialog", { name: "Dividir a conta" }));
-    await user.click(folha.getByRole("button", { name: "Por assento" }));
-    expect(await folha.findByRole("alert")).toHaveTextContent("assento");
-    expect(folha.getByRole("button", { name: "Confirmar divisão" })).toBeDisabled();
-    await user.click(folha.getByRole("button", { name: "Dividir por item" }));
-    expect(folha.getByRole("button", { name: "Por item" })).toHaveAttribute("aria-pressed", "true");
+    expect(await folha.findByText("Parte 1")).toBeInTheDocument();
+    expect(folha.queryByRole("button", { name: "Por assento" })).toBeNull();
+    for (const modo of ["Iguais", "Por item", "Valores livres", "Percentual"]) {
+      expect(folha.getByRole("button", { name: modo })).toBeInTheDocument();
+    }
   });
 
   it("item mode assigns each item to a part and sends the groups", async () => {

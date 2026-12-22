@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, sessaoJson, stubRede, tokenDe } from "../../test-utils";
 import { entrar, reiniciarSessaoParaTestes, sair } from "../sessao/sessao";
 import {
+  enfileirarAbertura,
   enfileirarCancelamento,
   enfileirarEdicao,
   enfileirarPagamento,
@@ -419,6 +420,105 @@ describe("pending-actions queue", () => {
     await vi.waitFor(() => expect(lerFila()[0]?.estado).toBe("falhou"));
 
     expect(lerFila()[0]?.motivo).toBe("Sem estoque para: Pizza. Não foi enviado.");
+  });
+});
+
+describe("opening a comanda from the queue (ADR-015)", () => {
+  const comandaAberta = (id: string) =>
+    jsonDoContrato("post", "/comandas", 201, {
+      id,
+      unidadeId: "u1",
+      numero: 7,
+      numeroTexto: "#7",
+      identificacao: "Comanda 7",
+      mesaId: null,
+      canal: "salao",
+      garcomId: "conta-1",
+      pessoas: null,
+      estado: "aberta",
+      taxaServicoPercentual: 10,
+      taxaServicoRemovida: false,
+      versao: 1,
+      abertaEm: new Date().toISOString(),
+      observacao: null,
+    });
+  const abrir = (id: string) =>
+    enfileirarAbertura({
+      comandaId: id,
+      abertura: { identificacao: "Comanda 7", mesaId: null },
+      titulo: "Comanda 7",
+      detalhe: "Abre quando a conexão voltar",
+    });
+
+  it("waits with no signal and opens under the id the client made when the signal returns", async () => {
+    const chamadas = stubRede({ "POST /comandas": comandaAberta("k1") });
+    online(false);
+
+    abrir("k1");
+    await processar();
+    expect(lerFila().map((a) => [a.id, a.tipo, a.estado])).toEqual([["k1", "abertura", "pendente"]]);
+    expect(chamadas).toHaveLength(0);
+
+    online(true);
+    await processar();
+    await vi.waitFor(() => expect(lerFila()).toEqual([]));
+    expect(chamadas).toHaveLength(1);
+    expect(chamadas[0]?.body).toEqual({ id: "k1", identificacao: "Comanda 7", mesaId: null, pessoas: null });
+  });
+
+  it("a lost answer is a repeat: the same id goes again and the server keeps one comanda", async () => {
+    let tentativa = 0;
+    const chamadas = stubRede({
+      "POST /comandas": () => {
+        tentativa += 1;
+        if (tentativa === 1) {
+          throw new TypeError("network");
+        }
+
+        return comandaAberta("k1");
+      },
+    });
+
+    abrir("k1");
+    await vi.waitFor(() => expect(lerFila()[0]).toMatchObject({ estado: "pendente", motivo: "Aguardando conexão" }));
+
+    tentarAgora("k1");
+    await vi.waitFor(() => expect(lerFila()).toEqual([]));
+    expect(chamadas.map((c) => (c.body as { id: string }).id)).toEqual(["k1", "k1"]);
+  });
+
+  it("survives a reload and keeps the same id", async () => {
+    online(false);
+    abrir("k1");
+
+    recarregarFilaParaTestes();
+
+    expect(lerFila()[0]).toMatchObject({
+      id: "k1",
+      tipo: "abertura",
+      abertura: { identificacao: "Comanda 7", mesaId: null },
+    });
+  });
+
+  it.each([
+    [409, "mesas-desligadas", "não usa mesas"],
+    [409, "fora-do-horario", "fora do horário"],
+    [403, undefined, "permissão"],
+    [400, "invalido", "não foi aceita"],
+  ])("keeps a refused opening (%i %s) as not sent, with the reason", async (status, codigo, trecho) => {
+    stubRede({ "POST /comandas": json(codigo ? { codigo } : {}, { status }) });
+
+    abrir("k1");
+    await vi.waitFor(() => expect(lerFila()[0]?.estado).toBe("falhou"));
+    expect(lerFila()[0]?.motivo?.toLowerCase()).toContain(trecho.toLowerCase());
+  });
+
+  it("holds an opening back on a server error and tries again", async () => {
+    stubRede({ "POST /comandas": new Response(null, { status: 503 }) });
+
+    abrir("k1");
+
+    await vi.waitFor(() => expect(lerFila()[0]).toMatchObject({ estado: "pendente", tentativas: 1 }));
   });
 });
 

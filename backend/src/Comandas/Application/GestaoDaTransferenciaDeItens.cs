@@ -205,7 +205,11 @@ public sealed class GestaoDaTransferenciaDeItens(
                     origem.TaxaServicoPercentual,
                     origem.TaxaServicoRemovida,
                     2);
-                await comandas.InserirAsync(org.OrganizationId, nova, ct);
+                if (!await comandas.TentarInserirAsync(org.OrganizationId, nova, ct))
+                {
+                    throw new InvalidOperationException("A comanda nova nasce com id do servidor; colisao nao e esperada.");
+                }
+
                 var movidos = await MoverAsync(request, itemIds!, nova.Id, nova.Versao, ct);
                 var valor = itens.Where(i => itemIds!.Contains(i.Id)).Sum(i => i.ValorDeTabelaCentavos);
 

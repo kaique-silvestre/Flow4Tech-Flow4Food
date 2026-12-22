@@ -36,8 +36,8 @@ internal sealed record ComandaDto(
 /// <summary>The last item still launched on a comanda: product name, quantity of the line and when its round was sent.</summary>
 internal sealed record UltimoItemDto(string Nome, int Quantidade, DateTimeOffset LancadoEm);
 
-/// <summary>Every field is optional on purpose: a comanda opens with a number only. Unit, waiter and channel never come from the body.</summary>
-internal sealed record AbrirComandaRequest(string? Identificacao, Guid? MesaId, int? Pessoas);
+/// <summary>Every field is optional on purpose: a comanda opens with a number only. Unit, waiter and channel never come from the body. <c>Id</c> is the id the offline queue made (ADR-015): the same id again answers with the comanda already opened.</summary>
+internal sealed record AbrirComandaRequest(string? Identificacao, Guid? MesaId, int? Pessoas, Guid? Id = null);
 
 /// <summary>An option chosen for an item; name and price were copied when it was launched.</summary>
 internal sealed record OpcaoDoItemDto(Guid OpcaoId, Guid GrupoId, string Nome, long PrecoCentavos);
@@ -158,7 +158,7 @@ internal static class ComandasEndpoints
 
         app.MapPost("/comandas", async (AbrirComandaRequest body, RequestContextAccessor request, GestaoDeComandas comandas, CancellationToken cancellationToken) =>
             {
-                var r = await comandas.AbrirAsync(request, body.Identificacao, body.MesaId, body.Pessoas, cancellationToken);
+                var r = await comandas.AbrirAsync(request, body.Identificacao, body.MesaId, body.Pessoas, body.Id, cancellationToken);
                 return r.Resultado == ResultadoDeComanda.Ok ? Results.Json(Dto(r.Comanda!), statusCode: StatusCodes.Status201Created) : Erro(r);
             })
             .WithName("abrirComanda")

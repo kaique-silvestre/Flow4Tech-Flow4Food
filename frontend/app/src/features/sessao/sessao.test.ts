@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, sessaoJson, stubRede, tokenDe } from "../../test-utils";
-import { api, destinoDaSessao, entrar, lerSessao, reiniciarSessaoParaTestes, renovar, restaurar, sair } from "./sessao";
+import {
+  api,
+  contaDaSessao,
+  destinoDaSessao,
+  entrar,
+  lerSessao,
+  reiniciarSessaoParaTestes,
+  renovar,
+  restaurar,
+  sair,
+} from "./sessao";
 
 beforeEach(() => {
   reiniciarSessaoParaTestes();
@@ -131,6 +141,102 @@ describe("single refresh", () => {
 
     expect(response.status).toBe(401);
     expect(lerSessao().status).toBe("anonima");
+  });
+});
+
+describe("reload without signal (ADR-015, ADR-010)", () => {
+  const semRede = () =>
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("network");
+    });
+
+  async function entrarERecarregar() {
+    stubRede({ "POST /login": json(sessaoJson({ accessToken: tokenDe("conta-1") })) });
+    await entrar({ email: "a@b.test", senha: "x" });
+    reiniciarSessaoParaTestes(true);
+  }
+
+  it("keeps a remembered session in the app when the refresh cannot be asked, with no token", async () => {
+    await entrarERecarregar();
+    semRede();
+
+    await restaurar();
+
+    expect(lerSessao()).toMatchObject({ status: "ativa", offline: true, accessToken: "", contaId: "conta-1" });
+    expect(destinoDaSessao(lerSessao())).toBe("/salao");
+    expect(contaDaSessao()).toBe("conta-1");
+  });
+
+  it("stores who and where, never a token", async () => {
+    await entrarERecarregar();
+
+    const guardado = window.localStorage.getItem("f4.sessao.v1") ?? "";
+    expect(guardado).toContain("conta-1");
+    expect(guardado).not.toContain(tokenDe("conta-1"));
+    expect(JSON.stringify(window.sessionStorage)).not.toContain(tokenDe("conta-1"));
+  });
+
+  it("goes to the sign-in screen when nothing is remembered", async () => {
+    semRede();
+
+    await restaurar();
+
+    expect(lerSessao().status).toBe("anonima");
+  });
+
+  it("goes to the sign-in screen when the remembered session is too old", async () => {
+    await entrarERecarregar();
+    const marca = JSON.parse(window.localStorage.getItem("f4.sessao.v1") ?? "{}") as { em: number };
+    window.localStorage.setItem("f4.sessao.v1", JSON.stringify({ ...marca, em: Date.now() - 9 * 60 * 60 * 1000 }));
+    semRede();
+
+    await restaurar();
+
+    expect(lerSessao().status).toBe("anonima");
+  });
+
+  it("a refused refresh is the end: the remembered session is forgotten and the app is not entered", async () => {
+    await entrarERecarregar();
+    stubRede({ "POST /refresh": new Response(null, { status: 401 }) });
+
+    await restaurar();
+
+    expect(lerSessao().status).toBe("anonima");
+    expect(window.localStorage.getItem("f4.sessao.v1")).toBeNull();
+  });
+
+  it("signing out forgets the remembered session", async () => {
+    stubRede({ "POST /login": json(sessaoJson()), "POST /logout": new Response(null, { status: 204 }) });
+    await entrar({ email: "a@b.test", senha: "x" });
+    expect(window.localStorage.getItem("f4.sessao.v1")).not.toBeNull();
+
+    await sair();
+
+    expect(window.localStorage.getItem("f4.sessao.v1")).toBeNull();
+  });
+
+  it("does not remember a session that still owes a password change or a unit", async () => {
+    stubRede({ "POST /login": json(sessaoJson({ deveTrocarSenha: true })) });
+    await entrar({ email: "a@b.test", senha: "x" });
+
+    expect(window.localStorage.getItem("f4.sessao.v1")).toBeNull();
+  });
+
+  it("sends no Authorization header while offline-restored and renews the real session when the signal returns", async () => {
+    await entrarERecarregar();
+    semRede();
+    await restaurar();
+    const chamadas = stubRede({
+      "GET /unidades": json([]),
+      "POST /refresh": json(sessaoJson({ accessToken: tokenDe("conta-1") })),
+    });
+
+    await api.GET("/unidades");
+    expect(chamadas[0]?.headers.get("Authorization")).toBeNull();
+
+    expect(await renovar()).toBe(true);
+    expect(lerSessao()).toMatchObject({ status: "ativa", accessToken: tokenDe("conta-1") });
+    expect((lerSessao() as { offline?: boolean }).offline).toBeUndefined();
   });
 });
 

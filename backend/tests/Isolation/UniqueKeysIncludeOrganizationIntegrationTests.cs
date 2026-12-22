@@ -5,13 +5,13 @@ namespace Flow4Tech.Isolation.Tests;
 /// <summary>
 /// F4-0248 (Fix 5), static guard over the REAL schema: a unique index or constraint on a table of an organization that does not name <c>organizacao_id</c> is a key shared by every organization, and an insert
 /// that collides with a row the RLS hides answers differently from a new value (500, 409 "in use"): it tells one organization that a value exists in another. The only keys without the organization are the
-/// primary key on a server-generated <c>id</c> (nobody chooses it) and the short, written list below. The ids a device chooses (<see cref="ClientChosenIds"/>) must have the composite key of migration 0310.
+/// primary key on a server-generated <c>id</c> (nobody chooses it) and the short, written list below. The ids a device chooses (<see cref="ClientChosenIds"/>) must have the composite key of migration 0310 (comandas: 0345).
 /// </summary>
 [Collection(PostgresDefinition.Name)]
 public sealed class UniqueKeysIncludeOrganizationIntegrationTests(PostgresFixture postgres)
 {
-    /// <summary>Tables whose id is chosen by the client (migration 0310): their primary key must be (organizacao_id, id).</summary>
-    private static readonly string[] ClientChosenIds = ["pagamentos", "vouchers", "lancamentos_fiado", "divisoes", "rodadas"];
+    /// <summary>Tables whose id is chosen by the client (migrations 0310 and 0345): their primary key must be (organizacao_id, id).</summary>
+    private static readonly string[] ClientChosenIds = ["pagamentos", "vouchers", "lancamentos_fiado", "divisoes", "rodadas", "comandas"];
 
     /// <summary>(table, columns of the key) -> why a key without the organization is right. Short on purpose: a new entry needs a reason.</summary>
     private static readonly Dictionary<(string Table, string Columns), string> Exceptions = new()
@@ -97,7 +97,7 @@ public sealed class UniqueKeysIncludeOrganizationIntegrationTests(PostgresFixtur
             }
 
             var why = primary && ClientChosenIds.Contains(table)
-                ? "the id is chosen by the device: the primary key must be (organizacao_id, id), migration 0310"
+                ? "the id is chosen by the device: the primary key must be (organizacao_id, id), migrations 0310 and 0345"
                 : "unique key without organizacao_id: a value of another organization collides here and the answer tells it";
             violations.Add($"{table}: {index} ({columns}) {why}");
         }

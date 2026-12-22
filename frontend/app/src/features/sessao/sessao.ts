@@ -15,12 +15,24 @@ export type EstadoDaSessao =
       deveTrocarSenha: boolean;
       requerSelecaoDeUnidade: boolean;
       unidadeAtivaId: string | null;
+      /**
+       * Set only after a reload without signal (ADR-015, ADR-010): the refresh could not be asked, the session was not refused, and the device remembers who was signed in (the remembered marker,
+       * never a token). There is no access token (`accessToken` is empty), so nothing goes to the server until the refresh works again; the app shows what the device holds and the queue waits.
+       */
+      offline?: boolean;
+      /** The account, kept only while `offline` (the token that names it is not there). */
+      contaId?: string;
     };
 
 const CSRF = { "X-F4T-Csrf": "1" } as const;
 
 let estado: EstadoDaSessao = { status: "desconhecida" };
 const ouvintes = new Set<() => void>();
+/** What the device remembers of a session between reloads: who and where, never a token (ADR-010: the access token lives only in memory, the refresh only in the HttpOnly cookie). */
+const CHAVE_MARCA = "f4.sessao.v1";
+/** How long a remembered session may be used without the server confirming it. */
+const VALIDADE_DA_MARCA_MS = 8 * 60 * 60 * 1000;
+const ESPERA_DA_VOLTA_MS = 5000;
 let renovando: Promise<boolean> | null = null;
 let restaurando: Promise<void> | null = null;
 
@@ -72,9 +84,58 @@ export function useDescartadas(): number {
   );
 }
 
+function lerMarca(): { contaId: string; unidadeAtivaId: string | null; em: number } | null {
+  try {
+    const m = JSON.parse(window.localStorage.getItem(CHAVE_MARCA) ?? "null") as unknown;
+    if (typeof m !== "object" || m === null) {
+      return null;
+    }
+
+    const { contaId, unidadeAtivaId, em } = m as Record<string, unknown>;
+    if (typeof contaId !== "string" || contaId === "" || typeof em !== "number") {
+      return null;
+    }
+
+    if (Date.now() - em > VALIDADE_DA_MARCA_MS || em > Date.now() + 60_000) {
+      return null;
+    }
+
+    return { contaId, unidadeAtivaId: typeof unidadeAtivaId === "string" ? unidadeAtivaId : null, em };
+  } catch {
+    return null;
+  }
+}
+
+function guardarMarca(e: EstadoDaSessao) {
+  try {
+    if (e.status !== "ativa") {
+      window.localStorage.removeItem(CHAVE_MARCA);
+      return;
+    }
+
+    if (e.offline) {
+      return;
+    }
+
+    const contaId = contaDoToken(e.accessToken);
+    if (contaId === null || e.deveTrocarSenha || e.requerSelecaoDeUnidade) {
+      window.localStorage.removeItem(CHAVE_MARCA);
+      return;
+    }
+
+    window.localStorage.setItem(
+      CHAVE_MARCA,
+      JSON.stringify({ contaId, unidadeAtivaId: e.unidadeAtivaId, em: Date.now() }),
+    );
+  } catch {
+    // Private mode: a reload without signal then goes to the sign-in screen, as before.
+  }
+}
+
 function definir(novo: EstadoDaSessao) {
   const anterior = estado.status;
   estado = novo;
+  guardarMarca(novo);
   if (novo.status === "ativa") {
     for (const acao of aoAtivar) {
       acao();
@@ -134,7 +195,7 @@ function comCabecalhos(request: Request): Request {
     headers.set("X-F4T-Csrf", CSRF["X-F4T-Csrf"]);
   }
 
-  if (estado.status === "ativa") {
+  if (estado.status === "ativa" && estado.accessToken !== "") {
     headers.set("Authorization", `Bearer ${estado.accessToken}`);
   }
 
@@ -180,10 +241,43 @@ export function restaurar(): Promise<void> {
 
     await renovar();
     if (estado.status === "desconhecida") {
-      definir({ status: "anonima" });
+      // The refresh was not refused (that would have ended the session): there was no way to ask (no signal, server down). A remembered session keeps the person in the app, read-only until it renews.
+      const marca = lerMarca();
+      if (marca === null) {
+        definir({ status: "anonima" });
+        return;
+      }
+
+      definir({
+        status: "ativa",
+        accessToken: "",
+        expiraEm: 0,
+        deveTrocarSenha: false,
+        requerSelecaoDeUnidade: false,
+        unidadeAtivaId: marca.unidadeAtivaId,
+        offline: true,
+        contaId: marca.contaId,
+      });
+      voltarQuandoPuder();
     }
   })();
   return restaurando;
+}
+
+/** A session restored without signal asks for the real one again when the signal returns (and every few seconds meanwhile). */
+function voltarQuandoPuder() {
+  const tentar = () => {
+    if (estado.status !== "ativa" || !estado.offline) {
+      window.removeEventListener("online", tentar);
+      window.clearInterval(relogio);
+      return;
+    }
+
+    void renovar();
+  };
+
+  const relogio = window.setInterval(tentar, ESPERA_DA_VOLTA_MS);
+  window.addEventListener("online", tentar);
 }
 
 export type ResultadoDeEntrada =
@@ -244,7 +338,7 @@ export function aceitarSessao(r: SessaoResponse) {
 }
 
 export function definirUnidadeAtiva(unidadeId: string) {
-  if (estado.status === "ativa") {
+  if (estado.status === "ativa" && !estado.offline) {
     definir({ ...estado, unidadeAtivaId: unidadeId, requerSelecaoDeUnidade: false });
   }
 }
@@ -255,8 +349,12 @@ export function contaDaSessao(): string | null {
     return null;
   }
 
+  return estado.offline ? (estado.contaId ?? null) : contaDoToken(estado.accessToken);
+}
+
+function contaDoToken(accessToken: string): string | null {
   try {
-    const corpo = estado.accessToken.split(".")[1];
+    const corpo = accessToken.split(".")[1];
     if (!corpo) {
       return null;
     }
@@ -298,8 +396,16 @@ export function destinoDaSessao(
   return e.requerSelecaoDeUnidade ? "/salao/unidade" : "/salao";
 }
 
-/** Test seam: forget everything (a fresh device). */
-export function reiniciarSessaoParaTestes() {
+/** Test seam: forget everything (a fresh device), or with `reload` only what a page reload loses (the remembered marker stays in the storage). */
+export function reiniciarSessaoParaTestes(reload = false) {
+  if (!reload) {
+    try {
+      window.localStorage.removeItem(CHAVE_MARCA);
+    } catch {
+      // Nothing to forget.
+    }
+  }
+
   estado = { status: "desconhecida" };
   descartadas = 0;
   renovando = null;

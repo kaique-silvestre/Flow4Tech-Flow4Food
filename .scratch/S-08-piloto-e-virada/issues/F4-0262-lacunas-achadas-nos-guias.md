@@ -6,15 +6,15 @@
 
 **Nature:** mixed
 
-**Status:** em andamento (parte A, menus e permissões, integrada; parte B: offline, fiado, assento)
+**Status:** done ("Por assento" escondido até o lançamento marcar o assento; perfis de fábrica sem mudança, decisão do dono)
 
 - [x] Comissões: o menu exige `equipe:ver`, então Financeiro (paga) e Garçom (vê as próprias) não chegam à tela (confirmado no código)
 - [x] Caixa vê "Estornar pagamento", mas o perfil não tem a permissão e o servidor recusa
 - [x] Celular: "Mais" não leva a Relatórios, Resumo do dia, Dashboard, Clientes, Promoções, Equipe nem Calendário
-- [ ] Abrir comanda sem internet não entra na fila, ao contrário do ADR-015
-- [ ] Recarregar sem internet leva à tela de entrada, sem como entrar
-- [ ] Caixa pode vender fiado, mas "Fechar conta" não deixa escolher o cliente
-- [ ] "Por assento" aparece na divisão, mas o lançamento não marca assento
+- [x] Abrir comanda sem internet não entra na fila, ao contrário do ADR-015
+- [x] Recarregar sem internet leva à tela de entrada, sem como entrar
+- [x] Caixa pode vender fiado, mas "Fechar conta" não deixa escolher o cliente
+- [x] "Por assento" aparece na divisão, mas o lançamento não marca assento
 - [x] Gerente não altera o preço de um produto existente
 - [x] Estoquista e Financeiro entram em Comandas e recebem aviso de falta de permissão
 

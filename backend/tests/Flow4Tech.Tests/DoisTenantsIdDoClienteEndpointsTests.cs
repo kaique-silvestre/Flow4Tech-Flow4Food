@@ -174,6 +174,58 @@ public sealed partial class DoisTenantsEndpointsTests
     }
 
     [Fact]
+    public async Task A_comanda_id_that_exists_in_another_organization_opens_like_a_new_id_and_the_others_comanda_stays_unchanged()
+    {
+        await using var api = Api();
+        using var client = api.CreateClient();
+        var a = await NewTenantAsync(api);
+        var b = await NewTenantAsync(api);
+        var c = await NewTenantAsync(api);
+        var casaA = await AbrirCasaAsync(client, a);
+        var casaB = await AbrirCasaAsync(client, b);
+        var casaC = await AbrirCasaAsync(client, c);
+        var id = Guid.CreateVersion7();
+        using (var emB = await SendAsync(client, HttpMethod.Post, "/comandas", casaB.Token, new { id, identificacao = "Mesa do B" }))
+        {
+            Assert.Equal(HttpStatusCode.Created, emB.StatusCode);
+        }
+
+        var antesB = await FotografiaDaComandaAsync(b, id);
+
+        // Same shape of request for a colliding id (in A) and for a brand-new id (in C, a third organization): the answers must be indistinguishable.
+        var colidida = await LerAsync(await SendAsync(client, HttpMethod.Post, "/comandas", casaA.Token, new { id }));
+        var nova = await LerAsync(await SendAsync(client, HttpMethod.Post, "/comandas", casaC.Token, new { id = Guid.CreateVersion7() }));
+
+        Assert.Equal(HttpStatusCode.Created, nova.Status);
+        Assert.Equal(nova.Status, colidida.Status);
+        Assert.Equal(nova.Cabecalhos, colidida.Cabecalhos);
+        Assert.Equal(nova.Corpo, colidida.Corpo);
+        Assert.Equal(antesB, await FotografiaDaComandaAsync(b, id));
+        Assert.Equal(1L, await ContarAsync(a, "comandas WHERE id = @i", ("i", id)));
+        Assert.Equal(1L, await ContarAsync(b, "comandas WHERE id = @i AND identificacao = 'Mesa do B'", ("i", id)));
+        Assert.Equal(1L, await ContarAsync(a, "auditoria_registros WHERE acao = 'comanda:abrir' AND objeto_id = @i", ("i", id.ToString("D"))));
+
+        // And the same id sent to both organizations at the same moment: each records its own comanda.
+        var s = Guid.CreateVersion7();
+        var juntas = await Task.WhenAll(SendAsync(client, HttpMethod.Post, "/comandas", casaA.Token, new { id = s }), SendAsync(client, HttpMethod.Post, "/comandas", casaB.Token, new { id = s }));
+        Assert.All(juntas, x => Assert.Equal(HttpStatusCode.Created, x.StatusCode));
+        foreach (var resposta in juntas)
+        {
+            resposta.Dispose();
+        }
+
+        Assert.Equal((1L, 1L), (await ContarAsync(a, "comandas WHERE id = @i", ("i", s)), await ContarAsync(b, "comandas WHERE id = @i", ("i", s))));
+    }
+
+    private async Task<string> FotografiaDaComandaAsync(Tenant tenant, Guid comanda) =>
+        (await QueryAsync(
+            tenant,
+            "SELECT coalesce((SELECT row_to_json(c)::text FROM comandas c WHERE c.id = @i), 'ausente') || '|' || (SELECT count(*) FROM comandas)"
+            + " || '|' || (SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:abrir') || '|' || (SELECT count(*) FROM outbox_eventos WHERE tipo = 'comanda.aberta')",
+            r => r.GetString(0),
+            ("i", comanda))).Single();
+
+    [Fact]
     public async Task A_refund_of_a_payment_whose_id_exists_in_both_organizations_reaches_only_the_callers_payment()
     {
         await using var api = Api();

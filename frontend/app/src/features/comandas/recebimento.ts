@@ -5,6 +5,8 @@ export interface MetodoDeRecebimento {
   id: string;
   nome: string;
   dinheiro: boolean;
+  /** The method that sells on credit (`conta-credito`): each line needs the customer who will owe it. */
+  fiado?: boolean;
 }
 
 /** One line of the receipt: one method, once. `digitos` empty means "what is left" (the first such line takes it). */
@@ -13,11 +15,14 @@ export interface LinhaDeRecebimento {
   pagamentoId: string;
   metodoId: string;
   digitos: string;
+  /** The customer of a fiado line (the server takes the debt on this account). */
+  clienteId?: string | null;
 }
 
 export type ProblemaDoRecebimento =
   | { tipo: "sem-valor"; metodoId: string }
   | { tipo: "excede" }
+  | { tipo: "fiado-sem-cliente"; metodoId: string }
   | { tipo: "dinheiro-sem-saldo"; metodoId: string };
 
 export interface CalculoDoRecebimento {
@@ -48,6 +53,7 @@ export function calcularRecebimento(
   alvoCentavos: number,
 ): CalculoDoRecebimento {
   const ehDinheiro = (l: LinhaDeRecebimento) => metodos.find((m) => m.id === l.metodoId)?.dinheiro ?? false;
+  const ehFiado = (l: LinhaDeRecebimento) => metodos.find((m) => m.id === l.metodoId)?.fiado ?? false;
   const digitadas = linhas.map((l) => (l.digitos === "" ? null : centsFromDigits(l.digitos)));
   const somaDigitadas = digitadas.reduce<number>((soma, v) => soma + (v ?? 0), 0);
   const primeiraVazia = digitadas.indexOf(null);
@@ -72,6 +78,8 @@ export function calcularRecebimento(
     problema = { tipo: "sem-valor", metodoId: linhas[zerada]?.metodoId ?? "" };
   } else if (naoDinheiro > alvoCentavos) {
     problema = { tipo: "excede" };
+  } else if (linhas.some((l) => ehFiado(l) && !l.clienteId)) {
+    problema = { tipo: "fiado-sem-cliente", metodoId: linhas.find((l) => ehFiado(l) && !l.clienteId)?.metodoId ?? "" };
   } else {
     const dinheiro = linhas.find(ehDinheiro);
     if (dinheiro && dinheiroAplicado <= 0) {
@@ -184,6 +192,10 @@ export function textoDoRecebimento(status: number, codigo: string | undefined): 
         return "O valor passa do que falta nesta parte. Atualizamos a conta; confira os valores.";
       case "divisao-invalida":
         return "A conta mudou depois de dividida. Divida de novo ou receba a conta toda.";
+      case "cliente-indisponivel":
+        return "Este cliente não pode ficar com fiado agora. Escolha outro cliente ou outro método.";
+      case "limite-excedido":
+        return "O fiado deste cliente passaria do limite. Diminua o valor, escolha outro cliente ou outro método.";
       case "metodo-inativo":
         return "Um dos métodos foi desativado. Troque o método e receba de novo.";
       case "sem-saldo":
@@ -193,6 +205,10 @@ export function textoDoRecebimento(status: number, codigo: string | undefined): 
       default:
         break;
     }
+  }
+
+  if (status === 404 && codigo === "cliente-nao-encontrado") {
+    return "Cliente não encontrado. Escolha o cliente de novo.";
   }
 
   if (status === 400) {
@@ -210,6 +226,8 @@ export function textoDoProblema(p: ProblemaDoRecebimento, metodos: readonly Meto
       return `Informe o valor de ${nome(p.metodoId)} ou tire o método.`;
     case "excede":
       return "Os métodos passam do que falta. Diminua um valor.";
+    case "fiado-sem-cliente":
+      return `Escolha o cliente de ${nome(p.metodoId)}.`;
     case "dinheiro-sem-saldo":
       return "Os outros métodos já cobrem tudo. Tire o dinheiro ou diminua os outros.";
   }

@@ -3790,6 +3790,8 @@ export interface components {
             mesaId: null | string;
             /** Format: int32 */
             pessoas: null | number | string;
+            /** Format: uuid */
+            id?: null | string;
         };
         AbrirTurnoRequest: {
             /** Format: int64 */

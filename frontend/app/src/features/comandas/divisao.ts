@@ -4,9 +4,12 @@ import type { ItemDaConta } from "./rodada";
 
 export type ModoDaDivisao = "iguais" | "assento" | "item" | "valores" | "percentual";
 
+/**
+ * The ways the split sheet offers. "Por assento" (`assento`) is left out on purpose: the server splits by seat, but launching an item has no way to mark a seat yet, so the mode could only answer
+ * "no seats". It comes back here when the launch sets the seat (the server already accepts `assento` on each launched item).
+ */
 export const MODOS_DA_DIVISAO: readonly { modo: ModoDaDivisao; rotulo: string }[] = [
   { modo: "iguais", rotulo: "Iguais" },
-  { modo: "assento", rotulo: "Por assento" },
   { modo: "item", rotulo: "Por item" },
   { modo: "valores", rotulo: "Valores livres" },
   { modo: "percentual", rotulo: "Percentual" },

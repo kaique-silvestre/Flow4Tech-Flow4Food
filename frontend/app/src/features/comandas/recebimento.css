@@ -558,3 +558,18 @@
     min-height: 44px;
   }
 }
+
+/* The customer who owes a fiado line: the search under the lines, then the chosen name with "Trocar". */
+.rc-fiado {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin-top: var(--f4-space-3);
+}
+
+.rc-fiado-escolhido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+  margin: var(--f4-space-3) 0 0;
+}

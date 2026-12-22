@@ -355,6 +355,113 @@ public sealed partial class ComandasEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Opening_with_the_same_client_id_twice_is_one_comanda_and_another_waiters_id_is_refused()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var id = Guid.CreateVersion7();
+
+        var first = await OpenAsync(client, t.Garcom, new { id });
+        var again = await OpenAsync(client, t.Garcom, new { id });
+
+        Assert.Equal(id, first.Id);
+        Assert.Equal(first.Id, again.Id);
+        Assert.Equal(first.Numero, again.Numero);
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM comandas", r => r.GetInt64(0))).Single());
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:abrir'", r => r.GetInt64(0))).Single());
+
+        using var other = await SendAsync(client, HttpMethod.Post, "/comandas", t.Garcom2, new { id });
+        Assert.Equal(HttpStatusCode.BadRequest, other.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_client_id_that_is_not_a_uuid_v7_is_refused_and_nothing_is_written()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+
+        foreach (var id in new[] { Guid.NewGuid(), Guid.Empty })
+        {
+            using var response = await SendAsync(client, HttpMethod.Post, "/comandas", t.Garcom, new { id });
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Equal(0L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM comandas", r => r.GetInt64(0))).Single());
+    }
+
+    [Fact]
+    public async Task Replaying_the_opening_of_a_comanda_that_is_closed_now_answers_with_it_as_it_is_and_opens_nothing()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var id = Guid.CreateVersion7();
+        var aberta = await OpenAsync(client, t.Garcom, new { id });
+        await using (var source = NpgsqlDataSource.Create(_appConnection))
+        await using (var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA)))
+        {
+            await Exec(tx, "UPDATE comandas SET estado = 'fechada', fechada_em = now(), versao = versao + 1");
+            await tx.CommitAsync();
+        }
+
+        var repetida = await OpenAsync(client, t.Garcom, new { id });
+
+        Assert.Equal((aberta.Id, aberta.Numero, "fechada"), (repetida.Id, repetida.Numero, repetida.Estado));
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM comandas", r => r.GetInt64(0))).Single());
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:abrir'", r => r.GetInt64(0))).Single());
+    }
+
+    [Fact]
+    public async Task A_client_id_that_exists_in_a_sibling_unit_of_the_same_organization_is_refused_like_another_waiters()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var id = Guid.CreateVersion7();
+        await using (var source = NpgsqlDataSource.Create(_appConnection))
+        await using (var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA2)))
+        {
+            await Exec(
+                tx,
+                "INSERT INTO comandas (id, organizacao_id, unidade_id, dia_operacional, numero, identificacao, canal, garcom_id, estado, aberta_em, taxa_servico_percentual, taxa_servico_removida, versao) VALUES (@i, @o, @u, current_date, 1, 'Praia', 'salao', @g, 'aberta', now(), 10, false, 1)",
+                ("i", id),
+                ("o", OrgA),
+                ("u", UnitA2),
+                ("g", Garcom));
+            await tx.CommitAsync();
+        }
+
+        using var response = await SendAsync(client, HttpMethod.Post, "/comandas", t.Garcom, new { id });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA2, "SELECT count(*) FROM comandas", r => r.GetInt64(0))).Single());
+        Assert.Equal(0L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM comandas WHERE unidade_id = '" + UnitA.ToString("D") + "'", r => r.GetInt64(0))).Single());
+    }
+
+    [Fact]
+    public async Task Identical_openings_sent_at_once_are_one_comanda_one_audit_record_and_every_answer_is_the_same_comanda()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var id = Guid.CreateVersion7();
+
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            using var response = await SendAsync(client, HttpMethod.Post, "/comandas", t.Garcom, new { id });
+            return (response.StatusCode, Body: response.StatusCode == HttpStatusCode.Created ? await response.Content.ReadFromJsonAsync<ComandaBody>() : null);
+        }));
+
+        Assert.All(respostas, r => Assert.Equal(HttpStatusCode.Created, r.StatusCode));
+        Assert.All(respostas, r => Assert.Equal((id, 1), (r.Body!.Id, r.Body.Numero)));
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM comandas", r => r.GetInt64(0))).Single());
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'comanda:abrir'", r => r.GetInt64(0))).Single());
+        Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT ultimo FROM comanda_numeracao", r => (long)r.GetInt32(0))).Single());
+    }
+
+    [Fact]
     public async Task The_number_restarts_at_one_on_the_next_operating_day_and_not_before_the_rollover()
     {
         var days = new DayClock();
