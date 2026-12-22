@@ -1,0 +1,67 @@
+/* Funcionalidades (F4-0283): only the tokens of the design system. */
+.fn-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  max-width: 880px;
+}
+
+.fn-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fn-lista li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 11rem auto;
+  align-items: center;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.fn-lista li > :nth-child(2) {
+  justify-self: start;
+}
+
+/* The row already names the feature: the switch keeps its accessible name, shown only to assistive technology, so every switch sits in the same column. */
+.fn-lista li > .f4-switch .f4-switch-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fn-planos {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fn-planos legend {
+  padding: 0;
+  margin-bottom: var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.fn-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: var(--f4-space-3);
+}
+
+.fn-afetadas {
+  margin: 0 0 var(--f4-space-3);
+  font-weight: 600;
+}

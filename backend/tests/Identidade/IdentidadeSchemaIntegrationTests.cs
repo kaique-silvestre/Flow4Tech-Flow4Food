@@ -207,6 +207,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
 
         Assert.Equal(
             [
+                "app_plano_da_organizacao",
                 "estoque_organizacoes_com_alerta",
                 "estoque_registrar_organizacao_com_alerta",
                 "identidade_localizar_por_email",
@@ -216,6 +217,23 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "outbox_encerrar_pendencia",
                 "outbox_organizacoes_pendentes",
                 TriggerFunction,
+                "plataforma_assinatura_gravar",
+                "plataforma_assinaturas_das_organizacoes",
+                "plataforma_assinaturas_devidas",
+                "plataforma_atualizar_plano",
+                "plataforma_comandas_por_dia",
+                "plataforma_definir_limite_de_unidades",
+                "plataforma_definir_plano_da_organizacao",
+                "plataforma_editar_organizacao",
+                "plataforma_encerrar_organizacao",
+                "plataforma_filas_do_outbox",
+                "plataforma_leituras_do_comunicado",
+                "plataforma_reativar_organizacao",
+                "plataforma_registrar_pagamento",
+                "plataforma_resumo_das_organizacoes",
+                "plataforma_suspender_organizacao",
+                "plataforma_uso_das_organizacoes",
+                "plataforma_verificacao_da_auditoria",
                 "resumo_do_dia_registrar_unidade",
                 "resumo_do_dia_unidades_com_vendas",
             ],
@@ -225,7 +243,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
             Assert.Contains("search_path=pg_catalog, pg_temp", f.Config ?? [], StringComparer.Ordinal);
             Assert.False(f.PublicExecute, $"{f.Name} is executable by PUBLIC");
             // The outbox trigger function (ticket 07) fires with the owner's rights on insert into outbox_eventos; nobody calls it, so the application role has no EXECUTE.
-            Assert.Equal(f.Name != TriggerFunction && f.Name != "estoque_registrar_organizacao_com_alerta" && f.Name != "resumo_do_dia_registrar_unidade" && f.Name != "operacao_registrar_organizacao", f.AppExecute);
+            Assert.Equal(f.Name != TriggerFunction && f.Name != "estoque_registrar_organizacao_com_alerta" && f.Name != "resumo_do_dia_registrar_unidade" && f.Name != "operacao_registrar_organizacao" && !f.Name.StartsWith("plataforma_", StringComparison.Ordinal), f.AppExecute);
             Assert.False(f.OwnerSuper, $"{f.Name} is owned by a superuser");
             Assert.False(f.OwnerBypass, $"{f.Name} is owned by a role that bypasses RLS");
         }

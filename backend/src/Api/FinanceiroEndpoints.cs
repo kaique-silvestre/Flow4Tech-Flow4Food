@@ -250,6 +250,7 @@ internal static class FinanceiroEndpoints
                     : Erro(ResultadoDaConta.NaoEncontrado))
             .WithName("baixarAnexoDaConta")
             .RequireSession()
+            .DenyDuringImpersonation()
             .RequirePermission(FinanceiroPermissions.VerContas)
             .Produces<byte[]>(StatusCodes.Status200OK, "application/pdf", "image/png", "image/jpeg")
             .Produces(StatusCodes.Status401Unauthorized)

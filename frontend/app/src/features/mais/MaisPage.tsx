@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
 import { podeAbrir, telasDoMais } from "./telas";
 import { useSair } from "./useSair";
@@ -17,8 +18,12 @@ function Conteudo({ icone, rotulo }: { icone: IconName; rotulo: string }) {
 /** The phone's "Mais" tab: the screens that do not fit the tab bar (absent, not disabled, for who may not use them) and signing out. Prototype `#m=mobile&tab=more`. */
 export function MaisPage() {
   const permissoes = usePermissoes();
+  const funcionalidades = useFuncionalidades();
   const sair = useSair();
-  const telas = Object.values(telasDoMais).filter((tela) => podeAbrir(tela, permissoes.pode));
+  const telas = Object.values(telasDoMais).filter(
+    (tela) =>
+      podeAbrir(tela, permissoes.pode) && (!("funcionalidade" in tela) || funcionalidades.ligada(tela.funcionalidade)),
+  );
   return (
     <ul className="mais-lista">
       {telas.map((tela) => (

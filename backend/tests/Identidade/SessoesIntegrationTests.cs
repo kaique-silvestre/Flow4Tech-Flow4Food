@@ -41,7 +41,7 @@ public sealed class SessoesIntegrationTests(PostgresFixture postgres)
         Assert.Equal(UnitA, emitida.UnidadeAtivaId);
         Assert.False(emitida.DeveTrocarSenha);
         var autenticada = await env.Sessoes.AutenticarAsync(emitida.AccessToken);
-        Assert.Equal(new SessaoAutenticada(emitida.SessaoId, s.Maria, OrgA, UnitA, false), autenticada);
+        Assert.Equal(new SessaoAutenticada(emitida.SessaoId, s.Maria, OrgA, UnitA, false, Flow4Tech.Kernel.Plataforma.AssinaturaDaOrganizacao.Padrao), autenticada);
         Assert.Empty(await env.TablesContainingAsync(emitida.RefreshToken));
         Assert.Empty(await env.TablesContainingAsync(emitida.RefreshToken.Split('.')[^1]));
         Assert.Empty(await env.TablesContainingAsync(emitida.AccessToken));

@@ -4,7 +4,7 @@ namespace Flow4Tech.Infrastructure.Data;
 
 /// <summary>
 /// The platform registry of the operator console (migration 0270, table <c>operacao_organizacoes</c>): one row per organization and, for those created by the console, the
-/// operator-chosen idempotency key. The table has no RLS and no privilege for the application role, so only the console credential (<see cref="OperatorRole"/>) can use this class;
+/// operator-chosen idempotency key. The table has no RLS and no privilege for the application role, so only the console credential (<see cref="OperatorRole"/>) and the platform role (migration 0361, in the web host through <see cref="CrossTenantDatabase.RunAsync{T}"/>) can use this class;
 /// the web application gets a permission error. Ids and keys only.
 /// </summary>
 public sealed class PlatformRegistryDatabase(NpgsqlDataSource dataSource)
@@ -16,7 +16,7 @@ public sealed class PlatformRegistryDatabase(NpgsqlDataSource dataSource)
     public async Task<(Guid OrganizationId, bool Reserved)> ReserveAsync(string key, Guid candidateId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await (CrossTenantDatabase.Current ?? dataSource).OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var insert = new NpgsqlCommand(
             "INSERT INTO operacao_organizacoes (organizacao_id, chave) VALUES (@id, @key) ON CONFLICT (chave) DO NOTHING RETURNING organizacao_id",
@@ -41,7 +41,7 @@ public sealed class PlatformRegistryDatabase(NpgsqlDataSource dataSource)
     /// <summary>Every organization of the platform, by id.</summary>
     public async Task<IReadOnlyList<Guid>> ListAsync(CancellationToken cancellationToken = default)
     {
-        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var connection = await (CrossTenantDatabase.Current ?? dataSource).OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("SELECT organizacao_id FROM operacao_organizacoes ORDER BY organizacao_id", connection);
         var result = new List<Guid>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

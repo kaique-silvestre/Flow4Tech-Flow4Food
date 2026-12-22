@@ -19,19 +19,29 @@ import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
 import { Shell } from "./Shell";
 import { abas } from "./shell/abas";
+import { entrarSeHouverCodigo } from "./shell/entradaDaImpersonacao";
+import { FaixaDeImpersonacao } from "./shell/Impersonacao";
 import { SalaoDoPerfil } from "./shell/SalaoDoPerfil";
 
 /** When a session ends (button, expired, 401 after refresh) nothing the query cache holds (permissions, bills) stays for the next person on the device. */
 function RaizDaAplicacao() {
   const queryClient = useQueryClient();
   useEffect(() => aoEncerrarSessao(() => queryClient.clear()), [queryClient]);
-  return <Outlet />;
+  return (
+    <>
+      <FaixaDeImpersonacao />
+      <Outlet />
+    </>
+  );
 }
 
 /** The state of the session is known before any screen renders (one refresh attempt through the cookie, shared). */
 const rootRoute = createRootRoute({
   beforeLoad: async () => {
-    await restaurar();
+    // An impersonation entrance (the code in the address fragment, F4-0288) replaces whatever the cookie held; without a code this is the plain restore.
+    if ((await entrarSeHouverCodigo()) === null) {
+      await restaurar();
+    }
   },
   component: RaizDaAplicacao,
 });

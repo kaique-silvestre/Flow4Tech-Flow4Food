@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Kernel.Settings;
+using Flow4Tech.Plataforma.Domain;
 
 namespace Flow4Tech.Api;
 
@@ -56,10 +57,29 @@ internal static class RoutePermissions
         "POST /refresh",
         "POST /logout",
         "POST /convites/aceitar",
+        "POST /impersonacao/entrar",
         "POST /recuperacao/solicitar",
         "POST /recuperacao/redefinir",
         "GET /login/google",
         "GET /login/google/retorno",
+    };
+
+    /// <summary>
+    /// The <c>/control</c> routes (Control Tower, F4-0275) that need no session: the credential is in the body (login) or in the refresh cookie (refresh, logout), and the address list guards them.
+    /// Every other <c>/control</c> route needs an administrator session and names a permission of the PLATFORM catalog, except the two that every signed-in administrator may call (their own profile and their own password change).
+    /// </summary>
+    public static readonly IReadOnlySet<string> ControlPublic = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "POST /control/login",
+        "POST /control/renovar",
+        "POST /control/sair",
+    };
+
+    /// <summary>The <c>/control</c> routes that need a session but no permission beyond it.</summary>
+    public static readonly IReadOnlySet<string> ControlWithoutPermission = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "GET /control/eu",
+        "POST /control/trocar-senha",
     };
 
     /// <summary>
@@ -70,7 +90,8 @@ internal static class RoutePermissions
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         return [.. endpoints.OfType<RouteEndpoint>()
-            .Where(e => !(Allowlist.Contains(e.RoutePattern.RawText ?? "") && IsGetOnly(e))
+            .Where(e => e.Metadata.GetMetadata<ControlRouteMetadata>() is null
+                        && !(Allowlist.Contains(e.RoutePattern.RawText ?? "") && IsGetOnly(e))
                         && !PublicWithoutSession.Contains(KeyOf(e))
                         && e.Metadata.GetMetadata<SessionRequiredMetadata>() is null)
             .Select(e => $"Route '{KeyOf(e)}' needs .RequireSession(): a declared permission is decided for a signed-in user (or add it to RoutePermissions.PublicWithoutSession after review).")
@@ -88,6 +109,12 @@ internal static class RoutePermissions
         foreach (var endpoint in endpoints)
         {
             var route = (endpoint as RouteEndpoint)?.RoutePattern.RawText ?? endpoint.DisplayName ?? "<unnamed endpoint>";
+            if (endpoint.Metadata.GetMetadata<ControlRouteMetadata>() is { } control)
+            {
+                violations.AddRange(CheckControl(endpoint as RouteEndpoint, route, control));
+                continue;
+            }
+
             if (Allowlist.Contains(route) && IsGetOnly(endpoint))
             {
                 continue;
@@ -109,6 +136,32 @@ internal static class RoutePermissions
         }
 
         return [.. violations.Order(StringComparer.Ordinal)];
+    }
+
+    private static List<string> CheckControl(RouteEndpoint? endpoint, string route, ControlRouteMetadata control)
+    {
+        var key = endpoint is null ? route : KeyOf(endpoint);
+        var violations = new List<string>();
+        if (!control.RequiresSession)
+        {
+            if (!ControlPublic.Contains(key))
+            {
+                violations.Add($"Control route '{key}' is reachable without a session: add it to RoutePermissions.ControlPublic only after review, or use .RequireControlSession(...).");
+            }
+        }
+        else if (control.Permission is null)
+        {
+            if (!ControlWithoutPermission.Contains(key))
+            {
+                violations.Add($"Control route '{key}' declares no permission: name one of the platform catalog in .RequireControlSession(\"resource:action\").");
+            }
+        }
+        else if (!PermissoesDaPlataforma.Todas.Contains(control.Permission))
+        {
+            violations.Add($"Control route '{key}' declares permission '{control.Permission}', which is unknown to the platform catalog.");
+        }
+
+        return violations;
     }
 
     /// <summary>The allowlist is (GET, exact pattern): a route with no method metadata (any verb) or any other verb never qualifies.</summary>

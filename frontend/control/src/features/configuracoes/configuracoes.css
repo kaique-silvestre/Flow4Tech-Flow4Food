@@ -1,0 +1,92 @@
+/* Configurações da plataforma (F4-0280): only the tokens of the design system. */
+.cf-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--f4-space-4);
+}
+
+.cf-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  max-width: 720px;
+}
+
+.cf-ips {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--f4-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.cf-ips li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(120px, 2fr) auto;
+  align-items: center;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-3) 0;
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.cf-ip-endereco {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.cf-ip-descricao {
+  color: var(--f4-ink-muted);
+}
+
+.cf-ip-erro {
+  grid-column: 1 / -1;
+  color: var(--f4-error);
+  font-size: var(--f4-text-secondary);
+}
+
+.cf-ip-novo {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(160px, 2fr) auto;
+  align-items: end;
+  gap: var(--f4-space-3);
+}
+
+.cf-abas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.cf-painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  padding-bottom: var(--f4-space-8);
+}
+
+.cf-savebar {
+  position: sticky;
+  bottom: var(--f4-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+  padding: var(--f4-space-3) var(--f4-space-4);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  box-shadow: var(--f4-shadow-popover);
+}
+
+.cf-savebar > span {
+  margin-right: auto;
+}
+
+.cf-mudancas {
+  margin: 0 0 var(--f4-space-4);
+  padding-left: var(--f4-space-5);
+}
+
+.cf-mudancas li {
+  overflow-wrap: anywhere;
+}

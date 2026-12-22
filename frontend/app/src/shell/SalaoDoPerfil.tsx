@@ -1,5 +1,6 @@
 import { Navigate, useRouterState } from "@tanstack/react-router";
 import { SalaoLayout } from "../features/comandas/Dividido";
+import { useFuncionalidades } from "../features/sessao/funcionalidades";
 import { usePermissoes } from "../features/sessao/permissoes";
 import { abas, abasVisiveis } from "./abas";
 
@@ -9,9 +10,12 @@ import { abas, abasVisiveis } from "./abas";
  */
 export function SalaoDoPerfil() {
   const permissoes = usePermissoes();
+  const funcionalidades = useFuncionalidades();
   const caminho = useRouterState({ select: (s) => s.location.pathname });
   if (permissoes.carregado && !permissoes.pode("comanda:ver") && caminho === "/salao") {
-    const primeira = abasVisiveis(abas, permissoes.pode, false).find((aba) => aba.to !== "/salao");
+    const primeira = abasVisiveis(abas, permissoes.pode, false, undefined, funcionalidades.ligada).find(
+      (aba) => aba.to !== "/salao",
+    );
     if (primeira) {
       return <Navigate to={primeira.to} replace />;
     }

@@ -8,6 +8,8 @@ interface TelaDoMais {
   permissao: string;
   /** Other permissions that open the screen too (any one of them, or `permissao`). */
   ouPermissoes?: readonly string[];
+  /** The switchable area of the screen (F4-0283): absent when the platform has it off for this organization or unit. */
+  funcionalidade?: string;
   semCelular: true;
 }
 
@@ -27,6 +29,7 @@ export const telasDoMais = {
     icone: "menu-comandas",
     iconeNoCelular: "clock",
     permissao: "painel-ao-vivo:ver",
+    funcionalidade: "painel-ao-vivo",
     semCelular: true,
   },
   cardapio: {
@@ -35,6 +38,7 @@ export const telasDoMais = {
     icone: "menu-cardapio",
     iconeNoCelular: "book",
     permissao: "produto:gerenciar",
+    funcionalidade: "cardapio",
     semCelular: true,
   },
   estoque: {
@@ -43,6 +47,7 @@ export const telasDoMais = {
     icone: "menu-estoque",
     iconeNoCelular: "menu-estoque",
     permissao: "estoque:ver",
+    funcionalidade: "estoque",
     semCelular: true,
   },
   compras: {
@@ -51,6 +56,7 @@ export const telasDoMais = {
     icone: "menu-compras",
     iconeNoCelular: "menu-compras",
     permissao: "fornecedor:ver",
+    funcionalidade: "compras",
     semCelular: true,
   },
   financeiro: {
@@ -59,6 +65,7 @@ export const telasDoMais = {
     icone: "menu-caixa",
     iconeNoCelular: "wallet",
     permissao: "conta-pagar:ver",
+    funcionalidade: "financeiro",
     semCelular: true,
   },
   usuarios: {
@@ -75,6 +82,7 @@ export const telasDoMais = {
     icone: "menu-comandas",
     iconeNoCelular: "grid",
     permissao: "dashboard:ver",
+    funcionalidade: "dashboard",
     semCelular: true,
   },
   clientes: {
@@ -83,6 +91,7 @@ export const telasDoMais = {
     icone: "menu-clientes",
     iconeNoCelular: "users",
     permissao: "cliente:ver",
+    funcionalidade: "clientes",
     semCelular: true,
   },
   resumoDoDia: {
@@ -91,6 +100,7 @@ export const telasDoMais = {
     icone: "menu-caixa",
     iconeNoCelular: "check",
     permissao: "relatorio:ver-resumo-do-dia",
+    funcionalidade: "relatorios",
     semCelular: true,
   },
   relatorios: {
@@ -99,6 +109,7 @@ export const telasDoMais = {
     icone: "menu-caixa",
     iconeNoCelular: "list",
     permissao: "relatorio:ver-vendas",
+    funcionalidade: "relatorios",
     semCelular: true,
   },
   promocoes: {
@@ -107,6 +118,7 @@ export const telasDoMais = {
     icone: "menu-promocoes",
     iconeNoCelular: "menu-promocoes",
     permissao: "promocao:ver",
+    funcionalidade: "promocoes",
     semCelular: true,
   },
   equipe: {
@@ -117,6 +129,7 @@ export const telasDoMais = {
     /** The screen has three sections, each with its own permission: any of them opens it (Financeiro pays commissions, the waiter sees their own). */
     permissao: "equipe:ver",
     ouPermissoes: ["comissao:ver", "comissao:ver-proprias", "comissao:configurar"],
+    funcionalidade: "equipe",
     semCelular: true,
   },
   calendario: {
@@ -125,6 +138,7 @@ export const telasDoMais = {
     icone: "menu-reservas",
     iconeNoCelular: "calendar",
     permissao: "calendario:ver",
+    funcionalidade: "calendario",
     semCelular: true,
   },
 } as const satisfies Record<string, TelaDoMais>;

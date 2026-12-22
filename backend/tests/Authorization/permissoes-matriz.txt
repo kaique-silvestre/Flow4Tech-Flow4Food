@@ -100,6 +100,7 @@ financeiro:categoria-gerenciar        -                  -                  A   
 financeiro:ver-dre                    -                  -                  A                  -                  -                  A                  -
 fornecedor:gerenciar                  -                  -                  A                  A                  -                  A                  -
 fornecedor:ver                        -                  -                  A                  A                  A                  A                  -
+impersonacao:entrar                   -                  -                  -                  -                  -                  A                  -
 insumo:criar                          -                  -                  A                  A                  -                  A                  -
 insumo:desativar                      -                  -                  A                  A                  -                  A                  -
 insumo:editar                         -                  -                  A                  A                  -                  A                  -

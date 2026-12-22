@@ -27,7 +27,7 @@ public sealed class RedefinicaoDeAcessoTests
 
     // The session store is only used by the operator console deactivation (F4-0267), which these tests do not call.
     private GestaoDeContas Criar() =>
-        new(new FakeUnitOfWork(), _contas, new FakeConvites(), new FakeRecuperacoes(), null!, new FakeHasher(), new FakeCompromised(), _generator, _audit, _clock, new ValidadeDaCredencialTemporaria(TimeSpan.FromHours(72)));
+        new(new FakeUnitOfWork(), _contas, new FakeConvites(), new FakeRecuperacoes(), null!, new FakeHasher(), new FakeCompromised(), _generator, _audit, _clock, new ValidadeDaCredencialTemporaria(TimeSpan.FromHours(72)), new FakeLimiteDeUsuarios(_contas));
 
     private static FakeRequest Como(Conta ator) => new(ator.Id, new OrganizationContext(Org, Guid.NewGuid()));
 

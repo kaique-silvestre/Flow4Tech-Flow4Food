@@ -131,7 +131,7 @@ internal static class IsolamentoRegistroCorpos
                 : new { divisaoId = Id("chave:divisaoId"), versao = 1, pedido = new { modo = "item", grupos = (object?)new[] { new[] { Id("item") }, new[] { Id("item2") } }, gorjetaCentavos = 100 } },
             "cancelarItem" or "cancelarComanda" => new { versao = 1, motivo = "erro-de-lancamento" },
             "editarCliente" => new { nome = "B-Cliente", telefone = Telefone("11987654321", marcador) },
-            "salvarAgendaSemana" => new { semana = Enumerable.Range(0, 7).Select(_ => new { abre = "10:00", fecha = "22:00" }).ToArray(), motivo = "B-agenda" },
+            "salvarAgendaSemana" => new { semana = Enumerable.Range(0, 7).Select(_ => new { abre = "06:00", fecha = "06:00" }).ToArray(), motivo = "B-agenda" },
             "salvarAgendaExcecoes" => new { excecoes = new[] { new { dia = DateTime.UtcNow.Date.AddDays(3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), janela = new { abre = "12:00", fecha = "20:00" } } }, motivo = "B-excecao" },
             "estenderAgendaHoje" => new { fecha = "23:59", motivo = "B-evento" },
             "cadastrarCliente" => new { nome = "B-Novo" + Guid.NewGuid().ToString("N")[..6], telefone = "119" + Guid.NewGuid().ToString("N").Where(char.IsDigit).Take(8).Aggregate("", (a, c) => a + c).PadRight(8, '1'), email = (string?)null, documento = (string?)null, consentimento = new { concedido = true, finalidade = "relacionamento", versaoDoTexto = "v1" } },
@@ -299,7 +299,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
     /// <summary>What an aggregate or a list needs to answer something other than "nothing": an agenda of its own, a low-stock alert, a recipe card with stock for production, the dashboard of the profile, a summary recipient, a second unit, a second category, a booking tomorrow.</summary>
     private async Task SemearTudoQueAindaEstaVazioAsync(Guid? insumo)
     {
-        var semana = Enumerable.Range(0, 7).Select(_ => new { abre = "10:00", fecha = "22:00" }).ToArray();
+        // Open the whole day (opens and closes at the rollover) yet different from the default agenda: the comandas seeded below open at any hour the suite runs (F4-0289).
+        var semana = Enumerable.Range(0, 7).Select(_ => new { abre = "05:00", fecha = "05:00" }).ToArray();
         await Ok(HttpMethod.Put, "/agenda/semana", new { semana, motivo = "B-agenda" });
         if (insumo is { } insumoId)
         {

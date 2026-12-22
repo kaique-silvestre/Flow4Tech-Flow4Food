@@ -17,6 +17,35 @@ internal static class TipoContaText
     public static TipoConta Parse(string text) => text == "email" ? TipoConta.Email : TipoConta.Operacional;
 }
 
+internal sealed class LimiteDeUsuariosRow
+{
+    public int? Limite { get; set; }
+
+    public int Ativos { get; set; }
+}
+
+/// <summary>The plan's limit of active accounts on PostgreSQL (F4-0285), on the unit of work in progress: the organization row is locked first (the same lock the founder takes), then the plan limit (through <c>app_plano_da_organizacao()</c>, migration 0390) and the active accounts are read.</summary>
+public sealed class PostgresLimiteDeUsuarios : ILimiteDeUsuarios
+{
+    public async Task<(int? Limite, int Ativos)> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new IdentidadeDbContext(TenantUnitOfWork.Require(organizacaoId));
+        // Lock first, read after: under READ COMMITTED a statement's snapshot is taken before it waits for the lock, so counts read in the locking statement would miss the account
+        // the activation that held the lock just committed (and a plan edited meanwhile). The second statement starts after the lock is held and sees both.
+        var travada = await context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        if (travada.Count == 0)
+        {
+            return (null, 0);
+        }
+
+        var linhas = await context.Database.SqlQuery<LimiteDeUsuariosRow>(
+            $"""
+            SELECT (SELECT r_limite_usuarios FROM app_plano_da_organizacao()) AS "Limite", (SELECT count(*)::integer FROM contas WHERE ativa) AS "Ativos"
+            """).ToListAsync(cancellationToken);
+        return (linhas[0].Limite, linhas[0].Ativos);
+    }
+}
+
 /// <summary>
 /// Accounts on PostgreSQL. Joins the caller's unit of work (<see cref="TenantUnitOfWork.Require"/>): the organization context is the one the unit was opened with and RLS does
 /// the filtering; nothing here filters on <c>organizacao_id</c>. Writes are explicit interpolated SQL so the statement is visible; reads are EF with <c>AsNoTracking</c>.

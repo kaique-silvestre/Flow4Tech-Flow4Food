@@ -33,6 +33,22 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["resumo_do_dia_unidades"] = "registry of units with sales for the daily summary job; no privilege for the application role, reached only through SECURITY DEFINER functions",
         // F4-0250: ids of every organization and the operator-chosen idempotency key of its creation, for the operator console; the application role has no privilege, only the console role reads it.
         ["operacao_organizacoes"] = "registry of organizations and creation keys for the operator console; no privilege for the application role, the console role reads it",
+        // F4-0275 (D14): the identity of the Control Tower administrators belongs to the platform, not to an organization. No privilege for the application role; only the platform role (flow4tech_plataforma) uses them.
+        ["plataforma_administradores"] = "administrators of the platform (Control Tower identity, D14): no organization owns them; no privilege for the application role, only the platform role uses them",
+        ["plataforma_sessoes"] = "sessions of the platform administrators; no privilege for the application role, only the platform role uses them",
+        // F4-0277: which organizations each administrator may act on (story 11); the same shape as the three above, platform role only.
+        ["plataforma_escopo_organizacoes"] = "per-organization scope of the platform administrators; no privilege for the application role, only the platform role uses it",
+        ["plataforma_auditoria"] = "append-only hash-chained audit trail of the platform; no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_assinatura_agendamentos"] = "schedules and cancellations of the subscription state of an organization (F4-0286); no privilege for the application role, the platform role has SELECT, INSERT and UPDATE (a schedule closes once)",
+        ["plataforma_politicas_impersonacao"] = "impersonation policy of each delegated administrator (F4-0288); no privilege for the application role, the platform role has SELECT, INSERT and UPDATE",
+        ["plataforma_chaves_globais"] = "history of the global switches of the platform (F4-0281, impersonation off); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_parametros_versoes"] = "versions of the global parameters of the platform (F4-0280); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_planos"] = "catalog of plans (F4-0285); no privilege for the application role (it reads its own plan limits through app_plano_da_organizacao()), the platform role has SELECT, INSERT and UPDATE, never DELETE",
+        ["plataforma_funcionalidades"] = "feature switches of the platform by organization and unit (F4-0283); no privilege for the application role, only the platform role uses it",
+        ["plataforma_comunicados"] = "announcements of the platform (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_pagamentos"] = "manual payments recorded by the platform (F4-0287); no privilege for the application role, the platform role only SELECTs (the payment is written with the renewed period by the SECURITY DEFINER plataforma_registrar_pagamento)",
+        ["plataforma_ajustes_de_cobranca"] = "one-off discounts of a charge set by a platform administrator (F4-0287); no privilege for the application role, the platform role has SELECT and INSERT only",
+        ["plataforma_comunicado_alvos"] = "organizations an announcement is aimed at (F4-0284); no privilege for the application role, the platform role has SELECT and INSERT only",
     };
 
     [Fact]

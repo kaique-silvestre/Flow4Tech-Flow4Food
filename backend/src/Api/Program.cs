@@ -30,6 +30,7 @@ using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Pagamentos.Application;
 using Flow4Tech.Permissoes.Application;
 using Flow4Tech.Permissoes.Infrastructure;
+using Flow4Tech.Plataforma.Infrastructure;
 using Flow4Tech.Relatorios.Application;
 using Flow4Tech.Relatorios.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
@@ -54,9 +55,10 @@ if (listenUrl is not null)
 
 // Operator console (F4-0250): `dotnet Flow4Tech.Api.dll operar <command> ...` runs a command and exits; it never listens. It connects with its OWN credential (OPERATOR_DATABASE_URL), never the application one.
 var operatorConsole = args is ["operar", ..];
+string? operatorConnection = null;
 if (operatorConsole)
 {
-    var operatorConnection = ConsoleDeOperacao.ConexaoDoOperador(builder.Configuration.GetConnectionString("Operator"), builder.Configuration["OPERATOR_DATABASE_URL"]);
+    operatorConnection = ConsoleDeOperacao.ConexaoDoOperador(builder.Configuration.GetConnectionString("Operator"), builder.Configuration["OPERATOR_DATABASE_URL"]);
     if (operatorConnection is null)
     {
         await Console.Out.WriteLineAsync("operar: no console credential: set OPERATOR_DATABASE_URL (postgres://...) or ConnectionStrings__Operator; the application credential is never used here.");
@@ -211,9 +213,26 @@ if (proxyConfiavel)
         options.KnownProxies.Clear();
     });
 }
-builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => new JwtEmissorDeTokens(
-    provider.GetRequiredService<IClock>(),
-    SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
+// Control Tower (F4-0275): the platform administrators, their own tables and role (PLATFORM_DATABASE_URL, never the application credential) and the realm `control`. The operator console reaches the
+// same tables with its own credential (it is a member of the platform role), which is how `operar criar-super-admin` runs.
+builder.Services.AddPlataforma(
+    provider => DatabaseUrl.Resolve(provider.GetRequiredService<IConfiguration>().GetConnectionString("Platform"), provider.GetRequiredService<IConfiguration>()["PLATFORM_DATABASE_URL"]) ?? operatorConnection,
+    provider => PlataformaConfiguration.Opcoes(provider.GetRequiredService<IConfiguration>()),
+    // The acts on organizations (F4-0277) use the PLATFORM credential with its narrow privilege (migration 0361), only in the web host: the operator credential never enters it.
+    viaCredencialDaPlataforma: !operatorConsole);
+// The routines of the subscription (F4-0286): end of trial, of tolerance and of the reading window, schedules and cancellations, run every Flow4Tech:Plataforma:AssinaturaRotinaSegundos seconds (default 60; 0 turns it off). Idempotent: several instances may run it.
+builder.Services.AddRotinaDaAssinatura(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Plataforma:AssinaturaRotinaSegundos", 60);
+    return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
+// The operator console issues and reads no token, so it needs no signing key; it still reaches Sessoes (an operator revocation closes the impersonations left without a session, F4-0288).
+builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => operatorConsole
+    ? new EmissorDoConsoleDeOperacao()
+    : new JwtEmissorDeTokens(
+        provider.GetRequiredService<IClock>(),
+        SessionConfiguration.Tokens(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()))));
 // Login protection (ticket 08, spec 5.5): the thresholds are the system layer of the bloqueio.* settings (Flow4Tech:Identidade:Bloqueio:{FalhasEmail,FalhasOperacional,BloqueioBaseSegundos,
 // BloqueioMaximoMinutos,FalhasPorIp,ContasPorIp,IpsPorConta}), read when the limiter is first needed (AddIdentidade builds it from ISettings), after every configuration source is loaded.
 builder.Services.Replace(ServiceDescriptor.Singleton<ISeloDeTransacao>(provider => new SeloDeTransacaoHmac(
@@ -230,6 +249,7 @@ builder.Services.AddScoped<IRequestContext>(provider => provider.GetRequiredServ
 builder.Services.AddScoped<ISessionSource, BearerSessionSource>();
 
 var app = builder.Build();
+PlataformaConfiguration.AvisarSeOEnderecoNaoEConfiavel(app.Configuration, app.Environment, app.Logger);
 // The operator console runs one command and exits; it needs no signing key.
 if (operatorConsole)
 {
@@ -262,6 +282,8 @@ app.UseMiddleware<CorrelationMiddleware>();
 app.UseMiddleware<RouteGuardsMiddleware>();
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<PermissionMiddleware>();
+app.UseMiddleware<FuncionalidadeMiddleware>();
+app.UseMiddleware<ControlMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -305,6 +327,21 @@ app.MapGet("/health/ready", async (IConfiguration configuration, CancellationTok
 
 app.MapOrganizacao();
 app.MapSessao();
+app.MapImpersonacao();
+app.MapControl();
+app.MapControlOrganizacoes();
+app.MapControlImpersonacao();
+app.MapControlUsuarios();
+app.MapControlAuditoria();
+app.MapControlParametros();
+app.MapControlPlanos();
+app.MapControlAssinaturas();
+app.MapControlCobranca();
+app.MapControlFuncionalidadesEComunicados();
+app.MapAppPlataforma();
+app.MapAssinaturaDoApp();
+app.MapControlOperacao();
+app.MapControlVisaoGeral();
 app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();

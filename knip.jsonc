@@ -6,10 +6,7 @@
   "workspaces": {
     ".": { "entry": [], "project": [] },
     "frontend/app": {},
-    "frontend/control": {
-      // Casca ainda sem tela; o design-system entra quando a primeira tela existir.
-      "ignoreDependencies": ["@flow4tech/design-system"]
-    },
+    "frontend/control": {},
     "frontend/design-system": {
       // Usada por `@import` em styles.css, que o Knip nao le como import.
       "ignoreDependencies": ["@fontsource-variable/geist"]

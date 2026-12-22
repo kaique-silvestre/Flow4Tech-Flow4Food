@@ -105,6 +105,7 @@ internal sealed class PermissionMiddleware(RequestDelegate next)
                     Result = AuditResult.Negado,
                     UserId = request.UserId,
                     SessionId = request.SessionId,
+                    AdministratorId = request.ImpersonatedBy,
                     UnitId = organization.UnitId == Guid.Empty ? null : organization.UnitId,
                     ObjectType = "permissao",
                     ObjectId = declaration.Name,

@@ -116,6 +116,7 @@ public static class IdentidadeServices
             services.AddSingleton<IOutboxConsumer>(provider => AlertasDeSeguranca.Consumidores(provider.GetRequiredService<IProcessedEventStore>(), provider.GetRequiredService<IEnviadorDeEmail>()).Single(c => c.EventType == tipo));
         }
         services.AddSingleton<IContaStore, PostgresContaStore>();
+        services.AddSingleton<ILimiteDeUsuarios, PostgresLimiteDeUsuarios>();
         services.AddSingleton<IPreAuthLookup, PostgresPreAuthLookup>();
         if (options.Sessoes.Inatividade <= TimeSpan.Zero || options.Sessoes.Absoluta <= TimeSpan.Zero || options.Sessoes.IntervaloDeAtividade < TimeSpan.Zero)
         {
@@ -128,6 +129,7 @@ public static class IdentidadeServices
         services.AddSingleton<PostgresSessaoStore>();
         services.AddSingleton<ISessaoStore>(provider => provider.GetRequiredService<PostgresSessaoStore>());
         services.AddSingleton<IRevogacaoDeSessoes>(provider => provider.GetRequiredService<PostgresSessaoStore>());
+        services.AddSingleton<IImpersonacaoStore, PostgresImpersonacaoStore>();
         services.AddSingleton<IConvitesStore, PostgresConvitesStore>();
         services.AddSingleton<IRecuperacoesStore, PostgresRecuperacoesStore>();
         services.AddSingleton<IIdentidadesExternasStore, PostgresIdentidadesExternasStore>();

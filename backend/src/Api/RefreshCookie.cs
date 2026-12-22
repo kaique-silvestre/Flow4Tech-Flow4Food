@@ -12,24 +12,24 @@ internal static class RefreshCookie
 {
     public const string Name = "__Host-f4t_refresh";
 
-    public static void Set(HttpResponse response, string token, TimeSpan lifetime)
+    public static void Set(HttpResponse response, string token, TimeSpan lifetime, string name = Name)
     {
         ArgumentNullException.ThrowIfNull(response);
-        response.Cookies.Append(Name, token, Options(lifetime));
+        response.Cookies.Append(name, token, Options(lifetime));
     }
 
-    public static void Clear(HttpResponse response)
+    public static void Clear(HttpResponse response, string name = Name)
     {
         ArgumentNullException.ThrowIfNull(response);
         var options = Options(TimeSpan.Zero);
         options.Expires = DateTimeOffset.UnixEpoch;
-        response.Cookies.Append(Name, string.Empty, options);
+        response.Cookies.Append(name, string.Empty, options);
     }
 
-    public static string? Read(HttpRequest request)
+    public static string? Read(HttpRequest request, string name = Name)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.Cookies.TryGetValue(Name, out var value) && !string.IsNullOrEmpty(value) ? value : null;
+        return request.Cookies.TryGetValue(name, out var value) && !string.IsNullOrEmpty(value) ? value : null;
     }
 
     private static CookieOptions Options(TimeSpan lifetime) => new()

@@ -60,7 +60,8 @@ public sealed class RoutePermissionTests
     private static List<string> RoutesWithoutSession(IEnumerable<Endpoint> endpoints) =>
         [.. endpoints.OfType<RouteEndpoint>()
             .Select(e => (Route: e.RoutePattern.RawText ?? e.DisplayName ?? "<unnamed endpoint>", Endpoint: e))
-            .Where(x => !RoutePermissions.Allowlist.Contains(x.Route)
+            .Where(x => x.Endpoint.Metadata.GetMetadata<ControlRouteMetadata>() is null // the /control routes have their own door (ControlRoutesAreDecidedByThePlatformCatalog)
+                        && !RoutePermissions.Allowlist.Contains(x.Route)
                         && !RoutePermissions.PublicWithoutSession.Contains(KeyOf(x.Endpoint))
                         && x.Endpoint.Metadata.GetMetadata<SessionRequiredMetadata>() is null)
             .Select(x => x.Route)
@@ -87,11 +88,50 @@ public sealed class RoutePermissionTests
         }
 
         // The public routes are exactly these (ticket 04: login, refresh, logout; ticket 09: invitation, recovery and the two redirects of the Google round trip).
-        var publicOnes = endpoints.OfType<RouteEndpoint>().Where(e => e.Metadata.GetMetadata<SessionRequiredMetadata>() is null && !RoutePermissions.Allowlist.Contains(e.RoutePattern.RawText ?? ""))
+        var publicOnes = endpoints.OfType<RouteEndpoint>().Where(e => e.Metadata.GetMetadata<SessionRequiredMetadata>() is null && e.Metadata.GetMetadata<ControlRouteMetadata>() is null && !RoutePermissions.Allowlist.Contains(e.RoutePattern.RawText ?? ""))
             .Select(KeyOf).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(
-            ["GET /login/google", "GET /login/google/retorno", "GET /version", "POST /convites/aceitar", "POST /login", "POST /logout", "POST /recuperacao/redefinir", "POST /recuperacao/solicitar", "POST /refresh"],
+            ["GET /login/google", "GET /login/google/retorno", "GET /version", "POST /convites/aceitar", "POST /impersonacao/entrar", "POST /login", "POST /logout", "POST /recuperacao/redefinir", "POST /recuperacao/solicitar", "POST /refresh"],
             publicOnes);
+    }
+
+    [Fact]
+    public void Control_routes_are_decided_by_the_platform_catalog_and_the_public_ones_are_exactly_these()
+    {
+        using var api = new WebApplicationFactory<Program>();
+        var control = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => (e.RoutePattern.RawText ?? "").StartsWith("/control/", StringComparison.Ordinal)).ToList();
+
+        // Every /control route has the control door (never the app's session) and passes the same startup check as the others.
+        Assert.NotEmpty(control);
+        Assert.All(control, e =>
+        {
+            Assert.NotNull(e.Metadata.GetMetadata<ControlRouteMetadata>());
+            Assert.Null(e.Metadata.GetMetadata<SessionRequiredMetadata>());
+        });
+        Assert.Empty(RoutePermissions.Check(control, new HashSet<string>(StringComparer.Ordinal)));
+        Assert.Equal(
+            ["POST /control/login", "POST /control/renovar", "POST /control/sair"],
+            control.Where(e => !e.Metadata.GetMetadata<ControlRouteMetadata>()!.RequiresSession).Select(KeyOf).Order(StringComparer.Ordinal).ToList());
+    }
+
+    [Fact]
+    public void A_control_route_with_an_unknown_permission_or_open_to_everyone_is_reported()
+    {
+        var endpoints = EndpointsOf(app =>
+        {
+            app.MapGet("/control/desconhecida", () => "x").RequireControlSession("inventada:permissao");
+            app.MapGet("/control/sem-permissao", () => "x").RequireControlSession(null);
+            app.MapPost("/control/aberta", () => "x").ControlPublic();
+            app.MapGet("/control/boa", () => "x").RequireControlSession("plataforma:ver");
+            app.MapGet("/control/eu", () => "x").RequireControlSession(null);
+        });
+
+        var violations = RoutePermissions.Check(endpoints, new HashSet<string>(StringComparer.Ordinal));
+        Assert.Equal(3, violations.Count);
+        Assert.Contains(violations, v => v.Contains("inventada:permissao", StringComparison.Ordinal));
+        Assert.Contains(violations, v => v.Contains("/control/sem-permissao", StringComparison.Ordinal));
+        Assert.Contains(violations, v => v.Contains("/control/aberta", StringComparison.Ordinal));
     }
 
     [Fact]

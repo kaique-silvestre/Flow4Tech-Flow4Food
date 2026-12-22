@@ -2,6 +2,7 @@
   "Organizacao": [],
   "Permissoes": [],
   "Identidade": [],
+  "Plataforma": ["Identidade", "Organizacao", "Permissoes"],
   "Cardapio": [],
   "Caixa": [],
   "Estoque": ["Cardapio"],

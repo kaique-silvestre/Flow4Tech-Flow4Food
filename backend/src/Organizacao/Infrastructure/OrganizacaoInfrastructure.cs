@@ -134,6 +134,67 @@ public sealed class PostgresUnidadeVinculos : IUnidadeVinculos
     }
 }
 
+internal sealed class PlanoRow
+{
+    public Guid Id { get; set; }
+
+    public string Nome { get; set; } = "";
+
+    public int? LimiteUsuarios { get; set; }
+
+    public int? LimiteUnidades { get; set; }
+}
+
+/// <summary>The plan of the organization of the unit of work in progress, through <c>app_plano_da_organizacao()</c> (migration 0390): the application credential has no privilege on the plan table.</summary>
+public sealed class PostgresPlanoDaOrganizacao : IPlanoDaOrganizacao
+{
+    public async Task<PlanoDaOrganizacao?> LerAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        var linhas = await context.Database.SqlQuery<PlanoRow>(
+            $"SELECT r_plano_id AS \"Id\", r_plano_nome AS \"Nome\", r_limite_usuarios AS \"LimiteUsuarios\", r_limite_unidades AS \"LimiteUnidades\" FROM app_plano_da_organizacao()").ToListAsync(cancellationToken);
+        return linhas.Count == 0 ? null : new PlanoDaOrganizacao(linhas[0].Id, linhas[0].Nome, linhas[0].LimiteUsuarios, linhas[0].LimiteUnidades);
+    }
+}
+
+/// <summary>Units of the organization on PostgreSQL (F4-0277), on the unit of work in progress. The organization row is locked first so the count and the insert are one decision.</summary>
+public sealed class PostgresUnidadesDaOrganizacao(IPlanoDaOrganizacao planos) : IUnidadesDaOrganizacao
+{
+    public async Task<(int? LimiteProprio, PlanoDaOrganizacao? Plano, int Usadas)?> TravarAsync(Guid organizacaoId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        // Lock first, count after: under READ COMMITTED a statement's snapshot is taken before it waits for the lock, so a count read in the locking statement would miss the unit the
+        // creation that held the lock just committed. The second statement starts after the lock is held and sees it.
+        var limites = await context.Database.SqlQuery<int?>(
+            $"SELECT limite_unidades AS \"Value\" FROM organizacoes WHERE id = {organizacaoId} FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        if (limites.Count == 0)
+        {
+            return null;
+        }
+
+        var usadas = await context.Database.SqlQuery<int>($"SELECT count(*)::integer AS \"Value\" FROM unidades").SingleAsync(cancellationToken);
+        return (limites[0], await planos.LerAsync(organizacaoId, cancellationToken), usadas);
+    }
+
+    public async Task<bool> NomeEmUsoAsync(Guid organizacaoId, string nome, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        return (await context.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM unidades WHERE lower(nome) = lower({nome}) LIMIT 1").ToListAsync(cancellationToken)).Count > 0;
+    }
+
+    public async Task InserirAsync(Guid organizacaoId, Guid id, string nome, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync($"INSERT INTO unidades (id, organizacao_id, nome) VALUES ({id}, {organizacaoId}, {nome})", cancellationToken);
+    }
+
+    public async Task VincularAsync(Guid organizacaoId, Guid usuarioId, Guid unidadeId, CancellationToken cancellationToken)
+    {
+        await using var context = new OrganizacaoDbContext(TenantUnitOfWork.Require(organizacaoId));
+        await context.Database.ExecuteSqlAsync($"INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES ({organizacaoId}, {usuarioId}, {unidadeId}) ON CONFLICT DO NOTHING", cancellationToken);
+    }
+}
+
 internal sealed class ContextoRow
 {
     public string Organizacao { get; set; } = "";
@@ -257,6 +318,9 @@ public static class OrganizacaoServices
         services.AddSingleton<IContextoDaSessaoStore, PostgresContextoDaSessaoStore>();
         services.AddSingleton<ContextoDaSessao>();
         services.AddSingleton<UnidadesDoUsuario>();
+        services.AddSingleton<IPlanoDaOrganizacao, PostgresPlanoDaOrganizacao>();
+        services.AddSingleton<IUnidadesDaOrganizacao, PostgresUnidadesDaOrganizacao>();
+        services.AddSingleton<CriacaoDeUnidades>();
         services.AddSingleton<IConfiguracoesStore, PostgresConfiguracoesStore>();
         services.AddSingleton(new CatalogoDeConfiguracoes(catalogo ?? []));
         services.AddSingleton<ISettings>(provider => new ResolvedorDeConfiguracoes(

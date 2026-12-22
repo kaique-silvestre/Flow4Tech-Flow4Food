@@ -1,5 +1,6 @@
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Identidade.Application;
+using Flow4Tech.Plataforma.Application;
 
 namespace Flow4Tech.Api;
 
@@ -11,6 +12,7 @@ namespace Flow4Tech.Api;
 /// already in the wanted state, 1 refused or failed, 2 bad arguments or configuration.</para>
 /// <list type="bullet">
 /// <item><c>criar-organizacao --operador N --chave K --nome N --unidade N --dono-email E --dono-nome N</c>: repeating it with the same key makes nothing new and shows no credential.</item>
+/// <item><c>criar-super-admin --operador N --nome N --email E</c> (F4-0275): creates THE super admin of the Control Tower, the only way one exists. Repeating it for the same e-mail writes nothing and shows no credential; another e-mail while one exists is refused. The temporary credential is shown ONCE and must be changed at the first login.</item>
 /// <item><c>suspender-organizacao --operador N --organizacao ID --motivo TEXT</c> and <c>reativar-organizacao --operador N --organizacao ID</c>.</item>
 /// <item><c>reemitir-credencial --operador N --organizacao ID --conta ID</c>: a new temporary credential for an account that must still change it and never signed in; refused for any other.</item>
 /// <item><c>revogar-sessoes --operador N --organizacao ID [--conta ID]</c>, or <c>--todas --confirmo REVOGAR-TODAS-AS-SESSOES</c> for every organization; an account that does not exist in the organization fails (code 1).</item>
@@ -44,7 +46,7 @@ internal static class ConsoleDeOperacao
 
         var operador = options["operador"];
         // A credential must never reach a platform log: the commands that show one refuse a standard output that is not a terminal, unless the operator says so explicitly.
-        if (args[0] is "criar-organizacao" or "reemitir-credencial" && !saidaInterativa && !options.ContainsKey(FlagSaidaRedirecionada))
+        if (args[0] is "criar-organizacao" or "reemitir-credencial" or "criar-super-admin" && !saidaInterativa && !options.ContainsKey(FlagSaidaRedirecionada))
         {
             return await Usage(output, $"{args[0]} shows a temporary credential and standard output is not a terminal (logs would keep it): run it in an interactive session, or add --{FlagSaidaRedirecionada} knowing the output is captured");
         }
@@ -53,7 +55,7 @@ internal static class ConsoleDeOperacao
         try
         {
             return Handlers.TryGetValue(args[0], out var handler)
-                ? await handler(new Chamada(operacao, operador, options, output), cancellationToken)
+                ? await handler(new Chamada(operacao, operador, options, output, services), cancellationToken)
                 : await Usage(output, $"unknown command '{args[0]}'");
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or Npgsql.NpgsqlException)
@@ -64,12 +66,13 @@ internal static class ConsoleDeOperacao
         }
     }
 
-    private sealed record Chamada(OperacaoDePlataforma Operacao, string Operador, Dictionary<string, string> Opcoes, TextWriter Saida);
+    private sealed record Chamada(OperacaoDePlataforma Operacao, string Operador, Dictionary<string, string> Opcoes, TextWriter Saida, IServiceProvider Services);
 
     /// <summary>The ONE list of commands: the dispatcher and the usage line both read it, so a command cannot be dispatched without being listed.</summary>
     private static readonly Dictionary<string, Func<Chamada, CancellationToken, Task<int>>> Handlers = new(StringComparer.Ordinal)
     {
         ["criar-organizacao"] = (c, ct) => CriarAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
+        ["criar-super-admin"] = (c, ct) => CriarSuperAsync((CriacaoDoSuperAdmin)c.Services.GetService(typeof(CriacaoDoSuperAdmin))!, c.Operador, c.Opcoes, c.Saida, ct),
         ["suspender-organizacao"] = (c, ct) => SuspenderAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
         ["reativar-organizacao"] = (c, ct) => ReativarAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
         ["reemitir-credencial"] = (c, ct) => ReemitirAsync(c.Operacao, c.Operador, c.Opcoes, c.Saida, ct),
@@ -108,6 +111,28 @@ internal static class ConsoleDeOperacao
                 await output.WriteLineAsync($"organizacao: {r.OrganizacaoId:D}");
                 await output.WriteLineAsync("operar: the organization exists but the owner could not be created (e-mail already used elsewhere?). Repeat with the same --chave after fixing it.");
                 return 1;
+        }
+    }
+
+    private static async Task<int> CriarSuperAsync(CriacaoDoSuperAdmin criacao, string operador, Dictionary<string, string> o, TextWriter output, CancellationToken ct)
+    {
+        var r = await criacao.CriarAsync(operador, o.GetValueOrDefault("nome"), o.GetValueOrDefault("email"), ct);
+        switch (r.Status)
+        {
+            case StatusDaCriacaoDoSuper.Criado:
+                await output.WriteLineAsync($"super-admin: {r.Id:D}");
+                await output.WriteLineAsync($"credencial-temporaria: {r.Credencial!.Valor}");
+                await output.WriteLineAsync("A credencial aparece UMA unica vez e nao e guardada em lugar nenhum. A troca no primeiro acesso e obrigatoria e ela vence em algumas horas.");
+                return 0;
+            case StatusDaCriacaoDoSuper.JaEstava:
+                await output.WriteLineAsync($"super-admin: {r.Id:D}");
+                await output.WriteLineAsync("ja existia: nada foi criado de novo e nenhuma credencial e mostrada (ela so aparece na criacao).");
+                return 0;
+            case StatusDaCriacaoDoSuper.OutroSuperJaExiste:
+                await output.WriteLineAsync("operar: the platform already has a super admin with another e-mail (there is only one, protected); nothing was written.");
+                return 1;
+            default:
+                return await Usage(output, "criar-super-admin needs --nome (up to 120 characters) and --email");
         }
     }
 

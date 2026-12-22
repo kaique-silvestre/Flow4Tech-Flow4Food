@@ -1354,7 +1354,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return turno;
     }
 
-    internal ApiFactory Api() => new(_db.AppConnection);
+    internal ApiFactory Api() => new(_db.AppConnection, _db.PlatformConnection);
 
     /// <summary>A new organization with one unit, its founder (e-mail account, own password) and one operational account (temporary credential already replaced), both linked to the unit.</summary>
     internal async Task<Tenant> NewTenantAsync(ApiFactory api)
@@ -1552,7 +1552,8 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return (await response.Content.ReadFromJsonAsync<List<VersaoDto>>())!;
     }
 
-    internal sealed class ApiFactory(string connectionString) : WebApplicationFactory<Program>
+    /// <summary>The API host of the tenant tests. With <paramref name="platformConnection"/> the app routes that read the platform (the subscription state, F4-0286) reach it as in production.</summary>
+    internal sealed class ApiFactory(string connectionString, string? platformConnection = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -1560,6 +1561,7 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = connectionString,
+                ["ConnectionStrings:Platform"] = platformConnection,
                 ["Flow4Tech:Tokens:AppKey"] = Key,
                 ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
             }));
@@ -1576,18 +1578,24 @@ public sealed class DoisTenantsDatabase : IAsyncLifetime
 
     public string OwnerConnection { get; private set; } = "";
 
+    /// <summary>The platform credential (flow4tech_plataforma), given to the API host as in production.</summary>
+    public string PlatformConnection { get; private set; } = "";
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
         var owner = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
         OwnerConnection = owner.ConnectionString;
         var app = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_app", Password = "app-secret-for-test" };
+        var platform = new NpgsqlConnectionStringBuilder(owner.ConnectionString) { Username = "flow4tech_plataforma", Password = "plataforma-secret-for-test-0123456789" };
         AppConnection = app.ConnectionString;
+        PlatformConnection = platform.ConnectionString;
         using var output = new StringWriter();
         var env = new Dictionary<string, string?>
         {
             ["MIGRATION_DATABASE_URL"] = $"postgres://{owner.Username}:{Uri.EscapeDataString(owner.Password!)}@{owner.Host}:{owner.Port}/{owner.Database}",
             ["APP_DB_PASSWORD"] = app.Password,
+            ["PLATFORM_DB_PASSWORD"] = platform.Password,
             ["ConnectionStrings__Default"] = app.ConnectionString,
             ["MIGRATIONS_DIR"] = SessoesEndpointsTests.MigrationsDirectory(),
         };

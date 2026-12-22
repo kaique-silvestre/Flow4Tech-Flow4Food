@@ -58,4 +58,13 @@ public static class IdentidadeAuditActions
 
     /// <summary>The operator console revoked live sessions (of one account or of a whole organization), F4-0250. The audit record carries the operator and the count, never a token.</summary>
     public const string SessaoRevogarPorOperador = "sessao:revogar-por-operador";
+
+    /// <summary>A platform administrator was handed a one-time code to enter as a person of the organization (F4-0288). The actor is the administrator; the person is the context.</summary>
+    public const string ImpersonacaoConceder = "impersonacao:conceder";
+
+    /// <summary>The administrator exchanged the code for a session and is now inside as the person (F4-0288).</summary>
+    public const string ImpersonacaoEntrar = "impersonacao:entrar";
+
+    /// <summary>The impersonation ended: by the administrator, by the clock, by the global switch or by a revocation (F4-0288).</summary>
+    public const string ImpersonacaoEncerrar = "impersonacao:encerrar";
 }

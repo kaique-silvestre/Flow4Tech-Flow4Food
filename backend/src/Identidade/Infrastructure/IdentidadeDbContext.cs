@@ -74,6 +74,19 @@ internal sealed class SessaoRow
     public string? Ip { get; set; }
 
     public string? Agente { get; set; }
+
+    public Guid? ImpersonacaoId { get; set; }
+}
+
+internal sealed class ImpersonacaoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid AdministradorId { get; set; }
+
+    public string Modo { get; set; } = "";
 }
 
 internal sealed class SessaoRefreshRow
@@ -154,12 +167,30 @@ internal sealed class IdentidadeExternaRow
     public DateTimeOffset CriadaEm { get; set; }
 }
 
-/// <summary>The organization row as the session check sees it: only whether it is suspended (F4-0250). RLS shows the caller's own row.</summary>
+/// <summary>The organization row as the session check sees it: whether it is suspended by the emergency lock (F4-0250) and its subscription (F4-0286). RLS shows the caller's own row.</summary>
 internal sealed class OrganizacaoRow
 {
     public Guid Id { get; set; }
 
     public DateTimeOffset? SuspensaEm { get; set; }
+
+    public string AssinaturaEstado { get; set; } = "ativa";
+
+    public string? AssinaturaModo { get; set; }
+
+    public DateTimeOffset? AssinaturaDesde { get; set; }
+
+    public string? AssinaturaMotivo { get; set; }
+
+    public DateTimeOffset? TesteFim { get; set; }
+
+    public DateTimeOffset? PeriodoPagoAte { get; set; }
+
+    public int ToleranciaDias { get; set; } = 5;
+
+    public DateTimeOffset? ExcecaoAte { get; set; }
+
+    public DateTimeOffset? LeituraAte { get; set; }
 }
 
 /// <summary>EF mapping of accounts and credentials (schema owned by <c>0007_identidade.sql</c>). One instance per unit of work, from a tenant transaction. The global e-mail table is NOT mapped: only the SECURITY DEFINER functions touch it.</summary>
@@ -172,6 +203,8 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
     public DbSet<CredencialRow> Credenciais => Set<CredencialRow>();
 
     public DbSet<SessaoRow> Sessoes => Set<SessaoRow>();
+
+    public DbSet<ImpersonacaoRow> Impersonacoes => Set<ImpersonacaoRow>();
 
     public DbSet<SessaoRefreshRow> SessaoRefresh => Set<SessaoRefreshRow>();
 
@@ -190,6 +223,15 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
             e.Property(x => x.SuspensaEm).HasColumnName("suspensa_em");
+            e.Property(x => x.AssinaturaEstado).HasColumnName("assinatura_estado");
+            e.Property(x => x.AssinaturaModo).HasColumnName("assinatura_modo");
+            e.Property(x => x.AssinaturaDesde).HasColumnName("assinatura_desde");
+            e.Property(x => x.AssinaturaMotivo).HasColumnName("assinatura_motivo");
+            e.Property(x => x.TesteFim).HasColumnName("teste_fim");
+            e.Property(x => x.PeriodoPagoAte).HasColumnName("periodo_pago_ate");
+            e.Property(x => x.ToleranciaDias).HasColumnName("tolerancia_dias");
+            e.Property(x => x.ExcecaoAte).HasColumnName("excecao_ate");
+            e.Property(x => x.LeituraAte).HasColumnName("leitura_ate");
         });
         modelBuilder.Entity<ContaRow>(e =>
         {
@@ -226,6 +268,16 @@ internal sealed class IdentidadeDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.RevogadaMotivo).HasColumnName("revogada_motivo");
             e.Property(x => x.Ip).HasColumnName("ip");
             e.Property(x => x.Agente).HasColumnName("agente");
+            e.Property(x => x.ImpersonacaoId).HasColumnName("impersonacao_id");
+        });
+        modelBuilder.Entity<ImpersonacaoRow>(e =>
+        {
+            e.ToTable("impersonacoes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.AdministradorId).HasColumnName("administrador_id");
+            e.Property(x => x.Modo).HasColumnName("modo");
         });
         modelBuilder.Entity<SessaoRefreshRow>(e =>
         {

@@ -28,6 +28,12 @@ public sealed record AuditEntry
 
     public Guid? UnitId { get; init; }
 
+    /// <summary>
+    /// The REAL actor when a platform administrator is acting inside the organization as <see cref="UserId"/> (impersonation, F4-0288). <see cref="UserId"/> stays the person impersonated (the context);
+    /// this is who really did it. Null in every ordinary record. Filled from the request context by <see cref="AuditLogExtensions"/>.
+    /// </summary>
+    public Guid? AdministratorId { get; init; }
+
     public string? ObjectType { get; init; }
 
     public string? ObjectId { get; init; }
@@ -79,6 +85,7 @@ public static class AuditLogExtensions
         {
             UserId = entry.UserId ?? request.UserId,
             SessionId = entry.SessionId ?? request.SessionId,
+            AdministratorId = entry.AdministratorId ?? request.ImpersonatedBy,
             // A session that has not chosen a unit yet carries Guid.Empty: the record has no unit then (it would break the foreign key).
             UnitId = entry.UnitId ?? (request.Organization.UnitId == Guid.Empty ? null : request.Organization.UnitId),
         };

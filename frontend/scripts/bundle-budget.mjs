@@ -34,7 +34,8 @@ const maiorJs = Math.max(0, ...medidas.filter((m) => m.tipo === "js").map((m) =>
 
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const entradaSrc = /<script[^>]*type="module"[^>]*src="\/([^"]+)"/.exec(html)?.[1];
-const entrada = medidas.find((m) => m.arquivo === entradaSrc);
+// An app served under a base (control: `/control/assets/...`) has it in the script src but not in dist: match on the end of the path.
+const entrada = medidas.find((m) => entradaSrc === m.arquivo || entradaSrc?.endsWith(`/${m.arquivo}`));
 if (!entrada) {
   console.error("Chunk de entrada nao encontrado em dist/index.html.");
   process.exit(1);

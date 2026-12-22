@@ -315,6 +315,37 @@ describe("abasVisiveis (the permission filter of the navigation)", () => {
   it("shows nothing while nothing is known", () => {
     expect(abasVisiveis(todas, () => false, true)).toEqual([]);
   });
+
+  it("drops the tab of an area the platform has switched off, and keeps the ones with no switchable area", () => {
+    const tabs: TabItem[] = [
+      {
+        to: "/gestao/estoque",
+        label: "Estoque",
+        icone: "menu-estoque",
+        permissao: "estoque:ver",
+        funcionalidade: "estoque",
+      },
+      {
+        to: "/gestao/compras",
+        label: "Compras",
+        icone: "menu-compras",
+        permissao: "fornecedor:ver",
+        funcionalidade: "compras",
+      },
+      { to: "/salao/pessoas", label: "Usuários", icone: "menu-usuarios", permissao: "perfil:ver" },
+    ];
+    const tudo = () => true;
+
+    expect(abasVisiveis(tabs, tudo, true, "computador", (f) => f !== "estoque").map((t) => t.label)).toEqual([
+      "Compras",
+      "Usuários",
+    ]);
+    expect(abasVisiveis(tabs, tudo, true, "computador").map((t) => t.label)).toEqual([
+      "Estoque",
+      "Compras",
+      "Usuários",
+    ]);
+  });
 });
 
 describe("abaAtiva (which menu entry the address belongs to)", () => {
@@ -481,6 +512,126 @@ describe("the navigation follows the band of the window", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/entrar"));
+  });
+
+  it("computer: an area the platform switched off leaves the menu, and an announcement shows once until the person marks it read", async () => {
+    larguraDaJanela(1440);
+    let lido = false;
+    const chamadas = stubRede({
+      ...pronta,
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "caixa:ver", "perfil:ver"] }),
+      "GET /funcionalidades": json({ ligadas: ["comandas"] }),
+      "GET /comunicados": () =>
+        json(
+          lido
+            ? []
+            : [
+                {
+                  id: "c1",
+                  titulo: "Manutenção de sábado",
+                  corpo: "Fora do ar das 2h às 3h.",
+                  tipo: "manutencao",
+                  publicadoEm: "2026-12-20T10:00:00Z",
+                  expiraEm: "2026-12-30T10:00:00Z",
+                },
+              ],
+        ),
+      "POST /comunicados/c1/lido": () => {
+        lido = true;
+        return new Response(null, { status: 204 });
+      },
+    });
+    await renderEm("/salao");
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+    await vi.waitFor(() => expect(within(nav).queryByRole("link", { name: /Caixa/ })).toBeNull());
+    expect(within(nav).getByRole("link", { name: /Comandas/ })).toBeVisible();
+    expect(await screen.findByText("Manutenção de sábado")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Entendi" }));
+
+    await vi.waitFor(() => expect(screen.queryByText("Manutenção de sábado")).toBeNull());
+    expect(chamadas.some((c) => c.method === "POST" && c.path === "/comunicados/c1/lido")).toBe(true);
+  });
+
+  describe("subscription (F4-0286)", () => {
+    const estado = (extra: Record<string, unknown>) =>
+      json({
+        estado: "ativa",
+        acesso: "total",
+        modo: null,
+        motivo: null,
+        testeFim: null,
+        diasRestantesDoTeste: null,
+        periodoPagoAte: null,
+        emTolerancia: false,
+        fimDaTolerancia: null,
+        leituraAte: null,
+        texto: null,
+        contato: { email: "suporte@flow4tech.com.br", telefone: "" },
+        ...extra,
+      });
+
+    it("warns that the trial is ending", async () => {
+      larguraDaJanela(1440);
+      stubRede({ ...pronta, "GET /assinatura/estado": estado({ estado: "em_teste", diasRestantesDoTeste: 3 }) });
+      await renderEm("/salao");
+      expect(await screen.findByText("Seu teste termina em 3 dias")).toBeVisible();
+    });
+
+    it("warns about the late payment inside the tolerance and keeps the screen", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({ emTolerancia: true, fimDaTolerancia: "2026-12-30T12:00:00Z" }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Pagamento em atraso")).toBeVisible();
+      expect(screen.getByRole("main")).toBeVisible();
+    });
+
+    it("says read-only when the organization is suspended for reading, and keeps the screen", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({ estado: "suspensa", acesso: "leitura", modo: "leitura" }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Somente leitura")).toBeVisible();
+      expect(screen.getByText(/não alterar nada/)).toBeVisible();
+    });
+
+    it("replaces the content with the informative screen when there is no access, and shows the reason only when suspended", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({
+          estado: "suspensa",
+          acesso: "nenhum",
+          modo: "nenhum",
+          motivo: "Cobrança em aberto",
+        }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Acesso suspenso")).toBeVisible();
+      expect(screen.getByText(/Motivo: Cobrança em aberto/)).toBeVisible();
+      expect(screen.getByText(/suporte@flow4tech.com.br/)).toBeVisible();
+    });
+
+    it("shows a neutral screen for a blocked organization, with no reason", async () => {
+      larguraDaJanela(1440);
+      stubRede({
+        ...pronta,
+        "GET /assinatura/estado": estado({
+          estado: "bloqueada",
+          acesso: "nenhum",
+          motivo: null,
+          texto: "Fale com a Flow4Tech.",
+        }),
+      });
+      await renderEm("/salao");
+      expect(await screen.findByText("Acesso indisponível no momento")).toBeVisible();
+      expect(screen.queryByText(/Motivo:/)).toBeNull();
+    });
   });
 
   it("computer: counts the open comandas beside Comandas and says how many are stalled", async () => {

@@ -16,6 +16,8 @@ export interface TabItem {
   permissao: string;
   /** Other permissions that open the screen too: it shows when the caller holds `permissao` or any of these. */
   ouPermissoes?: readonly string[];
+  /** The switchable area of the tab (F4-0283): absent when the platform has it off for this organization or unit. The server refuses the area's routes either way. */
+  funcionalidade?: string;
   /** Absent too when the unit has no tables to show (it does not use them, or none is registered). */
   requerMesas?: boolean;
   /** No tab of its own on the phone, where the bottom bar has room for the waiter's tabs and "Mais" only. */
@@ -29,6 +31,7 @@ const comandas: TabItem = {
   iconeNoCelular: "list",
   grupo: "Operação",
   permissao: "comanda:ver",
+  funcionalidade: "comandas",
 };
 const mesas: TabItem = {
   to: "/salao/mesas",
@@ -38,6 +41,7 @@ const mesas: TabItem = {
   grupo: "Operação",
   permissao: "mesa:ver",
   requerMesas: true,
+  funcionalidade: "mesas",
 };
 const caixa: TabItem = {
   to: "/salao/caixa",
@@ -46,6 +50,7 @@ const caixa: TabItem = {
   iconeNoCelular: "wallet",
   grupo: "Gestão",
   permissao: "caixa:ver",
+  funcionalidade: "caixa",
 };
 
 /** The tabs of the first slice, the ones the phone bar holds; each later step shows or hides its tab by the caller's permission. */
@@ -65,6 +70,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-reservas",
     grupo: "Operação",
     permissao: "reserva:ver",
+    funcionalidade: "reservas",
     semCelular: true,
   },
   { ...telasDoMais.estoque, grupo: "Gestão" },
@@ -101,9 +107,14 @@ export function abasVisiveis(
   pode: (permissao: string) => boolean,
   temMesas: boolean,
   faixa?: Faixa,
+  ligada: (funcionalidade: string) => boolean = () => true,
 ): readonly TabItem[] {
   return tabs.filter(
-    (tab) => podeAbrir(tab, pode) && (!tab.requerMesas || temMesas) && !(tab.semCelular && faixa === "celular"),
+    (tab) =>
+      podeAbrir(tab, pode) &&
+      (!tab.requerMesas || temMesas) &&
+      !(tab.semCelular && faixa === "celular") &&
+      (tab.funcionalidade === undefined || ligada(tab.funcionalidade)),
   );
 }
 

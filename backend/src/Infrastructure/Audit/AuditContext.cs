@@ -15,6 +15,8 @@ internal sealed class AuditRow
 
     public Guid? SessaoId { get; set; }
 
+    public Guid? AdministradorId { get; set; }
+
     public string Acao { get; set; } = "";
 
     public string? ObjetoTipo { get; set; }
@@ -87,6 +89,7 @@ internal sealed class AuditContext(TenantTransaction transaction) : TenantDbCont
             e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
             e.Property(x => x.SessaoId).HasColumnName("sessao_id");
+            e.Property(x => x.AdministradorId).HasColumnName("administrador_id");
             e.Property(x => x.Acao).HasColumnName("acao");
             e.Property(x => x.ObjetoTipo).HasColumnName("objeto_tipo");
             e.Property(x => x.ObjetoId).HasColumnName("objeto_id");

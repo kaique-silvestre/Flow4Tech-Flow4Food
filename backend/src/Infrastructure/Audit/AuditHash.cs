@@ -22,7 +22,8 @@ internal sealed record AuditRecordData(
     string CorrelationId,
     DateTimeOffset OccurredAt,
     long Sequence,
-    byte[]? PreviousHash);
+    byte[]? PreviousHash,
+    Guid? AdministratorId = null);
 
 /// <summary>
 /// Hash of one audit record (spec 5.6.1). DESIGN (no ADR: the spec already decides "hash chained per organization"):
@@ -65,6 +66,12 @@ internal static class AuditHash
             writer.WriteString("at", ToMicroseconds(data.OccurredAt).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture));
             writer.WriteNumber("seq", data.Sequence);
             WriteText(writer, "prev", data.PreviousHash is null ? null : Convert.ToHexStringLower(data.PreviousHash));
+            if (data.AdministratorId is { } administrator)
+            {
+                // Present only for an impersonation (F4-0288): records written before it have no such property, so their hashes are unchanged and still verify.
+                writer.WriteString("admin", administrator.ToString("D", CultureInfo.InvariantCulture));
+            }
+
             writer.WriteEndObject();
         }
 
