@@ -68,7 +68,7 @@ Four containers and one TLS terminator, all standard. The order matters.
 | `MIGRATION_DATABASE_URL` | migrator | owner credential URL (`postgres://user:password@host:port/database`; `ConnectionStrings__Migration` also works) |
 | `APP_DB_PASSWORD` | migrator | password the migrator sets for `flow4tech_app`; hex (`openssl rand -hex 24`) so no URL escaping is needed |
 | `DATABASE_URL` | migrator, API | application credential URL (`flow4tech_app`); `ConnectionStrings__Default` wins when both are set. `?sslmode=require` for a database across a network |
-| `Flow4Tech__Tokens__AppKey` | API | signing key of access tokens, at least 32 bytes, REQUIRED (the API does not start without it). To keep sessions across the move, copy the value from the old environment (and `Flow4Tech__Tokens__AppKeyPrevious` if set); a new value only logs everyone out |
+| `Flow4Tech__Tokens__AppKey` | API | signing key of access tokens, at least 32 bytes, REQUIRED (the API does not start without it). To keep sessions across the move, copy the value from the old environment (and `Flow4Tech__Tokens__AppKeyPrevious` if set); a new value logs nobody out: clients renew through the cookie (rehearsed, [segredos.md](segredos.md)) |
 | `Flow4Tech__Rede__ProxyConfiavel` | API | `true` when the API is reachable ONLY through the proxy/front (last `X-Forwarded-For` and `X-Forwarded-Proto` entries become the client address, used by login protection, and the scheme, used by HSTS) |
 | `PROXY_CONFIAVEL` | front (`Dockerfile.front`) | peers whose `X-Forwarded-*` the front's Caddy believes (Caddy `trusted_proxies static` syntax); default `private_ranges 100.64.0.0/10` |
 | `GIT_SHA` | API | commit shown by `/health/ready`; replaces Railway's `RAILWAY_GIT_COMMIT_SHA` |

@@ -10,9 +10,9 @@
 
 **tdd-scope:** none (documento ou ensaio)
 
-**Status:** ready-for-agent
+**Status:** done (dono, 2026-12-22: repositório continua público; campos [PREENCHER] e revisão por advogado ficam com o dono)
 
-- [ ] Cada segredo tem passo de troca, efeito e verificação
-- [ ] O plano usa os comandos reais do console
-- [ ] Textos jurídicos marcados como rascunho até revisão por advogado
-- [ ] Ensaio local de troca de segredo e de revogação registrado; ensaio em staging só com ok do dono
+- [x] Cada segredo tem passo de troca, efeito e verificação
+- [x] O plano usa os comandos reais do console
+- [x] Textos jurídicos marcados como rascunho até revisão por advogado
+- [x] Ensaio local de troca de segredo e de revogação registrado; ensaio em staging só com ok do dono

@@ -23,7 +23,7 @@ The new system lives in its own Railway project, `flow4tech-v2` (the old system 
 4. Pre-deploy command `dotnet Flow4Tech.Migrator.dll` (owner credential, private network):
    - applies `backend/migrations` (checksummed, advisory-locked; an edited applied file fails the deploy);
    - sets LOGIN and password of `flow4tech_app` from `APP_DB_PASSWORD` (idempotent);
-   - when `OPERATOR_DB_PASSWORD` is set, the same for the operator console role `flow4tech_operador` (F4-0250; see [console-de-operacao](console-de-operacao.md));
+   - when `OPERATOR_DB_PASSWORD` is set, the same for the operator console role `flow4tech_operador` (F4-0250; see [console-de-operacao](console-de-operacao.md)); when it is NOT set, the role's login is removed, and the deploy fails if it cannot be (F4-0267);
    - connects with the application credential (`DATABASE_URL`) and fails the deploy if it is a superuser, has BYPASSRLS, CREATEROLE/CREATEDB, owns tables, is a member of the owner or database-owner role or of pg_write_all_data/pg_read_all_data/pg_execute_server_program/pg_write_server_files/pg_read_server_files, has CREATE on schema public, or can create objects. This is the automatic check that the app runs restricted, on every deploy.
 5. Railway starts the container and waits for `GET /health/ready` (200 only if the database answers with the app credential, 60 s). If it fails, the previous deployment keeps serving.
 6. Check it: `curl https://<domain>/health/ready` returns `{"status":"ready","commit":"<sha>"}`; `commit` must equal the SHA you expect (`RAILWAY_GIT_COMMIT_SHA`).
@@ -69,6 +69,8 @@ The service settings (GitHub source and branch per environment, wait for CI, Doc
 - Pre-deploy logs are not in `railway service logs`; look at the deployment steps in the Railway dashboard (Initialization, Build, Pre-deploy, Deploy, Post-deploy).
 
 ## Credentials model (ADR-002)
+
+Rotating any of them: [segredos.md](segredos.md). Incident in progress: [incidentes.md](incidentes.md).
 
 | Credential | Where | Used by | Powers |
 |---|---|---|---|
