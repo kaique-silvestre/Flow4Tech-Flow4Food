@@ -511,6 +511,7 @@ internal static class IsolamentoRegistro
     /// <summary>A route declared "without identifier" that A calls and that is NOT expected to answer 2xx, with the status and why. Everything else declared must answer 2xx, or the snapshot of B proves nothing for it.</summary>
     public static readonly IReadOnlyDictionary<string, (int Status, string Motivo)> StatusDaRotaDeclarada = new Dictionary<string, (int, string)>(StringComparer.Ordinal)
     {
+        ["estenderAgendaHoje"] = (409, "a semente deixa a agenda aberta o dia inteiro (para as comandas abrirem a qualquer hora em que a suite roda): nao ha fechamento a estender e a rota responde 409 `sem-horario-para-estender`; estender de verdade esta em AgendaEndpointsTests"),
         ["desvincularGoogle"] = (404, "a conta do dono do teste nunca vinculou o Google (nao ha como vincular sem o provedor): sem vinculo a rota responde 404; o que ela faria e sobre a conta da propria sessao"),
         ["impersonacaoEncerrar"] = (404, "a sessao do teste e normal, nao impersonada: nao ha impersonacao a encerrar e a rota responde 404; o que ela faz e sobre a impersonacao da propria sessao (ImpersonacaoEndpointsTests)"),
         ["iniciarVinculoGoogle"] = (404, "o provedor Google nao esta configurado no teste: a rota responde 404; o que ela faria e sobre a conta da propria sessao"),
