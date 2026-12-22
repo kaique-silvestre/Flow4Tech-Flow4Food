@@ -46,6 +46,8 @@ export default defineConfig({
   preview: { proxy },
   test: {
     environment: "jsdom",
+    // Node 25+ ships its own localStorage, which shadows jsdom's and is undefined without --localstorage-file (F4-0294). The flag exists since Node 22, so CI is unaffected.
+    execArgv: ["--no-experimental-webstorage"],
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
     css: false,
