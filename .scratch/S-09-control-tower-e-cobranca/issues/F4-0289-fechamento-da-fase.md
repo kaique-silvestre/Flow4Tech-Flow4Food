@@ -8,10 +8,10 @@
 
 **Nature:** objective
 
-**Status:** in-progress
+**Status:** done
 
 - [x] Critério de saída de R9 coberto por teste nomeado (prefixo `R9_`, lista no packet)
 - [x] Build, orçamento de bundle e e2e com axe do `control` no CI (`bundle-budget-control`, `control-e2e`, no `gates`)
 - [x] Decisões do dono de 2026-12-21 e pendências em aberto registradas no `spec.md`
-- [ ] CI verde no dev-v2
-- [ ] Fatia fechada em `docs/tickets.md`
+- [x] CI verde no dev-v2 (run 51227776908, commit 57f20efb, 2026-12-23)
+- [x] Fatia fechada em `docs/tickets.md`

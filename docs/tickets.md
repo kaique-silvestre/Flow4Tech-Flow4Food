@@ -17,7 +17,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-06 | `.scratch/S-06-estoque-e-compras/` | 2026-12-08 | em andamento | F4-0196..F4-0210, F4-0218 |
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
-| S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | em andamento | F4-0274..F4-0289 |
+| S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
 
 ## Tickets
 
@@ -311,10 +311,10 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0286 | Ciclo da assinatura e telas informativas | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0286-ciclo-da-assinatura.md` | `feat/F4-0286-ciclo-da-assinatura` | - | done |
 | F4-0287 | Cobrança | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0287-cobranca.md` | feat/F4-0287-cobranca | - | done |
 | F4-0288 | Impersonação com política por administrador | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0288-impersonacao.md` | feat/F4-0288-impersonacao | - | done |
-| F4-0289 | Critério de saída e fechamento da Fase 6 | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0289-fechamento-da-fase.md` | - | - | blocked |
+| F4-0289 | Critério de saída e fechamento da Fase 6 | S-09-control-tower-e-cobranca | `.scratch/S-09-control-tower-e-cobranca/spec.md` | `.scratch/S-09-control-tower-e-cobranca/issues/F4-0289-fechamento-da-fase.md` | `dev-v2` | - | done |
 | F4-0290 | Botão "Exportar vendas do período" em Relatórios | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0290-botao-exportar-vendas.md` | `feat/F4-0290-exportar-vendas` | - | done |
 | F4-0291 | Nome do cliente nas linhas do recibo de fiado | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0291-cliente-no-recibo-de-fiado.md` | `feat/F4-0291-cliente-no-recibo-de-fiado` | - | done |
 | F4-0292 | Aceitar convite aplica o perfil e a unidade escolhidos (hoje ninguém consome ConviteAceito) | S-08-piloto-e-virada | `.scratch/S-08-piloto-e-virada/spec.md` | `.scratch/S-08-piloto-e-virada/issues/F4-0292-convite-aplica-perfil-e-unidade.md` | `fix/F4-0292-convite-aplica-perfil-e-unidade` | - | done |
 | F4-0293 | Testes de integração: um PostgreSQL por rodada e um banco por classe clonado do modelo, contêiner sem fsync (85% de CPU com ~15 bancos) | governanca | - | `.scratch/governanca/issues/F4-0293-um-postgres-por-rodada-de-testes.md` | `test/F4-0293-um-postgres-por-rodada` | - | done |
 | F4-0294 | Testes do app no Node 25+: localStorage do Node esconde o do jsdom; vitest roda com --no-experimental-webstorage (pre-push travava) | governanca | - | - | `dev-v2` | - | done |
-| F4-0295 | CI do push conjunto das fases 5 e 6: Dockerfiles de carga e backup sem root (trivy DS-0002), vite 7.3.8 e parse5 8.1.1 (pnpm audit), tempo do build, testes de navegador cancelados aos 30 min | governanca | - | - | `dev-v2` | - | em andamento |
+| F4-0295 | CI do push conjunto das fases 5 e 6: Dockerfiles de carga e backup sem root (trivy DS-0002), vite 7.3.8 e parse5 8.1.1 (pnpm audit), tempo do build, testes de navegador cancelados aos 30 min | governanca | - | - | `dev-v2` | - | done |

@@ -2,7 +2,7 @@
 
 Fatia: S-09
 Aberta: 2026-12-20
-Fechada: em andamento
+Fechada: 2026-12-23
 Tickets: F4-0274..F4-0289
 
 Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar. Quatro pontos são do dono e estão em "Decisões do dono", cada um com uma recomendação; os tickets que dependem deles ficam `blocked` até a resposta. Origem: R9 (6.1 a 6.6) de `06-roadmap.md`, F12 de `02-features.md`, D12/D14/D15 de `01-visao.md`, §4 de `02d-catalogo-permissoes.md`, S13 e S16 de `03-seguranca.md`, U16 de `05-ux-design.md` e o protótipo `prototipos/control-tower.html`.
