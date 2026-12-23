@@ -18,8 +18,9 @@ ENTRYPOINT ["dotnet", "Flow4Tech.E2eSeed.dll"]
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784
 WORKDIR /app
-# Security fixes the published base image does not carry yet (libc-bin CVE-2026-136270, fixed in 2.39-0ubuntu8.13): upgrade only these, as root; the user drops back below (F4-0220).
-RUN apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends --only-upgrade libc-bin libc6 && rm -rf /var/lib/apt/lists/*
+# Security fixes the published base image does not carry yet (libc-bin CVE-2026-136270, fixed in 2.39-0ubuntu8.13, F4-0220; login/passwd CVE-2026-150246, fixed in 1:4.13+dfsg1-4ubuntu3.4, F4-0295):
+# upgrade only these, as root; the user drops back below.
+RUN apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends --only-upgrade libc-bin libc6 login passwd && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out .
 # Versioned SQL migrations travel with the image (MIGRATIONS_DIR defaults to /app/migrations).
 COPY backend/migrations/ migrations/

@@ -130,8 +130,8 @@ describe("impersonar na ficha da organizacao", () => {
     });
     renderizarControl("/organizacoes/o1");
     const user = userEvent.setup();
-    // It works with the organization suspended: the button is there and enabled.
-    const botao = await screen.findByRole("button", { name: "Impersonar" });
+    // It works with the organization suspended: the button is there and enabled. The page is lazy: a cold CI worker took over the default 1 s to show it (F4-0295).
+    const botao = await screen.findByRole("button", { name: "Impersonar" }, { timeout: 5000 });
     await waitFor(() => expect(botao).toBeEnabled());
     await user.click(botao);
     const janela = await screen.findByRole("dialog", { name: "Impersonar em Cantina do Zé" });
