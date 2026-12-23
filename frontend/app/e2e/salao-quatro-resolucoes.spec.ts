@@ -335,6 +335,7 @@ async function simularQuemFecha(page: Page) {
             "comanda:receber-pagamento",
             "produto:ver",
             "pagamento:ver",
+            "pagamento:estornar",
           ],
         },
       }),

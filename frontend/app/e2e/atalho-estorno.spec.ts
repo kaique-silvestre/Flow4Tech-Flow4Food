@@ -62,7 +62,7 @@ const resumo = {
 async function simularEstorno(page: Page, { negado = false } = {}) {
   const respostas: Record<string, unknown> = {
     "/sessao/permissoes": {
-      permissoes: ["comanda:ver", "comanda:abrir", "caixa:ver", "caixa:fechar", "pagamento:ver"],
+      permissoes: ["comanda:ver", "comanda:abrir", "caixa:ver", "caixa:fechar", "pagamento:ver", "pagamento:estornar"],
     },
     "/caixa/turnos/atual/resumo": resumo,
     "/caixa/turnos/atual/movimentos": [],

@@ -106,8 +106,9 @@ const respostas: Record<string, unknown> = {
 };
 // F4-0243: the accounts, customers, reports, finance, team and calendar screens read their own routes; one the spec does not answer gets a 404 here instead of reaching a real API that refuses the fake token and ends the session.
 // "unidades" is read by the frame of the app: left to the proxy, the fake token would be refused by a real API and end the session.
+// F4-0295: "funcionalidades", "assinatura" and "comunicados" are read by the frame since S-09; a 404 hides nothing and shows no banner.
 const rotasDaApi =
-  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos|contas|clientes|relatorios|financeiro|equipe|calendario)(\/|$)/;
+  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos|contas|clientes|relatorios|financeiro|equipe|calendario|funcionalidades|assinatura|comunicados)(\/|$)/;
 
 export async function simularApi(page: Page) {
   await page.route(
