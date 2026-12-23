@@ -9,4 +9,6 @@ WORKDIR /carga
 # Npgsql probes for Kerberos (libgssapi_krb5.so.2), absent from the runtime image; harmless noise, silenced here in this local-only image.
 RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /carga .
+# Non-root, like the deployed image (trivy DS-0002, F4-0295); `app` ships with the aspnet base.
+USER app
 ENTRYPOINT ["dotnet", "Flow4Tech.Carga.dll"]
