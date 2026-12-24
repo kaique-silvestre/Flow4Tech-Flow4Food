@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Líquido e vencimento por regra pura (FsCheck: líquido + taxa = bruto; D+N úteis pula fim de semana)
 - [ ] Pagamento e estorno pelo caminho real do outbox, com reentrega duplicada

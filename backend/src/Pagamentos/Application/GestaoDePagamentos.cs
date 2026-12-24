@@ -228,7 +228,7 @@ public sealed class GestaoDePagamentos(
                     }
 
                     await audit.RecordAsync(request, new AuditEntry { Action = PagamentosAuditActions.Registrar, ObjectType = "pagamento", ObjectId = pedido.PagamentoId.ToString("D"), After = depois }, ct);
-                    await eventos.PublicarAsync(org, new PagamentoRegistrado(EntityId.New().Value, pedido.PagamentoId, comandaId, org.UnitId, turnoId, recebido, linha.AplicadoCentavos, pagamento.TrocoCentavos, request.UserId, pagamento.Metodo, pagamento.GorjetaCentavos, pedido.DivisaoId, pedido.DivisaoParte), ct);
+                    await eventos.PublicarAsync(org, new PagamentoRegistrado(EntityId.New().Value, pedido.PagamentoId, comandaId, org.UnitId, turnoId, recebido, linha.AplicadoCentavos, pagamento.TrocoCentavos, request.UserId, pagamento.Metodo, pagamento.GorjetaCentavos, pedido.DivisaoId, pedido.DivisaoParte, linha.Metodo.GeraRepasse, linha.Metodo.Repasse?.Operadora, linha.Metodo.Repasse?.TaxaBp ?? 0, linha.Metodo.Repasse?.TaxaFixaCentavos ?? 0, linha.Metodo.Repasse?.PrazoDias ?? 0, linha.Metodo.Repasse?.PrazoUtil ?? false), ct);
                     gravados.Add(PagamentoRecebido.De(pagamento));
                 }
 

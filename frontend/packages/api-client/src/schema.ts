@@ -3252,6 +3252,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeiro/contas-a-receber": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listContasAReceber"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-receber/repasses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRepassesAReceber"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-receber/baixas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["baixarContasAReceber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario": {
         parameters: {
             query?: never;
@@ -4964,6 +5012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pagamentos/metodos/{metodoId}/repasse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["configurarRepasseDoMetodoDePagamento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clientes": {
         parameters: {
             query?: never;
@@ -5854,6 +5918,28 @@ export interface components {
             /** Format: date-time */
             quando: string;
         };
+        BaixaFeitaDto: {
+            /** Format: uuid */
+            loteId: string;
+            /** Format: int64 */
+            previstoCentavos: number | string;
+            /** Format: int64 */
+            recebidoCentavos: number | string;
+            /** Format: int64 */
+            diferencaCentavos: number | string;
+            conta: components["schemas"]["ContaFinanceiraDto"];
+        };
+        BaixarContasAReceberRequest: {
+            contasAReceberIds: string[];
+            /** Format: int64 */
+            valorRecebidoCentavos: number | string;
+            /** Format: uuid */
+            contaFinanceiraId: string;
+            /** Format: date */
+            recebidoEm?: null | string;
+            /** Format: uuid */
+            categoriaDoAjusteId?: null | string;
+        };
         BaixaRequest: {
             /** Format: double */
             quantidade: number | string;
@@ -6555,6 +6641,16 @@ export interface components {
             valorDaOrganizacao: null | string;
             valorDaUnidade: null | string;
         };
+        ConfigurarRepasseRequest: {
+            operadora: null | string;
+            /** Format: int32 */
+            taxaBp: number | string;
+            /** Format: int64 */
+            taxaFixaCentavos: number | string;
+            /** Format: int32 */
+            prazoDias: number | string;
+            prazoUtil: boolean;
+        };
         ConfirmacaoDto: {
             /** Format: uuid */
             usuarioId: string;
@@ -6608,6 +6704,35 @@ export interface components {
             /** Format: uuid */
             compraId?: null | string;
             pendencia?: null | string;
+        };
+        ContaAReceberDto: {
+            /** Format: uuid */
+            id: string;
+            origem: string;
+            /** Format: uuid */
+            pagamentoId: null | string;
+            operadora: string;
+            metodo: null | string;
+            /** Format: int64 */
+            brutoCentavos: number | string;
+            /** Format: int64 */
+            abatidoCentavos: number | string;
+            /** Format: int32 */
+            taxaBp: number | string;
+            /** Format: int64 */
+            taxaFixaCentavos: number | string;
+            /** Format: int64 */
+            taxaCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
+            /** Format: int32 */
+            prazoDias: number | string;
+            prazoUtil: boolean;
+            /** Format: date */
+            previstoEm: string;
+            situacao: string;
+            /** Format: date-time */
+            criadaEm: string;
         };
         ContaDaListaDto: {
             /** Format: uuid */
@@ -8540,6 +8665,15 @@ export interface components {
             ativo: boolean;
             /** Format: int32 */
             ordem: number | string;
+            operadora: null | string;
+            /** Format: int32 */
+            taxaBp: number | string;
+            /** Format: int64 */
+            taxaFixaCentavos: number | string;
+            /** Format: int32 */
+            prazoDias: number | string;
+            prazoUtil: boolean;
+            geraRepasse: boolean;
         };
         MetodoErro: {
             codigo: string;
@@ -9745,6 +9879,19 @@ export interface components {
         RenomearUsuarioRequest: {
             nome: null | string;
             motivo: null | string;
+        };
+        RepasseAgrupadoDto: {
+            operadora: string;
+            /** Format: date */
+            previstoEm: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int64 */
+            brutoCentavos: number | string;
+            /** Format: int64 */
+            taxaCentavos: number | string;
+            /** Format: int64 */
+            liquidoCentavos: number | string;
         };
         RepeticaoErro: {
             codigo: string;
@@ -22909,6 +23056,147 @@ export interface operations {
             };
         };
     };
+    listContasAReceber: {
+        parameters: {
+            query?: {
+                situacao?: string;
+                operadora?: string;
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaAReceberDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listRepassesAReceber: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepasseAgrupadoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    baixarContasAReceber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BaixarContasAReceberRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaixaFeitaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
     listCalendario: {
         parameters: {
             query: {
@@ -29414,6 +29702,64 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetodoErro"];
+                };
+            };
+        };
+    };
+    configurarRepasseDoMetodoDePagamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metodoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurarRepasseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetodoDePagamentoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetodoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,0 +1,157 @@
+import type { components } from "@flow4tech/api-client";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { json, jsonDoContrato, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../test-utils";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const grupo: components["schemas"]["RepasseAgrupadoDto"] = {
+  operadora: "Stone",
+  previstoEm: "2026-12-30",
+  quantidade: 2,
+  brutoCentavos: 10000,
+  taxaCentavos: 250,
+  liquidoCentavos: 9750,
+};
+const item = (id: string): components["schemas"]["ContaAReceberDto"] => ({
+  id,
+  origem: "repasse",
+  pagamentoId: null,
+  operadora: "Stone",
+  metodo: "Crédito",
+  brutoCentavos: 5000,
+  abatidoCentavos: 0,
+  taxaBp: 250,
+  taxaFixaCentavos: 0,
+  taxaCentavos: 125,
+  liquidoCentavos: 4875,
+  prazoDias: 30,
+  prazoUtil: false,
+  previstoEm: "2026-12-30",
+  situacao: "aberta",
+  criadaEm: "2026-12-01T10:00:00Z",
+});
+const caixa: components["schemas"]["ContaFinanceiraDto"] = {
+  id: "f1",
+  nome: "Banco",
+  tipo: "banco",
+  ativa: true,
+  daOrganizacao: false,
+  saldoInicialCentavos: 0,
+  saldoInicialEm: "2026-01-01",
+  saldoCentavos: 0,
+};
+const metodo: components["schemas"]["MetodoDePagamentoDto"] = {
+  id: "m1",
+  chave: "credito",
+  nome: "Crédito",
+  dinheiro: false,
+  ativo: true,
+  ordem: 1,
+  operadora: "Stone",
+  taxaBp: 250,
+  taxaFixaCentavos: 0,
+  prazoDias: 30,
+  prazoUtil: false,
+  geraRepasse: true,
+};
+
+function rede(permissoes: string[]) {
+  return stubRede({
+    "POST /refresh": json(sessaoJson()),
+    "GET /sessao/permissoes": json({ permissoes: [...TODAS_AS_PERMISSOES, ...permissoes] }),
+    "GET /financeiro/categorias": jsonDoContrato("get", "/financeiro/categorias", 200, [
+      { id: "k1", nome: "Taxas", ativo: true, tipo: "despesa", grupo: "outras" },
+    ]),
+    "GET /financeiro/contas-a-pagar": jsonDoContrato("get", "/financeiro/contas-a-pagar", 200, {
+      contas: [],
+      totais: { quantidade: 0, valorCentavos: 0, pagoCentavos: 0, saldoCentavos: 0, atrasadoCentavos: 0 },
+    }),
+    "GET /financeiro/contas-financeiras": jsonDoContrato("get", "/financeiro/contas-financeiras", 200, [caixa]),
+    "GET /financeiro/contas-a-receber/repasses": jsonDoContrato("get", "/financeiro/contas-a-receber/repasses", 200, [
+      grupo,
+    ]),
+    "GET /financeiro/contas-a-receber": jsonDoContrato("get", "/financeiro/contas-a-receber", 200, [
+      item("r1"),
+      item("r2"),
+    ]),
+    "POST /financeiro/contas-a-receber/baixas": json({}, { status: 201 }),
+    "GET /pagamentos/metodos": jsonDoContrato("get", "/pagamentos/metodos", 200, [metodo]),
+    "PUT /pagamentos/metodos/m1/repasse": jsonDoContrato("put", "/pagamentos/metodos/{metodoId}/repasse", 200, metodo),
+  });
+}
+
+describe("A receber", () => {
+  it("groups by operator and date and settles with the difference as an adjustment", async () => {
+    const chamadas = rede(["conta-pagar:ver", "conta-receber:ver", "conta-receber:baixar", "conta-financeira:ver"]);
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("tab", { name: "A receber" }));
+    const lista = within(await screen.findByRole("list", { name: "Repasses a receber" }));
+    expect(lista.getByText("Stone")).toBeTruthy();
+    expect(lista.getByText("30/12/2026")).toBeTruthy();
+
+    await pessoa.click(lista.getByRole("button", { name: /Dar baixa em Stone/ }));
+    const janela = within(await screen.findByRole("dialog", { name: /Baixa do repasse: Stone/ }));
+    const valor = janela.getByLabelText("Valor recebido");
+    await pessoa.clear(valor);
+    await pessoa.type(valor, "9700");
+    await pessoa.click(janela.getByRole("button", { name: "Dar baixa" }));
+    expect(await janela.findByText(/Escolha a categoria do ajuste/)).toBeTruthy();
+
+    await pessoa.selectOptions(janela.getByLabelText("Categoria do ajuste"), "k1");
+    await pessoa.click(janela.getByRole("button", { name: "Dar baixa" }));
+    await vi.waitFor(() => {
+      const corpo = chamadas.find((c) => c.method === "POST" && c.path.endsWith("/baixas"))?.body as Record<
+        string,
+        unknown
+      >;
+      expect(corpo).toMatchObject({
+        contasAReceberIds: ["r1", "r2"],
+        valorRecebidoCentavos: 9700,
+        contaFinanceiraId: "f1",
+        categoriaDoAjusteId: "k1",
+      });
+    });
+  });
+
+  it("hides the settle button without the permission to settle", async () => {
+    rede(["conta-pagar:ver", "conta-receber:ver"]);
+    await renderEm("/gestao/financeiro");
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "A receber" }));
+    await screen.findByRole("list", { name: "Repasses a receber" });
+    expect(screen.queryByRole("button", { name: /Dar baixa/ })).toBeNull();
+  });
+});
+
+describe("Métodos de pagamento", () => {
+  it("configures operator, fee and term of a method", async () => {
+    const chamadas = rede(["conta-pagar:ver", "metodo-pagamento:gerenciar"]);
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("tab", { name: "Métodos de pagamento" }));
+    expect(await screen.findByText("Stone: taxa 2,5%, D+30 corridos")).toBeTruthy();
+    await pessoa.click(screen.getByRole("button", { name: "Configurar repasse de Crédito" }));
+    const janela = within(await screen.findByRole("dialog", { name: /Repasse: Crédito/ }));
+    const taxa = janela.getByLabelText("Taxa (%)");
+    await pessoa.clear(taxa);
+    await pessoa.type(taxa, "3,1");
+    await pessoa.click(janela.getByRole("checkbox", { name: "Contar só dias úteis" }));
+    await pessoa.click(janela.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({
+        operadora: "Stone",
+        taxaBp: 310,
+        taxaFixaCentavos: 0,
+        prazoDias: 30,
+        prazoUtil: true,
+      }),
+    );
+  });
+});

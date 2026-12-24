@@ -116,6 +116,8 @@ internal static class Recursos
         ["contaFinanceira"] = "conta-financeira",
         ["contaDeOrigem"] = "conta-financeira",
         ["contaDeDestino"] = "conta-financeira",
+        ["contasAReceber"] = "conta-a-receber",
+        ["categoriaDoAjuste"] = "categoria-despesa",
         ["unidadeDaRegra"] = "unidade",
         ["unidadeDoRateio"] = "unidade",
         ["grupo"] = "grupo",

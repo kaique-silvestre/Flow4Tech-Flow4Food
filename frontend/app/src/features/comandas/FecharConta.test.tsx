@@ -348,6 +348,12 @@ const metodo = (
   dinheiro: nome === "Dinheiro",
   ativo: true,
   ordem,
+  operadora: null,
+  taxaBp: 0,
+  taxaFixaCentavos: 0,
+  prazoDias: 0,
+  prazoUtil: false,
+  geraRepasse: false,
   ...extra,
 });
 const METODOS = [

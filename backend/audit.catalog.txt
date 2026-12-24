@@ -116,6 +116,9 @@ conta-pagar:importar
 conta-pagar:pagar
 conta-pagar:pendenciar-de-compra
 conta-pagar:ratear
+conta-receber:abater-de-estorno
+conta-receber:baixar
+conta-receber:gerar-de-repasse
 conta:criar
 conta:definir-dono
 conta:desativar
@@ -198,6 +201,7 @@ metodo-pagamento:alterar
 metodo-pagamento:criar
 metodo-pagamento:desfazer-importacao
 metodo-pagamento:importar
+metodo-pagamento:repasse
 notificacao:destinatarios-definir
 notificacao:marcar-lida
 operacao:alterar-assinatura

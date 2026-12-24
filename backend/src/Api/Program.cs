@@ -381,6 +381,7 @@ app.MapPainelAoVivo();
 app.MapResumoDoDia();
 app.MapFinanceiro();
 app.MapContasFinanceiras();
+app.MapContasAReceber();
 app.MapCalendario();
 app.MapAvisos();
 app.MapImportacaoDeEstoque();

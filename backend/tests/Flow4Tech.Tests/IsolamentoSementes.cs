@@ -112,6 +112,7 @@ internal static class IsolamentoRegistroCorpos
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
             "definirDestinatariosDeAviso" => new { tipo = "conta-pagar-vence-hoje", perfis = new[] { new { perfilId = Id("perfil"), recebe = true } } },
             "pagarContaAPagar" => new { valorCentavos = 100L, contaFinanceiraId = Id("conta-financeira"), metodo = "dinheiro" },
+            "baixarContasAReceber" => new { contasAReceberIds = new[] { Id("conta-a-receber") }, valorRecebidoCentavos = 1L, contaFinanceiraId = Id("conta-financeira"), categoriaDoAjusteId = Id("categoria-despesa") },
             "criarContaFinanceira" => new { nome = "B-ContaNova", tipo = "banco", saldoInicialCentavos = 0L, daOrganizacao = true },
             "atualizarContaFinanceira" => new { nome = "B-ContaRenomeada" },
             "lancarNaContaFinanceira" => new { sentido = "entrada", valorCentavos = 100L, categoriaId = Id("categoria"), motivo = "B-Lancamento" },
@@ -354,6 +355,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         }
 
         await SemearFiadoAsync();
+        await SemearRepasseAsync();
         await SemearIdsEscolhidosAsync();
         var pai = await Criar(HttpMethod.Post, "/cardapio/categorias", new { nome = "B-Pai" });
         if (pai is { } paiId)
@@ -388,6 +390,25 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         var recebimento = Guid.CreateVersion7();
         await Ok(HttpMethod.Post, $"/clientes/{cliente}/fiado/recebimentos", new { recebimentoId = recebimento, metodoId = dinheiro, valorCentavos = 10L });
         _ids["chave:recebimento"] = recebimento.ToString("D");
+    }
+
+    /// <summary>A card payment of the organization: the outbox turns it into a receivable of the operator (F4-0301), waited for here so the receivable routes have a record of their own.</summary>
+    private async Task SemearRepasseAsync()
+    {
+        var cartao = await Um("SELECT id FROM metodos_pagamento WHERE chave = 'credito' ORDER BY id LIMIT 1");
+        var produto = await Um("SELECT id FROM produtos ORDER BY id LIMIT 1");
+        var opcao = await Um("SELECT id FROM opcoes ORDER BY id LIMIT 1");
+        if (cartao is null || produto is null || opcao is null || await AbrirAsync("Cartao") is not { } comanda || await LancarAsync(comanda, produto.Value, opcao.Value) is not { } versao)
+        {
+            Pendentes.Add("card sale");
+            return;
+        }
+
+        await Ok(HttpMethod.Post, $"/comandas/{comanda}/recebimentos", new { versao, linhas = new[] { new { pagamentoId = Guid.CreateVersion7(), metodoId = cartao, recebidoCentavos = 100L } } });
+        for (var tentativa = 0; tentativa < 100 && await Um("SELECT id FROM contas_receber LIMIT 1") is null; tentativa++)
+        {
+            await Task.Delay(100);
+        }
     }
 
     /// <summary>Launches a round of one item on the comanda (version 1) and returns the version after it.</summary>
@@ -662,6 +683,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("comissao", "SELECT id FROM comissoes_lancamentos ORDER BY id LIMIT 1"),
             ("categoria-despesa", "SELECT id FROM plano_contas WHERE tipo = 'despesa' ORDER BY id LIMIT 1"),
             ("conta-a-pagar", "SELECT id FROM contas_pagar ORDER BY id LIMIT 1"),
+            ("conta-a-receber", "SELECT id FROM contas_receber WHERE situacao = 'aberta' ORDER BY id LIMIT 1"),
             ("conta-financeira", "SELECT id FROM contas_financeiras ORDER BY nome_busca LIMIT 1"),
             ("conta-financeira2", "SELECT id FROM contas_financeiras ORDER BY nome_busca OFFSET 1 LIMIT 1"),
             ("pagamento-conta", "SELECT id FROM contas_pagar_pagamentos ORDER BY id LIMIT 1"),

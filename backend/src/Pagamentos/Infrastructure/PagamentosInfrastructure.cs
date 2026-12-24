@@ -97,6 +97,16 @@ internal sealed class MetodoRow
     public int Ordem { get; set; }
 
     public DateTimeOffset CriadoEm { get; set; }
+
+    public string? Operadora { get; set; }
+
+    public int TaxaBp { get; set; }
+
+    public long TaxaFixaCentavos { get; set; }
+
+    public int PrazoDias { get; set; }
+
+    public bool PrazoUtil { get; set; }
 }
 
 /// <summary>EF mapping of the payments (schema owned by <c>0020_pagamentos.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
@@ -164,6 +174,11 @@ internal sealed class PagamentosDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Ativo).HasColumnName("ativo");
             e.Property(x => x.Ordem).HasColumnName("ordem");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+            e.Property(x => x.Operadora).HasColumnName("operadora");
+            e.Property(x => x.TaxaBp).HasColumnName("taxa_bp");
+            e.Property(x => x.TaxaFixaCentavos).HasColumnName("taxa_fixa_centavos");
+            e.Property(x => x.PrazoDias).HasColumnName("prazo_dias");
+            e.Property(x => x.PrazoUtil).HasColumnName("prazo_util");
         });
     }
 }
@@ -307,8 +322,8 @@ public sealed class PostgresMetodosDePagamentoStore : IMetodosDePagamentoStore
             var tipo = f.Tipo == TipoDeMetodo.Dinheiro ? "dinheiro" : "outro";
             _ = await context.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO metodos_pagamento (id, organizacao_id, chave, nome, tipo, ativo, ordem, criado_em)
-                VALUES ({EntityId.New().Value}, {organizationId}, {f.Chave}, {f.Nome}, {tipo}, {f.AtivoNoInicio}, {f.Ordem}, {agora})
+                INSERT INTO metodos_pagamento (id, organizacao_id, chave, nome, tipo, ativo, ordem, criado_em, prazo_dias)
+                VALUES ({EntityId.New().Value}, {organizationId}, {f.Chave}, {f.Nome}, {tipo}, {f.AtivoNoInicio}, {f.Ordem}, {agora}, {f.PrazoDias})
                 ON CONFLICT DO NOTHING
                 """,
                 cancellationToken);
@@ -370,10 +385,19 @@ public sealed class PostgresMetodosDePagamentoStore : IMetodosDePagamentoStore
         return (true, true);
     }
 
+    public async Task<bool> ConfigurarRepasseAsync(Guid organizationId, Guid metodoId, RepasseDoMetodo repasse, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(repasse);
+        await using var context = new PagamentosDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE metodos_pagamento SET operadora = {repasse.Operadora}, taxa_bp = {repasse.TaxaBp}, taxa_fixa_centavos = {repasse.TaxaFixaCentavos}, prazo_dias = {repasse.PrazoDias}, prazo_util = {repasse.PrazoUtil} WHERE id = {metodoId}",
+            cancellationToken) == 1;
+    }
+
     private static Task<int> TravarAsync(PagamentosDbContext context, Guid organizationId, CancellationToken cancellationToken) =>
         context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"metodos-pagamento:" + organizationId.ToString("D")}, 0))", cancellationToken);
 
-    private static MetodoDePagamento Para(MetodoRow m) => new(m.Id, m.Chave, m.Nome, m.Tipo == "dinheiro" ? TipoDeMetodo.Dinheiro : TipoDeMetodo.Outro, m.Ativo, m.Ordem);
+    private static MetodoDePagamento Para(MetodoRow m) => new(m.Id, m.Chave, m.Nome, m.Tipo == "dinheiro" ? TipoDeMetodo.Dinheiro : TipoDeMetodo.Outro, m.Ativo, m.Ordem, new RepasseDoMetodo(m.Operadora, m.TaxaBp, m.TaxaFixaCentavos, m.PrazoDias, m.PrazoUtil));
 }
 
 /// <summary>Payment events through the outbox, on the unit of work in progress (they commit or roll back with the change that raised them).</summary>

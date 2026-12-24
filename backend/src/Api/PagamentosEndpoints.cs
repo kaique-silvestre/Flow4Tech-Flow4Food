@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
 using Flow4Tech.Pagamentos.Application;
 
 namespace Flow4Tech.Api;
 
-/// <summary>A payment method of the organization. <c>Chave</c> is the stable key of a factory method (null for one the organization created); <c>Dinheiro</c> marks cash (the only one with change).</summary>
-internal sealed record MetodoDePagamentoDto(Guid Id, string? Chave, string Nome, bool Dinheiro, bool Ativo, int Ordem);
+/// <summary>A payment method of the organization. <c>Chave</c> is the stable key of a factory method (null for one the organization created); <c>Dinheiro</c> marks cash (the only one with change). <c>Operadora</c>, <c>TaxaBp</c> (percent fee, basis points), <c>TaxaFixaCentavos</c> and <c>PrazoDias</c>/<c>PrazoUtil</c> (D+N, calendar or business days) are what the operator charges and when it pays; <c>GeraRepasse</c> says a payment by the method becomes a receivable.</summary>
+internal sealed record MetodoDePagamentoDto(Guid Id, string? Chave, string Nome, bool Dinheiro, bool Ativo, int Ordem, string? Operadora, int TaxaBp, long TaxaFixaCentavos, int PrazoDias, bool PrazoUtil, bool GeraRepasse);
+
+internal sealed record ConfigurarRepasseRequest(string? Operadora, [property: JsonRequired] int TaxaBp, [property: JsonRequired] long TaxaFixaCentavos, [property: JsonRequired] int PrazoDias, [property: JsonRequired] bool PrazoUtil);
 
 internal sealed record CriarMetodoRequest(string? Nome);
 
@@ -112,6 +115,21 @@ internal static class PagamentosEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<MetodoErro>(StatusCodes.Status404NotFound)
             .Produces<MetodoErro>(StatusCodes.Status409Conflict);
+
+        app.MapPut("/pagamentos/metodos/{metodoId:guid}/repasse", async (Guid metodoId, ConfigurarRepasseRequest body, RequestContextAccessor request, GestaoDeMetodosDePagamento gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.ConfigurarRepasseAsync(request, metodoId, body.Operadora, body.TaxaBp, body.TaxaFixaCentavos, body.PrazoDias, body.PrazoUtil, cancellationToken);
+                return r.Resultado == ResultadoDoMetodo.Ok ? Results.Ok(Dto(r.Metodo!)) : Erro(r.Resultado);
+            })
+            .WithName("configurarRepasseDoMetodoDePagamento")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(PagamentosPermissions.GerenciarMetodos)
+            .Produces<MetodoDePagamentoDto>()
+            .Produces<MetodoErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<MetodoErro>(StatusCodes.Status404NotFound);
     }
 
     private static EstornoDto Dto(EstornoFeito e) => new(e.Id, e.PagamentoId, e.ComandaId, e.TurnoId, e.Metodo, e.ValorCentavos, e.Motivo, e.OperadorId, e.RegistradoEm);
@@ -132,7 +150,7 @@ internal static class PagamentosEndpoints
         return Results.Json(new EstornoErro(codigo, r.Resultado == ResultadoDoEstorno.ExcedeSaldoEstornavel ? r.SaldoEstornavelCentavos : null), statusCode: status);
     }
 
-    private static MetodoDePagamentoDto Dto(MetodoDoSalao m) => new(m.Id, m.Chave, m.Nome, m.Dinheiro, m.Ativo, m.Ordem);
+    private static MetodoDePagamentoDto Dto(MetodoDoSalao m) => new(m.Id, m.Chave, m.Nome, m.Dinheiro, m.Ativo, m.Ordem, m.Repasse?.Operadora, m.Repasse?.TaxaBp ?? 0, m.Repasse?.TaxaFixaCentavos ?? 0, m.Repasse?.PrazoDias ?? 0, m.Repasse?.PrazoUtil ?? false, m.GeraRepasse);
 
     private static IResult Erro(ResultadoDoMetodo r) => r switch
     {

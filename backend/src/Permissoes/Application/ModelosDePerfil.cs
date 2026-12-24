@@ -23,6 +23,7 @@ public static class ModelosDePerfil
     [
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
         "conta-financeira:ver", "conta-financeira:gerenciar", "conta-financeira:lancar", "conta-financeira:transferir",
+        "conta-receber:ver", "conta-receber:baixar",
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
         "comissao:ver", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver",
@@ -69,6 +70,7 @@ public static class ModelosDePerfil
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "painel-ao-vivo:ver",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver-dre",
         "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
+        "conta-receber:ver",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar",
     ];
 

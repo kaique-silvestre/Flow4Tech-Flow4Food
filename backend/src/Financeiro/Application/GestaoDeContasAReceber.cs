@@ -1,0 +1,232 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Flow4Tech.Financeiro.Domain;
+using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Pagamentos.Application;
+
+namespace Flow4Tech.Financeiro.Application;
+
+/// <summary>
+/// Receivables of the card and voucher operators (F4-0301, ADR-030). A payment becomes a receivable and a refund lowers it through the outbox (no person: the system acts); a person settles it with the amount and the date the
+/// operator paid and the account that received, and the difference to the expected becomes an adjustment entry in the ledger. The route has already asked for <c>conta-receber:ver</c> or <c>conta-receber:baixar</c>. Lock
+/// order: receivables by id, then the account, then the audit. Each change and its audit record are ONE unit of work.
+/// </summary>
+public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceberStore store, IContaFinanceiraStore contas, ICategoriaDeDespesaStore categorias, IAuditLog audit, IClock clock)
+{
+    public const int MaximoPorBaixa = 200;
+
+    public Task<IReadOnlyList<ContaReceber>> ListarAsync(IRequestContext request, string? situacao, string? operadora, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        return unitOfWork.ExecuteAsync(request, ct => store.ListarAsync(org.OrganizationId, org.UnitId, situacao, operadora, de, ate, ct), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<RepasseAgrupado>> AgruparAsync(IRequestContext request, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        return unitOfWork.ExecuteAsync(request, ct => store.AgruparAsync(org.OrganizationId, org.UnitId, de, ate, ct), cancellationToken);
+    }
+
+    /// <summary>The receivable a payment generates, when its method asked for one. A redelivery finds the receivable already there and does nothing.</summary>
+    public Task GerarDeRepasseAsync(OrganizationContext organization, PagamentoRegistrado evento, DateTimeOffset ocorridoEm)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentNullException.ThrowIfNull(evento);
+        if (!evento.GeraRepasse || evento.RecebidoCentavos <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var agora = clock.UtcNow;
+        var taxa = RegrasDeRepasse.Taxa(evento.RecebidoCentavos, evento.TaxaBp, evento.TaxaFixaCentavos);
+        var previsto = RegrasDeRepasse.Vencimento(RegrasDeContaAPagar.Hoje(ocorridoEm), evento.PrazoDias, evento.PrazoUtil);
+        var conta = new ContaReceber(
+            EntityId.New().Value,
+            evento.UnidadeId,
+            RegrasDeRepasse.Repasse,
+            evento.PagamentoId,
+            evento.Operadora,
+            evento.Metodo,
+            evento.RecebidoCentavos,
+            0,
+            evento.TaxaBp,
+            evento.TaxaFixaCentavos,
+            taxa,
+            evento.RecebidoCentavos - taxa,
+            evento.PrazoDias,
+            evento.PrazoUtil,
+            previsto,
+            RegrasDeRepasse.Aberta,
+            agora);
+        return unitOfWork.ExecuteAsync(
+            organization,
+            async ct =>
+            {
+                if (!await store.InserirAsync(organization.OrganizationId, conta, ct))
+                {
+                    return;
+                }
+
+                await audit.RecordAsync(
+                    organization,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.GerarContaDeRepasse,
+                        UnitId = evento.UnidadeId,
+                        ObjectType = "conta-receber",
+                        ObjectId = conta.Id.ToString("D"),
+                        After = new JsonObject
+                        {
+                            ["pagamentoId"] = evento.PagamentoId.ToString("D"),
+                            ["operadora"] = evento.Operadora,
+                            ["brutoCentavos"] = conta.BrutoCentavos,
+                            ["taxaCentavos"] = taxa,
+                            ["liquidoCentavos"] = conta.LiquidoCentavos,
+                            ["previstoEm"] = previsto.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        },
+                    },
+                    ct);
+            },
+            CancellationToken.None);
+    }
+
+    /// <summary>A refund takes the receivable down in proportion (fee rates frozen at the payment) or cancels it when nothing is left to charge; a receivable already settled is left alone. A redelivery changes nothing.</summary>
+    public Task AbaterDeEstornoAsync(OrganizationContext organization, PagamentoEstornado evento)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentNullException.ThrowIfNull(evento);
+        return unitOfWork.ExecuteAsync(
+            organization,
+            async ct =>
+            {
+                if (await store.TravarDoPagamentoAsync(organization.OrganizationId, evento.PagamentoId, ct) is not { Situacao: RegrasDeRepasse.Aberta } antes)
+                {
+                    return;
+                }
+
+                var bruto = RegrasDeRepasse.BrutoApos(antes.BrutoCentavos, evento.ValorCentavos);
+                var taxa = RegrasDeRepasse.Taxa(bruto, antes.TaxaBp, antes.TaxaFixaCentavos);
+                var depois = antes with
+                {
+                    BrutoCentavos = bruto,
+                    AbatidoCentavos = antes.AbatidoCentavos + (antes.BrutoCentavos - bruto),
+                    TaxaCentavos = taxa,
+                    LiquidoCentavos = bruto - taxa,
+                    Situacao = bruto == 0 ? RegrasDeRepasse.Cancelada : RegrasDeRepasse.Aberta,
+                };
+                if (!await store.AbaterAsync(organization.OrganizationId, evento.EstornoId, depois, antes.BrutoCentavos - bruto, clock.UtcNow, ct))
+                {
+                    return;
+                }
+
+                await audit.RecordAsync(
+                    organization,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.AbaterContaDeRepasse,
+                        UnitId = antes.UnidadeId,
+                        ObjectType = "conta-receber",
+                        ObjectId = antes.Id.ToString("D"),
+                        Before = new JsonObject { ["brutoCentavos"] = antes.BrutoCentavos, ["liquidoCentavos"] = antes.LiquidoCentavos, ["situacao"] = antes.Situacao },
+                        After = new JsonObject { ["estornoId"] = evento.EstornoId.ToString("D"), ["brutoCentavos"] = depois.BrutoCentavos, ["liquidoCentavos"] = depois.LiquidoCentavos, ["situacao"] = depois.Situacao },
+                    },
+                    ct);
+            },
+            CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Settles the receivables with what the operator paid (<paramref name="recebidoCentavos"/>, one total for the whole list), the date and the account. The ledger gets the expected net as a <c>repasse</c> entry and the
+    /// difference, when there is one, as a <c>repasse-ajuste</c> entry in the category the caller names: the balance rises by exactly what came in.
+    /// </summary>
+    public async Task<RespostaDaBaixa> BaixarAsync(IRequestContext request, IReadOnlyList<Guid> ids, long recebidoCentavos, DateOnly? recebidoEm, Guid contaFinanceiraId, Guid? categoriaDoAjusteId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(ids);
+        var org = request.Organization;
+        var agora = clock.UtcNow;
+        var hoje = RegrasDeContaAPagar.Hoje(agora);
+        var data = recebidoEm ?? hoje;
+        if (ids is not { Count: >= 1 and <= MaximoPorBaixa } || ids.Distinct().Count() != ids.Count || recebidoCentavos is < 0 or > RegrasDeContaFinanceira.ValorMaximo || data > hoje || org.UnitId == Guid.Empty)
+        {
+            return new RespostaDaBaixa(ResultadoDaContaAReceber.Invalido);
+        }
+
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var travadas = await store.TravarAsync(org.OrganizationId, ids, ct);
+                if (travadas.Count != ids.Count || travadas.Any(c => c.UnidadeId != org.UnitId || c.Origem != RegrasDeRepasse.Repasse))
+                {
+                    return new RespostaDaBaixa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (await contas.AcharAsync(org.OrganizationId, contaFinanceiraId, ct) is not { } visivel || (visivel.UnidadeId is not null && visivel.UnidadeId != org.UnitId)
+                    || await contas.TravarUmaAsync(org.OrganizationId, contaFinanceiraId, ct) is not { } conta)
+                {
+                    return new RespostaDaBaixa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (!conta.Ativa)
+                {
+                    return new RespostaDaBaixa(ResultadoDaContaAReceber.ContaInativa);
+                }
+
+                var previsto = travadas.Sum(c => c.LiquidoCentavos);
+                var diferenca = RegrasDeRepasse.Diferenca(recebidoCentavos, previsto);
+                if (diferenca != 0 && (categoriaDoAjusteId is not { } categoria || await categorias.AcharAsync(org.OrganizationId, categoria, ct) is not { Ativo: true }))
+                {
+                    return new RespostaDaBaixa(ResultadoDaContaAReceber.Invalido);
+                }
+
+                // Last, so every reference is looked up (and refused) before the state of the receivables answers.
+                if (travadas.Any(c => c.Situacao != RegrasDeRepasse.Aberta))
+                {
+                    return new RespostaDaBaixa(ResultadoDaContaAReceber.NaoAberta);
+                }
+
+                var lote = EntityId.New().Value;
+                foreach (var devida in travadas.OrderBy(c => c.Id))
+                {
+                    await store.BaixarAsync(org.OrganizationId, devida, lote, data, contaFinanceiraId, request.UserId, agora, ct);
+                }
+
+                if (previsto > 0)
+                {
+                    await contas.LancarAsync(org.OrganizationId, new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, previsto, data, data, null, org.UnitId, RegrasDeRepasse.OrigemLancamento, lote, null, $"repasse:{lote:N}", "Repasse da operadora", request.UserId, agora), ct);
+                }
+
+                if (diferenca != 0)
+                {
+                    await contas.LancarAsync(org.OrganizationId, new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, diferenca, data, data, categoriaDoAjusteId, org.UnitId, RegrasDeRepasse.OrigemLancamentoDoAjuste, lote, null, $"repasse-ajuste:{lote:N}", "Diferença do repasse", request.UserId, agora), ct);
+                }
+
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.BaixarContaAReceber,
+                        ObjectType = "conta-receber",
+                        ObjectId = lote.ToString("D"),
+                        Before = new JsonObject { ["saldoCentavos"] = conta.SaldoCentavos },
+                        After = new JsonObject
+                        {
+                            ["contaFinanceiraId"] = contaFinanceiraId.ToString("D"),
+                            ["contasReceber"] = new JsonArray([.. travadas.OrderBy(c => c.Id).Select(c => (JsonNode?)c.Id.ToString("D"))]),
+                            ["previstoCentavos"] = previsto,
+                            ["recebidoCentavos"] = recebidoCentavos,
+                            ["diferencaCentavos"] = diferenca,
+                            ["recebidoEm"] = data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                            ["saldoCentavos"] = conta.SaldoCentavos + recebidoCentavos,
+                        },
+                    },
+                    ct);
+                return new RespostaDaBaixa(ResultadoDaContaAReceber.Ok, lote, previsto, recebidoCentavos, diferenca, conta with { SaldoCentavos = conta.SaldoCentavos + recebidoCentavos });
+            },
+            cancellationToken);
+    }
+}

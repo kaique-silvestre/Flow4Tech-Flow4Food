@@ -178,6 +178,7 @@ export const MENSAGENS: Record<string, string> = {
   "categoria-em-uso": "Esta categoria tem contas: desative em vez de apagar.",
   "nao-encontrado": "Não encontramos a conta. Feche e abra de novo.",
   "conta-inativa": "Esta conta financeira está desativada.",
+  "nao-aberta": "Algum recebível já foi baixado ou cancelado. Feche e abra de novo.",
   "saldo-insuficiente": "A conta não tem saldo para essa saída.",
 };
 

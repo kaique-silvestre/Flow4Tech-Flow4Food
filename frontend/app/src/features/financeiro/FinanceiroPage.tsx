@@ -32,7 +32,9 @@ import { DetalheDaConta } from "./Detalhe";
 import { ExportarContas } from "./ExportarContas";
 import { ListaDeContas } from "./ListaDeContas";
 import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
+import { Metodos } from "./Metodos";
 import { type Categoria, NovaConta } from "./NovaConta";
+import { Receber } from "./Receber";
 
 const SEM_FILTRO = { situacao: "todas" as FiltroDeSituacao, categoriaId: "", de: "", ate: "" };
 
@@ -238,6 +240,8 @@ export function FinanceiroPage() {
   const [aba, setAba] = useState("contas");
   const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
+  const veReceber = permissoes.pode("conta-receber:ver");
+  const gerenciaMetodos = permissoes.pode("metodo-pagamento:gerenciar");
   const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");
   const [aviso, setAviso] = useState<string>();
   const [listaVazia, setListaVazia] = useState(false);
@@ -313,16 +317,28 @@ export function FinanceiroPage() {
         }
       />
       {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
-      {gerenciaCategorias || veFinanceiras ? (
+      {gerenciaCategorias || veFinanceiras || veReceber || gerenciaMetodos ? (
         <Tabs value={aba} onValueChange={setAba}>
           <TabList aria-label="Seções do financeiro">
             <Tab value="contas">Contas a pagar</Tab>
+            {veReceber ? <Tab value="receber">A receber</Tab> : null}
+            {gerenciaMetodos ? <Tab value="metodos">Métodos de pagamento</Tab> : null}
             {veFinanceiras ? <Tab value="financeiras">Contas financeiras</Tab> : null}
             {gerenciaCategorias ? <Tab value="categorias">Categorias</Tab> : null}
           </TabList>
           <TabPanel value="contas" className="cdp">
             {conteudo}
           </TabPanel>
+          {veReceber ? (
+            <TabPanel value="receber" className="cdp">
+              <Receber categorias={lista.filter((c) => c.ativo)} />
+            </TabPanel>
+          ) : null}
+          {gerenciaMetodos ? (
+            <TabPanel value="metodos" className="cdp">
+              <Metodos />
+            </TabPanel>
+          ) : null}
           {veFinanceiras ? (
             <TabPanel value="financeiras" className="cdp">
               <ContasFinanceiras categorias={lista.filter((c) => c.ativo)} />

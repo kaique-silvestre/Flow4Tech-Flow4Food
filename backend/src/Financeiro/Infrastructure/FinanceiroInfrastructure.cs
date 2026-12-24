@@ -981,6 +981,10 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<ContasDeCompras>();
         services.AddSingleton<IOutboxConsumer, ContaDaCompraRecebida>();
         services.AddSingleton<IOutboxConsumer, ContaDaCompraEstornada>();
+        services.AddSingleton<IContaReceberStore, PostgresContaReceberStore>();
+        services.AddSingleton<GestaoDeContasAReceber>();
+        services.AddSingleton<IOutboxConsumer, ContaDoPagamentoRegistrado>();
+        services.AddSingleton<IOutboxConsumer, ContaDoPagamentoEstornado>();
         return services;
     }
 }

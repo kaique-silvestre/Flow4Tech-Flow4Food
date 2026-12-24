@@ -42,6 +42,8 @@ public static class PagamentosAuditActions
     public const string CriarMetodo = "metodo-pagamento:criar";
 
     public const string AlterarMetodo = "metodo-pagamento:alterar";
+
+    public const string ConfigurarRepasse = "metodo-pagamento:repasse";
 }
 
 public sealed record PagamentoRegistrado(
@@ -57,7 +59,13 @@ public sealed record PagamentoRegistrado(
     string Metodo = "dinheiro",
     long GorjetaCentavos = 0,
     Guid? DivisaoId = null,
-    int? DivisaoParte = null) : IDomainEvent
+    int? DivisaoParte = null,
+    bool GeraRepasse = false,
+    string? Operadora = null,
+    int TaxaBp = 0,
+    long TaxaFixaCentavos = 0,
+    int PrazoDias = 0,
+    bool PrazoUtil = false) : IDomainEvent
 {
     public const string Type = "pagamento.registrado";
 
@@ -100,6 +108,9 @@ public interface IMetodosDePagamentoStore
 
     /// <summary>Renames and activates or deactivates. <c>Existe</c> false when there is no such method; <c>NomeLivre</c> false (nothing written) when the name belongs to another method.</summary>
     Task<(bool Existe, bool NomeLivre)> AlterarAsync(Guid organizationId, Guid metodoId, string nome, bool ativo, CancellationToken cancellationToken);
+
+    /// <summary>Sets the operator, fees and term of the method (F4-0301). False when there is no such method.</summary>
+    Task<bool> ConfigurarRepasseAsync(Guid organizationId, Guid metodoId, RepasseDoMetodo repasse, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: domain events of the payments, written to the outbox on the unit of work in progress.</summary>
@@ -136,12 +147,12 @@ public sealed record PagamentoRecebido(
 }
 
 /// <summary>A payment method as the other modules and the API see it. <c>Chave</c> is null for a method the organization created.</summary>
-public sealed record MetodoDoSalao(Guid Id, string? Chave, string Nome, bool Dinheiro, bool Ativo, int Ordem)
+public sealed record MetodoDoSalao(Guid Id, string? Chave, string Nome, bool Dinheiro, bool Ativo, int Ordem, RepasseDoMetodo? Repasse = null, bool GeraRepasse = false)
 {
     public static MetodoDoSalao De(MetodoDePagamento m)
     {
         ArgumentNullException.ThrowIfNull(m);
-        return new(m.Id, m.Chave, m.Nome, m.Tipo == TipoDeMetodo.Dinheiro, m.Ativo, m.Ordem);
+        return new(m.Id, m.Chave, m.Nome, m.Tipo == TipoDeMetodo.Dinheiro, m.Ativo, m.Ordem, m.Repasse ?? RepasseDoMetodo.Nenhum, RegrasDeMetodo.GeraRepasse(m.Chave, m.Repasse));
     }
 }
 

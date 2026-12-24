@@ -105,5 +105,39 @@ public sealed class GestaoDeMetodosDePagamento(IUnitOfWork unitOfWork, IMetodosD
             cancellationToken);
     }
 
+    /// <summary>Operator, percent fee (basis points), fixed fee (cents) and term D+N of a non-cash method. A payment registered afterwards freezes these on its receivable; the ones before keep theirs.</summary>
+    public Task<ResultadoDoMetodoComDados> ConfigurarRepasseAsync(IRequestContext request, Guid metodoId, string? operadora, int taxaBp, long taxaFixaCentavos, int prazoDias, bool prazoUtil, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (RegrasDeMetodo.RepasseValido(operadora, taxaBp, taxaFixaCentavos, prazoDias, prazoUtil) is not { } novo)
+                {
+                    return new ResultadoDoMetodoComDados(ResultadoDoMetodo.Invalido);
+                }
+
+                var org = request.Organization.OrganizationId;
+                await metodos.GarantirDeFabricaAsync(org, clock.UtcNow, ct);
+                if (await metodos.AcharAsync(org, metodoId, ct) is not { } antes)
+                {
+                    return new ResultadoDoMetodoComDados(ResultadoDoMetodo.NaoEncontrado);
+                }
+
+                if (antes.Tipo == TipoDeMetodo.Dinheiro || !await metodos.ConfigurarRepasseAsync(org, metodoId, novo, ct))
+                {
+                    return new ResultadoDoMetodoComDados(antes.Tipo == TipoDeMetodo.Dinheiro ? ResultadoDoMetodo.Invalido : ResultadoDoMetodo.NaoEncontrado);
+                }
+
+                var depois = antes with { Repasse = novo };
+                await audit.RecordAsync(request, new AuditEntry { Action = PagamentosAuditActions.ConfigurarRepasse, ObjectType = "metodo-pagamento", ObjectId = metodoId.ToString("D"), Before = JsonRepasse(antes.Repasse ?? RepasseDoMetodo.Nenhum), After = JsonRepasse(novo) }, ct);
+                return new ResultadoDoMetodoComDados(ResultadoDoMetodo.Ok, MetodoDoSalao.De(depois));
+            },
+            cancellationToken);
+    }
+
+    private static JsonObject JsonRepasse(RepasseDoMetodo r) => new() { ["operadora"] = r.Operadora, ["taxaBp"] = r.TaxaBp, ["taxaFixaCentavos"] = r.TaxaFixaCentavos, ["prazoDias"] = r.PrazoDias, ["prazoUtil"] = r.PrazoUtil };
+
     private static JsonObject Json(MetodoDePagamento m) => new() { ["nome"] = m.Nome, ["tipo"] = m.Tipo == TipoDeMetodo.Dinheiro ? "dinheiro" : "outro", ["ativo"] = m.Ativo };
 }

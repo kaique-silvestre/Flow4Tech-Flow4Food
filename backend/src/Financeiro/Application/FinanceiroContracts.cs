@@ -42,6 +42,12 @@ public static class FinanceiroPermissions
 
     /// <summary>Post a free entry or exit (bank fee, yield, adjustment) with category and reason.</summary>
     public const string LancarNaConta = "conta-financeira:lancar";
+
+    /// <summary>See the receivables of the operators (and, later, of the fiado) and their settlements.</summary>
+    public const string VerContasAReceber = "conta-receber:ver";
+
+    /// <summary>Settle receivables: say what the operator paid, when and into which account (the difference to the expected becomes an adjustment entry).</summary>
+    public const string BaixarContaAReceber = "conta-receber:baixar";
 }
 
 [AuditCatalog]
@@ -67,6 +73,14 @@ public static class FinanceiroAuditActions
 
     /// <summary>The purchase was reversed but the bill already has a payment: it stays, flagged for a person to settle.</summary>
     public const string PendenciarContaDeCompra = "conta-pagar:pendenciar-de-compra";
+
+    /// <summary>A card or voucher payment became a receivable of the operator (by the outbox, no person involved).</summary>
+    public const string GerarContaDeRepasse = "conta-receber:gerar-de-repasse";
+
+    /// <summary>A refund took the receivable of the operator down (or cancelled it) while it was not settled.</summary>
+    public const string AbaterContaDeRepasse = "conta-receber:abater-de-estorno";
+
+    public const string BaixarContaAReceber = "conta-receber:baixar";
 
     public const string CriarCategoria = "financeiro:categoria-criar";
 

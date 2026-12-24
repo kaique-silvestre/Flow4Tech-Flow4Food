@@ -69,6 +69,8 @@ conta-pagar:estornar
 conta-pagar:importar
 conta-pagar:pagar
 conta-pagar:ver
+conta-receber:baixar
+conta-receber:ver
 conta:gerir-google
 convite:aceitar
 dashboard:configurar
