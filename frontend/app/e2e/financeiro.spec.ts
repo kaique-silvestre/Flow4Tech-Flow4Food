@@ -176,6 +176,23 @@ async function simular(page: Page, c: Cenario = {}) {
         return responder(route, c.categorias ?? { json: CATEGORIAS });
       }
 
+      if (pathname === "/financeiro/contas-financeiras") {
+        return responder(route, {
+          json: [
+            {
+              id: "f1",
+              nome: "Caixa da loja",
+              tipo: "caixa",
+              ativa: true,
+              daOrganizacao: false,
+              saldoInicialCentavos: 0,
+              saldoInicialEm: "2026-01-01",
+              saldoCentavos: 100000,
+            },
+          ],
+        });
+      }
+
       if (pathname === "/financeiro/contas-a-pagar") {
         return responder(route, c.contas ?? { json: { contas: CONTAS, totais: totais(CONTAS) } });
       }

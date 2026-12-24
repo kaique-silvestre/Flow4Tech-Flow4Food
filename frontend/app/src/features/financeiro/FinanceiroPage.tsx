@@ -27,6 +27,7 @@ import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { Categorias, NovaCategoria } from "./Categorias";
+import { ContasFinanceiras, NovaContaFinanceira } from "./ContasFinanceiras";
 import { DetalheDaConta } from "./Detalhe";
 import { ListaDeContas } from "./ListaDeContas";
 import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
@@ -232,7 +233,9 @@ export function FinanceiroPage() {
   const podeCriar = permissoes.pode("conta-pagar:criar");
   const podeImportar = permissoes.pode("conta-pagar:importar");
   const [aba, setAba] = useState("contas");
-  const [janela, setJanela] = useState<"conta" | "categoria">();
+  const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
+  const veFinanceiras = permissoes.pode("conta-financeira:ver");
+  const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");
   const [aviso, setAviso] = useState<string>();
   const [listaVazia, setListaVazia] = useState(false);
   const semConta = useCallback((vazio: boolean) => setListaVazia(vazio), []);
@@ -299,24 +302,34 @@ export function FinanceiroPage() {
               ) : null}
               {podeCriar && !(celular && listaVazia) ? <Button onClick={nova}>Nova conta a pagar</Button> : null}
             </>
+          ) : aba === "financeiras" && gerenciaFinanceiras ? (
+            <Button onClick={() => setJanela("financeira")}>Nova conta financeira</Button>
           ) : aba === "categorias" && gerenciaCategorias ? (
             <Button onClick={() => setJanela("categoria")}>Nova categoria</Button>
           ) : null
         }
       />
       {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
-      {gerenciaCategorias ? (
+      {gerenciaCategorias || veFinanceiras ? (
         <Tabs value={aba} onValueChange={setAba}>
           <TabList aria-label="Seções do financeiro">
             <Tab value="contas">Contas a pagar</Tab>
-            <Tab value="categorias">Categorias</Tab>
+            {veFinanceiras ? <Tab value="financeiras">Contas financeiras</Tab> : null}
+            {gerenciaCategorias ? <Tab value="categorias">Categorias</Tab> : null}
           </TabList>
           <TabPanel value="contas" className="cdp">
             {conteudo}
           </TabPanel>
-          <TabPanel value="categorias" className="cdp">
-            <Categorias categorias={plano.data ?? []} />
-          </TabPanel>
+          {veFinanceiras ? (
+            <TabPanel value="financeiras" className="cdp">
+              <ContasFinanceiras categorias={lista.filter((c) => c.ativo)} />
+            </TabPanel>
+          ) : null}
+          {gerenciaCategorias ? (
+            <TabPanel value="categorias" className="cdp">
+              <Categorias categorias={plano.data ?? []} />
+            </TabPanel>
+          ) : null}
         </Tabs>
       ) : (
         conteudo
@@ -334,6 +347,7 @@ export function FinanceiroPage() {
           }
         />
       ) : null}
+      {janela === "financeira" ? <NovaContaFinanceira onFechar={() => setJanela(undefined)} /> : null}
       {janela === "categoria" ? <NovaCategoria onFechar={() => setJanela(undefined)} /> : null}
     </section>
   );

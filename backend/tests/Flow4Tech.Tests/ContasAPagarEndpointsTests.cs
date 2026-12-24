@@ -92,8 +92,8 @@ public sealed partial class InsumosEndpointsTests
         return Assert.Single(await CriarContaAsync(client, token, new { descricao, categoriaId = categoria, valorCentavos = valor, venceEm = vence ?? Futuro }));
     }
 
-    private static Task<HttpResponseMessage> PagarAsync(HttpClient client, string token, Guid conta, long valor, string metodo = "pix", DateOnly? pagoEm = null) =>
-        SendAsync(client, HttpMethod.Post, $"{ContasAPagar}/{conta:D}/pagamentos", token, new { valorCentavos = valor, metodo, pagoEm });
+    private static Task<HttpResponseMessage> PagarAsync(HttpClient client, string token, Guid conta, long valor, string metodo = "pix", DateOnly? pagoEm = null, Guid? contaFinanceira = null) =>
+        SendAsync(client, HttpMethod.Post, $"{ContasAPagar}/{conta:D}/pagamentos", token, new { valorCentavos = valor, contaFinanceiraId = contaFinanceira ?? ContaFinanceiraPadrao, metodo, pagoEm });
 
     private static async Task<CpDetalhe> LerAsync(HttpClient client, string token, Guid conta)
     {
@@ -489,7 +489,7 @@ public sealed partial class InsumosEndpointsTests
             (HttpMethod.Post, ContasAPagar, new { categoriaId = conta.CategoriaId, valorCentavos = 100, venceEm = Futuro, descricao = "Teste" }),
             (HttpMethod.Get, id, null),
             (HttpMethod.Put, id, new { categoriaId = conta.CategoriaId, valorCentavos = 100, venceEm = Futuro, versao = 1, descricao = "Teste" }),
-            (HttpMethod.Post, $"{id}/pagamentos", new { valorCentavos = 100, metodo = "pix" }),
+            (HttpMethod.Post, $"{id}/pagamentos", new { valorCentavos = 100, contaFinanceiraId = ContaFinanceiraPadrao, metodo = "pix" }),
             (HttpMethod.Post, $"{id}/pagamentos/{Guid.NewGuid():D}/estorno", new { motivo = "Teste" }),
             (HttpMethod.Post, $"{id}/cancelamento", new { motivo = "Teste" }),
             (HttpMethod.Post, $"{id}/anexos", new { nome = "a.pdf", conteudoBase64 = Convert.ToBase64String(Pdf) }),
@@ -538,7 +538,7 @@ public sealed partial class InsumosEndpointsTests
         {
             (HttpMethod.Get, id, new { }),
             (HttpMethod.Put, id, new { descricao = "Minha", categoriaId = conta.CategoriaId, valorCentavos = 100, venceEm = Futuro, versao = 1 }),
-            (HttpMethod.Post, $"{id}/pagamentos", new { valorCentavos = 100, metodo = "pix" }),
+            (HttpMethod.Post, $"{id}/pagamentos", new { valorCentavos = 100, contaFinanceiraId = ContaFinanceiraPadrao, metodo = "pix" }),
             (HttpMethod.Post, $"{id}/cancelamento", new { motivo = "Não é minha" }),
             (HttpMethod.Post, $"{id}/anexos", new { nome = "a.pdf", conteudoBase64 = Convert.ToBase64String(Pdf) }),
         })

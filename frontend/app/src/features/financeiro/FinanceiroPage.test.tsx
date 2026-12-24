@@ -70,6 +70,18 @@ const categorias: components["schemas"]["CategoriaDeDespesaDto"][] = [
   { id: "k2", nome: "Insumos", ativo: true, tipo: "despesa", grupo: "outras" },
 ];
 
+const caixa: components["schemas"]["ContaFinanceiraDto"] = {
+  id: "f1",
+  nome: "Caixa da loja",
+  tipo: "caixa",
+  ativa: true,
+  daOrganizacao: false,
+  saldoInicialCentavos: 0,
+  saldoInicialEm: "2026-01-01",
+  saldoCentavos: 100000,
+};
+const banco = { ...caixa, id: "f2", nome: "Banco", tipo: "banco", saldoCentavos: 500000 };
+
 const detalhe = (conta: Conta, pagamentos: components["schemas"]["PagamentoDaContaDto"][] = []) =>
   jsonDoContrato("get", "/financeiro/contas-a-pagar/{id}", 200, { conta, pagamentos, anexos: [] });
 
@@ -93,6 +105,7 @@ function rede(permissoes: string[], contas = [energia, boleto, paga], extra: Par
     "GET /sessao/permissoes": json({ permissoes }),
     "GET /financeiro/categorias": jsonDoContrato("get", "/financeiro/categorias", 200, categorias),
     "GET /financeiro/contas-a-pagar": lista(contas),
+    "GET /financeiro/contas-financeiras": jsonDoContrato("get", "/financeiro/contas-financeiras", 200, [caixa, banco]),
     ...extra,
   });
 }
@@ -133,12 +146,14 @@ describe("Contas a pagar", () => {
     const valor = janela.getByLabelText("Valor");
     await pessoa.clear(valor);
     await pessoa.type(valor, "50000");
+    await pessoa.selectOptions(janela.getByLabelText("Conta financeira"), "f2");
     await pessoa.selectOptions(janela.getByLabelText("Pago com"), "boleto");
     await pessoa.click(janela.getByRole("button", { name: "Registrar pagamento" }));
 
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.method === "POST" && c.path.endsWith("/pagamentos"))?.body).toEqual({
         valorCentavos: 50000,
+        contaFinanceiraId: "f2",
         metodo: "boleto",
         pagoEm: hojeIso(),
       }),
@@ -428,5 +443,96 @@ describe("Contas a pagar", () => {
         ],
       }),
     );
+  });
+});
+
+describe("Contas financeiras", () => {
+  const FIN = [
+    ...VER,
+    "conta-financeira:ver",
+    "conta-financeira:gerenciar",
+    "conta-financeira:lancar",
+    "conta-financeira:transferir",
+  ];
+
+  async function abrirAba() {
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+    await pessoa.click(await screen.findByRole("tab", { name: "Contas financeiras" }));
+    return pessoa;
+  }
+
+  it("lists the accounts with their balance and creates one", async () => {
+    const chamadas = rede(FIN, [energia], {
+      "POST /financeiro/contas-financeiras": json(caixa, { status: 201 }),
+    });
+    const pessoa = await abrirAba();
+    const lista = within(await screen.findByRole("list", { name: "Contas financeiras" }));
+    expect(nbsp(lista.getByText(/5\.000,00/).textContent ?? "")).toContain("5.000,00");
+
+    await pessoa.click(screen.getByRole("button", { name: "Nova conta financeira" }));
+    const janela = within(await screen.findByRole("dialog", { name: "Nova conta financeira" }));
+    await pessoa.type(janela.getByLabelText("Nome"), "Cofre");
+    await pessoa.click(janela.getByRole("button", { name: "Criar conta" }));
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.method === "POST" && c.path === "/financeiro/contas-financeiras")?.body).toEqual({
+        nome: "Cofre",
+        tipo: "caixa",
+        saldoInicialCentavos: 0,
+        daOrganizacao: false,
+      }),
+    );
+  });
+
+  it("shows the extract with the balance after each entry", async () => {
+    rede(FIN, [energia], {
+      "GET /financeiro/contas-financeiras/f1/extrato": json({
+        conta: caixa,
+        de: "2026-01-01",
+        ate: "2026-12-31",
+        saldoAnteriorCentavos: 0,
+        linhas: [
+          {
+            lancamento: {
+              id: "l1",
+              valorCentavos: 30000,
+              competencia: "2026-12-01",
+              caixaEm: "2026-12-01",
+              categoriaId: null,
+              origem: "avulso",
+              origemId: null,
+              grupoId: null,
+              motivo: "Rendimento",
+              quem: "u1",
+              quando: "2026-12-01T10:00:00Z",
+            },
+            saldoAposCentavos: 30000,
+          },
+        ],
+      }),
+    });
+    const pessoa = await abrirAba();
+    await pessoa.click(await screen.findByRole("button", { name: "Extrato de Caixa da loja" }));
+    const tabela = within(await screen.findByRole("table", { name: "Extrato de Caixa da loja" }));
+    expect(tabela.getByText("Rendimento")).toBeTruthy();
+    expect(tabela.getAllByText(/300,00/).length).toBe(2);
+  });
+
+  it("says why a transfer above the limit was refused", async () => {
+    rede(FIN, [energia], { "POST /financeiro/transferencias": json({}, { status: 403 }) });
+    const pessoa = await abrirAba();
+    await pessoa.click(await screen.findByRole("button", { name: "Transferir de Caixa da loja" }));
+    const janela = within(await screen.findByRole("dialog", { name: /Transferir de Caixa da loja/ }));
+    await pessoa.type(janela.getByLabelText("Valor"), "5000");
+    await pessoa.type(janela.getByLabelText("Motivo"), "Reforço");
+    await pessoa.click(janela.getByRole("button", { name: "Transferir" }));
+    expect(await janela.findByText(/passa do seu limite de transferência/)).toBeTruthy();
+  });
+
+  it("hides the tab without the permission to see accounts", async () => {
+    rede(TUDO, [energia]);
+    await renderEm("/gestao/financeiro");
+    await screen.findByRole("table", { name: "Contas a pagar" });
+    expect(screen.queryByRole("tab", { name: "Contas financeiras" })).toBeNull();
   });
 });

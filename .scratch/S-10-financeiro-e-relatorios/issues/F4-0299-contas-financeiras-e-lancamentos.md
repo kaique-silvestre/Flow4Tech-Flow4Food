@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Saldo = saldo inicial + soma dos lançamentos (FsCheck) e o extrato mostra saldo após cada linha
 - [ ] Dois pagamentos simultâneos na mesma conta e transferências cruzadas A→B e B→A simultâneas: sem impasse, saldo certo

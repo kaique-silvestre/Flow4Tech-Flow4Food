@@ -100,6 +100,10 @@ configuracao-plataforma:restaurar
 configuracao-plataforma:salvar
 configuracao:alterar
 configuracao:restaurar
+conta-financeira:alterar
+conta-financeira:criar
+conta-financeira:lancar
+conta-financeira:transferir
 conta-pagar:alterar
 conta-pagar:anexar
 conta-pagar:cancelar

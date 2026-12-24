@@ -113,12 +113,17 @@ internal static class Recursos
         ["destino"] = "comanda2",
         ["receita"] = "receita",
         ["lancamento"] = "comissao",
+        ["contaFinanceira"] = "conta-financeira",
+        ["contaDeOrigem"] = "conta-financeira",
+        ["contaDeDestino"] = "conta-financeira",
         ["unidadeDaRegra"] = "unidade",
         ["unidadeDoRateio"] = "unidade",
         ["grupo"] = "grupo",
         ["opcao"] = "opcao",
         ["desconto"] = "desconto",
         ["contagem"] = "contagem",
+        ["contagemInicial"] = "contagem",
+        ["contagemFinal"] = "contagem",
         ["turno"] = "turno",
     };
 
@@ -141,6 +146,7 @@ internal static class Recursos
         ["colaboradores"] = "colaborador",
         ["comissoes"] = "comissao",
         ["contas-a-pagar"] = "conta-a-pagar",
+        ["contas-financeiras"] = "conta-financeira",
         ["itens"] = "calendario",
         ["turnos"] = "turno",
         ["pedidos"] = "pedido-relatorio",
@@ -485,11 +491,11 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, string> SemIdentificador = Agrupar(
         ("Age so sobre a conta (ou a impersonacao) da propria sessao: sem identificador de recurso, nada de B a tentar.", ["trocarSenha", "iniciarVinculoGoogle", "desvincularGoogle", "impersonacaoEncerrar"]),
         ("Grava a configuracao da organizacao da sessao (agenda ou comissao padrao): o corpo nao nomeia registro existente; o que grava e do chamador e o snapshot de B prova que nada de B muda.", ["salvarAgendaSemana", "salvarAgendaExcecoes", "estenderAgendaHoje", "alterarComissao"]),
-        ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
+        ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "criarContaFinanceira", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
-        ("Pede um relatorio longo da unidade da sessao: o corpo traz so o periodo, nenhum registro existente; o pedido guarda a pessoa e a organizacao da sessao e so ela le o resultado (o GET do pedido tem caso proprio, provado). Prova: RelatoriosAgregadosMensaisEndpointsTests.", ["pedirRelatorioDoPeriodo"]),
-        ("Marca como lidos os avisos da PROPRIA pessoa da sessao: a consulta filtra pela pessoa e a RLS pela organizacao, entao o id de um aviso de B (ou de outra pessoa) muda zero linhas e responde 0. Prova: AvisosEndpointsTests, A_notice_of_another_organization_never_shows_and_the_tabs_and_read_mark_work.", ["marcarAvisosComoLidos"]));
+        ("Pede um relatorio longo da unidade da sessao: o corpo traz so o periodo, nenhum registro existente; o pedido guarda a pessoa e a organizacao da sessao e so ela le o resultado (o GET do pedido tem caso proprio, provado). Prova: InsumosEndpointsTests.", ["pedirRelatorioDoPeriodo"]),
+        ("Marca como lidos os avisos da PROPRIA pessoa da sessao: a consulta filtra pela pessoa e a RLS pela organizacao, entao o id de um aviso de B (ou de outra pessoa) muda zero linhas e responde 0. Prova: InsumosEndpointsTests, A_notice_of_another_organization_never_shows_and_the_tabs_and_read_mark_work.", ["marcarAvisosComoLidos"]));
 
     /// <summary>Optional query parameters a route cannot answer without (it answers 400 when none is given): the plain request carries them too.</summary>
     public static readonly IReadOnlyDictionary<string, string> ConsultaNaPratica = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -569,6 +575,7 @@ internal static class IsolamentoRegistro
         ["fecharTurno"] = new Dictionary<string, string> { ["metodo"] = "metodo-fora-do-dinheiro" },
         ["criarContaAPagar"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
         ["atualizarCategoriaDeDespesa"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
+        ["lancarNaContaFinanceira"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
         ["apagarCategoriaDeDespesa"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
         ["listContasAPagar"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
     };
@@ -593,7 +600,9 @@ internal static class IsolamentoRegistro
         ("A resposta e o estado da assinatura da PROPRIA organizacao da sessao, lido da linha dela (a RLS mostra so a propria); nao ha identificador na rota nem registro de B para alcancar. A prova positiva (cada estado devolve o seu acesso) esta em OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlEndpointsTests.cs).", ["getAssinaturaEstado"]),
         ("Na CRIACAO de um grupo o campo opcoes[].id nao referencia registro nenhum: o grupo e novo e nao tem opcoes existentes, entao o servico recusa qualquer id (GestaoDeOpcoes.Montar, existentes vazio: 400 para o id de B e para um id sorteado, iguais). B com o id da propria opcao tambem recebe 400: nao ha como B alcancar um registro por esse campo. A prova e a igualdade das respostas, a varredura de A (a tabela opcoes nao guarda id de B) e o snapshot de B; a alteracao (alterarGrupoDeOpcao) tem controle positivo.", [
             "criarGrupoDeOpcao"]),
-        ("Os avisos sao da PESSOA da sessao (filtro por usuario_id e RLS da organizacao) e os tipos e ajustes da organizacao: B do teste nao tem aviso nem ajuste proprio, entao nao ha diferenca para medir. A prova positiva (o aviso de A nao chega a B, cada pessoa ve so o seu) esta em AvisosEndpointsTests.", ["listAvisos", "streamAvisos", "listDestinatariosDeAvisos"]));
+        ("Os avisos sao da PESSOA da sessao (filtro por usuario_id e RLS da organizacao) e os tipos e ajustes da organizacao: B do teste nao tem aviso nem ajuste proprio, entao nao ha diferenca para medir. A prova positiva (o aviso de A nao chega a B, cada pessoa ve so o seu) esta em InsumosEndpointsTests.", ["listAvisos", "streamAvisos", "listDestinatariosDeAvisos"]),
+        ("O relatorio compara duas contagens de estoque aprovadas (contagemInicialId e contagemFinalId, ambas obrigatorias): a semente de B so abre uma contagem, aberta, e o relatorio a recusa com 400 tanto para o id de B quanto para um sorteado, entao a resposta de B nao difere da de uma organizacao vazia. A isolacao das contagens e provada pelas rotas de contagem; o relatorio le pela RLS.", ["getCmvTeoricoXReal"]),
+        ("A confirmacao e a resposta da PROPRIA pessoa a um convite: o item de B do teste nao a convida, entao a rota recusa com 403 (nao e convidado) mesmo no proprio item. Com o id de B, A recebe 404 igual a um id inexistente (sem oraculo de existencia); a prova positiva esta nos testes do calendario (F4-0310).", ["confirmarPresencaNoCalendario"]));
 
     /// <summary>The static import templates: fixed text of the server, the same for every organization and read from none, so B's answer equals an empty organization's by construction. Only these are excused from "B's own answer must differ from an empty one".</summary>
     public static readonly IReadOnlyDictionary<string, string> RespostaEstaticaPorConstrucao = Agrupar(

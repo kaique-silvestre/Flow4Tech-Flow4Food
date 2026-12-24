@@ -22,6 +22,7 @@ public static class ModelosDePerfil
     private static readonly string[] Financeiro =
     [
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
+        "conta-financeira:ver", "conta-financeira:gerenciar", "conta-financeira:lancar", "conta-financeira:transferir",
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
         "comissao:ver", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "relatorio:ver-resumo-do-dia", "dashboard:ver",
@@ -67,6 +68,7 @@ public static class ModelosDePerfil
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "painel-ao-vivo:ver",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver-dre",
+        "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar",
     ];
 
@@ -92,6 +94,7 @@ public static class ModelosDePerfil
         new(RuleEffect.Allow, "caixa:aprovar-diferenca", MaxValueCents: 20_000),
         new(RuleEffect.Allow, "estoque:ajustar", MaxValueCents: 50_000),
         new(RuleEffect.Allow, "conta-pagar:pagar", MaxValueCents: 100_000),
+        new(RuleEffect.Allow, "conta-financeira:transferir", MaxValueCents: 500_000),
         new(RuleEffect.Allow, "comissao:ajustar", MaxValueCents: 20_000),
     ];
 

@@ -36,6 +36,9 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
     private static readonly Guid UnitB = Guid.Parse("0197f000-0000-7000-8000-0000000000b1");
     private static readonly Guid DonoB = Guid.Parse("0197f000-0000-7000-8000-0000000000e1");
 
+    /// <summary>An account of the whole organization A that every test starts with (F4-0299): paying a bill needs one.</summary>
+    private static readonly Guid ContaFinanceiraPadrao = Guid.Parse("0197f000-0000-7000-8000-0000000000f1");
+
     private readonly BancoDeTeste _postgres = BancoMigrado.Novo();
     private string _appConnection = "";
 
@@ -56,6 +59,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
                 await Exec(tx, "INSERT INTO usuario_unidades (organizacao_id, usuario_id, unidade_id) VALUES (@o, @u, @n)", ("o", org), ("u", dono), ("n", unit));
                 if (org == OrgA)
                 {
+                    await Exec(tx, "INSERT INTO contas_financeiras (id, organizacao_id, tipo, nome, saldo_inicial_centavos, saldo_inicial_em, saldo_centavos, criada_por, criada_em, atualizada_em) VALUES (@i, @o, 'caixa', 'Caixa de testes', 0, '2020-01-01', 0, @d, now(), now())", ("i", ContaFinanceiraPadrao), ("o", org), ("d", dono));
                     foreach (var (id, usuario) in new[] { (Estoquista, "estoquista"), (SemCusto, "semcusto"), (Garcom, "garcom") })
                     {
                         await Exec(tx, "INSERT INTO contas (id, organizacao_id, tipo, nome, usuario, criada_em) VALUES (@i, @o, 'operacional', @n, @n, now())", ("i", id), ("o", org), ("n", usuario));

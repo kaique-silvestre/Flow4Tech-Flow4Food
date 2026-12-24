@@ -44,6 +44,68 @@ internal sealed class RateioRow
     public int PercentualBp { get; set; }
 }
 
+internal sealed class ContaFinanceiraRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid? UnidadeId { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public string Nome { get; set; } = "";
+
+    public string NomeBusca { get; set; } = "";
+
+    public bool Ativa { get; set; }
+
+    public long SaldoInicialCentavos { get; set; }
+
+    public DateOnly SaldoInicialEm { get; set; }
+
+    public long SaldoCentavos { get; set; }
+
+    public Guid CriadaPor { get; set; }
+
+    public DateTimeOffset CriadaEm { get; set; }
+
+    public DateTimeOffset AtualizadaEm { get; set; }
+}
+
+internal sealed class LancamentoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid ContaId { get; set; }
+
+    public long ValorCentavos { get; set; }
+
+    public DateOnly Competencia { get; set; }
+
+    public DateOnly CaixaEm { get; set; }
+
+    public Guid? CategoriaId { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public string Origem { get; set; } = "";
+
+    public Guid? OrigemId { get; set; }
+
+    public Guid? GrupoId { get; set; }
+
+    public string Chave { get; set; } = "";
+
+    public string? Motivo { get; set; }
+
+    public Guid UsuarioId { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
 internal sealed class ContaRow
 {
     public Guid Id { get; set; }
@@ -107,6 +169,8 @@ internal sealed class PagamentoRow
 
     public DateOnly PagoEm { get; set; }
 
+    public Guid? ContaFinanceiraId { get; set; }
+
     public Guid UsuarioId { get; set; }
 
     public DateTimeOffset CriadoEm { get; set; }
@@ -152,6 +216,10 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
     public DbSet<RateioRow> Rateios => Set<RateioRow>();
 
     public DbSet<ContaRow> Contas => Set<ContaRow>();
+
+    public DbSet<ContaFinanceiraRow> ContasFinanceiras => Set<ContaFinanceiraRow>();
+
+    public DbSet<LancamentoRow> Lancamentos => Set<LancamentoRow>();
 
     public DbSet<PagamentoRow> Pagamentos => Set<PagamentoRow>();
 
@@ -213,6 +281,44 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.CriadaEm).HasColumnName("criada_em");
             e.Property(x => x.AtualizadaEm).HasColumnName("atualizada_em");
         });
+        modelBuilder.Entity<ContaFinanceiraRow>(e =>
+        {
+            e.ToTable("contas_financeiras");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.Nome).HasColumnName("nome");
+            e.Property(x => x.NomeBusca).HasColumnName("nome_busca").HasComputedColumnSql("normaliza_busca(nome)", stored: true);
+            e.Property(x => x.Ativa).HasColumnName("ativa");
+            e.Property(x => x.SaldoInicialCentavos).HasColumnName("saldo_inicial_centavos");
+            e.Property(x => x.SaldoInicialEm).HasColumnName("saldo_inicial_em");
+            e.Property(x => x.SaldoCentavos).HasColumnName("saldo_centavos");
+            e.Property(x => x.CriadaPor).HasColumnName("criada_por");
+            e.Property(x => x.CriadaEm).HasColumnName("criada_em");
+            e.Property(x => x.AtualizadaEm).HasColumnName("atualizada_em");
+        });
+        modelBuilder.Entity<LancamentoRow>(e =>
+        {
+            e.ToTable("lancamentos_financeiros");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.ContaId).HasColumnName("conta_id");
+            e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.Competencia).HasColumnName("competencia");
+            e.Property(x => x.CaixaEm).HasColumnName("caixa_em");
+            e.Property(x => x.CategoriaId).HasColumnName("categoria_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Origem).HasColumnName("origem");
+            e.Property(x => x.OrigemId).HasColumnName("origem_id");
+            e.Property(x => x.GrupoId).HasColumnName("grupo_id");
+            e.Property(x => x.Chave).HasColumnName("chave");
+            e.Property(x => x.Motivo).HasColumnName("motivo");
+            e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+        });
         modelBuilder.Entity<PagamentoRow>(e =>
         {
             e.ToTable("contas_pagar_pagamentos");
@@ -223,6 +329,7 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
             e.Property(x => x.Metodo).HasColumnName("metodo");
             e.Property(x => x.PagoEm).HasColumnName("pago_em");
+            e.Property(x => x.ContaFinanceiraId).HasColumnName("conta_financeira_id");
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
         });
@@ -383,7 +490,7 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
         var rows = await context.Pagamentos.AsNoTracking().Where(p => p.ContaId == contaId).OrderBy(p => p.CriadoEm).ThenBy(p => p.Id).ToListAsync(cancellationToken);
         var ids = rows.Select(r => r.Id).ToList();
         var estornos = (await context.Estornos.AsNoTracking().Where(e => ids.Contains(e.PagamentoId)).ToListAsync(cancellationToken)).ToDictionary(e => e.PagamentoId);
-        return [.. rows.Select(r => new PagamentoDaConta(r.Id, r.ContaId, r.ValorCentavos, r.Metodo, r.PagoEm, r.UsuarioId, r.CriadoEm) { Estorno = estornos.TryGetValue(r.Id, out var e) ? new EstornoDoPagamento(e.Motivo, e.UsuarioId, e.EstornadoEm) : null })];
+        return [.. rows.Select(r => new PagamentoDaConta(r.Id, r.ContaId, r.ValorCentavos, r.Metodo, r.PagoEm, r.UsuarioId, r.CriadoEm) { ContaFinanceiraId = r.ContaFinanceiraId, Estorno = estornos.TryGetValue(r.Id, out var e) ? new EstornoDoPagamento(e.Motivo, e.UsuarioId, e.EstornadoEm) : null })];
     }
 
     public async Task InserirPagamentoAsync(Guid organizationId, PagamentoDaConta pagamento, CancellationToken cancellationToken)
@@ -398,6 +505,7 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
             ValorCentavos = pagamento.ValorCentavos,
             Metodo = pagamento.Metodo,
             PagoEm = pagamento.PagoEm,
+            ContaFinanceiraId = pagamento.ContaFinanceiraId,
             UsuarioId = pagamento.UsuarioId,
             CriadoEm = pagamento.CriadoEm,
         });
@@ -702,12 +810,166 @@ public sealed class PostgresDespesasPagasStore : IDespesasPagasStore
     }
 }
 
+/// <summary>The financial accounts and their ledger on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>
+public sealed class PostgresContaFinanceiraStore : IContaFinanceiraStore
+{
+    public async Task<IReadOnlyList<ContaFinanceira>> ListarAsync(Guid organizationId, Guid unitId, bool incluirInativas, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.ContasFinanceiras.AsNoTracking()
+            .Where(c => (c.UnidadeId == null || c.UnidadeId == unitId) && (incluirInativas || c.Ativa))
+            .OrderBy(c => c.Nome).ThenBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
+    }
+
+    public async Task<ContaFinanceira?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.ContasFinanceiras.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } row ? Mapa(row) : null;
+    }
+
+    public async Task<IReadOnlyList<ContaFinanceira>> TravarAsync(Guid organizationId, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var ordenados = ids.Distinct().Order().ToList();
+        foreach (var id in ordenados)
+        {
+            _ = await context.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM contas_financeiras WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
+        }
+
+        var rows = await context.ContasFinanceiras.AsNoTracking().Where(c => ordenados.Contains(c.Id)).OrderBy(c => c.Id).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
+    }
+
+    public async Task<ContaFinanceira?> TravarUmaAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        var travadas = await TravarAsync(organizationId, [id], cancellationToken);
+        return travadas.Count == 1 ? travadas[0] : null;
+    }
+
+    public async Task InserirAsync(Guid organizationId, ContaFinanceira conta, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conta);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        context.ContasFinanceiras.Add(new ContaFinanceiraRow
+        {
+            Id = conta.Id,
+            OrganizacaoId = organizationId,
+            UnidadeId = conta.UnidadeId,
+            Tipo = conta.Tipo,
+            Nome = conta.Nome,
+            Ativa = conta.Ativa,
+            SaldoInicialCentavos = conta.SaldoInicialCentavos,
+            SaldoInicialEm = conta.SaldoInicialEm,
+            SaldoCentavos = conta.SaldoCentavos,
+            CriadaPor = usuarioId,
+            CriadaEm = now,
+            AtualizadaEm = now,
+        });
+        await SalvarAsync(context, cancellationToken);
+    }
+
+    public async Task AtualizarAsync(Guid organizationId, Guid id, string nome, bool ativa, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var row = await context.ContasFinanceiras.FirstAsync(c => c.Id == id, cancellationToken);
+        row.Nome = nome;
+        row.Ativa = ativa;
+        row.AtualizadaEm = now;
+        await SalvarAsync(context, cancellationToken);
+    }
+
+    public async Task LancarAsync(Guid organizationId, LancamentoFinanceiro lancamento, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(lancamento);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        context.Lancamentos.Add(new LancamentoRow
+        {
+            Id = lancamento.Id,
+            OrganizacaoId = organizationId,
+            ContaId = lancamento.ContaId,
+            ValorCentavos = lancamento.ValorCentavos,
+            Competencia = lancamento.Competencia,
+            CaixaEm = lancamento.CaixaEm,
+            CategoriaId = lancamento.CategoriaId,
+            UnidadeId = lancamento.UnidadeId,
+            Origem = lancamento.Origem,
+            OrigemId = lancamento.OrigemId,
+            GrupoId = lancamento.GrupoId,
+            Chave = lancamento.Chave,
+            Motivo = lancamento.Motivo,
+            UsuarioId = lancamento.UsuarioId,
+            CriadoEm = lancamento.CriadoEm,
+        });
+        await context.SaveChangesAsync(cancellationToken);
+        var valor = lancamento.ValorCentavos;
+        _ = await context.ContasFinanceiras.Where(c => c.Id == lancamento.ContaId).ExecuteUpdateAsync(
+            s => s.SetProperty(c => c.SaldoCentavos, c => c.SaldoCentavos + valor).SetProperty(c => c.AtualizadaEm, lancamento.CriadoEm),
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LancamentoFinanceiro>> ExtratoAsync(Guid organizationId, Guid contaId, DateOnly de, DateOnly ate, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Lancamentos.AsNoTracking()
+            .Where(l => l.ContaId == contaId && l.CaixaEm >= de && l.CaixaEm <= ate)
+            .OrderBy(l => l.CaixaEm).ThenBy(l => l.CriadoEm).ThenBy(l => l.Id)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
+    }
+
+    public async Task<long> SaldoAntesDeAsync(Guid organizationId, Guid contaId, DateOnly antes, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var inicial = await context.ContasFinanceiras.AsNoTracking().Where(c => c.Id == contaId).Select(c => c.SaldoInicialCentavos).FirstAsync(cancellationToken);
+        var soma = await context.Lancamentos.AsNoTracking().Where(l => l.ContaId == contaId && l.CaixaEm < antes).SumAsync(l => (long?)l.ValorCentavos, cancellationToken);
+        return inicial + (soma ?? 0);
+    }
+
+    public async Task<LancamentoFinanceiro?> DoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Lancamentos.AsNoTracking().FirstOrDefaultAsync(l => l.Origem == RegrasDeContaFinanceira.OrigemContaPagar && l.OrigemId == pagamentoId, cancellationToken) is { } row ? Mapa(row) : null;
+    }
+
+    public async Task<IReadOnlyList<Guid>> DivergentesAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.SqlQuery<Guid>(
+            $"""
+            SELECT c.id AS "Value" FROM contas_financeiras c
+             WHERE c.saldo_centavos <> c.saldo_inicial_centavos + COALESCE((SELECT sum(l.valor_centavos) FROM lancamentos_financeiros l WHERE l.conta_id = c.id), 0)
+             ORDER BY c.id
+            """).ToListAsync(cancellationToken);
+    }
+
+    private static ContaFinanceira Mapa(ContaFinanceiraRow r) => new(r.Id, r.UnidadeId, r.Tipo, r.Nome, r.Ativa, r.SaldoInicialCentavos, r.SaldoInicialEm, r.SaldoCentavos);
+
+    private static LancamentoFinanceiro Mapa(LancamentoRow r) => new(r.Id, r.ContaId, r.ValorCentavos, r.Competencia, r.CaixaEm, r.CategoriaId, r.UnidadeId, r.Origem, r.OrigemId, r.GrupoId, r.Chave, r.Motivo, r.UsuarioId, r.CriadoEm);
+
+    private static async Task SalvarAsync(FinanceiroDbContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when ((ex as DbException ?? ex.InnerException as DbException)?.SqlState == "23505")
+        {
+            throw new NomeRepetidoException("Name already in use.", ex);
+        }
+    }
+}
+
 public static class FinanceiroServiceCollectionExtensions
 {
-    /// <summary>The module's stores and services. The host registers <see cref="IDecisaoDePagamento"/> (it needs the engine).</summary>
+    /// <summary>The module's stores and services. The host registers <see cref="IDecisaoDePagamento"/> and <see cref="IDecisaoDeTransferencia"/> (they need the engine).</summary>
     public static IServiceCollection AddFinanceiro(this IServiceCollection services)
     {
         services.AddSingleton<IContaPagarStore, PostgresContaPagarStore>();
+        services.AddSingleton<IContaFinanceiraStore, PostgresContaFinanceiraStore>();
+        services.AddSingleton<GestaoDeContasFinanceiras>();
         services.AddSingleton<ICategoriaDeDespesaStore, PostgresCategoriaDeDespesaStore>();
         services.AddSingleton<IRateioDeContaStore, PostgresRateioDeContaStore>();
         services.AddSingleton<IDespesasPagasStore, PostgresDespesasPagasStore>();

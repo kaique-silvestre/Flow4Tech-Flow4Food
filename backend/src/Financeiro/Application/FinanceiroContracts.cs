@@ -30,6 +30,18 @@ public static class FinanceiroPermissions
 
     /// <summary>Import the open bills of the old system from a spreadsheet (preview, apply and undo): books debts the house owes, so it is its own permission.</summary>
     public const string ImportarContas = "conta-pagar:importar";
+
+    /// <summary>See the financial accounts, their balance and statement.</summary>
+    public const string VerContasFinanceiras = "conta-financeira:ver";
+
+    /// <summary>Create, rename and deactivate a financial account.</summary>
+    public const string GerenciarContasFinanceiras = "conta-financeira:gerenciar";
+
+    /// <summary>Move money between accounts (LIMITED by amount and daily cap: asked of the engine in the handler with the amount of the server).</summary>
+    public const string TransferirEntreContas = "conta-financeira:transferir";
+
+    /// <summary>Post a free entry or exit (bank fee, yield, adjustment) with category and reason.</summary>
+    public const string LancarNaConta = "conta-financeira:lancar";
 }
 
 [AuditCatalog]
@@ -73,6 +85,14 @@ public static class FinanceiroAuditActions
     public const string ImportarContas = "conta-pagar:importar";
 
     public const string DesfazerImportacaoDeContas = "conta-pagar:desfazer-importacao";
+
+    public const string CriarContaFinanceira = "conta-financeira:criar";
+
+    public const string AlterarContaFinanceira = "conta-financeira:alterar";
+
+    public const string LancarNaConta = "conta-financeira:lancar";
+
+    public const string TransferirEntreContas = "conta-financeira:transferir";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller may pay this amount (limit per payment and cumulative daily cap). Runs inside the unit of work in progress, where the cap is reserved.</summary>
@@ -301,6 +321,9 @@ public enum ResultadoDaConta
     JaEstornado,
 
     AnexosDemais,
+
+    /// <summary>The financial account of a payment is unknown, inactive or not visible in the unit.</summary>
+    ContaFinanceiraInvalida,
 }
 
 public sealed record RespostaDaConta(ResultadoDaConta Resultado, DetalheDaConta? Detalhe = null);

@@ -177,6 +177,8 @@ export const MENSAGENS: Record<string, string> = {
   "nome-em-uso": "Já existe uma categoria com este nome.",
   "categoria-em-uso": "Esta categoria tem contas: desative em vez de apagar.",
   "nao-encontrado": "Não encontramos a conta. Feche e abra de novo.",
+  "conta-inativa": "Esta conta financeira está desativada.",
+  "saldo-insuficiente": "A conta não tem saldo para essa saída.",
 };
 
 /** The size the server accepts for an attachment. */

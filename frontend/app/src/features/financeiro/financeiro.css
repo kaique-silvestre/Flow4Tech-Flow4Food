@@ -145,3 +145,21 @@
 .fin .cdp-linha > div:last-of-type .cdp-acoes {
   margin-left: auto;
 }
+
+/* A financial account row: name, tags and balance, then the actions that may wrap. */
+.fin-conta {
+  flex-wrap: wrap;
+  row-gap: var(--space-2, 0.5rem);
+}
+
+.fin-conta-saldo {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.fin-conta-acoes {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-left: 0;
+}

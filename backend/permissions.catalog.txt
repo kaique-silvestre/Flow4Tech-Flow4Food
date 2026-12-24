@@ -58,6 +58,10 @@ compra:criar
 compra:importar-nfe
 compra:receber
 compra:ver-precos
+conta-financeira:gerenciar
+conta-financeira:lancar
+conta-financeira:transferir
+conta-financeira:ver
 conta-pagar:cancelar
 conta-pagar:criar
 conta-pagar:editar

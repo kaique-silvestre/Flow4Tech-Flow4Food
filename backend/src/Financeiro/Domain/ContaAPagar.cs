@@ -53,6 +53,9 @@ public sealed record CancelamentoDaConta(string Motivo, Guid UsuarioId, DateTime
 public sealed record PagamentoDaConta(Guid Id, Guid ContaId, long ValorCentavos, string Metodo, DateOnly PagoEm, Guid UsuarioId, DateTimeOffset CriadoEm)
 {
     public EstornoDoPagamento? Estorno { get; init; }
+
+    /// <summary>The financial account the money left; null on the payments that came before accounts existed.</summary>
+    public Guid? ContaFinanceiraId { get; init; }
 }
 
 public sealed record EstornoDoPagamento(string Motivo, Guid UsuarioId, DateTimeOffset Em);

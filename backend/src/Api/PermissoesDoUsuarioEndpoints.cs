@@ -17,7 +17,7 @@ internal sealed record PermissoesDoUsuarioResponse(List<string> Permissoes);
 internal static class PermissoesDoUsuarioEndpoints
 {
     /// <summary>The permissions of the salão and of the management screens. A screen the app gates on a prefix missing here says "sem permissão" to everyone.</summary>
-    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:", "dashboard:", "painel-ao-vivo:", "conta-pagar:", "financeiro:", "calendario:"];
+    private static readonly string[] Prefixos = ["comanda:", "caixa:", "mesa:", "produto:", "pagamento:", "fiado:", "voucher:", "cliente:", "reserva:", "promocao:", "estoque:", "insumo:", "fornecedor:", "compra:", "equipe:", "comissao:", "relatorio:", "dashboard:", "painel-ao-vivo:", "conta-pagar:", "conta-financeira:", "financeiro:", "calendario:"];
 
     /// <summary>Offered by exact name: what the users screen, the agenda and the recipe sheet need (the other <c>cardapio:</c>/<c>perfil:</c>/<c>permissao:</c>/<c>organizacao:</c> entries stay hidden).</summary>
     private static readonly string[] Exatas = [PerfisPermissions.Ver, PerfisPermissions.Gerir, PerfisPermissions.Atribuir, ImportacaoPermissions.Importar, OrganizacaoPermissions.Configurar, UsuarioPermissions.RedefinirAcesso, FichaPermissions.Ver, FichaPermissions.Editar, FichaPermissions.VerCusto, FichaPermissions.Importar];
@@ -28,7 +28,7 @@ internal static class PermissoesDoUsuarioEndpoints
         ArgumentNullException.ThrowIfNull(catalog);
         var oferecidas = catalog.Where(p => Exatas.Contains(p) || Prefixos.Any(prefixo => p.StartsWith(prefixo, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToList();
 
-        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IDecisaoDeAjusteDeComissao ajuste, IDecisaoDeEstorno estorno, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        app.MapGet("/sessao/permissoes", async (RequestContextAccessor request, IPermissaoDoOperador permissoes, IDecisaoDePreco preco, IDecisaoDeConsumo consumo, IDecisaoDePagamento pagamento, IDecisaoDeTransferencia transferencia, IDecisaoDeAjusteDeComissao ajuste, IDecisaoDeEstorno estorno, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
                 var permitidas = new List<string>();
                 foreach (var permissao in oferecidas)
@@ -45,6 +45,7 @@ internal static class PermissoesDoUsuarioEndpoints
                 bool? podePreco = null;
                 var podeConsumo = false;
                 var podePagar = false;
+                var podeTransferir = false;
                 var podeAjustar = false;
                 var podeEstornar = false;
                 try
@@ -55,6 +56,7 @@ internal static class PermissoesDoUsuarioEndpoints
                         {
                             podeConsumo = await consumo.PodeAsync(request, 0, ct);
                             podePagar = await pagamento.PodeAsync(request, 0, ct);
+                            podeTransferir = await transferencia.PodeAsync(request, 0, ct);
                             podeAjustar = await ajuste.PodeAsync(request, 0, ct);
                             podeEstornar = await estorno.PodeAsync(request, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
@@ -80,6 +82,11 @@ internal static class PermissoesDoUsuarioEndpoints
                 if (podePagar && !permitidas.Contains(FinanceiroPermissions.PagarConta))
                 {
                     permitidas.Add(FinanceiroPermissions.PagarConta);
+                }
+
+                if (podeTransferir && !permitidas.Contains(FinanceiroPermissions.TransferirEntreContas))
+                {
+                    permitidas.Add(FinanceiroPermissions.TransferirEntreContas);
                 }
 
                 if (podeAjustar && !permitidas.Contains(EquipePermissions.AjustarComissao))

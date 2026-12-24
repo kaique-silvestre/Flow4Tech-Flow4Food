@@ -162,6 +162,7 @@ builder.Services.AddAvisosDeVencimento(provider =>
     return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
 builder.Services.AddSingleton<IDecisaoDePagamento, DecisaoDePagamentoDoOperador>();
+builder.Services.AddSingleton<IDecisaoDeTransferencia, DecisaoDeTransferenciaDoOperador>();
 builder.Services.AddCalendario();
 builder.Services.AddSingleton<IPermissaoDoCalendario, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjusteDeComissao, DecisaoDeAjusteDeComissaoDoOperador>();
@@ -375,6 +376,7 @@ app.MapDashboard();
 app.MapPainelAoVivo();
 app.MapResumoDoDia();
 app.MapFinanceiro();
+app.MapContasFinanceiras();
 app.MapCalendario();
 app.MapAvisos();
 app.MapImportacaoDeEstoque();

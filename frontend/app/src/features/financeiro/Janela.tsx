@@ -16,6 +16,7 @@ export function Janela({
   acao,
   perigo = false,
   tamanho = "md",
+  recusa = "Você não tem permissão para isso.",
   onFechar,
   onFeito,
   enviar,
@@ -27,6 +28,8 @@ export function Janela({
   /** The confirming button is the red one (a cancellation). */
   perigo?: boolean;
   tamanho?: "sm" | "md" | "lg";
+  /** What a 403 means in this window (a limit, for a transfer). */
+  recusa?: string;
   onFechar: () => void;
   /** Called after the server accepted, before the window closes. */
   onFeito?: (data: unknown) => void;
@@ -65,7 +68,7 @@ export function Janela({
       const codigo = (error as { codigo?: string } | undefined)?.codigo;
       setFalha(
         response.status === 403
-          ? "Você não tem permissão para isso."
+          ? recusa
           : ((codigo && MENSAGENS[codigo]) ?? "Não foi possível registrar. Tente de novo."),
       );
     } catch {

@@ -69,8 +69,8 @@ internal sealed record CriarContaAPagarRequest([property: JsonRequired] Guid Cat
 
 internal sealed record AlterarContaAPagarRequest([property: JsonRequired] Guid CategoriaId, [property: JsonRequired] long ValorCentavos, [property: JsonRequired] DateOnly VenceEm, [property: JsonRequired] int Versao, string? Descricao = null);
 
-/// <summary><c>Metodo</c>: dinheiro, pix, transferencia, cartao, boleto, debito-automatico or outro. <c>PagoEm</c> defaults to today and is never in the future.</summary>
-internal sealed record PagarContaRequest([property: JsonRequired] long ValorCentavos, string? Metodo = null, DateOnly? PagoEm = null);
+/// <summary><c>Metodo</c>: dinheiro, pix, transferencia, cartao, boleto, debito-automatico or outro. <c>PagoEm</c> defaults to today and is never in the future. <c>ContaFinanceiraId</c> is the financial account the money leaves (F4-0299).</summary>
+internal sealed record PagarContaRequest([property: JsonRequired] long ValorCentavos, [property: JsonRequired] Guid ContaFinanceiraId, string? Metodo = null, DateOnly? PagoEm = null);
 
 internal sealed record MotivoDaContaRequest([property: JsonRequired] string Motivo);
 
@@ -255,7 +255,7 @@ internal static class FinanceiroEndpoints
 
         // The route asks only to see the bills: the limited permission conta-pagar:pagar is asked of the engine in the handler, with the balance of the server.
         app.MapPost($"{Base}/{{id:guid}}/pagamentos", async (Guid id, PagarContaRequest body, RequestContextAccessor request, GestaoDeContasAPagar contas, GestaoDeCategoriasDeDespesa categorias, IContaStore pessoas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
-                await Detalhe(await contas.PagarAsync(request, id, body.ValorCentavos, body.Metodo, body.PagoEm, cancellationToken), request, categorias, pessoas, unitOfWork, cancellationToken))
+                await Detalhe(await contas.PagarAsync(request, id, body.ValorCentavos, body.Metodo, body.PagoEm, body.ContaFinanceiraId, cancellationToken), request, categorias, pessoas, unitOfWork, cancellationToken))
             .WithName("pagarContaAPagar")
             .RequireSession()
             .WithBodyLimit(Body)
@@ -397,6 +397,7 @@ internal static class FinanceiroEndpoints
             ResultadoDaConta.TemPagamento => (StatusCodes.Status409Conflict, "tem-pagamento"),
             ResultadoDaConta.JaEstornado => (StatusCodes.Status409Conflict, "ja-estornado"),
             ResultadoDaConta.AnexosDemais => (StatusCodes.Status409Conflict, "anexos-demais"),
+            ResultadoDaConta.ContaFinanceiraInvalida => (StatusCodes.Status400BadRequest, "conta-financeira-invalida"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
         return Results.Json(new FinanceiroErro(codigo), statusCode: status);

@@ -8,10 +8,10 @@ namespace Flow4Tech.Financeiro.Application;
 public sealed partial class GestaoDeContasAPagar
 {
     /// <summary>
-    /// Pays <paramref name="valorCentavos"/> of the bill on <paramref name="pagoEm"/> (default today, never in the future). The row lock comes first, then the balance is read, then the engine is asked with that amount: a refusal
+    /// Pays <paramref name="valorCentavos"/> of the bill, out of the financial account <paramref name="contaFinanceiraId"/> (the posting is made in the same unit of work), on <paramref name="pagoEm"/> (default today, never in the future). Lock order: the bill, the financial account (its balance), the engine (the cap), the audit. The row lock comes first, then the balance is read, then the engine is asked with that amount: a refusal
     /// rolls back the reservation of the cap with everything else (403, and the refusal is audited on its own transaction).
     /// </summary>
-    public async Task<RespostaDaConta> PagarAsync(IRequestContext request, Guid id, long valorCentavos, string? metodo, DateOnly? pagoEm, CancellationToken cancellationToken = default)
+    public async Task<RespostaDaConta> PagarAsync(IRequestContext request, Guid id, long valorCentavos, string? metodo, DateOnly? pagoEm, Guid contaFinanceiraId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var hoje = RegrasDeContaAPagar.Hoje(clock.UtcNow);
@@ -43,6 +43,12 @@ public sealed partial class GestaoDeContasAPagar
                         return new RespostaDaConta(ResultadoDaConta.AcimaDoSaldo);
                     }
 
+                    var conta = await ContaDoPagamentoAsync(request, contaFinanceiraId, ct);
+                    if (conta is not { Ativa: true })
+                    {
+                        return new RespostaDaConta(ResultadoDaConta.ContaFinanceiraInvalida);
+                    }
+
                     if (!await decisao.PodeAsync(request, valorCentavos, ct))
                     {
                         throw new PagamentoNegadoException();
@@ -50,8 +56,12 @@ public sealed partial class GestaoDeContasAPagar
 
                     var agora = clock.UtcNow;
                     var pago = antes.PagoCentavos + valorCentavos;
-                    var pagamento = new PagamentoDaConta(EntityId.New().Value, id, valorCentavos, metodo!, data, request.UserId, agora);
+                    var pagamento = new PagamentoDaConta(EntityId.New().Value, id, valorCentavos, metodo!, data, request.UserId, agora) { ContaFinanceiraId = contaFinanceiraId };
                     await store.InserirPagamentoAsync(org.OrganizationId, pagamento, ct);
+                    await contasFinanceiras.LancarAsync(
+                        org.OrganizationId,
+                        new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, -valorCentavos, antes.VenceEm, data, antes.CategoriaId, antes.UnidadeId, RegrasDeContaFinanceira.OrigemContaPagar, pagamento.Id, null, $"pagamento:{pagamento.Id:N}", null, request.UserId, agora),
+                        ct);
                     var situacao = pago == antes.ValorCentavos ? ContaAPagar.Paga : ContaAPagar.Aberta;
                     await store.AtualizarSaldoAsync(org.OrganizationId, id, pago, situacao, agora, ct);
                     if (situacao == ContaAPagar.Paga)
@@ -73,6 +83,7 @@ public sealed partial class GestaoDeContasAPagar
                                 ["valorCentavos"] = valorCentavos,
                                 ["metodo"] = metodo,
                                 ["pagoEm"] = data.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                                ["contaFinanceiraId"] = contaFinanceiraId.ToString("D"),
                                 ["pagoCentavos"] = pago,
                                 ["situacao"] = situacao,
                             },
@@ -124,6 +135,17 @@ public sealed partial class GestaoDeContasAPagar
                 var agora = clock.UtcNow;
                 var pago = antes.PagoCentavos - pagamento.ValorCentavos;
                 await store.InserirEstornoAsync(org.OrganizationId, pagamentoId, new EstornoDoPagamento(texto, request.UserId, agora), ct);
+                if (pagamento.ContaFinanceiraId is { } contaFinanceiraId && await contasFinanceiras.DoPagamentoAsync(org.OrganizationId, pagamentoId, ct) is { } original)
+                {
+                    // The inverse posting goes to the same account (even a deactivated one: the history must close), under its lock, on the day of the reversal.
+                    await contasFinanceiras.TravarUmaAsync(org.OrganizationId, contaFinanceiraId, ct);
+                    var hoje = RegrasDeContaAPagar.Hoje(agora);
+                    await contasFinanceiras.LancarAsync(
+                        org.OrganizationId,
+                        new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, -original.ValorCentavos, original.Competencia, hoje, original.CategoriaId, original.UnidadeId, RegrasDeContaFinanceira.OrigemEstornoDeContaPagar, pagamentoId, null, $"estorno:{pagamentoId:N}", texto, request.UserId, agora),
+                        ct);
+                }
+
                 await store.AtualizarSaldoAsync(org.OrganizationId, id, pago, ContaAPagar.Aberta, agora, ct);
                 await audit.RecordAsync(
                     request,
@@ -139,6 +161,14 @@ public sealed partial class GestaoDeContasAPagar
                 return new RespostaDaConta(ResultadoDaConta.Ok, await DetalheAsync(request, (await store.AcharAsync(org.OrganizationId, id, ct))!, ct));
             },
             cancellationToken);
+    }
+
+    /// <summary>The account the money leaves, locked (balance read after the lock); null when it is unknown or of another unit. Called after the bill is locked.</summary>
+    private async Task<ContaFinanceira?> ContaDoPagamentoAsync(IRequestContext request, Guid contaFinanceiraId, CancellationToken cancellationToken)
+    {
+        var org = request.Organization;
+        var travada = await contasFinanceiras.TravarUmaAsync(org.OrganizationId, contaFinanceiraId, cancellationToken);
+        return travada is not null && (travada.UnidadeId is null || travada.UnidadeId == org.UnitId) ? travada : null;
     }
 
     /// <summary>Attaches a PDF, PNG or JPEG (by content) of up to 512 KiB, five per bill at most. Allowed on a paid bill too (a receipt arrives late); not on a cancelled one.</summary>

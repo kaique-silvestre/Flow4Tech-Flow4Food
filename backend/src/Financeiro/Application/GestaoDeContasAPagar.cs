@@ -14,6 +14,7 @@ namespace Flow4Tech.Financeiro.Application;
 public sealed partial class GestaoDeContasAPagar(
     IUnitOfWork unitOfWork,
     IContaPagarStore store,
+    IContaFinanceiraStore contasFinanceiras,
     ICategoriaDeDespesaStore categorias,
     IDecisaoDePagamento decisao,
     IAuditLog audit,

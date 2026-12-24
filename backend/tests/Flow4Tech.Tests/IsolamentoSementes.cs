@@ -109,11 +109,16 @@ internal static class IsolamentoRegistroCorpos
             "criarColaborador" or "alterarColaborador" => new { nome = "B-Colaborador", funcao = "garcom", telefone = Telefone("(11) 97777-0001", marcador), usuarioId = foco == "conta" ? Id("conta") : null, unidadeIds = new[] { Id("unidade") }, ativo = true, versao = 1 },
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
             "definirDestinatariosDeAviso" => new { tipo = "conta-pagar-vence-hoje", perfis = new[] { new { perfilId = Id("perfil"), recebe = true } } },
-            "pagarContaAPagar" => new { valorCentavos = 100L, metodo = "dinheiro" },
+            "pagarContaAPagar" => new { valorCentavos = 100L, contaFinanceiraId = Id("conta-financeira"), metodo = "dinheiro" },
+            "criarContaFinanceira" => new { nome = "B-ContaNova", tipo = "banco", saldoInicialCentavos = 0L, daOrganizacao = true },
+            "atualizarContaFinanceira" => new { nome = "B-ContaRenomeada" },
+            "lancarNaContaFinanceira" => new { sentido = "entrada", valorCentavos = 100L, categoriaId = Id("categoria"), motivo = "B-Lancamento" },
+            "transferirEntreContasFinanceiras" => new { contaDeOrigemId = Id("conta-financeira"), contaDeDestinoId = Id("conta-financeira2"), valorCentavos = 100L, motivo = "B-Transferencia" },
             "atualizarCategoriaDeDespesa" => new { nome = "B-Renomeada" },
             "ratearContaAPagar" => new { partilhas = new[] { new { unidadeDoRateioId = Id("unidade"), percentualBp = 10_000 } } },
             "anexarArquivoNaConta" => new { nome = "B-boleto.pdf", conteudoBase64 = Pdf },
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
+            "confirmarPresencaNoCalendario" => new { resposta = "aceito" },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },
             "importarNfe" => new
             {
@@ -265,7 +270,11 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             _ids["conta-a-pagar-propria"] = propria.ToString("D");
         }
-        await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/pagamentos", new { valorCentavos = 1_000L, metodo = "dinheiro" });
+        var contaFinanceira = await Criar(HttpMethod.Post, "/financeiro/contas-financeiras", new { nome = "B-Caixa", tipo = "caixa", saldoInicialCentavos = 100_000L, daOrganizacao = true });
+        var contaFinanceira2 = await Criar(HttpMethod.Post, "/financeiro/contas-financeiras", new { nome = "B-Banco", tipo = "banco", saldoInicialCentavos = 0L, daOrganizacao = true });
+        await Criar(HttpMethod.Post, $"/financeiro/contas-financeiras/{contaFinanceira}/lancamentos", new { sentido = "entrada", valorCentavos = 500L, categoriaId = categoriaDespesa, motivo = "B-Rendimento" });
+        await Criar(HttpMethod.Post, "/financeiro/transferencias", new { contaDeOrigemId = contaFinanceira, contaDeDestinoId = contaFinanceira2, valorCentavos = 700L, motivo = "B-Deposito" });
+        await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/pagamentos", new { valorCentavos = 1_000L, contaFinanceiraId = contaFinanceira, metodo = "dinheiro" });
         await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/anexos", IsolamentoRegistroCorpos.Para("anexarArquivoNaConta", k => _ids.GetValueOrDefault(k)));
         await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "tarefa", titulo = "B-Tarefa", data = DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), diaInteiro = true });
         await Criar(HttpMethod.Post, "/perfis/modelos", new { });
@@ -618,6 +627,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("comissao", "SELECT id FROM comissoes_lancamentos ORDER BY id LIMIT 1"),
             ("categoria-despesa", "SELECT id FROM plano_contas WHERE tipo = 'despesa' ORDER BY id LIMIT 1"),
             ("conta-a-pagar", "SELECT id FROM contas_pagar ORDER BY id LIMIT 1"),
+            ("conta-financeira", "SELECT id FROM contas_financeiras ORDER BY nome_busca LIMIT 1"),
+            ("conta-financeira2", "SELECT id FROM contas_financeiras ORDER BY nome_busca OFFSET 1 LIMIT 1"),
             ("pagamento-conta", "SELECT id FROM contas_pagar_pagamentos ORDER BY id LIMIT 1"),
             ("anexo", "SELECT id FROM contas_pagar_anexos ORDER BY id LIMIT 1"),
             ("calendario", "SELECT id FROM calendario_itens ORDER BY id LIMIT 1"),

@@ -20,6 +20,7 @@ import { useState } from "react";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { Arquivo } from "./Arquivo";
+import { useContasFinanceiras } from "./ContasFinanceiras";
 import { Janela, type Resposta } from "./Janela";
 import { type Conta, dia, emAberto, hojeIso, METODOS, nomeDoMetodo, situacaoDaConta } from "./logica";
 import { type Categoria, emBase64, problemaDoArquivo } from "./NovaConta";
@@ -36,6 +37,9 @@ function Pagar({ conta, onFechar }: { conta: Conta; onFechar: () => void }) {
   const [valor, setValor] = useState(String(saldo));
   const [metodo, setMetodo] = useState("pix");
   const [pagoEm, setPagoEm] = useState(hoje);
+  const [contaId, setContaId] = useState("");
+  const financeiras = useContasFinanceiras();
+  const contaEscolhida = contaId || financeiras.data?.[0]?.id || "";
 
   function enviar(): string | Promise<Resposta> {
     const centavos = Number(valor);
@@ -51,9 +55,13 @@ function Pagar({ conta, onFechar }: { conta: Conta; onFechar: () => void }) {
       return "Informe a data em que foi pago (hoje ou antes).";
     }
 
+    if (!contaEscolhida) {
+      return "Escolha a conta financeira de onde sai o dinheiro.";
+    }
+
     return api.POST("/financeiro/contas-a-pagar/{id}/pagamentos", {
       ...caminho(conta.id),
-      body: { valorCentavos: centavos, metodo, pagoEm },
+      body: { valorCentavos: centavos, contaFinanceiraId: contaEscolhida, metodo, pagoEm },
     });
   }
 
@@ -80,6 +88,22 @@ function Pagar({ conta, onFechar }: { conta: Conta; onFechar: () => void }) {
           value={pagoEm}
           onChange={(e) => setPagoEm(e.target.value)}
         />
+        <Select label="Conta financeira" value={contaEscolhida} onChange={(e) => setContaId(e.target.value)}>
+          {financeiras.isPending ? <option value="">Carregando...</option> : null}
+          {financeiras.data?.length === 0 && !financeiras.isError ? (
+            <option value="">Nenhuma conta financeira</option>
+          ) : null}
+          {financeiras.data?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Select>
+        {financeiras.isError ? (
+          <p role="alert" className="f4-field-error">
+            Não foi possível carregar as contas financeiras. Sem elas não dá para registrar o pagamento.
+          </p>
+        ) : null}
         <Select label="Pago com" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
           {METODOS.map(([chave, nome]) => (
             <option key={chave} value={chave}>

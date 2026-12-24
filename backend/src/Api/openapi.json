@@ -12726,6 +12726,397 @@
         "x-permission": "conta-pagar:ver"
       }
     },
+    "/financeiro/contas-financeiras": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listContasFinanceiras",
+        "parameters": [
+          {
+            "name": "incluirInativas",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaFinanceiraDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "conta-financeira:ver"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "criarContaFinanceira",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarContaFinanceiraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaFinanceiraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-financeira:gerenciar"
+      }
+    },
+    "/financeiro/contas-financeiras/{id}": {
+      "patch": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "atualizarContaFinanceira",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarContaFinanceiraRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaFinanceiraDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-financeira:gerenciar"
+      }
+    },
+    "/financeiro/contas-financeiras/{id}/extrato": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getExtratoDaContaFinanceira",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtratoDaContaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-financeira:ver"
+      }
+    },
+    "/financeiro/contas-financeiras/{id}/lancamentos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "lancarNaContaFinanceira",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LancarNaContaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LancamentoFeitoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-financeira:lancar"
+      }
+    },
+    "/financeiro/transferencias": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "transferirEntreContasFinanceiras",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferirEntreContasRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferenciaFeitaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-financeira:ver"
+      }
+    },
     "/calendario": {
       "get": {
         "tags": [
@@ -22697,6 +23088,23 @@
           }
         }
       },
+      "AtualizarContaFinanceiraRequest": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ativa": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "AvisoDeEstoqueDto": {
         "required": [
           "insumoId",
@@ -26190,6 +26598,57 @@
           }
         }
       },
+      "ContaFinanceiraDto": {
+        "required": [
+          "id",
+          "nome",
+          "tipo",
+          "ativa",
+          "daOrganizacao",
+          "saldoInicialCentavos",
+          "saldoInicialEm",
+          "saldoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "ativa": {
+            "type": "boolean"
+          },
+          "daOrganizacao": {
+            "type": "boolean"
+          },
+          "saldoInicialCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoInicialEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "saldoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ContagemDto": {
         "required": [
           "metodoId",
@@ -27451,6 +27910,47 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CriarContaFinanceiraRequest": {
+        "required": [
+          "nome",
+          "tipo"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "saldoInicialCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64",
+            "default": 0
+          },
+          "saldoInicialEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "daOrganizacao": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -30011,6 +30511,43 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ExtratoDaContaDto": {
+        "required": [
+          "conta",
+          "de",
+          "ate",
+          "saldoAnteriorCentavos",
+          "linhas"
+        ],
+        "type": "object",
+        "properties": {
+          "conta": {
+            "$ref": "#/components/schemas/ContaFinanceiraDto"
+          },
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "saldoAnteriorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoExtratoDto"
+            }
           }
         }
       },
@@ -32826,6 +33363,96 @@
           }
         }
       },
+      "LancamentoDto": {
+        "required": [
+          "id",
+          "valorCentavos",
+          "competencia",
+          "caixaEm",
+          "categoriaId",
+          "origem",
+          "origemId",
+          "grupoId",
+          "motivo",
+          "quem",
+          "quando"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "competencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "caixaEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoriaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "origem": {
+            "type": "string"
+          },
+          "origemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "grupoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quem": {
+            "type": "string"
+          },
+          "quando": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LancamentoFeitoDto": {
+        "required": [
+          "conta",
+          "lancamento"
+        ],
+        "type": "object",
+        "properties": {
+          "conta": {
+            "$ref": "#/components/schemas/ContaFinanceiraDto"
+          },
+          "lancamento": {
+            "$ref": "#/components/schemas/LancamentoDto"
+          }
+        }
+      },
       "LancarItemRequest": {
         "required": [
           "produtoId",
@@ -32870,6 +33497,42 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "LancarNaContaRequest": {
+        "required": [
+          "sentido",
+          "valorCentavos",
+          "categoriaId",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "sentido": {
+            "type": "string"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "caixaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -33163,6 +33826,26 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "LinhaDoExtratoDto": {
+        "required": [
+          "lancamento",
+          "saldoAposCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "lancamento": {
+            "$ref": "#/components/schemas/LancamentoDto"
+          },
+          "saldoAposCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -35464,7 +36147,8 @@
       },
       "PagarContaRequest": {
         "required": [
-          "valorCentavos"
+          "valorCentavos",
+          "contaFinanceiraId"
         ],
         "type": "object",
         "properties": {
@@ -35475,6 +36159,10 @@
               "string"
             ],
             "format": "int64"
+          },
+          "contaFinanceiraId": {
+            "type": "string",
+            "format": "uuid"
           },
           "metodo": {
             "type": [
@@ -40032,6 +40720,63 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "TransferenciaFeitaDto": {
+        "required": [
+          "grupoId",
+          "origem",
+          "destino"
+        ],
+        "type": "object",
+        "properties": {
+          "grupoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/ContaFinanceiraDto"
+          },
+          "destino": {
+            "$ref": "#/components/schemas/ContaFinanceiraDto"
+          }
+        }
+      },
+      "TransferirEntreContasRequest": {
+        "required": [
+          "contaDeOrigemId",
+          "contaDeDestinoId",
+          "valorCentavos",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "contaDeOrigemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contaDeDestinoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
