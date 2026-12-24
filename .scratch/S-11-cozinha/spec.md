@@ -199,5 +199,7 @@ Várias praças por produto e roteamento por horário; agente local ESC/POS, imp
 ## Further Notes
 - IDs: F4-0322 é a spec; os tickets são F4-0323..F4-0334.
 - A S-10 (F4-0297..F4-0321, migrações 0411..0659) está em implementação em paralelo; esta fatia não depende dela, exceto a nota de arquivamento (opcional, no fechamento).
-- ADR novo esperado: pedido de preparo por evento, etapa única do item e impressão por estação (F4-0325, emendado em F4-0332).
+- ADR novo esperado: pedido de preparo por evento, etapa única do item e impressão por estação (F4-0325, emendado em F4-0331).
 - Detalhe para agentes vai para `docs/agents/cozinha.md` (novo) e uma linha no índice do `CLAUDE.md` (dentro do limite do `ClaudeMdSizeTests`).
+- Ondas (paralelo por `Blocked by`): 1) 0323 (prefactor); 2) 0324; 3) 0325; 4) 0326, 0331; 5) 0327, 0328, 0329, 0330, 0332, 0333; 6) 0334. Nenhum espera decisão do dono (aprovadas em 2026-12-24). Ações do dono só para o piloto: escolher a impressora e o computador ou tablet da estação (0331) e ligar a fila de preparo na unidade (configuração, 0324).
+- Migrações reservadas (10 por ticket, a partir de 0700): F4-0323 0700..0709; F4-0324 0710..0719; F4-0325 0720..0729; F4-0326 0730..0739; F4-0327 0740..0749; F4-0328 0750..0759; F4-0329 0760..0769; F4-0330 0770..0779; F4-0331 0780..0789; F4-0332 0790..0799; F4-0333 0800..0809; F4-0334 0810..0819.

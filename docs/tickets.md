@@ -347,3 +347,15 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0320 | Cópia fria mensal e imutável da trilha de auditoria | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0320-copia-fria-da-auditoria.md` | - | - | pendente |
 | F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | - | - | pendente |
 | F4-0322 | Spec da Fase 9: cozinha e bar (praças, pedido de preparo, impressoras, tela de cozinha, ciclo do item) | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | - | `docs/F4-0322-spec-cozinha` | - | em andamento |
+| F4-0323 | Módulo Cozinha e contrato de leitura dos itens da rodada (prefactor) | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0323-modulo-cozinha-e-contrato-dos-itens.md` | - | - | pendente |
+| F4-0324 | Praças, destino do produto e configurações da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0324-pracas-destino-e-configuracoes.md` | - | - | pendente |
+| F4-0325 | Pedido de preparo por evento e fluxo da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0325-pedido-de-preparo-por-evento.md` | - | - | pendente |
+| F4-0326 | Ciclo do item e quadro da cozinha na web | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0326-ciclo-do-item-e-quadro-web.md` | - | - | pendente |
+| F4-0327 | Lista por comanda, tela cheia e som de pedido novo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0327-lista-por-comanda-e-tela-cheia.md` | - | - | pendente |
+| F4-0328 | Cozinha e bar no celular | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0328-cozinha-no-celular.md` | - | - | pendente |
+| F4-0329 | Pedido pronto e item recusado avisam o garçom | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0329-avisos-ao-garcom.md` | - | - | pendente |
+| F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | - | - | pendente |
+| F4-0331 | Impressoras, fila de impressão e estação no navegador | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0331-impressoras-e-estacao.md` | - | - | pendente |
+| F4-0332 | Cancelamento depois de enviado (Ciente) e reenvio à praça | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0332-cancelamento-e-reenvio.md` | - | - | pendente |
+| F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | - | - | pendente |
+| F4-0334 | Critério de saída e fechamento da Fase 9 | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0334-fechamento-da-fase.md` | - | - | pendente |
