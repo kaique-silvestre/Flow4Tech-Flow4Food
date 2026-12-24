@@ -57,7 +57,8 @@ public sealed record PagamentoDaConta(Guid Id, Guid ContaId, long ValorCentavos,
 
 public sealed record EstornoDoPagamento(string Motivo, Guid UsuarioId, DateTimeOffset Em);
 
-public sealed record CategoriaDeDespesa(Guid Id, string Nome, bool Ativo);
+/// <summary>A category of the chart of accounts (F4-0297). <c>Tipo</c> is receita or despesa; <c>Grupo</c> is the code of one of the fixed DRE groups of <see cref="PlanoDeContas"/>.</summary>
+public sealed record CategoriaDeDespesa(Guid Id, string Nome, bool Ativo, string Tipo = PlanoDeContas.Despesa, string Grupo = PlanoDeContas.GrupoOutras);
 
 public sealed record AnexoDaConta(Guid Id, Guid ContaId, string Nome, string Tipo, int Tamanho, DateTimeOffset CriadoEm);
 
@@ -146,5 +147,89 @@ public static class RegrasDeContaAPagar
     {
         var limpo = nome?.Trim();
         return limpo is { Length: >= 1 and <= 120 } && limpo.All(c => !char.IsControl(c) && c is not ('/' or '\\')) ? limpo : null;
+    }
+}
+
+/// <summary>The two levels of the chart of accounts: the DRE groups are fixed here (code), the categories under them are data the house edits.</summary>
+public static class PlanoDeContas
+{
+    public const string Receita = "receita";
+
+    public const string Despesa = "despesa";
+
+    public const string GrupoReceitas = "receitas";
+
+    public const string GrupoOutras = "outras";
+
+    private static readonly Dictionary<string, string[]> GruposPorTipo = new(StringComparer.Ordinal)
+    {
+        [Receita] = [GrupoReceitas],
+        [Despesa] = ["deducoes", "cmv", "pessoal", "ocupacao", "utilidades", "servicos", "marketing", "software", "financeiras", GrupoOutras],
+    };
+
+    /// <summary>The initial plan (owner decision 1): group, type and category names, in the order they are shown.</summary>
+    public static IReadOnlyList<(string Tipo, string Grupo, string Nome)> Padrao { get; } =
+    [
+        (Receita, GrupoReceitas, "Vendas no salão"),
+        (Receita, GrupoReceitas, "Taxa de serviço"),
+        (Receita, GrupoReceitas, "Eventos e locação"),
+        (Receita, GrupoReceitas, "Outras receitas"),
+        (Despesa, "deducoes", "Descontos e cortesias"),
+        (Despesa, "deducoes", "Taxas de cartão e vale"),
+        (Despesa, "deducoes", "Impostos sobre vendas"),
+        (Despesa, "cmv", "Insumos e mercadorias (CMV)"),
+        (Despesa, "pessoal", "Pessoal"),
+        (Despesa, "ocupacao", "Aluguel e condomínio"),
+        (Despesa, "utilidades", "Energia, água e gás"),
+        (Despesa, "utilidades", "Internet e telefone"),
+        (Despesa, "servicos", "Terceiros"),
+        (Despesa, "servicos", "Manutenção"),
+        (Despesa, "marketing", "Marketing"),
+        (Despesa, "software", "Software e assinaturas"),
+        (Despesa, "financeiras", "Tarifas"),
+        (Despesa, "financeiras", "Juros"),
+        (Despesa, GrupoOutras, "Outras despesas"),
+    ];
+
+    public static bool TipoValido(string? tipo) => tipo is not null && GruposPorTipo.ContainsKey(tipo);
+
+    /// <summary>True when the group exists and belongs to the type.</summary>
+    public static bool GrupoValido(string? tipo, string? grupo) => tipo is not null && grupo is not null && GruposPorTipo.TryGetValue(tipo, out var grupos) && grupos.Contains(grupo, StringComparer.Ordinal);
+
+    /// <summary>The group a category gets when the caller names none.</summary>
+    public static string GrupoPadrao(string tipo) => tipo == Receita ? GrupoReceitas : GrupoOutras;
+
+    /// <summary>The fixed groups of a type, in the order the DRE shows them.</summary>
+    public static IReadOnlyList<string> Grupos(string tipo) => GruposPorTipo.TryGetValue(tipo, out var grupos) ? grupos : [];
+}
+
+/// <summary>Split of a bill among units by percentage. Percentages are basis points (10000 = 100%); the amounts add up to the bill to the cent.</summary>
+public static class RateioDeConta
+{
+    public const int Total = 10_000;
+
+    public const int MaximoDeUnidades = 20;
+
+    /// <summary>True when there are 1 to 20 shares, each from 1 to 10000, adding up to exactly 10000.</summary>
+    public static bool Valido(IReadOnlyList<int> percentuais) =>
+        percentuais is { Count: >= 1 and <= MaximoDeUnidades } && percentuais.All(p => p is >= 1 and <= Total) && percentuais.Sum(p => (long)p) == Total;
+
+    /// <summary>The amount of each share, in order: each is the rounded-down proportion and the remainder goes one cent at a time to the first ones. Null when the percentages are invalid or the amount is negative.</summary>
+    public static IReadOnlyList<long>? Ratear(long valorCentavos, IReadOnlyList<int> percentuais)
+    {
+        ArgumentNullException.ThrowIfNull(percentuais);
+        if (valorCentavos < 0 || !Valido(percentuais))
+        {
+            return null;
+        }
+
+        var partes = percentuais.Select(p => (long)(((System.Numerics.BigInteger)valorCentavos * p) / Total)).ToArray();
+        var resto = valorCentavos - partes.Sum();
+        for (var i = 0; resto > 0; i++, resto--)
+        {
+            partes[i]++;
+        }
+
+        return partes;
     }
 }

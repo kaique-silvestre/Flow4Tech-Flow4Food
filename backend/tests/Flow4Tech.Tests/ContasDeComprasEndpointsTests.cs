@@ -42,7 +42,7 @@ public sealed partial class InsumosEndpointsTests
 
         var lista = (await ListarContasAsync(client, tokens.Dono)).Contas;
         var conta = Assert.Single(lista, c => c.CompraId == compra.Id);
-        Assert.Equal(($"Compra #{compra.Numero}", "Insumos", 12_345L, DateOnly.Parse(VencimentoDaCompra, System.Globalization.CultureInfo.InvariantCulture), "aberta", 1, 1), (conta.Descricao, conta.Categoria, conta.ValorCentavos, conta.VenceEm, conta.Situacao, conta.Parcela, conta.Parcelas));
+        Assert.Equal(($"Compra #{compra.Numero}", "Insumos e mercadorias (CMV)", 12_345L, DateOnly.Parse(VencimentoDaCompra, System.Globalization.CultureInfo.InvariantCulture), "aberta", 1, 1), (conta.Descricao, conta.Categoria, conta.ValorCentavos, conta.VenceEm, conta.Situacao, conta.Parcela, conta.Parcelas));
         Assert.Null(conta.Pendencia);
         var daVista = Assert.Single(lista, c => c.CompraId == vista.Id);
         Assert.Equal((100L, "aberta"), (daVista.ValorCentavos, daVista.Situacao));

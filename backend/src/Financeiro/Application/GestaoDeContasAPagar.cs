@@ -62,7 +62,7 @@ public sealed partial class GestaoDeContasAPagar(
             async ct =>
             {
                 await categorias.GarantirPadroesAsync(org.OrganizationId, clock.UtcNow, ct);
-                if (await categorias.AcharAsync(org.OrganizationId, nova.CategoriaId, ct) is not { Ativo: true })
+                if (await categorias.AcharAsync(org.OrganizationId, nova.CategoriaId, ct) is not { Ativo: true, Tipo: PlanoDeContas.Despesa })
                 {
                     return new RespostaDasContas(ResultadoDaConta.Invalido);
                 }
@@ -114,7 +114,7 @@ public sealed partial class GestaoDeContasAPagar(
                 }
 
                 await categorias.GarantirPadroesAsync(org.OrganizationId, clock.UtcNow, ct);
-                if (await categorias.AcharAsync(org.OrganizationId, dados.CategoriaId, ct) is not { } categoria || (!categoria.Ativo && dados.CategoriaId != antes.CategoriaId))
+                if (await categorias.AcharAsync(org.OrganizationId, dados.CategoriaId, ct) is not { Tipo: PlanoDeContas.Despesa } categoria || (!categoria.Ativo && dados.CategoriaId != antes.CategoriaId))
                 {
                     return new RespostaDaConta(ResultadoDaConta.Invalido);
                 }

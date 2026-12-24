@@ -22,7 +22,7 @@ public static class ModeloDaImportacaoDeContas
     public const string Descricao = "descricao";
 
     /// <summary>The categories an organization gets on its first read; the preview counts them as available before they are seeded (the preview writes nothing).</summary>
-    public static IReadOnlyList<string> CategoriasPadrao { get; } = ["Insumos", "Aluguel", "Energia", "Pessoal", "Impostos", "Outros"];
+    public static IReadOnlyList<string> CategoriasPadrao { get; } = [.. PlanoDeContas.Padrao.Where(p => p.Tipo == PlanoDeContas.Despesa).Select(p => p.Nome)];
 
     public const string MotivoDoDesfazer = "Importação desfeita";
 
@@ -47,7 +47,7 @@ public static class ModeloDaImportacaoDeContas
 /// <summary>
 /// Open bills to pay of the old system by spreadsheet (F4-0235). Each row becomes one single bill in the ACTIVE unit, with the due date as it is (past dates are the point: overdue bills must not be lost
 /// at the switch). The natural key is supplier + document + due date (ignoring case and accents): the same row again changes nothing, the same key with another value changes the amount while nothing was
-/// paid on it and is refused otherwise. The category is the one named in the row (it must exist and be active) or "Outros". Undo cancels what the import created and puts back the amounts it changed,
+/// paid on it and is refused otherwise. The category is the one named in the row (it must exist and be active) or "Outras despesas" (older plans: "Outros"). Undo cancels what the import created and puts back the amounts it changed,
 /// refused when any of them received a payment.
 /// </summary>
 public sealed class ImportadorDeContasAPagar(IContaPagarStore contas, ICategoriaDeDespesaStore categorias, IContasImportadasStore importadas, IClock clock) : IImportadorDeCadastro
@@ -109,11 +109,11 @@ public sealed class ImportadorDeContasAPagar(IContaPagarStore contas, ICategoria
             }
 
             var categoria = linha.Categoria is null
-                ? ativas.FirstOrDefault(c => PlanilhaDeCadastro.Chave(c.Nome) == "OUTROS")
+                ? ativas.FirstOrDefault(c => PlanilhaDeCadastro.Chave(c.Nome) is "OUTROS" or "OUTRAS DESPESAS")
                 : ativas.FirstOrDefault(c => PlanilhaDeCadastro.Chave(c.Nome) == PlanilhaDeCadastro.Chave(linha.Categoria));
             if (categoria is null)
             {
-                erros.Add(new ErroDeImportacao(linha.Numero, ModeloDaImportacaoDeContas.Categoria, linha.Categoria is null ? "Informe a categoria: a categoria \"Outros\" não está disponível." : "Categoria não encontrada entre as ativas."));
+                erros.Add(new ErroDeImportacao(linha.Numero, ModeloDaImportacaoDeContas.Categoria, linha.Categoria is null ? "Informe a categoria: a categoria \"Outras despesas\" não está disponível." : "Categoria não encontrada entre as ativas."));
                 continue;
             }
 

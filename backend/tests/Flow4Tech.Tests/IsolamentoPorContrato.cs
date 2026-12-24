@@ -564,6 +564,8 @@ internal static class IsolamentoRegistro
         ["transferirEstoque"] = new Dictionary<string, string> { ["unidade"] = "unidade-filial" },
         ["fecharTurno"] = new Dictionary<string, string> { ["metodo"] = "metodo-fora-do-dinheiro" },
         ["criarContaAPagar"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
+        ["atualizarCategoriaDeDespesa"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
+        ["apagarCategoriaDeDespesa"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
         ["listContasAPagar"] = new Dictionary<string, string> { ["categoria"] = "categoria-despesa" },
     };
 

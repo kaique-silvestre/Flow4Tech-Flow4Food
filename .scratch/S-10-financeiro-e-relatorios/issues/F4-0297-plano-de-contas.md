@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Contas e DRE anteriores à migração dão os mesmos totais (teste antes/depois com dados conhecidos)
 - [ ] Plano padrão da decisão 1 nasce na primeira leitura; renomear, criar, mover e desativar auditados

@@ -58,6 +58,18 @@ public static class FinanceiroAuditActions
 
     public const string CriarCategoria = "financeiro:categoria-criar";
 
+    public const string RenomearCategoria = "financeiro:categoria-renomear";
+
+    public const string MoverCategoria = "financeiro:categoria-mover";
+
+    public const string DesativarCategoria = "financeiro:categoria-desativar";
+
+    public const string ReativarCategoria = "financeiro:categoria-reativar";
+
+    public const string ApagarCategoria = "financeiro:categoria-apagar";
+
+    public const string RatearConta = "conta-pagar:ratear";
+
     public const string ImportarContas = "conta-pagar:importar";
 
     public const string DesfazerImportacaoDeContas = "conta-pagar:desfazer-importacao";
@@ -140,10 +152,25 @@ public interface IContasImportadasStore
     Task RegistrarAsync(Guid organizationId, Guid contaId, string chave, CancellationToken cancellationToken);
 }
 
-/// <summary>Port: the expense categories of the organization.</summary>
+/// <summary>Port: the chart of accounts of the organization (F4-0297). The name of the port is older than the chart: it holds receitas and despesas.</summary>
 public interface ICategoriaDeDespesaStore
 {
+    /// <summary>The expense categories by name (what a bill can use).</summary>
     Task<IReadOnlyList<CategoriaDeDespesa>> ListarAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The whole chart, both types, by type, group and name.</summary>
+    Task<IReadOnlyList<CategoriaDeDespesa>> ListarPlanoAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>Takes a transaction-scoped lock on the category row; false when there is none.</summary>
+    Task<bool> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Name, group and active flag of the category; throws <see cref="NomeRepetidoException"/> when another one has the name.</summary>
+    Task AtualizarAsync(Guid organizationId, CategoriaDeDespesa categoria, CancellationToken cancellationToken);
+
+    /// <summary>True when a bill uses the category.</summary>
+    Task<bool> EmUsoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    Task ApagarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     Task<CategoriaDeDespesa?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
@@ -155,6 +182,38 @@ public interface ICategoriaDeDespesaStore
 
     Task InserirAsync(Guid organizationId, CategoriaDeDespesa categoria, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <summary>Port: the split of the bills among units. Runs inside a unit of work.</summary>
+public interface IRateioDeContaStore
+{
+    /// <summary>The shares in order: unit and basis points.</summary>
+    Task<IReadOnlyList<PartilhaDoRateio>> ListarAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken);
+
+    /// <summary>How many of these units exist in the organization.</summary>
+    Task<int> UnidadesExistentesAsync(Guid organizationId, IReadOnlyList<Guid> unidades, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the whole split of the bill.</summary>
+    Task SubstituirAsync(Guid organizationId, Guid contaId, IReadOnlyList<PartilhaDoRateio> partilhas, CancellationToken cancellationToken);
+}
+
+/// <summary>One unit's share of a bill, in basis points.</summary>
+public sealed record PartilhaDoRateio(Guid UnidadeId, int PercentualBp);
+
+/// <summary>The same share with its amount in cents.</summary>
+public sealed record ValorDoRateio(Guid UnidadeId, int PercentualBp, long ValorCentavos);
+
+public enum ResultadoDoRateio
+{
+    Ok,
+
+    Invalido,
+
+    NaoEncontrado,
+
+    Encerrada,
+}
+
+public sealed record RespostaDoRateio(ResultadoDoRateio Resultado, IReadOnlyList<ValorDoRateio>? Partilhas = null);
 
 /// <summary>The store's refusal of a name another write took after the lookup. It aborts the unit of work.</summary>
 public sealed class NomeRepetidoException : Exception
@@ -257,6 +316,14 @@ public enum ResultadoDaCategoria
     Invalido,
 
     NomeEmUso,
+
+    NaoEncontrada,
+
+    /// <summary>A bill uses it: it can be deactivated, never deleted.</summary>
+    EmUso,
 }
+
+/// <summary>Changes of a category; null leaves the field as it is.</summary>
+public sealed record MudancaDeCategoria(string? Nome, string? Grupo, bool? Ativo);
 
 public sealed record RespostaDaCategoria(ResultadoDaCategoria Resultado, CategoriaDeDespesa? Categoria = null);

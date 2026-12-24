@@ -37,7 +37,7 @@ internal static class IsolamentoRegistroCorpos
     internal static readonly IReadOnlyDictionary<string, string> PlanilhasDeImportacao = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["/clientes/importacao"] = "nome;telefone;email;documento;consentimento\r\nB-Importado;11 98888-1100;;;sim\r\n",
-        ["/financeiro/contas-a-pagar/importacao"] = "fornecedor;documento;vencimento;valor;categoria;descricao\r\nB-Distribuidora;NF 1;01/10/2026;10,00;Insumos;\r\n",
+        ["/financeiro/contas-a-pagar/importacao"] = "fornecedor;documento;vencimento;valor;categoria;descricao\r\nB-Distribuidora;NF 1;01/10/2026;10,00;Insumos e mercadorias (CMV);\r\n",
         ["/equipe/comissoes/importacao"] = "garcom;origem;valor;data\r\nB-Colaborador;comanda 1;12,50;15/11/2026\r\n",
         ["/cardapio/importacao"] = DoisTenantsEndpointsTests.PlanilhaDeImportacao,
         ["/estoque/fichas/importacao"] = "produto;insumo;quantidade;unidade\r\nB-ProdutoSemFicha;B-Insumo;1;un\r\n",
@@ -109,6 +109,8 @@ internal static class IsolamentoRegistroCorpos
             "criarColaborador" or "alterarColaborador" => new { nome = "B-Colaborador", funcao = "garcom", telefone = Telefone("(11) 97777-0001", marcador), usuarioId = foco == "conta" ? Id("conta") : null, unidadeIds = new[] { Id("unidade") }, ativo = true, versao = 1 },
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
             "pagarContaAPagar" => new { valorCentavos = 100L, metodo = "dinheiro" },
+            "atualizarCategoriaDeDespesa" => new { nome = "B-Renomeada" },
+            "ratearContaAPagar" => new { partilhas = new[] { new { unidadeId = Id("unidade"), percentualBp = 10_000 } } },
             "anexarArquivoNaConta" => new { nome = "B-boleto.pdf", conteudoBase64 = Pdf },
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },
@@ -611,7 +613,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("fornecedor", "SELECT id FROM fornecedores ORDER BY id LIMIT 1"),
             ("colaborador", "SELECT id FROM colaboradores ORDER BY id LIMIT 1"),
             ("comissao", "SELECT id FROM comissoes_lancamentos ORDER BY id LIMIT 1"),
-            ("categoria-despesa", "SELECT id FROM categorias_despesa ORDER BY id LIMIT 1"),
+            ("categoria-despesa", "SELECT id FROM plano_contas WHERE tipo = 'despesa' ORDER BY id LIMIT 1"),
             ("conta-a-pagar", "SELECT id FROM contas_pagar ORDER BY id LIMIT 1"),
             ("pagamento-conta", "SELECT id FROM contas_pagar_pagamentos ORDER BY id LIMIT 1"),
             ("anexo", "SELECT id FROM contas_pagar_anexos ORDER BY id LIMIT 1"),

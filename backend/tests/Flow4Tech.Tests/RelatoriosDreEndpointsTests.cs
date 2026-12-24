@@ -69,7 +69,7 @@ public sealed partial class InsumosEndpointsTests
         var dia = dre.Atual;
         Assert.Equal((6600L, 0L, 6600L, 1), (dia.ReceitaBrutaCentavos, dia.EstornosCentavos, dia.ReceitaLiquidaCentavos, dia.ComandasFechadas));
         Assert.Equal(((long?)1000L, (bool?)true, (long?)5600L, 2700L), (dia.CmvCentavos, dia.CustoCompleto, dia.LucroBrutoCentavos, dia.DespesasCentavos));
-        Assert.Equal([("Aluguel", 2000L, 1), ("Energia", 700L, 1)], dia.Despesas.Select(d => (d.Categoria, d.TotalCentavos, d.Pagamentos)));
+        Assert.Equal([("Aluguel e condomínio", 2000L, 1), ("Energia, água e gás", 700L, 1)], dia.Despesas.Select(d => (d.Categoria, d.TotalCentavos, d.Pagamentos)));
         Assert.Equal((long?)2900L, dia.ResultadoCentavos);
         Assert.Equal((0L, 0L, (long?)0L, (long?)0L), (dre.Anterior.ReceitaLiquidaCentavos, dre.Anterior.DespesasCentavos, dre.Anterior.CmvCentavos, dre.Anterior.ResultadoCentavos));
 

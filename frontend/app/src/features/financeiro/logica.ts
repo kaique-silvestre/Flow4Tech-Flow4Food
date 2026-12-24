@@ -175,6 +175,7 @@ export const MENSAGENS: Record<string, string> = {
   "ja-estornado": "Este pagamento já foi estornado.",
   "anexos-demais": "A conta já tem 5 anexos.",
   "nome-em-uso": "Já existe uma categoria com este nome.",
+  "categoria-em-uso": "Esta categoria tem contas: desative em vez de apagar.",
   "nao-encontrado": "Não encontramos a conta. Feche e abra de novo.",
 };
 

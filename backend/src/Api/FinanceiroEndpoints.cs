@@ -8,9 +8,24 @@ using Flow4Tech.Permissoes.Application;
 
 namespace Flow4Tech.Api;
 
-internal sealed record CategoriaDeDespesaDto(Guid Id, string Nome, bool Ativo);
+/// <summary>A category of the chart of accounts. <c>Tipo</c>: receita or despesa; <c>Grupo</c>: the code of the fixed DRE group it sits under.</summary>
+internal sealed record CategoriaDeDespesaDto(Guid Id, string Nome, bool Ativo, string Tipo, string Grupo);
 
-internal sealed record CriarCategoriaDeDespesaRequest(string? Nome);
+/// <summary><c>Tipo</c> defaults to despesa and <c>Grupo</c> to the type's catch-all group (outras, receitas).</summary>
+internal sealed record CriarCategoriaDeDespesaRequest(string? Nome, string? Tipo = null, string? Grupo = null);
+
+/// <summary>Each field present is changed: rename, move to another group of the same type, deactivate or reactivate.</summary>
+internal sealed record AtualizarCategoriaDeDespesaRequest(string? Nome = null, string? Grupo = null, bool? Ativo = null);
+
+internal sealed record PartilhaDoRateioRequest([property: JsonRequired] Guid UnidadeId, [property: JsonRequired] int PercentualBp);
+
+/// <summary>The shares, in order, each in basis points (10000 = 100%); they add up to exactly 10000.</summary>
+internal sealed record RatearContaRequest([property: JsonRequired] List<PartilhaDoRateioRequest> Partilhas);
+
+internal sealed record ValorDoRateioDto(Guid UnidadeId, int PercentualBp, long ValorCentavos);
+
+/// <summary>The split of the bill; empty when it is not split. The amounts add up to the bill, the remainder in cents going to the first shares.</summary>
+internal sealed record RateioDaContaDto(List<ValorDoRateioDto> Partilhas);
 
 /// <summary><c>Situacao</c>: aberta, atrasada (open and past due), paga or cancelada. <c>PagoCentavos</c> is what was paid and not reversed. <c>CompraId</c> is the purchase that generated it; <c>Pendencia</c> says the purchase was reversed after a payment and a person must settle the bill.</summary>
 internal sealed record ContaAPagarDto(
@@ -94,25 +109,27 @@ internal static class FinanceiroEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.MapGet("/financeiro/categorias", async (RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
-                Results.Ok((await categorias.ListarAsync(request, cancellationToken)).Select(c => new CategoriaDeDespesaDto(c.Id, c.Nome, c.Ativo)).ToList()))
+        app.MapGet("/financeiro/categorias", async (string? tipo, RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
+            {
+                // Without a type, what a bill can use (the expense categories); "todas" is the whole chart.
+                if (tipo is not (null or "todas") && !PlanoDeContas.TipoValido(tipo))
+                {
+                    return Results.Json(new FinanceiroErro("invalido"), statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                var lista = await categorias.ListarPlanoAsync(request, tipo switch { null => PlanoDeContas.Despesa, "todas" => null, _ => tipo }, cancellationToken);
+                return Results.Ok(lista.Select(Categoria).ToList());
+            })
             .WithName("listCategoriasDeDespesa")
             .RequireSession()
             .RequirePermission(FinanceiroPermissions.VerContas)
             .Produces<List<CategoriaDeDespesaDto>>()
+            .Produces<FinanceiroErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
         app.MapPost("/financeiro/categorias", async (CriarCategoriaDeDespesaRequest body, RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
-            {
-                var r = await categorias.CriarAsync(request, body.Nome, cancellationToken);
-                return r.Resultado switch
-                {
-                    ResultadoDaCategoria.Ok => Results.Json(new CategoriaDeDespesaDto(r.Categoria!.Id, r.Categoria.Nome, r.Categoria.Ativo), statusCode: StatusCodes.Status201Created),
-                    ResultadoDaCategoria.NomeEmUso => Results.Json(new FinanceiroErro("nome-em-uso"), statusCode: StatusCodes.Status409Conflict),
-                    _ => Results.Json(new FinanceiroErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
-                };
-            })
+                ResultadoDaCategoriaEm(await categorias.CriarAsync(request, body.Nome, body.Tipo, body.Grupo, cancellationToken), StatusCodes.Status201Created))
             .WithName("criarCategoriaDeDespesa")
             .RequireSession()
             .WithBodyLimit(Body)
@@ -121,6 +138,56 @@ internal static class FinanceiroEndpoints
             .Produces<FinanceiroErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FinanceiroErro>(StatusCodes.Status409Conflict);
+
+        app.MapPatch("/financeiro/categorias/{id:guid}", async (Guid id, AtualizarCategoriaDeDespesaRequest body, RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
+                ResultadoDaCategoriaEm(await categorias.AtualizarAsync(request, id, new MudancaDeCategoria(body.Nome, body.Grupo, body.Ativo), cancellationToken), StatusCodes.Status200OK))
+            .WithName("atualizarCategoriaDeDespesa")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(FinanceiroPermissions.GerenciarCategorias)
+            .Produces<CategoriaDeDespesaDto>()
+            .Produces<FinanceiroErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FinanceiroErro>(StatusCodes.Status404NotFound)
+            .Produces<FinanceiroErro>(StatusCodes.Status409Conflict);
+
+        app.MapDelete("/financeiro/categorias/{id:guid}", async (Guid id, RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
+            {
+                var r = await categorias.ApagarAsync(request, id, cancellationToken);
+                return r.Resultado == ResultadoDaCategoria.Ok ? Results.NoContent() : ResultadoDaCategoriaEm(r, StatusCodes.Status200OK);
+            })
+            .WithName("apagarCategoriaDeDespesa")
+            .RequireSession()
+            .RequirePermission(FinanceiroPermissions.GerenciarCategorias)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FinanceiroErro>(StatusCodes.Status404NotFound)
+            .Produces<FinanceiroErro>(StatusCodes.Status409Conflict);
+
+        app.MapGet(Base + "/{id:guid}/rateio", async (Guid id, RequestContextAccessor request, RateioDeContasAPagar rateio, CancellationToken cancellationToken) =>
+                RateioEm(await rateio.ListarAsync(request, id, cancellationToken)))
+            .WithName("verRateioDaConta")
+            .RequireSession()
+            .RequirePermission(FinanceiroPermissions.VerContas)
+            .Produces<RateioDaContaDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FinanceiroErro>(StatusCodes.Status404NotFound);
+
+        app.MapPut(Base + "/{id:guid}/rateio", async (Guid id, RatearContaRequest body, RequestContextAccessor request, RateioDeContasAPagar rateio, CancellationToken cancellationToken) =>
+                RateioEm(await rateio.DefinirAsync(request, id, [.. body.Partilhas.Select(p => new PartilhaDoRateio(p.UnidadeId, p.PercentualBp))], cancellationToken)))
+            .WithName("ratearContaAPagar")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(FinanceiroPermissions.EditarConta)
+            .Produces<RateioDaContaDto>()
+            .Produces<FinanceiroErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FinanceiroErro>(StatusCodes.Status404NotFound)
             .Produces<FinanceiroErro>(StatusCodes.Status409Conflict);
 
         app.MapGet(Base, async (string? situacao, DateOnly? de, DateOnly? ate, Guid? categoriaId, int? limite, RequestContextAccessor request, GestaoDeContasAPagar contas, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
@@ -268,6 +335,27 @@ internal static class FinanceiroEndpoints
         var bytes = new byte[(base64.Length / 4 * 3) + 3];
         return Convert.TryFromBase64String(base64, bytes, out var escritos) ? bytes[..escritos] : null;
     }
+
+    private static CategoriaDeDespesaDto Categoria(CategoriaDeDespesa c) => new(c.Id, c.Nome, c.Ativo, c.Tipo, c.Grupo);
+
+    private static IResult ResultadoDaCategoriaEm(RespostaDaCategoria r, int statusDoOk) =>
+        r.Resultado switch
+        {
+            ResultadoDaCategoria.Ok => Results.Json(Categoria(r.Categoria!), statusCode: statusDoOk),
+            ResultadoDaCategoria.NomeEmUso => Results.Json(new FinanceiroErro("nome-em-uso"), statusCode: StatusCodes.Status409Conflict),
+            ResultadoDaCategoria.EmUso => Results.Json(new FinanceiroErro("categoria-em-uso"), statusCode: StatusCodes.Status409Conflict),
+            ResultadoDaCategoria.NaoEncontrada => Results.Json(new FinanceiroErro("nao-encontrado"), statusCode: StatusCodes.Status404NotFound),
+            _ => Results.Json(new FinanceiroErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+        };
+
+    private static IResult RateioEm(RespostaDoRateio r) =>
+        r.Resultado switch
+        {
+            ResultadoDoRateio.Ok => Results.Ok(new RateioDaContaDto([.. r.Partilhas!.Select(p => new ValorDoRateioDto(p.UnidadeId, p.PercentualBp, p.ValorCentavos))])),
+            ResultadoDoRateio.NaoEncontrado => Results.Json(new FinanceiroErro("nao-encontrado"), statusCode: StatusCodes.Status404NotFound),
+            ResultadoDoRateio.Encerrada => Results.Json(new FinanceiroErro("conta-encerrada"), statusCode: StatusCodes.Status409Conflict),
+            _ => Results.Json(new FinanceiroErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+        };
 
     private static async Task<Dictionary<Guid, string>> CategoriasAsync(RequestContextAccessor request, GestaoDeCategoriasDeDespesa categorias, CancellationToken cancellationToken) =>
         (await categorias.ListarAsync(request, cancellationToken)).ToDictionary(c => c.Id, c => c.Nome);

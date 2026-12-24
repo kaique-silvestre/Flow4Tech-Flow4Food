@@ -256,7 +256,7 @@ public sealed partial class ComandasEndpointsTests
         using var client = api.CreateClient();
         var t = await SeedAsync(api);
         var cab = "fornecedor;documento;vencimento;valor;categoria;descricao\r\n";
-        var csv = cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;1250,00;Insumos;\r\nImobiliária Centro;ALUGUEL-12;05/01/2027;4800,00;Aluguel;Aluguel de janeiro\r\n";
+        var csv = cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;1250,00;Insumos e mercadorias (CMV);\r\nImobiliária Centro;ALUGUEL-12;05/01/2027;4800,00;Aluguel e condomínio;Aluguel de janeiro\r\n";
 
         var ruim = await BodyAsync<IcPrevia>(await SendAsync(client, HttpMethod.Post, ImpContas + "/previa", t.Dono, IcArquivo(cab + "Xis Ltda;d;99/99/2026;1,00;;\r\n")), HttpStatusCode.OK);
         Assert.Equal([(2, "vencimento")], ruim.Erros.Select(e => (e.Linha, e.Coluna)));
@@ -264,7 +264,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal([(2, "categoria")], semCategoria.Erros.Select(e => (e.Linha, e.Coluna)));
         var padrao = await BodyAsync<IcPrevia>(await SendAsync(client, HttpMethod.Post, ImpContas + "/previa", t.Dono, IcArquivo(csv)), HttpStatusCode.OK);
         Assert.True(padrao.Valida);
-        Assert.Equal(0L, await CountAsync("categorias_despesa"));
+        Assert.Equal(0L, await CountAsync("plano_contas"));
         Assert.Equal(0L, await CountAsync("contas_pagar"));
 
         var primeira = Guid.NewGuid();
@@ -286,7 +286,7 @@ public sealed partial class ComandasEndpointsTests
 
         // The amount changes while nothing was paid; after a payment, a different amount is refused and undoing is blocked as a whole.
         var corrigida = Guid.NewGuid();
-        Assert.Equal(new IcResumo(0, 1, 1, 100_000), await IcApplyAsync(client, t.Dono, ImpContas, cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;1000,00;Insumos;\r\nImobiliária Centro;ALUGUEL-12;05/01/2027;4800,00;Aluguel;Aluguel de janeiro\r\n", id: corrigida));
+        Assert.Equal(new IcResumo(0, 1, 1, 100_000), await IcApplyAsync(client, t.Dono, ImpContas, cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;1000,00;Insumos e mercadorias (CMV);\r\nImobiliária Centro;ALUGUEL-12;05/01/2027;4800,00;Aluguel e condomínio;Aluguel de janeiro\r\n", id: corrigida));
         var abertas = (await BodyAsync<IcContas>(await SendAsync(client, HttpMethod.Get, "/financeiro/contas-a-pagar", t.Dono), HttpStatusCode.OK)).Contas.Where(c => c.Situacao is "aberta" or "atrasada").ToList();
         var paga = abertas.Single(c => c.Descricao.StartsWith("Distribuidora", StringComparison.Ordinal));
         using (var pagamento = await SendAsync(client, HttpMethod.Post, $"/financeiro/contas-a-pagar/{paga.Id:D}/pagamentos", t.Dono, new { valorCentavos = 100_000, metodo = "pix", pagoEm = new DateOnly(2026, 12, 1) }))
@@ -296,7 +296,7 @@ public sealed partial class ComandasEndpointsTests
 
         await IcExpectCodeAsync(await SendAsync(client, HttpMethod.Post, $"{ImpContas}/{corrigida}/desfazer", t.Dono), HttpStatusCode.Conflict, "conta-com-pagamento");
         Assert.Equal(2L, await CountAsync("contas_pagar WHERE situacao <> 'cancelada'"));
-        var recusada = await BodyAsync<IcPrevia>(await SendAsync(client, HttpMethod.Post, ImpContas, t.Dono, IcAplicar(Guid.NewGuid(), cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;900,00;Insumos;\r\n")), HttpStatusCode.UnprocessableEntity);
+        var recusada = await BodyAsync<IcPrevia>(await SendAsync(client, HttpMethod.Post, ImpContas, t.Dono, IcAplicar(Guid.NewGuid(), cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;900,00;Insumos e mercadorias (CMV);\r\n")), HttpStatusCode.UnprocessableEntity);
         Assert.Contains("pagamento", recusada.Erros.Single().Mensagem, StringComparison.Ordinal);
     }
 }

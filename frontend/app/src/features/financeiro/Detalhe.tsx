@@ -200,6 +200,63 @@ function Editar({
   );
 }
 
+type Partilha = components["schemas"]["ValorDoRateioDto"];
+
+/** Splits the bill among the units, each share in percent; the shares must add up to 100%. */
+function Ratear({ conta, onFechar }: { conta: Conta; onFechar: () => void }) {
+  const unidades = useQuery({
+    queryKey: ["financeiro", "unidades"],
+    queryFn: async () => (await api.GET("/unidades")).data ?? [],
+  });
+  const atual = useQuery({
+    queryKey: ["financeiro", "rateio", conta.id],
+    queryFn: async () => (await api.GET("/financeiro/contas-a-pagar/{id}/rateio", caminho(conta.id))).data,
+  });
+  const [campos, setCampos] = useState<Record<string, string>>();
+  const pronto = unidades.data && atual.isSuccess;
+  const valores =
+    campos ??
+    Object.fromEntries(
+      (atual.data?.partilhas ?? []).map((p: Partilha) => [p.unidadeId, String(Number(p.percentualBp) / 100)]),
+    );
+
+  function enviar(): string | Promise<Resposta> {
+    const partilhas = Object.entries(valores)
+      .map(([unidadeId, v]) => ({ unidadeId, percentualBp: Math.round(Number(v.replace(",", ".")) * 100) }))
+      .filter((p) => p.percentualBp > 0);
+    if (partilhas.length === 0 || partilhas.reduce((s, p) => s + p.percentualBp, 0) !== 10000) {
+      return "As partes precisam somar 100%.";
+    }
+
+    return api.PUT("/financeiro/contas-a-pagar/{id}/rateio", { ...caminho(conta.id), body: { partilhas } });
+  }
+
+  return (
+    <Janela
+      titulo={`Ratear: ${conta.descricao}`}
+      descricao={`Divide ${formatBRL(Number(conta.valorCentavos))} entre as unidades. Some 100%.`}
+      acao="Salvar rateio"
+      tamanho="sm"
+      onFechar={onFechar}
+      enviar={enviar}
+    >
+      {pronto ? (
+        unidades.data.map((u) => (
+          <TextField
+            key={u.id}
+            label={`${u.nome} (%)`}
+            inputMode="decimal"
+            value={valores[u.id] ?? ""}
+            onChange={(e) => setCampos({ ...valores, [u.id]: e.target.value })}
+          />
+        ))
+      ) : (
+        <Skeleton rows={2} label="Carregando as unidades" />
+      )}
+    </Janela>
+  );
+}
+
 function Anexos({ conta, anexos, pode }: { conta: Conta; anexos: readonly Anexo[]; pode: boolean }) {
   const cache = useQueryClient();
   const [falha, setFalha] = useState<string>();
@@ -361,7 +418,9 @@ export function DetalheDaConta({
   onFechar: () => void;
 }) {
   const permissoes = usePermissoes();
-  const [acao, setAcao] = useState<"pagar" | "editar" | "cancelar" | { estornar: Pagamento } | undefined>(abrirEm);
+  const [acao, setAcao] = useState<"pagar" | "editar" | "ratear" | "cancelar" | { estornar: Pagamento } | undefined>(
+    abrirEm,
+  );
   const consulta = useQuery({
     queryKey: ["financeiro", "conta", id],
     queryFn: async () => {
@@ -383,6 +442,10 @@ export function DetalheDaConta({
 
     if (acao === "editar") {
       return <Editar conta={conta} categorias={categorias} onFechar={volta} />;
+    }
+
+    if (acao === "ratear") {
+      return <Ratear conta={conta} onFechar={volta} />;
     }
 
     if (acao === "cancelar") {
@@ -436,6 +499,11 @@ export function DetalheDaConta({
           {conta && aberta && semPagamento && permissoes.pode("conta-pagar:cancelar") ? (
             <Button variant="danger" onClick={() => setAcao("cancelar")}>
               Cancelar conta
+            </Button>
+          ) : null}
+          {conta && aberta && permissoes.pode("conta-pagar:editar") ? (
+            <Button variant="secondary" onClick={() => setAcao("ratear")}>
+              Ratear
             </Button>
           ) : null}
           {conta && aberta && semPagamento && permissoes.pode("conta-pagar:editar") ? (

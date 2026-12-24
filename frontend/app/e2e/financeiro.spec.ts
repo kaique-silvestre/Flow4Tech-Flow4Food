@@ -104,13 +104,13 @@ const totais = (contas: Conta[]) => ({
   atrasadoCentavos: contas.filter((c) => c.situacao === "atrasada").reduce((s, c) => s + Number(c.saldoCentavos), 0),
 });
 const CATEGORIAS: components["schemas"]["CategoriaDeDespesaDto"][] = [
-  { id: "k1", nome: "Energia", ativo: true },
-  { id: "k2", nome: "Insumos", ativo: true },
-  { id: "k3", nome: "Aluguel", ativo: true },
-  { id: "k4", nome: "Manutenção", ativo: true },
-  { id: "k5", nome: "Outros", ativo: true },
-  { id: "k6", nome: "Impostos", ativo: true },
-  { id: "k7", nome: "Pessoal (antiga)", ativo: false },
+  { id: "k1", nome: "Energia", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k2", nome: "Insumos", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k3", nome: "Aluguel", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k4", nome: "Manutenção", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k5", nome: "Outros", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k6", nome: "Impostos", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k7", nome: "Pessoal (antiga)", ativo: false, tipo: "despesa", grupo: "outras" },
 ];
 const DETALHE = {
   conta: CONTAS[3] as Conta,

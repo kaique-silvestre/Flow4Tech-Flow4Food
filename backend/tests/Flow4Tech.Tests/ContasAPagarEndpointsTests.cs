@@ -77,7 +77,7 @@ public sealed partial class InsumosEndpointsTests
     }
 
     private static async Task<Guid> CategoriaAsync(HttpClient client, string token, string nome = "Aluguel") =>
-        (await CategoriasAsync(client, token)).Single(c => c.Nome == nome).Id;
+        (await CategoriasAsync(client, token)).Single(c => c.Nome.StartsWith(nome, StringComparison.Ordinal)).Id;
 
     private static async Task<List<CpConta>> CriarContaAsync(HttpClient client, string token, object body)
     {
@@ -126,11 +126,12 @@ public sealed partial class InsumosEndpointsTests
         var p = await PessoasAsync(api);
 
         var categorias = await CategoriasAsync(client, p.Editor);
-        Assert.Equal(["Aluguel", "Energia", "Impostos", "Insumos", "Outros", "Pessoal"], categorias.Select(c => c.Nome));
+        Assert.Equal(15, categorias.Count);
+        Assert.Contains("Pessoal", categorias.Select(c => c.Nome));
         var luz = await CategoriaAsync(client, p.Editor, "Energia");
         var criada = Assert.Single(await CriarContaAsync(client, p.Editor, new { descricao = "  Conta de luz ", categoriaId = luz, valorCentavos = 25_050, venceEm = Futuro }));
 
-        Assert.Equal(("Conta de luz", "Energia", 25_050L, 0L, 25_050L, "aberta", "avulsa", 1, 1), (criada.Descricao, criada.Categoria, criada.ValorCentavos, criada.PagoCentavos, criada.SaldoCentavos, criada.Situacao, criada.Tipo, criada.Parcela, criada.Parcelas));
+        Assert.Equal(("Conta de luz", "Energia, água e gás", 25_050L, 0L, 25_050L, "aberta", "avulsa", 1, 1), (criada.Descricao, criada.Categoria, criada.ValorCentavos, criada.PagoCentavos, criada.SaldoCentavos, criada.Situacao, criada.Tipo, criada.Parcela, criada.Parcelas));
         await UmaContaAsync(client, p.Editor, 4_000, Passado, "Imposto atrasado");
         var lista = await ListarContasAsync(client, p.Leitor);
         Assert.Equal(["Imposto atrasado", "Conta de luz"], lista.Contas.Select(c => c.Descricao));
@@ -454,14 +455,14 @@ public sealed partial class InsumosEndpointsTests
         using var client = api.CreateClient();
         var p = await PessoasAsync(api);
 
-        using var criada = await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = " Manutenção " });
+        using var criada = await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "Lavanderia" });
         Assert.Equal(HttpStatusCode.Created, criada.StatusCode);
-        Assert.Equal("Manutenção", (await criada.Content.ReadFromJsonAsync<CpCategoria>())!.Nome);
-        Assert.Equal((HttpStatusCode.Conflict, "nome-em-uso"), await ResultadoAsync(await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "MANUTENCAO" })));
-        Assert.Equal((HttpStatusCode.Conflict, "nome-em-uso"), await ResultadoAsync(await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "aluguel" })));
+        Assert.Equal("Lavanderia", (await criada.Content.ReadFromJsonAsync<CpCategoria>())!.Nome);
+        Assert.Equal((HttpStatusCode.Conflict, "nome-em-uso"), await ResultadoAsync(await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "LAVANDERIA" })));
+        Assert.Equal((HttpStatusCode.Conflict, "nome-em-uso"), await ResultadoAsync(await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "aluguel e condominio" })));
         Assert.Equal((HttpStatusCode.BadRequest, "invalido"), await ResultadoAsync(await SendAsync(client, HttpMethod.Post, "/financeiro/categorias", p.Editor, new { nome = "x" })));
-        Assert.Equal(7, (await CategoriasAsync(client, p.Leitor)).Count);
-        Assert.Equal(6, (await CategoriasAsync(client, p.DonoB)).Count);
+        Assert.Equal(16, (await CategoriasAsync(client, p.Leitor)).Count);
+        Assert.Equal(15, (await CategoriasAsync(client, p.DonoB)).Count);
         Assert.Equal(["financeiro:categoria-criar"], await QueryAsync("SELECT acao FROM auditoria_registros WHERE acao LIKE 'financeiro:%'", r => r.GetString(0)));
     }
 

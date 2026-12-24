@@ -66,8 +66,8 @@ const paga: Conta = {
 };
 
 const categorias: components["schemas"]["CategoriaDeDespesaDto"][] = [
-  { id: "k1", nome: "Energia", ativo: true },
-  { id: "k2", nome: "Insumos", ativo: true },
+  { id: "k1", nome: "Energia", ativo: true, tipo: "despesa", grupo: "outras" },
+  { id: "k2", nome: "Insumos", ativo: true, tipo: "despesa", grupo: "outras" },
 ];
 
 const detalhe = (conta: Conta, pagamentos: components["schemas"]["PagamentoDaContaDto"][] = []) =>
@@ -344,6 +344,8 @@ describe("Contas a pagar", () => {
         id: "k3",
         nome: "Manutenção",
         ativo: true,
+        tipo: "despesa",
+        grupo: "outras",
       }),
     });
     await renderEm("/gestao/financeiro");
@@ -359,6 +361,71 @@ describe("Contas a pagar", () => {
     await vi.waitFor(() =>
       expect(chamadas.find((c) => c.path === "/financeiro/categorias" && c.method === "POST")?.body).toEqual({
         nome: "Manutenção",
+        tipo: "despesa",
+        grupo: "outras",
+      }),
+    );
+  });
+
+  it("renames, deactivates and deletes a category, saying why a used one cannot go", async () => {
+    const chamadas = rede([...VER, "financeiro:categoria-gerenciar"], [energia], {
+      "PATCH /financeiro/categorias/k1": jsonDoContrato("patch", "/financeiro/categorias/{id}", 200, {
+        id: "k1",
+        nome: "Energia",
+        tipo: "despesa",
+        grupo: "outras",
+        ativo: false,
+      }),
+      "DELETE /financeiro/categorias/k2": json({ codigo: "categoria-em-uso" }, { status: 409 }),
+    });
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("tab", { name: "Categorias" }));
+    await pessoa.click(await screen.findByRole("button", { name: "Desativar Energia" }));
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.path === "/financeiro/categorias/k1" && c.method === "PATCH")?.body).toEqual({
+        ativo: false,
+      }),
+    );
+
+    await pessoa.click(screen.getByRole("button", { name: "Apagar Insumos" }));
+    const janela = within(await screen.findByRole("dialog", { name: "Apagar: Insumos" }));
+    await pessoa.click(janela.getByRole("button", { name: "Apagar categoria" }));
+    expect(await janela.findByText("Esta categoria tem contas: desative em vez de apagar.")).toBeTruthy();
+  });
+
+  it("splits a bill among the units in percent", async () => {
+    const chamadas = rede(TUDO, [energia], {
+      "GET /unidades": json([
+        { id: "u1", nome: "Centro" },
+        { id: "u2", nome: "Norte" },
+      ]),
+      "GET /financeiro/contas-a-pagar/c1/rateio": json({ partilhas: [] }),
+      "PUT /financeiro/contas-a-pagar/c1/rateio": json({ partilhas: [] }),
+      "GET /financeiro/contas-a-pagar/c1": detalhe(energia),
+    });
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Abrir Conta de energia" }));
+    await pessoa.click(await screen.findByRole("button", { name: "Ratear" }));
+    const janela = within(await screen.findByRole("dialog", { name: /Ratear/ }));
+    await pessoa.type(await janela.findByLabelText("Centro (%)"), "60");
+    await pessoa.type(janela.getByLabelText("Norte (%)"), "30");
+    await pessoa.click(janela.getByRole("button", { name: "Salvar rateio" }));
+    expect(await janela.findByText("As partes precisam somar 100%.")).toBeTruthy();
+    await pessoa.clear(janela.getByLabelText("Norte (%)"));
+    await pessoa.type(janela.getByLabelText("Norte (%)"), "40");
+    await pessoa.click(janela.getByRole("button", { name: "Salvar rateio" }));
+    await vi.waitFor(() =>
+      expect(
+        chamadas.find((c) => c.path === "/financeiro/contas-a-pagar/c1/rateio" && c.method === "PUT")?.body,
+      ).toEqual({
+        partilhas: [
+          { unidadeId: "u1", percentualBp: 6000 },
+          { unidadeId: "u2", percentualBp: 4000 },
+        ],
       }),
     );
   });

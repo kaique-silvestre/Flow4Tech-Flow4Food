@@ -249,6 +249,19 @@ export function FinanceiroPage() {
     },
   });
 
+  const plano = useQuery({
+    queryKey: ["financeiro", "categorias", "todas"],
+    enabled: pode && gerenciaCategorias,
+    queryFn: async () => {
+      const { data } = await api.GET("/financeiro/categorias", { params: { query: { tipo: "todas" } } });
+      if (!data) {
+        throw new Error("plano");
+      }
+
+      return data;
+    },
+  });
+
   if (!permissoes.carregado || (pode && categorias.isPending)) {
     return <Esqueleto />;
   }
@@ -302,7 +315,7 @@ export function FinanceiroPage() {
             {conteudo}
           </TabPanel>
           <TabPanel value="categorias" className="cdp">
-            <Categorias categorias={lista} />
+            <Categorias categorias={plano.data ?? []} />
           </TabPanel>
         </Tabs>
       ) : (
@@ -310,7 +323,7 @@ export function FinanceiroPage() {
       )}
       {janela === "conta" ? (
         <NovaConta
-          categorias={lista}
+          categorias={lista.filter((c) => c.ativo)}
           onFechar={() => setJanela(undefined)}
           onCriada={(_, semAnexo) =>
             setAviso(

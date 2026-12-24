@@ -2932,6 +2932,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeiro/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["apagarCategoriaDeDespesa"];
+        options?: never;
+        head?: never;
+        patch: operations["atualizarCategoriaDeDespesa"];
+        trace?: never;
+    };
+    "/financeiro/contas-a-pagar/{id}/rateio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verRateioDaConta"];
+        put: operations["ratearContaAPagar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeiro/contas-a-pagar": {
         parameters: {
             query?: never;
@@ -5365,6 +5397,11 @@ export interface components {
             nome: null | string;
             ativa: boolean;
         };
+        AtualizarCategoriaDeDespesaRequest: {
+            nome?: null | string;
+            grupo?: null | string;
+            ativo?: null | boolean;
+        };
         AvisoDeEstoqueDto: {
             /** Format: uuid */
             insumoId: string;
@@ -5490,6 +5527,8 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+            tipo: string;
+            grupo: string;
         };
         CategoriaDto: {
             /** Format: uuid */
@@ -6420,6 +6459,8 @@ export interface components {
         };
         CriarCategoriaDeDespesaRequest: {
             nome: null | string;
+            tipo?: null | string;
+            grupo?: null | string;
         };
         CriarCategoriaRequest: {
             nome: null | string;
@@ -8282,6 +8323,12 @@ export interface components {
             /** Format: int64 */
             aPagarCentavos: number | string;
         };
+        PartilhaDoRateioRequest: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            percentualBp: number | string;
+        };
         PedidoDeDivisaoRequest: {
             modo: string;
             /** Format: int32 */
@@ -8682,6 +8729,12 @@ export interface components {
             organizacoes: null | string[];
             /** Format: date-time */
             expiraEm: null | string;
+        };
+        RatearContaRequest: {
+            partilhas: components["schemas"]["PartilhaDoRateioRequest"][];
+        };
+        RateioDaContaDto: {
+            partilhas: components["schemas"]["ValorDoRateioDto"][];
         };
         ReceberCompraRequest: {
             /** Format: uuid */
@@ -9349,6 +9402,14 @@ export interface components {
         UsuariosDaOrganizacaoResponse: {
             usuarios: components["schemas"]["UsuarioDaOrganizacaoResponse"][];
             unidades: components["schemas"]["UnidadeDoUsuarioResponse"][];
+        };
+        ValorDoRateioDto: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: int32 */
+            percentualBp: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
         };
         VendaDoGarcomDto: {
             /** Format: uuid */
@@ -20471,7 +20532,9 @@ export interface operations {
     };
     listCategoriasDeDespesa: {
         parameters: {
-            query?: never;
+            query?: {
+                tipo?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20485,6 +20548,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoriaDeDespesaDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
                 };
             };
             /** @description Unauthorized */
@@ -20547,6 +20619,237 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    apagarCategoriaDeDespesa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    atualizarCategoriaDeDespesa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarCategoriaDeDespesaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaDeDespesaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    verRateioDaConta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateioDaContaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    ratearContaAPagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatearContaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateioDaContaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
             };
             /** @description Conflict */
             409: {

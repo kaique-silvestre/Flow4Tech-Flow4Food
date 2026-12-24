@@ -24,7 +24,24 @@ internal sealed class CategoriaRow
 
     public bool Ativo { get; set; }
 
+    public string Tipo { get; set; } = PlanoDeContas.Despesa;
+
+    public string Grupo { get; set; } = PlanoDeContas.GrupoOutras;
+
     public DateTimeOffset CriadoEm { get; set; }
+}
+
+internal sealed class RateioRow
+{
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid ContaId { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public int Ordem { get; set; }
+
+    public int PercentualBp { get; set; }
 }
 
 internal sealed class ContaRow
@@ -132,6 +149,8 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
 {
     public DbSet<CategoriaRow> Categorias => Set<CategoriaRow>();
 
+    public DbSet<RateioRow> Rateios => Set<RateioRow>();
+
     public DbSet<ContaRow> Contas => Set<ContaRow>();
 
     public DbSet<PagamentoRow> Pagamentos => Set<PagamentoRow>();
@@ -145,14 +164,26 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.Entity<CategoriaRow>(e =>
         {
-            e.ToTable("categorias_despesa");
+            e.ToTable("plano_contas");
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id");
             e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
             e.Property(x => x.Nome).HasColumnName("nome");
             e.Property(x => x.NomeBusca).HasColumnName("nome_busca").HasComputedColumnSql("normaliza_busca(nome)", stored: true);
             e.Property(x => x.Ativo).HasColumnName("ativo");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.Grupo).HasColumnName("grupo");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+        });
+        modelBuilder.Entity<RateioRow>(e =>
+        {
+            e.ToTable("contas_pagar_rateios");
+            e.HasKey(x => new { x.ContaId, x.UnidadeId });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.ContaId).HasColumnName("conta_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Ordem).HasColumnName("ordem");
+            e.Property(x => x.PercentualBp).HasColumnName("percentual_bp");
         });
         modelBuilder.Entity<ContaRow>(e =>
         {
@@ -486,22 +517,36 @@ public sealed class PostgresContasImportadasStore : IContasImportadasStore
     }
 }
 
-/// <summary>The expense categories on PostgreSQL. Joins the caller's unit of work; RLS scopes the organization.</summary>
+/// <summary>The chart of accounts on PostgreSQL (<c>plano_contas</c>). Joins the caller's unit of work; RLS scopes the organization.</summary>
 public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
 {
-    private static readonly string[] Padroes = ["Insumos", "Aluguel", "Energia", "Pessoal", "Impostos", "Outros"];
+    private static CategoriaDeDespesa Da(CategoriaRow r) => new(r.Id, r.Nome, r.Ativo, r.Tipo, r.Grupo);
 
     public async Task<IReadOnlyList<CategoriaDeDespesa>> ListarAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Categorias.AsNoTracking().Where(c => c.Tipo == PlanoDeContas.Despesa).OrderBy(c => c.NomeBusca).ToListAsync(cancellationToken);
+        return [.. rows.Select(Da)];
+    }
+
+    public async Task<IReadOnlyList<CategoriaDeDespesa>> ListarPlanoAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
         var rows = await context.Categorias.AsNoTracking().OrderBy(c => c.NomeBusca).ToListAsync(cancellationToken);
-        return [.. rows.Select(r => new CategoriaDeDespesa(r.Id, r.Nome, r.Ativo))];
+        // Groups come out in the order the DRE shows them, the categories of a group by name.
+        return [.. rows.Select(Da).OrderByDescending(c => c.Tipo, StringComparer.Ordinal).ThenBy(c => Math.Max(0, PlanoDeContas.Grupos(c.Tipo).ToList().IndexOf(c.Grupo)))];
     }
 
     public async Task<CategoriaDeDespesa?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
-        return await context.Categorias.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } r ? new CategoriaDeDespesa(r.Id, r.Nome, r.Ativo) : null;
+        return await context.Categorias.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } r ? Da(r) : null;
+    }
+
+    public async Task<bool> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM (SELECT id FROM plano_contas WHERE id = {id} FOR UPDATE) t) AS \"Value\"").SingleAsync(cancellationToken);
     }
 
     public async Task GarantirPadroesAsync(Guid organizationId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -515,21 +560,49 @@ public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
             return;
         }
 
-        context.Categorias.AddRange(Padroes.Select(nome => new CategoriaRow { Id = Guid.CreateVersion7(), OrganizacaoId = organizationId, Nome = nome, Ativo = true, CriadoEm = now }));
+        context.Categorias.AddRange(PlanoDeContas.Padrao.Select(p => new CategoriaRow { Id = Guid.CreateVersion7(), OrganizacaoId = organizationId, Nome = p.Nome, Tipo = p.Tipo, Grupo = p.Grupo, Ativo = true, CriadoEm = now }));
         await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> NomeEmUsoAsync(Guid organizationId, string nome, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
-        return await context.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM categorias_despesa WHERE nome_busca = normaliza_busca({nome})) AS \"Value\"").SingleAsync(cancellationToken);
+        return await context.Database.SqlQuery<bool>($"SELECT EXISTS (SELECT 1 FROM plano_contas WHERE nome_busca = normaliza_busca({nome})) AS \"Value\"").SingleAsync(cancellationToken);
     }
 
     public async Task InserirAsync(Guid organizationId, CategoriaDeDespesa categoria, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(categoria);
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
-        context.Categorias.Add(new CategoriaRow { Id = categoria.Id, OrganizacaoId = organizationId, Nome = categoria.Nome, Ativo = categoria.Ativo, CriadoEm = now });
+        context.Categorias.Add(new CategoriaRow { Id = categoria.Id, OrganizacaoId = organizationId, Nome = categoria.Nome, Tipo = categoria.Tipo, Grupo = categoria.Grupo, Ativo = categoria.Ativo, CriadoEm = now });
+        await SalvarAsync(context, cancellationToken);
+    }
+
+    public async Task AtualizarAsync(Guid organizationId, CategoriaDeDespesa categoria, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(categoria);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var row = await context.Categorias.FirstAsync(c => c.Id == categoria.Id, cancellationToken);
+        row.Nome = categoria.Nome;
+        row.Grupo = categoria.Grupo;
+        row.Ativo = categoria.Ativo;
+        await SalvarAsync(context, cancellationToken);
+    }
+
+    public async Task<bool> EmUsoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Contas.AnyAsync(c => c.CategoriaId == id, cancellationToken);
+    }
+
+    public async Task ApagarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Categorias.Where(c => c.Id == id).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private static async Task SalvarAsync(FinanceiroDbContext context, CancellationToken cancellationToken)
+    {
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -538,6 +611,33 @@ public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
         {
             throw new NomeRepetidoException("Name already in use.", ex);
         }
+    }
+}
+
+/// <summary>The split of the bills among units on PostgreSQL. Joins the caller's unit of work; RLS scopes the organization.</summary>
+public sealed class PostgresRateioDeContaStore : IRateioDeContaStore
+{
+    public async Task<IReadOnlyList<PartilhaDoRateio>> ListarAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Rateios.AsNoTracking().Where(r => r.ContaId == contaId).OrderBy(r => r.Ordem).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new PartilhaDoRateio(r.UnidadeId, r.PercentualBp))];
+    }
+
+    public async Task<int> UnidadesExistentesAsync(Guid organizationId, IReadOnlyList<Guid> unidades, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = unidades.ToArray();
+        return await context.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM unidades WHERE id = ANY({ids})").SingleAsync(cancellationToken);
+    }
+
+    public async Task SubstituirAsync(Guid organizationId, Guid contaId, IReadOnlyList<PartilhaDoRateio> partilhas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(partilhas);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Rateios.Where(r => r.ContaId == contaId).ExecuteDeleteAsync(cancellationToken);
+        context.Rateios.AddRange(partilhas.Select((p, i) => new RateioRow { OrganizacaoId = organizationId, ContaId = contaId, UnidadeId = p.UnidadeId, Ordem = i, PercentualBp = p.PercentualBp }));
+        await context.SaveChangesAsync(cancellationToken);
     }
 }
 
@@ -593,7 +693,7 @@ public sealed class PostgresDespesasPagasStore : IDespesasPagasStore
             SELECT k.id AS "CategoriaId", k.nome AS "Categoria", SUM(p.valor_centavos)::bigint AS "Total", COUNT(*)::int AS "Pagamentos"
             FROM contas_pagar_pagamentos p
             JOIN contas_pagar c ON c.organizacao_id = p.organizacao_id AND c.id = p.conta_id
-            JOIN categorias_despesa k ON k.organizacao_id = c.organizacao_id AND k.id = c.categoria_id
+            JOIN plano_contas k ON k.organizacao_id = c.organizacao_id AND k.id = c.categoria_id
             WHERE c.unidade_id = {unitId} AND p.pago_em BETWEEN {de} AND {ate}
               AND NOT EXISTS (SELECT 1 FROM contas_pagar_estornos e WHERE e.organizacao_id = p.organizacao_id AND e.pagamento_id = p.id)
             GROUP BY k.id, k.nome ORDER BY SUM(p.valor_centavos) DESC, k.nome, k.id
@@ -609,11 +709,13 @@ public static class FinanceiroServiceCollectionExtensions
     {
         services.AddSingleton<IContaPagarStore, PostgresContaPagarStore>();
         services.AddSingleton<ICategoriaDeDespesaStore, PostgresCategoriaDeDespesaStore>();
+        services.AddSingleton<IRateioDeContaStore, PostgresRateioDeContaStore>();
         services.AddSingleton<IDespesasPagasStore, PostgresDespesasPagasStore>();
         services.AddSingleton<IContasImportadasStore, PostgresContasImportadasStore>();
         services.AddSingleton<GestaoDeContasAPagar>();
         services.AddSingleton<ImportadorDeContasAPagar>();
         services.AddSingleton<GestaoDeCategoriasDeDespesa>();
+        services.AddSingleton<RateioDeContasAPagar>();
         services.AddSingleton<ContasDeCompras>();
         services.AddSingleton<IOutboxConsumer, ContaDaCompraRecebida>();
         services.AddSingleton<IOutboxConsumer, ContaDaCompraEstornada>();

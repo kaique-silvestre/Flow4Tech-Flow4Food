@@ -16,7 +16,7 @@ public sealed class ContasDeCompras(IUnitOfWork unitOfWork, IContaPagarStore sto
     /// <summary>The author recorded on what no person did.</summary>
     public static readonly Guid Sistema = Guid.Empty;
 
-    private const string CategoriaPadrao = "Insumos";
+    private const string GrupoPadrao = "cmv";
 
     /// <summary>One bill per receipt, with the value that came in. Nothing is generated for a receipt of no value.</summary>
     public Task GerarAsync(OrganizationContext organization, CompraRecebida evento)
@@ -47,7 +47,7 @@ public sealed class ContasDeCompras(IUnitOfWork unitOfWork, IContaPagarStore sto
                 var agora = clock.UtcNow;
                 await categorias.GarantirPadroesAsync(organization.OrganizationId, agora, ct);
                 var todas = await categorias.ListarAsync(organization.OrganizationId, ct);
-                var categoria = todas.FirstOrDefault(c => c.Ativo && c.Nome == CategoriaPadrao) ?? todas.First(c => c.Ativo);
+                var categoria = todas.FirstOrDefault(c => c.Ativo && c.Grupo == GrupoPadrao) ?? todas.First(c => c.Ativo);
                 var vence = RegrasDeContaAPagar.VencimentoDaCompra(evento.Tipo == Compra.APrazo, evento.VenceEm, RegrasDeContaAPagar.Hoje(agora));
                 var id = EntityId.New().Value;
                 var conta = new ContaAPagar(id, evento.UnidadeId, id, 1, 1, ContaAPagar.Avulsa, evento.Numero > 0 ? $"Compra #{evento.Numero}" : "Compra recebida", categoria.Id, evento.TotalCentavos, vence, 0, ContaAPagar.Aberta, 1, Sistema, agora)
