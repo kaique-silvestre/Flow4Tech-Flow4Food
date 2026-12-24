@@ -217,12 +217,15 @@ function Ratear({ conta, onFechar }: { conta: Conta; onFechar: () => void }) {
   const valores =
     campos ??
     Object.fromEntries(
-      (atual.data?.partilhas ?? []).map((p: Partilha) => [p.unidadeId, String(Number(p.percentualBp) / 100)]),
+      (atual.data?.partilhas ?? []).map((p: Partilha) => [p.unidadeDoRateioId, String(Number(p.percentualBp) / 100)]),
     );
 
   function enviar(): string | Promise<Resposta> {
     const partilhas = Object.entries(valores)
-      .map(([unidadeId, v]) => ({ unidadeId, percentualBp: Math.round(Number(v.replace(",", ".")) * 100) }))
+      .map(([unidadeId, v]) => ({
+        unidadeDoRateioId: unidadeId,
+        percentualBp: Math.round(Number(v.replace(",", ".")) * 100),
+      }))
       .filter((p) => p.percentualBp > 0);
     if (partilhas.length === 0 || partilhas.reduce((s, p) => s + p.percentualBp, 0) !== 10000) {
       return "As partes precisam somar 100%.";

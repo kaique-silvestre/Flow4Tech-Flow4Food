@@ -423,8 +423,8 @@ describe("Contas a pagar", () => {
         chamadas.find((c) => c.path === "/financeiro/contas-a-pagar/c1/rateio" && c.method === "PUT")?.body,
       ).toEqual({
         partilhas: [
-          { unidadeId: "u1", percentualBp: 6000 },
-          { unidadeId: "u2", percentualBp: 4000 },
+          { unidadeDoRateioId: "u1", percentualBp: 6000 },
+          { unidadeDoRateioId: "u2", percentualBp: 4000 },
         ],
       }),
     );

@@ -110,6 +110,7 @@ conta-pagar:gerar-de-compra
 conta-pagar:importar
 conta-pagar:pagar
 conta-pagar:pendenciar-de-compra
+conta-pagar:ratear
 conta:criar
 conta:definir-dono
 conta:desativar
@@ -157,7 +158,12 @@ ficha:alterar
 ficha:desfazer-importacao
 ficha:importar
 ficha:remover
+financeiro:categoria-apagar
 financeiro:categoria-criar
+financeiro:categoria-desativar
+financeiro:categoria-mover
+financeiro:categoria-reativar
+financeiro:categoria-renomear
 fornecedor:alterar
 fornecedor:criar
 funcionalidade:definir

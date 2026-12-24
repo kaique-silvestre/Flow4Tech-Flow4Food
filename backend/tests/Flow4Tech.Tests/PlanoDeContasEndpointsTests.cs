@@ -10,7 +10,7 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record PcCategoria(Guid Id, string Nome, bool Ativo, string Tipo, string Grupo);
 
-    private sealed record PcPartilha(Guid UnidadeId, int PercentualBp, long ValorCentavos);
+    private sealed record PcPartilha(Guid UnidadeDoRateioId, int PercentualBp, long ValorCentavos);
 
     private sealed record PcRateio(List<PcPartilha> Partilhas);
 
@@ -145,33 +145,33 @@ public sealed partial class InsumosEndpointsTests
         var url = $"{ContasAPagar}/{conta.Id:D}/rateio";
 
         Assert.Empty((await (await SendAsync(client, HttpMethod.Get, url, p.Leitor)).Content.ReadFromJsonAsync<PcRateio>())!.Partilhas);
-        var feito = await SendAsync(client, HttpMethod.Put, url, p.Editor, new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 6_000 }, new { unidadeId = filial, percentualBp = 4_000 } } });
+        var feito = await SendAsync(client, HttpMethod.Put, url, p.Editor, new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 6_000 }, new { unidadeDoRateioId = filial, percentualBp = 4_000 } } });
         Assert.Equal(HttpStatusCode.OK, feito.StatusCode);
         var partilhas = (await feito.Content.ReadFromJsonAsync<PcRateio>())!.Partilhas;
-        Assert.Equal([(UnitA, 6_000, 6_001L), (filial, 4_000, 4_000L)], partilhas.Select(x => (x.UnidadeId, x.PercentualBp, x.ValorCentavos)));
+        Assert.Equal([(UnitA, 6_000, 6_001L), (filial, 4_000, 4_000L)], partilhas.Select(x => (x.UnidadeDoRateioId, x.PercentualBp, x.ValorCentavos)));
         Assert.Equal(conta.ValorCentavos, partilhas.Sum(x => x.ValorCentavos));
         Assert.Equal(partilhas, (await (await SendAsync(client, HttpMethod.Get, url, p.Leitor)).Content.ReadFromJsonAsync<PcRateio>())!.Partilhas);
         Assert.Equal(["conta-pagar:ratear"], await QueryAsync($"SELECT acao FROM auditoria_registros WHERE objeto_id = '{conta.Id:D}' AND acao = 'conta-pagar:ratear'", r => r.GetString(0)));
 
         // Replacing it keeps one split only.
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Put, url, p.Editor, new { partilhas = new[] { new { unidadeId = filial, percentualBp = 10_000 } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(client, HttpMethod.Put, url, p.Editor, new { partilhas = new[] { new { unidadeDoRateioId = filial, percentualBp = 10_000 } } })).StatusCode);
         Assert.Equal(1, (await QueryAsync($"SELECT count(*)::int FROM contas_pagar_rateios WHERE conta_id = '{conta.Id:D}'", r => r.GetInt32(0))).Single());
 
         foreach (var corpo in new object[]
         {
-            new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 5_000 }, new { unidadeId = filial, percentualBp = 4_999 } } },
-            new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 5_000 }, new { unidadeId = filial, percentualBp = 5_001 } } },
-            new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 5_000 }, new { unidadeId = UnitA, percentualBp = 5_000 } } },
-            new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 10_000 }, new { unidadeId = filial, percentualBp = 0 } } },
-            new { partilhas = new[] { new { unidadeId = Guid.NewGuid(), percentualBp = 10_000 } } },
-            new { partilhas = new[] { new { unidadeId = UnitB, percentualBp = 10_000 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 5_000 }, new { unidadeDoRateioId = filial, percentualBp = 4_999 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 5_000 }, new { unidadeDoRateioId = filial, percentualBp = 5_001 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 5_000 }, new { unidadeDoRateioId = UnitA, percentualBp = 5_000 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 10_000 }, new { unidadeDoRateioId = filial, percentualBp = 0 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = Guid.NewGuid(), percentualBp = 10_000 } } },
+            new { partilhas = new[] { new { unidadeDoRateioId = UnitB, percentualBp = 10_000 } } },
             new { partilhas = Array.Empty<object>() },
         })
         {
             Assert.Equal((HttpStatusCode.BadRequest, "invalido"), await ResultadoAsync(await SendAsync(client, HttpMethod.Put, url, p.Editor, corpo)));
         }
 
-        Assert.Equal([(filial, 10_000, 10_001L)], (await (await SendAsync(client, HttpMethod.Get, url, p.Leitor)).Content.ReadFromJsonAsync<PcRateio>())!.Partilhas.Select(x => (x.UnidadeId, x.PercentualBp, x.ValorCentavos)));
+        Assert.Equal([(filial, 10_000, 10_001L)], (await (await SendAsync(client, HttpMethod.Get, url, p.Leitor)).Content.ReadFromJsonAsync<PcRateio>())!.Partilhas.Select(x => (x.UnidadeDoRateioId, x.PercentualBp, x.ValorCentavos)));
     }
 
     [Fact]
@@ -182,12 +182,12 @@ public sealed partial class InsumosEndpointsTests
         var p = await PessoasAsync(api);
         var conta = await UmaContaAsync(client, p.Editor, 10_000);
         var url = $"{ContasAPagar}/{conta.Id:D}/rateio";
-        var corpo = new { partilhas = new[] { new { unidadeId = UnitA, percentualBp = 10_000 } } };
+        var corpo = new { partilhas = new[] { new { unidadeDoRateioId = UnitA, percentualBp = 10_000 } } };
 
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(client, HttpMethod.Put, url, p.Leitor, corpo)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, HttpMethod.Put, url, null, corpo)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAsync(client, HttpMethod.Get, url, null)).StatusCode);
-        Assert.Equal((HttpStatusCode.NotFound, "nao-encontrado"), await ResultadoAsync(await SendAsync(client, HttpMethod.Put, url, p.DonoB, new { partilhas = new[] { new { unidadeId = UnitB, percentualBp = 10_000 } } })));
+        Assert.Equal((HttpStatusCode.NotFound, "nao-encontrado"), await ResultadoAsync(await SendAsync(client, HttpMethod.Put, url, p.DonoB, new { partilhas = new[] { new { unidadeDoRateioId = UnitB, percentualBp = 10_000 } } })));
         Assert.Equal((HttpStatusCode.NotFound, "nao-encontrado"), await ResultadoAsync(await SendAsync(client, HttpMethod.Get, url, p.DonoB)));
         Assert.Equal((HttpStatusCode.NotFound, "nao-encontrado"), await ResultadoAsync(await SendAsync(client, HttpMethod.Put, $"{ContasAPagar}/{Guid.NewGuid():D}/rateio", p.Editor, corpo)));
 

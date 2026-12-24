@@ -34426,12 +34426,12 @@
       },
       "PartilhaDoRateioRequest": {
         "required": [
-          "unidadeId",
+          "unidadeDoRateioId",
           "percentualBp"
         ],
         "type": "object",
         "properties": {
-          "unidadeId": {
+          "unidadeDoRateioId": {
             "type": "string",
             "format": "uuid"
           },
@@ -39024,13 +39024,13 @@
       },
       "ValorDoRateioDto": {
         "required": [
-          "unidadeId",
+          "unidadeDoRateioId",
           "percentualBp",
           "valorCentavos"
         ],
         "type": "object",
         "properties": {
-          "unidadeId": {
+          "unidadeDoRateioId": {
             "type": "string",
             "format": "uuid"
           },

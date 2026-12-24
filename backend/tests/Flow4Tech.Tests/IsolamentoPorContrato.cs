@@ -114,6 +114,7 @@ internal static class Recursos
         ["receita"] = "receita",
         ["lancamento"] = "comissao",
         ["unidadeDaRegra"] = "unidade",
+        ["unidadeDoRateio"] = "unidade",
         ["grupo"] = "grupo",
         ["opcao"] = "opcao",
         ["desconto"] = "desconto",

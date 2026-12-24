@@ -110,7 +110,7 @@ internal static class IsolamentoRegistroCorpos
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
             "pagarContaAPagar" => new { valorCentavos = 100L, metodo = "dinheiro" },
             "atualizarCategoriaDeDespesa" => new { nome = "B-Renomeada" },
-            "ratearContaAPagar" => new { partilhas = new[] { new { unidadeId = Id("unidade"), percentualBp = 10_000 } } },
+            "ratearContaAPagar" => new { partilhas = new[] { new { unidadeDoRateioId = Id("unidade"), percentualBp = 10_000 } } },
             "anexarArquivoNaConta" => new { nome = "B-boleto.pdf", conteudoBase64 = Pdf },
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },

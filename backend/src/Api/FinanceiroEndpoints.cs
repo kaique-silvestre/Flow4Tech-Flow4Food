@@ -17,12 +17,12 @@ internal sealed record CriarCategoriaDeDespesaRequest(string? Nome, string? Tipo
 /// <summary>Each field present is changed: rename, move to another group of the same type, deactivate or reactivate.</summary>
 internal sealed record AtualizarCategoriaDeDespesaRequest(string? Nome = null, string? Grupo = null, bool? Ativo = null);
 
-internal sealed record PartilhaDoRateioRequest([property: JsonRequired] Guid UnidadeId, [property: JsonRequired] int PercentualBp);
+internal sealed record PartilhaDoRateioRequest([property: JsonRequired] Guid UnidadeDoRateioId, [property: JsonRequired] int PercentualBp);
 
 /// <summary>The shares, in order, each in basis points (10000 = 100%); they add up to exactly 10000.</summary>
 internal sealed record RatearContaRequest([property: JsonRequired] List<PartilhaDoRateioRequest> Partilhas);
 
-internal sealed record ValorDoRateioDto(Guid UnidadeId, int PercentualBp, long ValorCentavos);
+internal sealed record ValorDoRateioDto(Guid UnidadeDoRateioId, int PercentualBp, long ValorCentavos);
 
 /// <summary>The split of the bill; empty when it is not split. The amounts add up to the bill, the remainder in cents going to the first shares.</summary>
 internal sealed record RateioDaContaDto(List<ValorDoRateioDto> Partilhas);
@@ -178,7 +178,7 @@ internal static class FinanceiroEndpoints
             .Produces<FinanceiroErro>(StatusCodes.Status404NotFound);
 
         app.MapPut(Base + "/{id:guid}/rateio", async (Guid id, RatearContaRequest body, RequestContextAccessor request, RateioDeContasAPagar rateio, CancellationToken cancellationToken) =>
-                RateioEm(await rateio.DefinirAsync(request, id, [.. body.Partilhas.Select(p => new PartilhaDoRateio(p.UnidadeId, p.PercentualBp))], cancellationToken)))
+                RateioEm(await rateio.DefinirAsync(request, id, [.. body.Partilhas.Select(p => new PartilhaDoRateio(p.UnidadeDoRateioId, p.PercentualBp))], cancellationToken)))
             .WithName("ratearContaAPagar")
             .RequireSession()
             .WithBodyLimit(Body)

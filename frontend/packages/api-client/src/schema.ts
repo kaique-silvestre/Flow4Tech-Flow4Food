@@ -8325,7 +8325,7 @@ export interface components {
         };
         PartilhaDoRateioRequest: {
             /** Format: uuid */
-            unidadeId: string;
+            unidadeDoRateioId: string;
             /** Format: int32 */
             percentualBp: number | string;
         };
@@ -9405,7 +9405,7 @@ export interface components {
         };
         ValorDoRateioDto: {
             /** Format: uuid */
-            unidadeId: string;
+            unidadeDoRateioId: string;
             /** Format: int32 */
             percentualBp: number | string;
             /** Format: int64 */
