@@ -401,6 +401,29 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<RelatorioErro>(StatusCodes.Status422UnprocessableEntity);
 
+        // Any exportable list (lista=contas-a-pagar, ...) as CSV or Excel (formato=csv|xlsx), with the filters of the screen as the other query values (F4-0314). Needs exportacao:executar and the permission to see the list; audited.
+        app.MapGet("/exportacoes", async (string? lista, string? formato, HttpRequest http, RequestContextAccessor request, ExportacaoDeLista exportacao, CancellationToken cancellationToken) =>
+            {
+                var filtros = http.Query.Where(q => q.Key is not ("lista" or "formato") && q.Value.Count > 0).ToDictionary(q => q.Key, q => q.Value.ToString(), StringComparer.Ordinal);
+                var r = await exportacao.ExportarAsync(request, lista, formato, filtros, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDaExportacaoDeLista.Ok => Results.Bytes(r.Arquivo!.Conteudo, r.Arquivo.TipoDoConteudo, r.Arquivo.Nome),
+                    ResultadoDaExportacaoDeLista.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+                    ResultadoDaExportacaoDeLista.ExcedeOLimite => Results.Json(new RelatorioErro("excede-o-limite"), statusCode: StatusCodes.Status422UnprocessableEntity),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("exportarLista")
+            .RequireSession()
+            .DenyDuringImpersonation()
+            .RequirePermission(ExportacaoPermissions.Executar)
+            .Produces<byte[]>(StatusCodes.Status200OK, "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<RelatorioErro>(StatusCodes.Status422UnprocessableEntity);
+
 
         app.MapGet("/relatorios/dre", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
             {

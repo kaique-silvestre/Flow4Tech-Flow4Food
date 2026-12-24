@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Arquivo XLSX abre (validado por leitura com o leitor existente) e CSV com BOM e `;`
 - [ ] Célula iniciada por `= + - @` tab CR sai neutralizada (FsCheck)

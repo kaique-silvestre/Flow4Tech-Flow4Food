@@ -25,7 +25,7 @@ public static class ModelosDePerfil
         "conta-financeira:ver", "conta-financeira:gerenciar", "conta-financeira:lancar", "conta-financeira:transferir",
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
         "comissao:ver", "comissao:pagar",
-        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "relatorio:ver-resumo-do-dia", "dashboard:ver",
+        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver",
         "calendario:ver", "calendario:concluir-tarefa",
     ];
 
@@ -66,7 +66,7 @@ public static class ModelosDePerfil
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
-        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "painel-ao-vivo:ver",
+        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "painel-ao-vivo:ver",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver-dre",
         "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar",

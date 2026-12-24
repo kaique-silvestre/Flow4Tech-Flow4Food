@@ -248,7 +248,7 @@ export function useCategoriasDoFiltro(enabled: boolean) {
 }
 
 /** Hands a blob to the browser as a file named by the response (`content-disposition`) or by the fallback. */
-function baixar(conteudo: Blob, response: Response, nomePadrao: string) {
+export function baixar(conteudo: Blob, response: Response, nomePadrao: string) {
   const nome = /filename="?([^";]+)"?/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? nomePadrao;
   const endereco = URL.createObjectURL(conteudo);
   const ancora = document.createElement("a");

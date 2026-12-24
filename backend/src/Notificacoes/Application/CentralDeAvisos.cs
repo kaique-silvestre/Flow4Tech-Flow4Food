@@ -34,6 +34,8 @@ public static class TiposDoAviso
     public const string ContaAtrasada = TiposDeAviso.ContaAtrasada;
 
     public const string RelatorioPronto = TiposDeAviso.RelatorioPronto;
+
+    public const string ExportacaoIncomum = TiposDeAviso.ExportacaoIncomum;
 }
 
 /// <summary>A notice of one person as the bell shows it. <c>Natureza</c>: acao or aviso.</summary>

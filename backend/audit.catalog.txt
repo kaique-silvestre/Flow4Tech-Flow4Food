@@ -157,6 +157,7 @@ estoque:inventario-recusar
 estoque:inventario-registrar
 estoque:registrar-perda
 estoque:transferir
+exportacao:executar
 fiado:definir-limite
 fiado:receber
 ficha:alterar

@@ -89,6 +89,7 @@ estoque:registrar-perda
 estoque:transferir
 estoque:ver
 estoque:ver-custo
+exportacao:executar
 fiado:definir-limite
 fiado:receber
 fiado:vender

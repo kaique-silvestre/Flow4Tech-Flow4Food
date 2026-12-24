@@ -511,6 +511,7 @@ internal static class IsolamentoRegistro
     {
         ["exportarRelatorio"] = "relatorio=vendas-por-garcom",
         ["exportarVendasDoPeriodo"] = "arquivo=comandas",
+        ["exportarLista"] = "lista=contas-a-pagar&formato=csv",
         ["buscarProdutos"] = "q=Cho",
         ["listReservas"] = "dia=" + DiaDasReservas,
     };

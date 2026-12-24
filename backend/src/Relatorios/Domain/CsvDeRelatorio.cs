@@ -16,11 +16,7 @@ public static class CsvDeRelatorio
     /// <summary>A text cell: defused against formulas, then quoted when it holds the separator, a quote or a line break.</summary>
     public static string Texto(string? valor)
     {
-        var texto = valor ?? "";
-        if (texto.Length > 0 && texto[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
-        {
-            texto = "'" + texto;
-        }
+        var texto = Flow4Tech.Kernel.Exportacao.EscritorDePlanilha.Neutralizar(valor);
 
         return texto.AsSpan().IndexOfAny(PrecisaDeAspas) >= 0 ? "\"" + texto.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : texto;
     }

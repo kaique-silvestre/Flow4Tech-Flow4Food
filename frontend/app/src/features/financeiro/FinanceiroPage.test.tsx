@@ -536,3 +536,56 @@ describe("Contas financeiras", () => {
     expect(screen.queryByRole("tab", { name: "Contas financeiras" })).toBeNull();
   });
 });
+
+describe("Exportar contas (F4-0314)", () => {
+  const csv = () =>
+    new Response("a;b", {
+      headers: { "content-type": "text/csv", "content-disposition": 'attachment; filename="contas.csv"' },
+    });
+
+  it("is hidden without exportacao:executar", async () => {
+    rede(VER);
+    await renderEm("/gestao/financeiro");
+    await screen.findByRole("table", { name: "Contas a pagar" });
+    expect(screen.queryByRole("button", { name: "Exportar CSV" })).toBeNull();
+  });
+
+  it("downloads with the filters of the screen", async () => {
+    rede([...VER, "exportacao:executar"], [energia, boleto, paga], { "GET /exportacoes": csv });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const baixados: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      baixados.push(this.download);
+    });
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Atrasadas" }));
+    await pessoa.click(screen.getByRole("button", { name: "Exportar Excel" }));
+
+    await vi.waitFor(() => expect(baixados).toEqual(["contas.csv"]));
+    const url = new URL(
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([e]) => (e as Request).url)
+        .find((u) => u.includes("/exportacoes")) ?? "",
+    );
+    expect(url.searchParams.get("formato")).toBe("xlsx");
+    expect(url.searchParams.get("lista")).toBe("contas-a-pagar");
+    expect(url.searchParams.get("situacao")).toBe("atrasada");
+  });
+
+  it.each([
+    [403, "Você não tem permissão para exportar esta lista."],
+    [400, "Os filtros da tela não puderam ser exportados."],
+    [422, "A lista tem linhas demais para um arquivo."],
+  ])("explains a %i", async (status, texto) => {
+    rede([...VER, "exportacao:executar"], [energia], { "GET /exportacoes": () => new Response("{}", { status }) });
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("button", { name: "Exportar CSV" }));
+    expect(await screen.findByText(new RegExp(texto))).toBeTruthy();
+  });
+});

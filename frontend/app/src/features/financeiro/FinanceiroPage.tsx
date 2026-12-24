@@ -29,6 +29,7 @@ import { api } from "../sessao/sessao";
 import { Categorias, NovaCategoria } from "./Categorias";
 import { ContasFinanceiras, NovaContaFinanceira } from "./ContasFinanceiras";
 import { DetalheDaConta } from "./Detalhe";
+import { ExportarContas } from "./ExportarContas";
 import { ListaDeContas } from "./ListaDeContas";
 import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
 import { type Categoria, NovaConta } from "./NovaConta";
@@ -184,6 +185,8 @@ function Contas({
           onChange={(e) => setFiltro({ ...filtro, ate: e.target.value })}
         />
       </Toolbar>
+
+      {permissoes.pode("exportacao:executar") ? <ExportarContas filtro={filtro} /> : null}
 
       {contas.length === 0 ? (
         <EmptyState

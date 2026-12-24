@@ -847,6 +847,9 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<IReconstrutorDeRelatorios, ReconstrutorDeRelatorios>();
         services.AddSingleton<GestaoDeRelatorios>();
         services.AddSingleton<ExportacaoDeVendasDoPeriodo>();
+        services.TryAddSingleton<OpcoesDeExportacao>();
+        services.AddSingleton<IListaExportavel, ContasAPagarExportaveis>();
+        services.AddSingleton<ExportacaoDeLista>();
         services.AddSingleton<IDashboardStore, PostgresDashboardStore>();
         services.AddSingleton<GestaoDoDashboard>();
         services.AddSingleton<IPainelAoVivoStore, PostgresPainelAoVivoStore>();

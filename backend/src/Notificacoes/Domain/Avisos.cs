@@ -34,12 +34,15 @@ public static class TiposDeAviso
 
     public const string RelatorioPronto = "relatorio-longo-pronto";
 
+    public const string ExportacaoIncomum = "exportacao-volume-incomum";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
         new(ContaVenceHoje, "financeiro", GravidadeDoAviso.Atencao, "conta-pagar:pagar", false, "Há uma conta a pagar que vence hoje"),
         new(ContaAtrasada, "financeiro", GravidadeDoAviso.Critico, "conta-pagar:pagar", true, "Há uma conta a pagar atrasada"),
         new(RelatorioPronto, "relatorios", GravidadeDoAviso.Info, "relatorio:ver-vendas", false, "Seu relatório está pronto"),
+        new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));
