@@ -19,6 +19,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
 | S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
 | S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | em andamento | F4-0296..F4-0321 |
+| S-11 | `.scratch/S-11-cozinha/` | 2026-12-24 | em andamento | F4-0322..F4-0334 |
 
 ## Tickets
 
@@ -345,3 +346,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0319 | Restauração de mês arquivado e detalhe antigo sob pedido | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0319-restauracao-da-camada-fria.md` | - | - | pendente |
 | F4-0320 | Cópia fria mensal e imutável da trilha de auditoria | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0320-copia-fria-da-auditoria.md` | - | - | pendente |
 | F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | - | - | pendente |
+| F4-0322 | Spec da Fase 9: cozinha e bar (praças, pedido de preparo, impressoras, tela de cozinha, ciclo do item) | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | - | `docs/F4-0322-spec-cozinha` | - | em andamento |
