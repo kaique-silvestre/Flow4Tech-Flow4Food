@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Suíte de contrato verde em disco e em MinIO (classes `*Integration*`)
 - [ ] Decifrar com a chave de outra organização falha; arquivo adulterado é recusado

@@ -1,0 +1,4 @@
+# Scoped to this test project only (see backend/.editorconfig for the repo-wide policy).
+[*.cs]
+# xunit v2 requires public test classes and fixtures.
+dotnet_diagnostic.CA1515.severity = none
