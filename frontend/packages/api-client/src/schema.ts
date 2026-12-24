@@ -3300,6 +3300,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/ical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obterAssinaturaIcal"];
+        put?: never;
+        post: operations["gerarAssinaturaIcal"];
+        delete: operations["revogarAssinaturaIcal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/ical/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obterFeedIcal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario": {
         parameters: {
             query?: never;
@@ -5802,6 +5834,11 @@ export interface components {
             /** Format: date-time */
             ate: null | string;
             motivo: null | string;
+        };
+        AssinaturaIcalDto: {
+            existe: boolean;
+            /** Format: date-time */
+            criadaEm: null | string;
         };
         AssinaturaLimitesResponse: {
             /** Format: int32 */
@@ -8826,6 +8863,13 @@ export interface components {
             jaImportadaNaCompra: null | number | string;
             itens: components["schemas"]["ItemDaNotaDto"][];
             pendentes: components["schemas"]["CompraPendenteDto"][];
+        };
+        NovaAssinaturaIcalDto: {
+            /** Format: uuid */
+            id: string;
+            caminho: string;
+            /** Format: date-time */
+            criadaEm: string;
         };
         OcorrenciaDto: {
             /** Format: uuid */
@@ -23194,6 +23238,151 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FinanceiroErro"];
                 };
+            };
+        };
+    };
+    obterAssinaturaIcal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssinaturaIcalDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    gerarAssinaturaIcal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NovaAssinaturaIcalDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revogarAssinaturaIcal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    obterFeedIcal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

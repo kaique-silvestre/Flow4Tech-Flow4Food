@@ -10,6 +10,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "caixa:ver-todos": "Ver todos os turnos",
   "calendario:compartilhar": "Compartilhar itens do calendário com a unidade ou a organização",
   "calendario:concluir-tarefa": "Marcar tarefa como concluída",
+  "calendario:exportar-ical": "Assinar o calendário por um endereço iCal somente leitura",
   "calendario:gerenciar": "Criar, editar e excluir eventos e tarefas",
   "calendario:ver": "Ver o calendário",
   "calendario:ver-de-outros": "Ver itens pessoais de outras pessoas no calendário",

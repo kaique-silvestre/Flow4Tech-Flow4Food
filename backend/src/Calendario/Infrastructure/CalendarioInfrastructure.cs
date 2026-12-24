@@ -1,6 +1,7 @@
 using Flow4Tech.Calendario.Application;
 using Flow4Tech.Calendario.Domain;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Kernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -368,12 +369,55 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
         new(x.DataOriginal, x.Pulada, x.Editada, x.Titulo, x.Descricao, x.Data, x.DiaInteiro, x.HoraInicio, x.HoraFim, x.Concluida);
 }
 
+internal sealed class PostgresAssinaturasIcal(IcalSubscriptionsDatabase pre) : IAssinaturasIcal
+{
+    public async Task<AssinaturaIcalViva?> ObterVivaAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        return (await context.Database.SqlQuery<VivaRow>($"SELECT id AS \"Id\", criado_em AS \"CriadoEm\" FROM calendario_assinaturas WHERE usuario_id = {usuarioId} AND revogado_em IS NULL").ToListAsync(cancellationToken))
+            .Select(r => new AssinaturaIcalViva(r.Id, r.CriadoEm)).FirstOrDefault();
+    }
+
+    public async Task<Guid?> RevogarAsync(Guid organizationId, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = await context.Database.SqlQuery<Guid>($"UPDATE calendario_assinaturas SET revogado_em = {now} WHERE usuario_id = {usuarioId} AND revogado_em IS NULL RETURNING id AS \"Value\"").ToListAsync(cancellationToken);
+        return ids.Count == 0 ? null : ids[0];
+    }
+
+    public async Task InserirAsync(Guid organizationId, Guid id, Guid usuarioId, byte[] tokenHash, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO calendario_assinaturas (organizacao_id, id, usuario_id, token_hash, criado_em) VALUES ({organizationId}, {id}, {usuarioId}, {tokenHash}, {now})",
+            cancellationToken);
+    }
+
+    public async Task<AssinanteDoFeed?> LocalizarAsync(byte[] tokenHash, CancellationToken cancellationToken)
+    {
+        var linhas = await pre.LocateAsync(tokenHash, cancellationToken);
+        return linhas.Count == 0
+            ? null
+            : new AssinanteDoFeed(linhas[0].SubscriptionId, linhas[0].UserId, [.. linhas.Select(l => new OrganizationContext(l.OrganizationId, l.UnitId))]);
+    }
+
+    private sealed class VivaRow
+    {
+        public Guid Id { get; set; }
+
+        public DateTimeOffset CriadoEm { get; set; }
+    }
+}
+
 public static class CalendarioServiceCollectionExtensions
 {
     public static IServiceCollection AddCalendario(this IServiceCollection services)
     {
         services.AddSingleton<ICalendarioStore, PostgresCalendarioStore>();
         services.AddSingleton<GestaoDoCalendario>();
+        services.AddSingleton<IcalSubscriptionsDatabase>();
+        services.AddSingleton<IAssinaturasIcal, PostgresAssinaturasIcal>();
+        services.AddSingleton<AssinaturaIcal>();
         return services;
     }
 }

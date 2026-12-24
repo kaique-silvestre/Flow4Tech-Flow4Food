@@ -17,6 +17,7 @@ public sealed class UniqueKeysIncludeOrganizationIntegrationTests(PostgresFixtur
     private static readonly Dictionary<(string Table, string Columns), string> Exceptions = new()
     {
         [("identidade_emails", "email")] = "global e-mail -> account lookup before any organization is known (login, recovery); no privilege for the application role, reached only through SECURITY DEFINER functions (RlsArchitectureIntegrationTests.Exempt)",
+        [("calendario_assinatura_hashes", "token_hash")] = "the hash of a 256-bit iCal token is unique in the world: the public feed finds the organization by it before any context exists; no privilege for the application role, reached only through a SECURITY DEFINER function",
         [("operacao_organizacoes", "chave")] = "the creation key is chosen by the OPERATOR of the console, not by an organization; no privilege for the application role, only the console role reads it",
         [("plataforma_funcionalidades", "funcionalidade")] = "a PLATFORM rule table (F4-0283): organizacao_id and unidade_id name the TARGET of a switch set by a platform administrator, not the owner of the row; no privilege for the application role, only the platform credential reads it (RlsArchitectureIntegrationTests.Exempt)",
         [("identidades_externas", "provedor, sub")] = "the subject a Google account presents is unique in the world: the login finds the account before any organization is known",

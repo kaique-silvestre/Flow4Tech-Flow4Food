@@ -44,7 +44,9 @@ calendario:concluir-tarefa
 calendario:confirmar-presenca
 calendario:criar
 calendario:excluir
+calendario:gerar-assinatura-ical
 calendario:receber-lembrete
+calendario:revogar-assinatura-ical
 cardapio:importar
 categoria:alterar
 categoria:criar

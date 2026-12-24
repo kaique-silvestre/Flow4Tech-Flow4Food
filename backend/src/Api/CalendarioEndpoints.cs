@@ -97,6 +97,12 @@ internal sealed record ConcluirTarefaRequest(DateOnly? Data = null, bool Conclui
 
 internal sealed record CalendarioErro(string Codigo);
 
+/// <summary>Whether the caller has a live iCal address (the address itself is never shown again).</summary>
+internal sealed record AssinaturaIcalDto(bool Existe, DateTimeOffset? CriadaEm);
+
+/// <summary>A new iCal address: <c>Caminho</c> goes after the app's own host and is shown ONCE (only its hash is kept); the old address stops working.</summary>
+internal sealed record NovaAssinaturaIcalDto(Guid Id, string Caminho, DateTimeOffset CriadaEm);
+
 internal static class CalendarioEndpoints
 {
     private const long Body = 8192;
@@ -104,6 +110,7 @@ internal static class CalendarioEndpoints
     public static void MapCalendario(this IEndpointRouteBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        MapAssinaturaIcal(app);
 
         app.MapGet("/calendario", async (DateOnly de, DateOnly ate, bool? soUnidadeAtiva, Guid? responsavelId, string? tipo, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
             {
@@ -239,6 +246,61 @@ internal static class CalendarioEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
             .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
+    }
+
+    private static void MapAssinaturaIcal(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/calendario/ical", async (RequestContextAccessor request, AssinaturaIcal ical, CancellationToken cancellationToken) =>
+            {
+                var viva = await ical.ConsultarAsync(request, cancellationToken);
+                return Results.Ok(new AssinaturaIcalDto(viva is not null, viva?.CriadaEm));
+            })
+            .WithName("obterAssinaturaIcal")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.ExportarIcal)
+            .Produces<AssinaturaIcalDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapPost("/calendario/ical", async (RequestContextAccessor request, AssinaturaIcal ical, CancellationToken cancellationToken) =>
+            {
+                var nova = await ical.GerarAsync(request, cancellationToken);
+                return Results.Json(new NovaAssinaturaIcalDto(nova.Id, "/calendario/ical/" + nova.Token, nova.CriadaEm), statusCode: StatusCodes.Status201Created);
+            })
+            .WithName("gerarAssinaturaIcal")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.ExportarIcal)
+            .Produces<NovaAssinaturaIcalDto>(StatusCodes.Status201Created)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapDelete("/calendario/ical", async (RequestContextAccessor request, AssinaturaIcal ical, CancellationToken cancellationToken) =>
+                await ical.RevogarAsync(request, cancellationToken) ? Results.NoContent() : Erro("nao-encontrado", StatusCodes.Status404NotFound))
+            .WithName("revogarAssinaturaIcal")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.ExportarIcal)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound);
+
+        // PUBLIC (RoutePermissions.PublicWithoutSession): the token in the address is the credential and carries no organization. Every refusal (wrong, revoked, deactivated, suspended, no longer allowed) is the same empty 404.
+        app.MapGet("/calendario/ical/{token}", async (string token, AssinaturaIcal ical, HttpContext http, CancellationToken cancellationToken) =>
+            {
+                var feed = await ical.FeedAsync(token, cancellationToken);
+                http.Response.Headers.CacheControl = "no-store";
+                return feed switch
+                {
+                    { LimiteExcedido: true } => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+                    { Texto: { } texto } => Results.Text(texto, "text/calendar", System.Text.Encoding.UTF8),
+                    _ => Results.NotFound(),
+                };
+            })
+            .WithName("obterFeedIcal")
+            .RequirePermission(CalendarioPermissions.ExportarIcal)
+            .Produces<string>(StatusCodes.Status200OK, "text/calendar")
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
     }
 
     private static EscopoDaSerie? Escopo(string? escopo) => escopo?.Trim() switch

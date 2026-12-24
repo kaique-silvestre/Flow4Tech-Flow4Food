@@ -21,6 +21,7 @@ import { TituloDaTela } from "../../pagina/titulo";
 import { usePermissoes } from "../../sessao/permissoes";
 import { contaDaSessao } from "../../sessao/sessao";
 import "./calendario.css";
+import { AssinaturaIcal } from "./AssinaturaIcal";
 import { DetalheDaOcorrencia } from "./DetalheDaOcorrencia";
 import { DetalheDoSistema } from "./DetalheDoSistema";
 import {
@@ -87,6 +88,8 @@ export function CalendarioPage() {
   const gerencia = permissoes.pode("calendario:gerenciar");
   const concluir = permissoes.pode("calendario:concluir-tarefa");
   const compartilhar = permissoes.pode("calendario:compartilhar");
+  const exportar = permissoes.pode("calendario:exportar-ical");
+  const [assinando, setAssinando] = useState(false);
   const [escolhida, setEscolhida] = useState<Visao | null>(null);
   const visao: Visao = escolhida ?? (celular ? "lista" : "mes");
   const [ancora, setAncora] = useState(hojeIso);
@@ -315,12 +318,21 @@ export function CalendarioPage() {
         title="Calendário"
         {...(celular ? {} : { subtitle: "Eventos e tarefas da unidade e da organização, com repetição." })}
         actions={
-          gerencia ? (
+          gerencia || exportar ? (
             <>
-              <Button variant="secondary" onClick={() => abrirEditor("tarefa", null)}>
-                Nova tarefa
-              </Button>
-              <Button onClick={() => abrirEditor("evento", null)}>Novo evento</Button>
+              {exportar ? (
+                <Button variant="secondary" onClick={() => setAssinando(true)}>
+                  Assinar
+                </Button>
+              ) : null}
+              {gerencia ? (
+                <>
+                  <Button variant="secondary" onClick={() => abrirEditor("tarefa", null)}>
+                    Nova tarefa
+                  </Button>
+                  <Button onClick={() => abrirEditor("evento", null)}>Novo evento</Button>
+                </>
+              ) : null}
             </>
           ) : undefined
         }
@@ -500,6 +512,7 @@ export function CalendarioPage() {
           onDesatualizado={recarregar}
         />
       ) : null}
+      {assinando ? <AssinaturaIcal onFechar={() => setAssinando(false)} /> : null}
       {arrasto ? (
         <BottomSheet
           open

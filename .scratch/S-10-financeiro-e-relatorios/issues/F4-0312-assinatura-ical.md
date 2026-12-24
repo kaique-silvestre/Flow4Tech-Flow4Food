@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Token errado, revogado, conta desativada e organização suspensa dão a mesma resposta genérica
 - [ ] Permissão removida some do feed no acesso seguinte

@@ -13364,6 +13364,123 @@
         "x-permission": "conta-receber:baixar"
       }
     },
+    "/calendario/ical": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "obterAssinaturaIcal",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssinaturaIcalDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:exportar-ical"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "gerarAssinaturaIcal",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NovaAssinaturaIcalDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:exportar-ical"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "revogarAssinaturaIcal",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:exportar-ical"
+      }
+    },
+    "/calendario/ical/{token}": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "obterFeedIcal",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-permission": "calendario:exportar-ical"
+      }
+    },
     "/calendario": {
       "get": {
         "tags": [
@@ -23690,6 +23807,25 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AssinaturaIcalDto": {
+        "required": [
+          "existe",
+          "criadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "existe": {
+            "type": "boolean"
+          },
+          "criadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -36341,6 +36477,27 @@
             "items": {
               "$ref": "#/components/schemas/CompraPendenteDto"
             }
+          }
+        }
+      },
+      "NovaAssinaturaIcalDto": {
+        "required": [
+          "id",
+          "caminho",
+          "criadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caminho": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

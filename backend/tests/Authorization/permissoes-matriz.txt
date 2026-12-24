@@ -19,6 +19,7 @@ caixa:ver                             -                  A                  A   
 caixa:ver-todos                       -                  -                  A                  -                  A                  A                  -
 calendario:compartilhar            -                  -                  A                  -                  -                  A                  -
 calendario:concluir-tarefa            A                  A                  A                  -                  A                  A                  -
+calendario:exportar-ical            -                  -                  A                  -                  -                  A                  -
 calendario:gerenciar                  -                  -                  A                  -                  -                  A                  -
 calendario:ver                        A                  A                  A                  -                  A                  A                  -
 calendario:ver-de-outros              -                  -                  A                  -                  -                  A                  -

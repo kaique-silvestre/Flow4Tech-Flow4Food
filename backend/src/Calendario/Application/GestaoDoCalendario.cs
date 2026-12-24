@@ -27,6 +27,9 @@ public static class CalendarioPermissions
 
     /// <summary>Make an item visible to the unit or the organization.</summary>
     public const string Compartilhar = "calendario:compartilhar";
+
+    /// <summary>Generate, revoke and use the read-only iCal address of the caller (the public feed re-reads it on every access).</summary>
+    public const string ExportarIcal = "calendario:exportar-ical";
 }
 
 [AuditCatalog]
@@ -45,6 +48,10 @@ public static class CalendarioAuditActions
 
     /// <summary>A responsible person answered an invitation.</summary>
     public const string ConfirmarPresenca = "calendario:confirmar-presenca";
+
+    public const string GerarAssinaturaIcal = "calendario:gerar-assinatura-ical";
+
+    public const string RevogarAssinaturaIcal = "calendario:revogar-assinatura-ical";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api). Decides WHAT the handler may do, not whether the route runs.</summary>
@@ -293,7 +300,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         dados.LembreteMinutos is not null && (dados.Responsaveis is null || dados.Responsaveis.Count == 0) ? dados with { Responsaveis = [request.UserId] } : dados;
 
     /// <summary>Drops the personal items of other people unless the caller may see them: they never leave the server otherwise. Asks the engine only when there is one to hide.</summary>
-    private async Task<IReadOnlyList<ItemComExcecoes>> SoVisiveisAsync(IRequestContext request, IReadOnlyList<ItemComExcecoes> itens, CancellationToken ct)
+    internal async Task<IReadOnlyList<ItemComExcecoes>> SoVisiveisAsync(IRequestContext request, IReadOnlyList<ItemComExcecoes> itens, CancellationToken ct)
     {
         if (!itens.Any(i => !RegrasDoCalendario.Visivel(i.Item, request.UserId, false)))
         {

@@ -62,6 +62,7 @@ internal static class RoutePermissions
         "POST /recuperacao/redefinir",
         "GET /login/google",
         "GET /login/google/retorno",
+        "GET /calendario/ical/{token}",
     };
 
     /// <summary>

@@ -564,4 +564,47 @@ describe("calendário", () => {
     });
     expect(await screen.findByText(/movido para 30\/11\/2026/)).toBeVisible();
   });
+
+  it("shows the iCal address only once after generating, copies it and revokes", async () => {
+    const escrita = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: escrita } });
+    let existe = false;
+    stubRede(
+      base(
+        {
+          "GET /calendario/ical": () => json({ existe, criadaEm: existe ? "2026-11-27T12:00:00Z" : null }),
+          "POST /calendario/ical": () => {
+            existe = true;
+            return json(
+              { id: "i1", caminho: "/calendario/ical/segredo123", criadaEm: "2026-11-27T12:00:00Z" },
+              { status: 201 },
+            );
+          },
+          "DELETE /calendario/ical": () => {
+            existe = false;
+            return new Response(null, { status: 204 });
+          },
+        },
+        [...GERENCIAR, "calendario:exportar-ical"],
+      ),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await screen.findByRole("button", { name: "Assinar" }));
+    expect(await screen.findByText("Você ainda não tem um endereço de assinatura.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Gerar endereço" }));
+    const campo = await screen.findByLabelText("Endereço da assinatura");
+    expect(campo).toHaveValue(`${window.location.origin}/calendario/ical/segredo123`);
+    await userEvent.click(screen.getByRole("button", { name: "Copiar link" }));
+    expect(escrita).toHaveBeenCalledWith(`${window.location.origin}/calendario/ical/segredo123`);
+    await userEvent.click(screen.getByRole("button", { name: "Revogar" }));
+    await waitFor(() => expect(screen.queryByLabelText("Endereço da assinatura")).toBeNull());
+    expect(await screen.findByText("Você ainda não tem um endereço de assinatura.")).toBeVisible();
+  });
+
+  it("hides the subscription button without the permission", async () => {
+    stubRede(base());
+    await renderEm("/gestao/calendario");
+    await screen.findByRole("heading", { name: "Novembro de 2026" });
+    expect(screen.queryByRole("button", { name: "Assinar" })).toBeNull();
+  });
 });
