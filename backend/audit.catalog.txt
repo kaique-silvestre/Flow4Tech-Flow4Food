@@ -234,7 +234,9 @@ promocao:criar
 relatorio:desfazer-importacao-historico
 relatorio:exportar
 relatorio:importar-historico
+relatorio:pedir-periodo
 relatorio:reconstruir
+relatorio:reconstruir-mensais
 relatorio:resumo-destinatario-definir
 relatorio:resumo-destinatario-remover
 reserva:cancelar

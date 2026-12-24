@@ -27,3 +27,15 @@ export const recebimentoDe = (
   const a = ajustes.find((x) => x.perfilId === perfilId);
   return a === undefined ? "padrao" : a.recebe ? "recebe" : "nao-recebe";
 };
+
+/** The server's links name the API's first segment; the screens live under /gestao (the API owns /relatorios). */
+export const destinoDoAviso = (link: string) => (link.startsWith("/relatorios") ? `/gestao${link}` : link);
+
+const TIPOS: Readonly<Record<string, string>> = {
+  "conta-pagar-vence-em-breve": "Conta a pagar perto do vencimento",
+  "conta-pagar-vence-hoje": "Conta a pagar vence hoje",
+  "conta-pagar-atrasada": "Conta a pagar atrasada",
+  "relatorio-longo-pronto": "Relatório longo pronto",
+};
+
+export const rotuloDoTipo = (chave: string) => TIPOS[chave] ?? chave;

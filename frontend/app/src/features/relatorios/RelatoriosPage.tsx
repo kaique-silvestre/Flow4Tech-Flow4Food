@@ -35,8 +35,10 @@ import { api } from "../sessao/sessao";
 import { AbaCardapio } from "./AbaCardapio";
 import { AbaCustos } from "./AbaCustos";
 import { AbaDre } from "./AbaDre";
+import { AbaPeriodoLongo } from "./AbaPeriodoLongo";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
+import { AbaUnidades } from "./AbaUnidades";
 import {
   Recusado,
   useCategoriasDoFiltro,
@@ -77,7 +79,19 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
-type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "custos" | "dre" | "cardapio";
+type Aba =
+  | "vendas"
+  | "garcom"
+  | "produtos"
+  | "pico"
+  | "caixa"
+  | "perdas"
+  | "cmv"
+  | "custos"
+  | "dre"
+  | "cardapio"
+  | "periodo"
+  | "unidades";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
@@ -93,6 +107,8 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   custos: "CMV teórico × real",
   dre: "DRE",
   cardapio: "Engenharia de cardápio",
+  periodo: "Período longo",
+  unidades: "Comparativo de unidades",
 };
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
@@ -272,7 +288,7 @@ export function RelatoriosPage() {
   const faixa = useFaixa();
   const celular = faixa === "celular";
   const unidade = useContextoDaSessao()?.unidade;
-  const { dia } = rota.useSearch();
+  const { dia, pedido } = rota.useSearch();
   const navigate = rota.useNavigate();
   const queryClient = useQueryClient();
   const podeVer = permissoes.carregado && permissoes.pode("relatorio:ver-vendas");
@@ -292,9 +308,11 @@ export function RelatoriosPage() {
       podeVer && podeCustos && "custos",
       podeDre && "dre",
       podeVer && podeCustos && "cardapio",
+      podeVer && "periodo",
+      permissoes.pode("relatorio:ver-todas-unidades") && "unidades",
     ] as const
   ).filter((a): a is Aba => a !== false);
-  const [abaEscolhida, setAbaEscolhida] = useState<Aba>("vendas");
+  const [abaEscolhida, setAbaEscolhida] = useState<Aba>(pedido ? "periodo" : "vendas");
   const aba = abas.includes(abaEscolhida) ? abaEscolhida : (abas[0] ?? "vendas");
   const podeExportar = permissoes.pode("relatorio:exportar");
   const [filtrosDeVendas, setFiltrosDeVendas] = useState(SEM_FILTROS);
@@ -404,6 +422,8 @@ export function RelatoriosPage() {
             custos: "CMV teórico × real por insumo",
             dre: "DRE gerencial",
             cardapio: "Engenharia de cardápio",
+            periodo: "Período longo",
+            unidades: "Comparativo de unidades",
           }[aba],
         );
   const barraDeVendas = (relatorio: "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas") => (
@@ -476,6 +496,14 @@ export function RelatoriosPage() {
             ))}
           </TabList>
         ) : null}
+
+        <TabPanel value="periodo" className="relatorios-painel">
+          <AbaPeriodoLongo pedidoInicial={pedido} />
+        </TabPanel>
+
+        <TabPanel value="unidades" className="relatorios-painel">
+          <AbaUnidades />
+        </TabPanel>
 
         <TabPanel value="vendas" className="relatorios-painel">
           {vendas.error instanceof Recusado || historico.error instanceof Recusado ? (

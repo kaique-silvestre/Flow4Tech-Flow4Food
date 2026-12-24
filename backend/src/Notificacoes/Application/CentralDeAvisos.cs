@@ -32,6 +32,8 @@ public static class TiposDoAviso
     public const string ContaVenceHoje = TiposDeAviso.ContaVenceHoje;
 
     public const string ContaAtrasada = TiposDeAviso.ContaAtrasada;
+
+    public const string RelatorioPronto = TiposDeAviso.RelatorioPronto;
 }
 
 /// <summary>A notice of one person as the bell shows it. <c>Natureza</c>: acao or aviso.</summary>
@@ -41,8 +43,8 @@ public sealed record ContadoresDeAvisos(int Acoes, int Avisos);
 
 public sealed record ListaDeAvisos(ContadoresDeAvisos Contadores, IReadOnlyList<Aviso> Itens);
 
-/// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once.</summary>
-public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link);
+/// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once. <paramref name="SomenteUsuario"/> narrows the notice to ONE person (the one who asked for something); it never widens who may receive it.</summary>
+public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link, Guid? SomenteUsuario = null);
 
 /// <summary>
 /// The door other modules use (ADR of the center). Both calls join the unit of work in progress of <paramref name="organization"/>: they never open one. Publishing is idempotent per person, fact and kind
@@ -126,7 +128,7 @@ public sealed class CentralDeAvisos(
         var quem = await candidatos.ListarAsync(organization, pedido.UnidadeId, tipo.PermissaoParaAgir, cancellationToken);
         var ajustes = await store.AjustesAsync(organization.OrganizationId, tipo.Chave, cancellationToken);
         var agora = clock.UtcNow;
-        foreach (var destino in RegrasDeDestinatarios.Resolver(tipo, quem, ajustes))
+        foreach (var destino in RegrasDeDestinatarios.Resolver(tipo, quem, ajustes).Where(d => pedido.SomenteUsuario is null || d.UsuarioId == pedido.SomenteUsuario))
         {
             var aviso = new Aviso(EntityId.New().Value, destino.UsuarioId, pedido.UnidadeId, tipo.Chave, tipo.Area, tipo.Gravidade, destino.Natureza, ChaveDoAviso(pedido.Fato, tipo.Chave), pedido.Titulo, pedido.Texto, pedido.Link, agora, null, null);
             if (await store.InserirAsync(organization.OrganizationId, aviso, cancellationToken) && destino.Natureza == NaturezaDoAviso.Acao)

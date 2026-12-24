@@ -3,7 +3,7 @@ import { useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { Recusado, useDefinirDestinatarios, usePerfis, useTiposDeAviso } from "./dados";
-import { ajustesDe, type Recebimento, recebimentoDe } from "./rotulos";
+import { ajustesDe, type Recebimento, recebimentoDe, rotuloDoTipo } from "./rotulos";
 import "./avisos.css";
 
 type Tipo = NonNullable<ReturnType<typeof useTiposDeAviso>["data"]>[number];
@@ -15,7 +15,7 @@ function Tipo({ tipo, perfis }: { tipo: Tipo; perfis: { id: string; nome: string
   );
   return (
     <SectionCard
-      title={tipo.chave}
+      title={rotuloDoTipo(tipo.chave)}
       description={tipo.obrigatorio ? "Obrigatório: quem pode agir sempre recebe, não dá para desligar." : undefined}
       actions={<ToneBadge tone={tipo.gravidade === "critico" ? "alert" : "neutral"}>{tipo.area}</ToneBadge>}
     >

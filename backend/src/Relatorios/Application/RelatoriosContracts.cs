@@ -28,6 +28,9 @@ public static class RelatoriosPermissions
 
     /// <summary>Import the summarized sales history of the old system (daily totals with the breakdowns, F4-0254): it puts figures in the owner's reports, so it is its own permission and not a model profile's.</summary>
     public const string ImportarHistorico = "relatorio:importar-historico";
+
+    /// <summary>Compare the units of the organization side by side (F4-0307). Without it a report shows only the unit of the session.</summary>
+    public const string VerTodasUnidades = "relatorio:ver-todas-unidades";
 }
 
 [AuditCatalog]
@@ -40,6 +43,10 @@ public static class RelatoriosAuditActions
     public const string ImportarHistorico = "relatorio:importar-historico";
 
     public const string DesfazerImportacaoDoHistorico = "relatorio:desfazer-importacao-historico";
+
+    public const string PedirPeriodo = "relatorio:pedir-periodo";
+
+    public const string ReconstruirMensais = "relatorio:reconstruir-mensais";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so this module reads no profile.</summary>

@@ -45,14 +45,16 @@ export function nomeDoOperador(id: string | null, nomes: ReadonlyMap<string, str
 }
 
 /** `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
-export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: string } {
+export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: string; pedido?: string } {
   const dia = bruto["dia"];
+  const pedido = bruto["pedido"];
+  const idValido = typeof pedido === "string" && /^[0-9a-f-]{36}$/i.test(pedido) ? { pedido } : {};
   if (typeof dia !== "string" || !/^2\d{3}-\d{2}-\d{2}$/.test(dia)) {
-    return {};
+    return idValido;
   }
 
   const data = new Date(`${dia}T00:00:00Z`);
-  return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(dia) ? { dia } : {};
+  return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(dia) ? { dia, ...idValido } : idValido;
 }
 
 /** The share of `parte` in `total` as a whole percentage for a bar; never more than 100 nor less than 0. */

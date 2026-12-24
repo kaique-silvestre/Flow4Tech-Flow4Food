@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Relatório de 12 meses pelos mensais = soma dos diários (teste com dados conhecidos)
 - [ ] Pedido assíncrono: 202, progresso, aviso ao terminar, resultado só para quem pediu

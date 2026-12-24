@@ -138,6 +138,7 @@ relatorio:ver-caixa                   -                  -                  A   
 relatorio:ver-custos                  -                  -                  -                  -                  -                  A                  -
 relatorio:ver-perdas                  -                  -                  A                  -                  A                  A                  -
 relatorio:ver-resumo-do-dia           -                  -                  A                  -                  A                  A                  -
+relatorio:ver-todas-unidades          -                  -                  -                  -                  -                  A                  -
 relatorio:ver-vendas                  -                  -                  A                  -                  A                  A                  -
 reserva:chegou                        A                  -                  A                  -                  -                  A                  -
 reserva:gerenciar                     A                  -                  A                  -                  -                  A                  -

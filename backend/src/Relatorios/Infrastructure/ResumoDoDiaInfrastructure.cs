@@ -170,8 +170,8 @@ public sealed class UnidadesDoResumoDoDia(SalesUnitsDatabase unidades) : IUnidad
     public Task<IReadOnlyList<OrganizationContext>> ListarAsync(CancellationToken cancellationToken) => unidades.ListAsync(cancellationToken);
 }
 
-/// <summary>Runs the daily summary round inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one, and stopping with no round running completes at once.</summary>
-internal sealed class RodadaDoResumoDoDia(Func<GeradorDoResumoDoDia> gerador, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+/// <summary>Runs a round (the daily summary, the monthly aggregates) inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one, and stopping with no round running completes at once.</summary>
+internal sealed class RodadaEmSegundoPlano(Func<Func<CancellationToken, Task>> rodada, string nome, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _parando = new();
     private Timer? _relogio;
@@ -220,7 +220,7 @@ internal sealed class RodadaDoResumoDoDia(Func<GeradorDoResumoDoDia> gerador, IT
     {
         try
         {
-            await gerador().RodarAsync(cancellationToken);
+            await rodada()(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -228,7 +228,7 @@ internal sealed class RodadaDoResumoDoDia(Func<GeradorDoResumoDoDia> gerador, IT
         }
         catch (Exception ex)
         {
-            log.Write(LogSeverity.Error, "relatorios.resumo-do-dia.rodada-falhou", new Dictionary<string, object?> { ["erro"] = ex.GetType().Name });
+            log.Write(LogSeverity.Error, $"relatorios.{nome}.rodada-falhou", new Dictionary<string, object?> { ["erro"] = ex.GetType().Name });
         }
     }
 }

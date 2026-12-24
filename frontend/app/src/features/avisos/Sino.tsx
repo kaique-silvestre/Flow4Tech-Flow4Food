@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { usePermissoes } from "../sessao/permissoes";
 import { type Aba, useAvisos, useFluxoDeAvisos, useMarcarLidos } from "./dados";
-import { nomeDoSino, rotuloDaGravidade } from "./rotulos";
+import { destinoDoAviso, nomeDoSino, rotuloDaGravidade } from "./rotulos";
 import "./avisos.css";
 
 const hora = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -61,7 +61,7 @@ function Lista({ aba }: { aba: Aba }) {
                     marcar.mutate([a.id]);
                   }
 
-                  router.history.push(a.link ?? "/");
+                  router.history.push(destinoDoAviso(a.link ?? "/"));
                 }}
               >
                 Abrir

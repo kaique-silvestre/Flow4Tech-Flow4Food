@@ -835,7 +835,7 @@ public static class RelatoriosServiceCollectionExtensions
     /// <see cref="IDiaDoRelatorio"/> (adapted in the host).
     /// </summary>
     /// <summary><paramref name="resumoDoDia"/> is read when the host starts: how often the daily summary round runs; null leaves it off (F4-0236).</summary>
-    public static IServiceCollection AddRelatorios(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? resumoDoDia = null)
+    public static IServiceCollection AddRelatorios(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? resumoDoDia = null, Func<IServiceProvider, TimeSpan?>? agregados = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IProcessedEventStore, DatabaseProcessedEventStore>();
@@ -857,10 +857,18 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<IUnidadesDoResumo, UnidadesDoResumoDoDia>();
         services.AddSingleton<GestaoDoResumoDoDia>();
         services.AddSingleton<GeradorDoResumoDoDia>();
-        services.AddHostedService(provider => new RodadaDoResumoDoDia(
-            provider.GetRequiredService<GeradorDoResumoDoDia>,
+        services.AddHostedService(provider => new RodadaEmSegundoPlano(
+            () => provider.GetRequiredService<GeradorDoResumoDoDia>().RodarAsync,
+            "resumo-do-dia",
             provider.GetRequiredService<ITechnicalLog>(),
             () => resumoDoDia?.Invoke(provider)));
+        services.AddSingleton<IAgregadosStore, PostgresAgregadosStore>();
+        services.AddSingleton<GestaoDeAgregadosMensais>();
+        services.AddHostedService(provider => new RodadaEmSegundoPlano(
+            () => provider.GetRequiredService<GestaoDeAgregadosMensais>().RodarAsync,
+            "agregados-mensais",
+            provider.GetRequiredService<ITechnicalLog>(),
+            () => agregados?.Invoke(provider)));
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));

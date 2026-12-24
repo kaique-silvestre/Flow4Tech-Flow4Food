@@ -419,8 +419,8 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-        app.MapPost("/relatorios/reconstruir", async (RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
-                Results.Ok(await Reconstrucao(gestao, request, cancellationToken)))
+        app.MapPost("/relatorios/reconstruir", async (RequestContextAccessor request, GestaoDeRelatorios gestao, GestaoDeAgregadosMensais mensais, CancellationToken cancellationToken) =>
+                Results.Ok(await Reconstrucao(gestao, mensais, request, cancellationToken)))
             .WithName("reconstruirRelatorios")
             .RequireSession()
             .WithBodyLimit(1024)
@@ -430,9 +430,12 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status403Forbidden);
     }
 
-    private static async Task<ReconstrucaoDto> Reconstrucao(GestaoDeRelatorios gestao, RequestContextAccessor request, CancellationToken cancellationToken)
+    private static async Task<ReconstrucaoDto> Reconstrucao(GestaoDeRelatorios gestao, GestaoDeAgregadosMensais mensais, RequestContextAccessor request, CancellationToken cancellationToken)
     {
         var r = await gestao.ReconstruirAsync(request, cancellationToken);
+
+        // The months already closed are rewritten from the rebuilt days (frozen months stay as they are).
+        _ = await mensais.ReconstruirMesesQuentesAsync(request, cancellationToken);
         return new ReconstrucaoDto(r.Eventos, r.Ignorados);
     }
 

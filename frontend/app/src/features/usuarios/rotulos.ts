@@ -102,6 +102,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "relatorio:ver-caixa": "Ver o fechamento de caixa nos relatórios",
   "relatorio:ver-perdas": "Ver perdas e cortesias nos relatórios",
   "relatorio:ver-custos": "Ver custo, margem e CMV nos relatórios",
+  "relatorio:ver-todas-unidades": "Comparar as unidades nos relatórios",
   "relatorio:exportar": "Exportar relatórios em CSV",
   "relatorio:importar-historico": "Importar o histórico de vendas do sistema antigo",
   "relatorio:reconstruir": "Refazer os números dos relatórios",

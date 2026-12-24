@@ -326,6 +326,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         }
 
         await Ok(HttpMethod.Put, $"/relatorios/resumo-do-dia/destinatarios/{tenant.Operational.Id}", new { secoes = Vendas, porEmail = false });
+        await Ok(HttpMethod.Post, "/relatorios/periodo", new { de = "2025-01-01", ate = "2025-12-31" });
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
@@ -585,6 +586,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("item", "SELECT id FROM itens_comanda ORDER BY id LIMIT 1"),
             ("pagamento", "SELECT id FROM pagamentos ORDER BY id LIMIT 1"),
             ("turno", "SELECT id FROM turnos_caixa ORDER BY id LIMIT 1"),
+            ("pedido-relatorio", "SELECT id FROM relatorio_pedidos ORDER BY id LIMIT 1"),
             ("comissao-aberta", "SELECT id FROM comissoes_lancamentos WHERE situacao = 'aberta' AND tipo = 'venda' AND valor_centavos > 0 ORDER BY id LIMIT 1"),
             ("comissao-2", "SELECT id FROM comissoes_lancamentos WHERE situacao = 'aberta' AND tipo = 'venda' AND valor_centavos > 0 ORDER BY id OFFSET 1 LIMIT 1"),
             ("metodo-dinheiro", "SELECT id FROM metodos_pagamento WHERE tipo = 'dinheiro' AND ativo ORDER BY id LIMIT 1"),

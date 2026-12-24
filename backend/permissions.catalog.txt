@@ -129,6 +129,7 @@ relatorio:ver-caixa
 relatorio:ver-custos
 relatorio:ver-perdas
 relatorio:ver-resumo-do-dia
+relatorio:ver-todas-unidades
 relatorio:ver-vendas
 reserva:chegou
 reserva:gerenciar

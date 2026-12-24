@@ -126,6 +126,13 @@ builder.Services.AddRelatorios(provider =>
     var configuration = provider.GetRequiredService<IConfiguration>();
     var seconds = configuration.GetValue("Flow4Tech:Relatorios:ResumoDoDiaSegundos", 300);
     return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+},
+provider =>
+{
+    // Monthly aggregates and long reports (F4-0307): the round that closes the months that ended and prepares the requested reports runs every Flow4Tech:Relatorios:AgregadosSegundos seconds (default 60; 0 turns it off).
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Relatorios:AgregadosSegundos", 60);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
 // Low stock warnings (F4-0203): the reconciliation runs every Flow4Tech:Estoque:ReconciliacaoSegundos seconds (default 60; 0 turns it off).
 builder.Services.AddEstoque(provider =>
@@ -363,6 +370,7 @@ app.MapCompras();
 app.MapEquipe();
 app.MapComissoes();
 app.MapRelatorios();
+app.MapRelatoriosAgregados();
 app.MapDashboard();
 app.MapPainelAoVivo();
 app.MapResumoDoDia();

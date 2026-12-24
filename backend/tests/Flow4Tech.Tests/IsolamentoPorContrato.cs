@@ -143,6 +143,7 @@ internal static class Recursos
         ["contas-a-pagar"] = "conta-a-pagar",
         ["itens"] = "calendario",
         ["turnos"] = "turno",
+        ["pedidos"] = "pedido-relatorio",
         ["perfis"] = "perfil",
         ["widgets"] = "perfil",
         ["destinatarios"] = "conta",
@@ -487,6 +488,7 @@ internal static class IsolamentoRegistro
         ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
+        ("Pede um relatorio longo da unidade da sessao: o corpo traz so o periodo, nenhum registro existente; o pedido guarda a pessoa e a organizacao da sessao e so ela le o resultado (o GET do pedido tem caso proprio, provado). Prova: RelatoriosAgregadosMensaisEndpointsTests.", ["pedirRelatorioDoPeriodo"]),
         ("Marca como lidos os avisos da PROPRIA pessoa da sessao: a consulta filtra pela pessoa e a RLS pela organizacao, entao o id de um aviso de B (ou de outra pessoa) muda zero linhas e responde 0. Prova: AvisosEndpointsTests, A_notice_of_another_organization_never_shows_and_the_tabs_and_read_mark_work.", ["marcarAvisosComoLidos"]));
 
     /// <summary>Optional query parameters a route cannot answer without (it answers 400 when none is given): the plain request carries them too.</summary>

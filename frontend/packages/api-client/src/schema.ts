@@ -2820,6 +2820,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/periodo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pedirRelatorioDoPeriodo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/periodo/pedidos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPedidoDeRelatorio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/comparativo-unidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getComparativoDeUnidades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/dashboard": {
         parameters: {
             query?: never;
@@ -6019,6 +6067,13 @@ export interface components {
         ComissoesErro: {
             codigo: string;
         };
+        ComparativoDeUnidades: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            unidades: components["schemas"]["UnidadeNoComparativo"][];
+        };
         ComparativoDoResumo: {
             /** Format: int64 */
             liquidoCentavos: number | string;
@@ -6898,6 +6953,15 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        DespesaAgregada: {
+            /** Format: uuid */
+            categoriaId: string;
+            categoria: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int32 */
+            pagamentos: number | string;
+        };
         DespesaDoDreDto: {
             /** Format: uuid */
             categoriaId: string;
@@ -7103,6 +7167,18 @@ export interface components {
         EstenderHojeRequest: {
             fecha: null | string;
             motivo: null | string;
+        };
+        EstoqueAgregado: {
+            /** Format: uuid */
+            insumoId: string;
+            /** Format: double */
+            entradasQuantidade: number | string;
+            /** Format: int64 */
+            entradasCentavos: number | string;
+            /** Format: double */
+            saidasQuantidade: number | string;
+            /** Format: int64 */
+            saidasCentavos: number | string;
         };
         EstoqueCriticoDoPainel: {
             /** Format: int32 */
@@ -7325,6 +7401,12 @@ export interface components {
         };
         FinanceiroErro: {
             codigo: string;
+        };
+        FonteDoPeriodo: {
+            /** Format: int32 */
+            mesesDosAgregados: number | string;
+            /** Format: int32 */
+            diasLidos: number | string;
         };
         FormaDoResumo: {
             metodo: string;
@@ -8081,6 +8163,19 @@ export interface components {
             /** Format: int64 */
             liquidoCentavos: number | string;
         };
+        MetodoAgregado: {
+            metodo: string;
+            /** Format: int32 */
+            pagamentos: number | string;
+            /** Format: int32 */
+            estornos: number | string;
+            /** Format: int64 */
+            aplicadoCentavos: number | string;
+            /** Format: int64 */
+            estornadoCentavos: number | string;
+            /** Format: int64 */
+            gorjetaCentavos: number | string;
+        };
         MetodoDePagamentoDto: {
             /** Format: uuid */
             id: string;
@@ -8600,6 +8695,30 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: null | number | string;
         };
+        PedidoDeRelatorio: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: uuid */
+            usuarioId: string;
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            comCustos: boolean;
+            comDespesas: boolean;
+            estado: string;
+            /** Format: int32 */
+            progresso: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            prontoEm: null | string;
+            /** Format: date-time */
+            expiraEm: null | string;
+            resultado: null | components["schemas"]["PeriodoLongo"];
+        };
         PedirImpersonacaoRequest: {
             /** Format: uuid */
             contaId: null | string;
@@ -8607,6 +8726,12 @@ export interface components {
             /** Format: int32 */
             minutos: null | number | string;
             motivo: null | string;
+        };
+        PedirPeriodoRequest: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
         };
         Pendencia: {
             tipo: string;
@@ -8724,6 +8849,35 @@ export interface components {
             /** Format: int64 */
             resultadoCentavos: null | number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        PeriodoLongo: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            fonte: components["schemas"]["FonteDoPeriodo"];
+            /** Format: int32 */
+            comandasFechadas: number | string;
+            /** Format: int64 */
+            receitaBrutaCentavos: number | string;
+            /** Format: int64 */
+            estornosCentavos: number | string;
+            /** Format: int64 */
+            receitaLiquidaCentavos: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
+            porMetodo: components["schemas"]["MetodoAgregado"][];
+            produtos: components["schemas"]["ProdutoDoPeriodo"][];
+            /** Format: int64 */
+            cmvCentavos: null | number | string;
+            custoCompleto: null | boolean;
+            despesas: null | components["schemas"]["DespesaAgregada"][];
+            /** Format: int64 */
+            despesasCentavos: null | number | string;
+            estoque: null | components["schemas"]["EstoqueAgregado"][];
+            origem: components["schemas"]["OrigemDoPeriodo"];
         };
         PermissoesDoUsuarioResponse: {
             permissoes: string[];
@@ -8934,6 +9088,18 @@ export interface components {
             receitaCentavos: number | string;
             /** Format: int64 */
             cmvPontosBase: null | number | string;
+        };
+        ProdutoDoPeriodo: {
+            /** Format: uuid */
+            produtoId: string;
+            produtoNome: string;
+            /** Format: int64 */
+            quantidade: number | string;
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            custoCompleto: null | boolean;
         };
         ProdutoDto: {
             /** Format: uuid */
@@ -9668,6 +9834,21 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+        };
+        UnidadeNoComparativo: {
+            /** Format: uuid */
+            unidadeId: string;
+            nome: string;
+            /** Format: int32 */
+            comandasFechadas: number | string;
+            /** Format: int64 */
+            receitaBrutaCentavos: number | string;
+            /** Format: int64 */
+            estornosCentavos: number | string;
+            /** Format: int64 */
+            receitaLiquidaCentavos: number | string;
+            /** Format: int64 */
+            ticketMedioCentavos: null | number | string;
         };
         UnidadeRecusadaResponse: {
             codigo: string;
@@ -20477,6 +20658,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReconstrucaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pedirRelatorioDoPeriodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirPeriodoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeriodoLongo"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeRelatorio"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPedidoDeRelatorio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeRelatorio"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+        };
+    };
+    getComparativoDeUnidades: {
+        parameters: {
+            query: {
+                de: string;
+                ate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparativoDeUnidades"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
                 };
             };
             /** @description Unauthorized */
