@@ -32,6 +32,7 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { AbaCustos } from "./AbaCustos";
 import { AbaDre } from "./AbaDre";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
@@ -74,7 +75,7 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
-type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "dre";
+type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "custos" | "dre";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
@@ -87,6 +88,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   caixa: "Caixa",
   perdas: "Perdas e cortesias",
   cmv: "CMV por produto",
+  custos: "CMV teórico × real",
   dre: "DRE",
 };
 
@@ -284,6 +286,7 @@ export function RelatoriosPage() {
       podeCaixa && "caixa",
       podePerdas && "perdas",
       podeVer && "cmv",
+      podeVer && podeCustos && "custos",
       podeDre && "dre",
     ] as const
   ).filter((a): a is Aba => a !== false);
@@ -393,6 +396,7 @@ export function RelatoriosPage() {
             caixa: "Fechamento de caixa",
             perdas: "Perdas e cortesias",
             cmv: "CMV por produto",
+            custos: "CMV teórico × real por insumo",
             dre: "DRE gerencial",
           }[aba],
         );
@@ -662,6 +666,10 @@ export function RelatoriosPage() {
         <TabPanel value="cmv" className="relatorios-painel">
           {barraDePeriodo}
           <AbaCmv consulta={cmv} lista={faixa !== "computador"} verCustos={podeCustos} />
+        </TabPanel>
+
+        <TabPanel value="custos" className="relatorios-painel">
+          <AbaCustos lista={faixa !== "computador"} />
         </TabPanel>
 
         <TabPanel value="dre" className="relatorios-painel">

@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cenário conhecido (compra, vendas, perda, contagem) dá a diferença exata em quantidade e centavos
 - [ ] Perda registrada não entra na diferença não explicada

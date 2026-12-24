@@ -290,6 +290,7 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<GestaoDeContagens>();
         services.AddScoped<GestaoDeTransferencias>();
         services.AddSingleton<IBaixaStore, PostgresBaixaStore>();
+        services.AddSingleton<ILeituraDeCmvReal, PostgresLeituraDeCmvReal>();
         services.AddSingleton<GestaoDeBaixas>();
         return services;
     }

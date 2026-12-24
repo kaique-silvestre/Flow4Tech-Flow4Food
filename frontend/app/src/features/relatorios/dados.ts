@@ -354,3 +354,45 @@ export function useDre(i: Intervalo, enabled: boolean) {
     },
   });
 }
+
+/** The approved counts of the unit, newest first: the two ends of the theoretical x real comparison. */
+export function useContagensAprovadas(enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "custos", "contagens"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/estoque/contagens");
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("contagens");
+      }
+
+      return data.filter((c) => c.situacao === "aprovada");
+    },
+  });
+}
+
+/** Theoretical x real cost per supply between two approved counts (the final one may be "today"). */
+export function useCmvTeoricoXReal(inicialId: string, finalId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "custos", "teorico-x-real", inicialId, finalId],
+    enabled: enabled && inicialId !== "",
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/cmv-teorico-x-real", {
+        params: { query: { contagemInicialId: inicialId, ...(finalId ? { contagemFinalId: finalId } : {}) } },
+      });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("cmv-teorico-x-real");
+      }
+
+      return data;
+    },
+  });
+}

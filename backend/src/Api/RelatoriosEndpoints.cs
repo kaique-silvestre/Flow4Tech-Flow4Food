@@ -251,6 +251,28 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        app.MapGet("/relatorios/cmv-teorico-x-real", async (Guid? contagemInicialId, Guid? contagemFinalId, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                if (contagemInicialId is not { } inicial)
+                {
+                    return Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                var r = await gestao.CmvTeoricoXRealAsync(request, inicial, contagemFinalId, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(r.Relatorio!),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getCmvTeoricoXReal")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerCustos)
+            .Produces<CmvTeoricoXReal>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         app.MapGet("/relatorios/vendas-por-garcom", async (DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
             {
                 var r = await gestao.VendasPorGarcomAsync(request, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), cancellationToken);

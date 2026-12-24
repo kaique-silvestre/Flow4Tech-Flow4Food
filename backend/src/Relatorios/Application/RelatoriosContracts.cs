@@ -259,3 +259,36 @@ public sealed record RespostaDePico(ResultadoDoRelatorio Resultado, PicoDeVendas
 public sealed record ArquivoCsv(string Nome, string Conteudo);
 
 public sealed record RespostaDeExportacao(ResultadoDoRelatorio Resultado, ArquivoCsv? Arquivo = null);
+
+/// <summary>
+/// One item of the theoretical x real CMV (F4-0309). Without a count at an end (<c>SemContagem</c>) the figures are null: no number is better than an invented one. Quantities are in the item's base unit.
+/// Real = initial balance + entries - final balance; unexplained = real - theoretical - losses (losses and internal consumption have their own columns).
+/// </summary>
+public sealed record InsumoNoCmvReal(
+    Guid InsumoId,
+    string Nome,
+    string Categoria,
+    string? UnidadeBase,
+    bool SemContagem,
+    decimal? SaldoInicialQuantidade,
+    long? SaldoInicialCentavos,
+    decimal? EntradasQuantidade,
+    long? EntradasCentavos,
+    decimal? SaldoFinalQuantidade,
+    long? SaldoFinalCentavos,
+    decimal? TeoricoQuantidade,
+    long? TeoricoCentavos,
+    decimal? RealQuantidade,
+    long? RealCentavos,
+    decimal? PerdasQuantidade,
+    long? PerdasCentavos,
+    decimal? NaoExplicadaQuantidade,
+    long? NaoExplicadaCentavos);
+
+/// <summary>The sum of the counted items of one category (items without a count are left out).</summary>
+public sealed record CategoriaNoCmvReal(string Categoria, int Insumos, long TeoricoCentavos, long RealCentavos, long PerdasCentavos, long NaoExplicadaCentavos);
+
+/// <summary>The theoretical x real CMV of the active unit between two approved counts; with no final count (<c>Fim</c> null) the end is today's ledger balance.</summary>
+public sealed record CmvTeoricoXReal(Guid UnidadeId, Guid ContagemInicialId, Guid? ContagemFinalId, DateTimeOffset Inicio, DateTimeOffset? Fim, long TeoricoCentavos, long RealCentavos, long PerdasCentavos, long NaoExplicadaCentavos, IReadOnlyList<CategoriaNoCmvReal> Categorias, IReadOnlyList<InsumoNoCmvReal> Insumos);
+
+public sealed record RespostaDoCmvTeoricoXReal(ResultadoDoRelatorio Resultado, CmvTeoricoXReal? Relatorio = null);

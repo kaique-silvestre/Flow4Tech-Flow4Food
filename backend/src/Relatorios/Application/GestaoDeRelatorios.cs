@@ -12,7 +12,7 @@ namespace Flow4Tech.Relatorios.Application;
 /// The reports of the organization (F4-0227). The route has already asked the engine for the permission; the unit is always the session's ACTIVE one (never a client value). Reads answer from the
 /// read model only (pre-aggregated by day and unit, fed by events), so a heavy query never touches the tables the salão writes to; the rebuild is one unit of work with its audit record.
 /// </summary>
-public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IDespesasPagasStore despesas, IHistoricoLegadoStore legado, IAuditLog audit, IClock clock)
+public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore store, IReconstrutorDeRelatorios reconstrutor, IDiaDoRelatorio dias, IPermissaoDeRelatorios permissoes, IInsumoStore insumos, ICategoriasDoRelatorio categorias, INomesDeContas nomes, IDespesasPagasStore despesas, IHistoricoLegadoStore legado, ILeituraDeCmvReal cmvReal, IAuditLog audit, IClock clock)
 {
     /// <summary>The sales of one operating day (the current one when <paramref name="dia"/> is null) of the active unit.</summary>
     public Task<RespostaDeVendas> VendasDoDiaAsync(IRequestContext request, DateOnly? dia, Guid? operadorId, string? metodo, CancellationToken cancellationToken = default)
@@ -187,6 +187,47 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
                     ? new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, custo, RegrasDeRelatorio.MargemCentavos(receita, custo, completo), completo ? RegrasDeRelatorio.CmvEmPontosBase(custo, receita) : null, produtos, origem)
                     : new CmvPorProduto(filtro.De, filtro.Ate, filtro.UnidadeId, receita, null, null, null, produtos, origem);
                 return new RespostaDeCmv(ResultadoDoRelatorio.Ok, resumo);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The CMV theoretical x real per item between two approved counts of the active unit (the end is today when there is no final count). The route asked for <c>relatorio:ver-custos</c>.</summary>
+    public Task<RespostaDoCmvTeoricoXReal> CmvTeoricoXRealAsync(IRequestContext request, Guid contagemInicialId, Guid? contagemFinalId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var org = request.Organization;
+                if (await cmvReal.LerAsync(org.OrganizationId, org.UnitId, contagemInicialId, contagemFinalId, ct) is not { } leitura)
+                {
+                    return new RespostaDoCmvTeoricoXReal(ResultadoDoRelatorio.Invalido);
+                }
+
+                var catalogo = (await insumos.ListarAsync(org.OrganizationId, ct)).ToDictionary(i => i.Id);
+                var linhas = leitura.Linhas
+                    .Select(l =>
+                    {
+                        var insumo = catalogo.GetValueOrDefault(l.InsumoId);
+                        var (nome, categoria, unidade) = (insumo?.Nome ?? "", insumo?.Categoria ?? "", insumo?.UnidadeBase);
+                        if (!l.ComContagemInicial || !l.ComContagemFinal)
+                        {
+                            return new InsumoNoCmvReal(l.InsumoId, nome, categoria, unidade, true, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                        }
+
+                        var r = RegrasDeCmvReal.Calcular(new BaseDoCmvReal(l.SaldoInicialQuantidade, l.SaldoInicialCentavos, l.EntradasQuantidade, l.EntradasCentavos, l.SaldoFinalQuantidade, l.SaldoFinalCentavos, l.TeoricoQuantidade, l.TeoricoCentavos, l.PerdasQuantidade, l.PerdasCentavos));
+                        return new InsumoNoCmvReal(l.InsumoId, nome, categoria, unidade, false, l.SaldoInicialQuantidade, l.SaldoInicialCentavos, l.EntradasQuantidade, l.EntradasCentavos, l.SaldoFinalQuantidade, l.SaldoFinalCentavos, l.TeoricoQuantidade, l.TeoricoCentavos, r.RealQuantidade, r.RealCentavos, l.PerdasQuantidade, l.PerdasCentavos, r.NaoExplicadaQuantidade, r.NaoExplicadaCentavos);
+                    })
+                    .OrderBy(i => i.SemContagem).ThenBy(i => i.Nome, StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.InsumoId)
+                    .ToList();
+                var contados = linhas.Where(i => !i.SemContagem).ToList();
+                var categorias = contados
+                    .GroupBy(i => i.Categoria)
+                    .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(g => new CategoriaNoCmvReal(g.Key, g.Count(), g.Sum(i => i.TeoricoCentavos!.Value), g.Sum(i => i.RealCentavos!.Value), g.Sum(i => i.PerdasCentavos!.Value), g.Sum(i => i.NaoExplicadaCentavos!.Value)))
+                    .ToList();
+                return new RespostaDoCmvTeoricoXReal(ResultadoDoRelatorio.Ok, new CmvTeoricoXReal(org.UnitId, contagemInicialId, contagemFinalId, leitura.Inicio, leitura.Fim, categorias.Sum(c => c.TeoricoCentavos), categorias.Sum(c => c.RealCentavos), categorias.Sum(c => c.PerdasCentavos), categorias.Sum(c => c.NaoExplicadaCentavos), categorias, linhas));
             },
             cancellationToken);
     }

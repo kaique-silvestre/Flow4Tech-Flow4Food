@@ -2676,6 +2676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/cmv-teorico-x-real": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCmvTeoricoXReal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/vendas-por-garcom": {
         parameters: {
             query?: never;
@@ -5540,6 +5556,19 @@ export interface components {
             /** Format: uuid */
             categoriaPaiId: null | string;
         };
+        CategoriaNoCmvReal: {
+            categoria: string;
+            /** Format: int32 */
+            insumos: number | string;
+            /** Format: int64 */
+            teoricoCentavos: number | string;
+            /** Format: int64 */
+            realCentavos: number | string;
+            /** Format: int64 */
+            perdasCentavos: number | string;
+            /** Format: int64 */
+            naoExplicadaCentavos: number | string;
+        };
         CelulaDePicoDto: {
             /** Format: int32 */
             diaDaSemana: number | string;
@@ -5621,6 +5650,28 @@ export interface components {
             cmvPontosBase: null | number | string;
             produtos: components["schemas"]["CmvDoProdutoDto"][];
             origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        CmvTeoricoXReal: {
+            /** Format: uuid */
+            unidadeId: string;
+            /** Format: uuid */
+            contagemInicialId: string;
+            /** Format: uuid */
+            contagemFinalId: null | string;
+            /** Format: date-time */
+            inicio: string;
+            /** Format: date-time */
+            fim: null | string;
+            /** Format: int64 */
+            teoricoCentavos: number | string;
+            /** Format: int64 */
+            realCentavos: number | string;
+            /** Format: int64 */
+            perdasCentavos: number | string;
+            /** Format: int64 */
+            naoExplicadaCentavos: number | string;
+            categorias: components["schemas"]["CategoriaNoCmvReal"][];
+            insumos: components["schemas"]["InsumoNoCmvReal"][];
         };
         CobrancaLinhaResponse: {
             /** Format: uuid */
@@ -7307,6 +7358,42 @@ export interface components {
             embalagens: components["schemas"]["EmbalagemDto"][];
             custo: null | components["schemas"]["CustoDoInsumoDto"];
             saldo: null | components["schemas"]["SaldoDoInsumoDto"];
+        };
+        InsumoNoCmvReal: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            categoria: string;
+            unidadeBase: null | string;
+            semContagem: boolean;
+            /** Format: double */
+            saldoInicialQuantidade: null | number | string;
+            /** Format: int64 */
+            saldoInicialCentavos: null | number | string;
+            /** Format: double */
+            entradasQuantidade: null | number | string;
+            /** Format: int64 */
+            entradasCentavos: null | number | string;
+            /** Format: double */
+            saldoFinalQuantidade: null | number | string;
+            /** Format: int64 */
+            saldoFinalCentavos: null | number | string;
+            /** Format: double */
+            teoricoQuantidade: null | number | string;
+            /** Format: int64 */
+            teoricoCentavos: null | number | string;
+            /** Format: double */
+            realQuantidade: null | number | string;
+            /** Format: int64 */
+            realCentavos: null | number | string;
+            /** Format: double */
+            perdasQuantidade: null | number | string;
+            /** Format: int64 */
+            perdasCentavos: null | number | string;
+            /** Format: double */
+            naoExplicadaQuantidade: null | number | string;
+            /** Format: int64 */
+            naoExplicadaCentavos: null | number | string;
         };
         InventarioAbertoDto: {
             /** Format: uuid */
@@ -19742,6 +19829,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmvPorProdutoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCmvTeoricoXReal: {
+        parameters: {
+            query?: {
+                contagemInicialId?: string;
+                contagemFinalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmvTeoricoXReal"];
                 };
             };
             /** @description Bad Request */
