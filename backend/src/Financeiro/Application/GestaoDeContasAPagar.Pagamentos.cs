@@ -54,6 +54,11 @@ public sealed partial class GestaoDeContasAPagar
                     await store.InserirPagamentoAsync(org.OrganizationId, pagamento, ct);
                     var situacao = pago == antes.ValorCentavos ? ContaAPagar.Paga : ContaAPagar.Aberta;
                     await store.AtualizarSaldoAsync(org.OrganizationId, id, pago, situacao, agora, ct);
+                    if (situacao == ContaAPagar.Paga)
+                    {
+                        await avisos.ResolverAsync(org, AvisosDeVencimento.FatoDaConta(id), ct);
+                    }
+
                     await audit.RecordAsync(
                         request,
                         new AuditEntry

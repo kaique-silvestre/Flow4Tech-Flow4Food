@@ -1,3 +1,5 @@
+notificacao:destinatarios-definir     -                  -                  -                  -                  -                  A                  -
+notificacao:ver-proprios              A                  A                  A                  A                  A                  A                  A
 # Matriz de permissoes dos perfis de fabrica (F4-0249). Arquivo revisado e versionado: NAO e gerado do codigo.
 # Fonte de verdade esperada; o teste MatrizDePermissoesIntegrationTests confere cada celula contra o motor de autorizacao
 # (PostgreSQL real, regras persistidas) e o catalogo permissions.catalog.txt. Mudou um perfil ou entrou permissao nova: edite aqui.

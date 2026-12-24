@@ -7,11 +7,12 @@
   "Caixa": [],
   "Estoque": ["Cardapio"],
   "Compras": ["Estoque", "Cardapio"],
-  "Financeiro": ["Compras", "Cardapio"],
+  "Financeiro": ["Compras", "Cardapio", "Notificacoes"],
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": ["Cardapio"],
   "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"],
   "Equipe": ["Organizacao", "Financeiro", "Comandas", "Pagamentos", "Cardapio"],
   "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque", "Compras", "Financeiro", "Equipe", "Cardapio"],
-  "Calendario": ["Organizacao", "Financeiro", "Compras"]
+  "Calendario": ["Organizacao", "Financeiro", "Compras"],
+  "Notificacoes": []
 }

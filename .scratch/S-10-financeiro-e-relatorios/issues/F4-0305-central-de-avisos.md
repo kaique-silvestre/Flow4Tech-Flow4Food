@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Vencimento dispara uma vez por transição; pagar a conta resolve a Ação para todos
 - [ ] Quem não pode pagar não recebe a Ação

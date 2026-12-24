@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Application/Flow4Tech.Notificacoes.Application.csproj" />
+  </ItemGroup>
+</Project>

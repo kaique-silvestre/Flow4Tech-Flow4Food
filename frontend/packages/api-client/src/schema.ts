@@ -3204,6 +3204,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAvisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avisos/lidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["marcarAvisosComoLidos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avisos/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamAvisos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avisos/destinatarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDestinatariosDeAvisos"];
+        put: operations["definirDestinatariosDeAviso"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -5085,6 +5149,11 @@ export interface components {
             /** Format: date-time */
             criadoEm: string;
         };
+        AjusteDeDestinatarioDto: {
+            /** Format: uuid */
+            perfilId: string;
+            recebe: boolean;
+        };
         AlterarCategoriaRequest: {
             nome: null | string;
             ativa: boolean;
@@ -5445,6 +5514,28 @@ export interface components {
             limite: number | string;
             /** Format: date-time */
             desde: string;
+        };
+        AvisoDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            area: string;
+            gravidade: string;
+            natureza: string;
+            titulo: string;
+            texto: string;
+            link: null | string;
+            /** Format: date-time */
+            criadoEm: string;
+            lida: boolean;
+            resolvida: boolean;
+        };
+        AvisosErro: {
+            codigo: string;
+        };
+        AvisosMarcadosDto: {
+            /** Format: int32 */
+            marcados: number | string;
         };
         BaixaDto: {
             /** Format: uuid */
@@ -6225,6 +6316,12 @@ export interface components {
             disponivelCentavos: number | string;
             lancamentos: components["schemas"]["LancamentoDeFiadoDto"][];
         };
+        ContadoresDeAvisosDto: {
+            /** Format: int32 */
+            acoes: number | string;
+            /** Format: int32 */
+            avisos: number | string;
+        };
         ContaDto: {
             /** Format: int64 */
             consumoCentavos: number | string;
@@ -6700,6 +6797,10 @@ export interface components {
             secoes: string[];
             porEmail: boolean;
         };
+        DefinirDestinatariosDeAvisoRequest: {
+            tipo: string;
+            perfis: components["schemas"]["AjusteDeDestinatarioDto"][];
+        };
         DefinirDonoRequest: {
             dono: boolean;
             motivo: null | string;
@@ -6798,6 +6899,9 @@ export interface components {
             porEmail: boolean;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        DestinatariosDeAvisosDto: {
+            tipos: components["schemas"]["TipoDeAvisoDto"][];
         };
         DestinatariosDoResumo: {
             secoes: string[];
@@ -7868,6 +7972,10 @@ export interface components {
             /** Format: int64 */
             liquidoCentavos: number | string;
         };
+        ListaDeAvisosDto: {
+            contadores: components["schemas"]["ContadoresDeAvisosDto"];
+            itens: components["schemas"]["AvisoDto"][];
+        };
         ListaDeComissoesDto: {
             lancamentos: components["schemas"]["LancamentoDeComissaoDto"][];
             resumo: components["schemas"]["ResumoDoGarcomDto"][];
@@ -7892,6 +8000,9 @@ export interface components {
         MapaDeMesasDto: {
             areas: components["schemas"]["AreaNoMapaDto"][];
             semArea: components["schemas"]["MesaNoMapaDto"][];
+        };
+        MarcarAvisosLidosRequest: {
+            ids?: null | string[];
         };
         MatrizDeFuncionalidadesResponse: {
             catalogo: components["schemas"]["CatalogoItemResponse"][];
@@ -9326,6 +9437,13 @@ export interface components {
         };
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
+        };
+        TipoDeAvisoDto: {
+            chave: string;
+            area: string;
+            gravidade: string;
+            obrigatorio: boolean;
+            ajustes: components["schemas"]["AjusteDeDestinatarioDto"][];
         };
         TotaisDeContasDto: {
             /** Format: int32 */
@@ -22038,6 +22156,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    listAvisos: {
+        parameters: {
+            query?: {
+                aba?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeAvisosDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    marcarAvisosComoLidos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcarAvisosLidosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosMarcadosDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    streamAvisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listDestinatariosDeAvisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinatariosDeAvisosDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirDestinatariosDeAviso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirDestinatariosDeAvisoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinatariosDeAvisosDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosErro"];
                 };
             };
         };

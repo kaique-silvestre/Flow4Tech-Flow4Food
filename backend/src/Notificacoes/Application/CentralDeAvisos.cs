@@ -1,0 +1,241 @@
+using System.Text.Json.Nodes;
+using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Kernel.Authorization;
+using Flow4Tech.Notificacoes.Domain;
+
+namespace Flow4Tech.Notificacoes.Application;
+
+[PermissionCatalog]
+public static class NotificacoesPermissions
+{
+    /// <summary>See and mark as read the person's own notices (the bell). Every account has it.</summary>
+    public const string VerProprios = "notificacao:ver-proprios";
+
+    /// <summary>Choose, per profile, who receives each kind of notice (the mandatory kinds stay locked).</summary>
+    public const string DestinatariosDefinir = "notificacao:destinatarios-definir";
+}
+
+[AuditCatalog]
+public static class NotificacoesAuditActions
+{
+    public const string DestinatariosDefinir = "notificacao:destinatarios-definir";
+
+    public const string MarcarLida = "notificacao:marcar-lida";
+}
+
+/// <summary>The kinds other modules raise (the catalog itself is in the Domain; modules name a kind only through here).</summary>
+public static class TiposDoAviso
+{
+    public const string ContaVenceEmBreve = TiposDeAviso.ContaVenceEmBreve;
+
+    public const string ContaVenceHoje = TiposDeAviso.ContaVenceHoje;
+
+    public const string ContaAtrasada = TiposDeAviso.ContaAtrasada;
+}
+
+/// <summary>A notice of one person as the bell shows it. <c>Natureza</c>: acao or aviso.</summary>
+public sealed record Aviso(Guid Id, Guid UsuarioId, Guid? UnidadeId, string Tipo, string Area, string Gravidade, string Natureza, string Chave, string Titulo, string Texto, string? Link, DateTimeOffset CriadoEm, DateTimeOffset? LidaEm, DateTimeOffset? ResolvidaEm);
+
+public sealed record ContadoresDeAvisos(int Acoes, int Avisos);
+
+public sealed record ListaDeAvisos(ContadoresDeAvisos Contadores, IReadOnlyList<Aviso> Itens);
+
+/// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once.</summary>
+public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link);
+
+/// <summary>
+/// The door other modules use (ADR of the center). Both calls join the unit of work in progress of <paramref name="organization"/>: they never open one. Publishing is idempotent per person, fact and kind
+/// (a repeated call, a restart of the round, two servers: still one notice).
+/// </summary>
+public interface IAvisos
+{
+    Task PublicarAsync(OrganizationContext organization, PedidoDeAviso pedido, CancellationToken cancellationToken);
+
+    /// <summary>The fact is settled (the bill was paid or cancelled): every open Action about it is resolved for everybody. <paramref name="manterTipo"/> keeps the Action of that kind open (the stage that just superseded the others).</summary>
+    Task ResolverAsync(OrganizationContext organization, string fato, CancellationToken cancellationToken, string? manterTipo = null);
+}
+
+/// <summary>Port: the people who may be told about something in a unit. The host adapts the authorization engine (who may do <paramref name="permissaoParaAgir"/> there). Runs inside the unit of work in progress.</summary>
+public interface ICandidatosAoAviso
+{
+    Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: the e-mail channel. Best effort: false when the person has no usable address or the provider failed. The subject and body are built by the center and carry no sensitive data.</summary>
+public interface IEmailDeAviso
+{
+    Task<bool> EnviarAsync(OrganizationContext organization, Guid usuarioId, string assunto, string texto, CancellationToken cancellationToken);
+}
+
+public interface IAvisoStore
+{
+    /// <summary>False when the person already has this notice (same key).</summary>
+    Task<bool> InserirAsync(Guid organizationId, Aviso aviso, CancellationToken cancellationToken);
+
+    Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken);
+
+    Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken);
+
+    /// <summary>Marks as read the person's own notices (the given ones, or all when <paramref name="ids"/> is null); only unread ones count.</summary>
+    Task<int> MarcarLidosAsync(Guid organizationId, Guid usuarioId, IReadOnlyCollection<Guid>? ids, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AjusteDeDestinatario>> AjustesAsync(Guid organizationId, string tipo, CancellationToken cancellationToken);
+
+    /// <summary>True when every profile exists in the organization.</summary>
+    Task<bool> PerfisExistemAsync(Guid organizationId, IReadOnlyCollection<Guid> perfis, CancellationToken cancellationToken);
+
+    Task SubstituirAjustesAsync(Guid organizationId, string tipo, IReadOnlyList<AjusteDeDestinatario> ajustes, Guid por, DateTimeOffset now, CancellationToken cancellationToken);
+}
+
+public enum ResultadoDosAvisos
+{
+    Ok,
+
+    TipoInvalido,
+
+    /// <summary>The kind is mandatory: its recipients cannot be adjusted.</summary>
+    Obrigatorio,
+
+    PerfilInexistente,
+}
+
+public sealed record TipoComAjustes(string Chave, string Area, string Gravidade, bool Obrigatorio, IReadOnlyList<AjusteDeDestinatario> Ajustes);
+
+public sealed record RespostaDosAvisos(ResultadoDosAvisos Resultado, IReadOnlyList<TipoComAjustes>? Tipos = null);
+
+public sealed class CentralDeAvisos(
+    IUnitOfWork unitOfWork,
+    IAvisoStore store,
+    ICandidatosAoAviso candidatos,
+    IEmailDeAviso email,
+    IAuditLog audit,
+    IClock clock) : IAvisos
+{
+    public const int LimiteDaLista = 100;
+
+    private const string TextoDoEmail = "Há um novo aviso para você na central do Flow4Tech. Entre no sistema para ver os detalhes.";
+
+    public async Task PublicarAsync(OrganizationContext organization, PedidoDeAviso pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentNullException.ThrowIfNull(pedido);
+        var tipo = TiposDeAviso.Achar(pedido.Tipo) ?? throw new ArgumentException("Unknown notice kind.", nameof(pedido));
+        var quem = await candidatos.ListarAsync(organization, pedido.UnidadeId, tipo.PermissaoParaAgir, cancellationToken);
+        var ajustes = await store.AjustesAsync(organization.OrganizationId, tipo.Chave, cancellationToken);
+        var agora = clock.UtcNow;
+        foreach (var destino in RegrasDeDestinatarios.Resolver(tipo, quem, ajustes))
+        {
+            var aviso = new Aviso(EntityId.New().Value, destino.UsuarioId, pedido.UnidadeId, tipo.Chave, tipo.Area, tipo.Gravidade, destino.Natureza, ChaveDoAviso(pedido.Fato, tipo.Chave), pedido.Titulo, pedido.Texto, pedido.Link, agora, null, null);
+            if (await store.InserirAsync(organization.OrganizationId, aviso, cancellationToken) && destino.Natureza == NaturezaDoAviso.Acao)
+            {
+                _ = await email.EnviarAsync(organization, destino.UsuarioId, tipo.AssuntoDoEmail, TextoDoEmail, cancellationToken);
+            }
+        }
+    }
+
+    public Task ResolverAsync(OrganizationContext organization, string fato, CancellationToken cancellationToken, string? manterTipo = null)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return store.ResolverAsync(organization.OrganizationId, fato, manterTipo, clock.UtcNow, cancellationToken);
+    }
+
+    /// <summary>The bell of the caller: the counters and the notices of one tab (acoes, avisos; anything else = both), newest first, open Actions before resolved ones.</summary>
+    public Task<ListaDeAvisos> ListarAsync(IRequestContext request, string? aba, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var natureza = aba switch
+        {
+            "acoes" => NaturezaDoAviso.Acao,
+            "avisos" => NaturezaDoAviso.Aviso,
+            _ => null,
+        };
+        var org = request.Organization.OrganizationId;
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => new ListaDeAvisos(await store.ContarAsync(org, request.UserId, ct), await store.ListarAsync(org, request.UserId, natureza, LimiteDaLista, ct)),
+            cancellationToken);
+    }
+
+    public Task<ContadoresDeAvisos> ContarAsync(IRequestContext request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, ct => store.ContarAsync(request.Organization.OrganizationId, request.UserId, ct), cancellationToken);
+    }
+
+    /// <summary>Marks as read the caller's own notices (<paramref name="ids"/> null = all). Another person's id changes nothing. Returns how many changed.</summary>
+    public Task<int> MarcarLidosAsync(IRequestContext request, IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var n = await store.MarcarLidosAsync(request.Organization.OrganizationId, request.UserId, ids, clock.UtcNow, ct);
+                if (n > 0)
+                {
+                    await audit.RecordAsync(request, new AuditEntry { Action = NotificacoesAuditActions.MarcarLida, ObjectType = "aviso", ObjectId = request.UserId.ToString("D"), After = new JsonObject { ["quantidade"] = n } }, ct);
+                }
+
+                return n;
+            },
+            cancellationToken);
+    }
+
+    public Task<RespostaDosAvisos> DestinatariosAsync(IRequestContext request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, async ct => new RespostaDosAvisos(ResultadoDosAvisos.Ok, await TiposAsync(request, ct)), cancellationToken);
+    }
+
+    public Task<RespostaDosAvisos> DefinirDestinatariosAsync(IRequestContext request, string? tipo, IReadOnlyList<AjusteDeDestinatario> ajustes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(ajustes);
+        if (TiposDeAviso.Achar(tipo) is not { } t)
+        {
+            return Task.FromResult(new RespostaDosAvisos(ResultadoDosAvisos.TipoInvalido));
+        }
+
+        if (t.Obrigatorio)
+        {
+            return Task.FromResult(new RespostaDosAvisos(ResultadoDosAvisos.Obrigatorio));
+        }
+
+        var unicos = ajustes.GroupBy(a => a.PerfilId).Select(g => g.Last()).ToList();
+        var org = request.Organization.OrganizationId;
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (!await store.PerfisExistemAsync(org, [.. unicos.Select(a => a.PerfilId)], ct))
+                {
+                    return new RespostaDosAvisos(ResultadoDosAvisos.PerfilInexistente);
+                }
+
+                var antes = await store.AjustesAsync(org, t.Chave, ct);
+                await store.SubstituirAjustesAsync(org, t.Chave, unicos, request.UserId, clock.UtcNow, ct);
+                await audit.RecordAsync(request, new AuditEntry { Action = NotificacoesAuditActions.DestinatariosDefinir, ObjectType = "aviso-tipo", ObjectId = t.Chave, Before = Retrato(antes), After = Retrato(unicos) }, ct);
+                return new RespostaDosAvisos(ResultadoDosAvisos.Ok, await TiposAsync(request, ct));
+            },
+            cancellationToken);
+    }
+
+    private static string ChaveDoAviso(string fato, string tipo) => $"{fato}|{tipo}";
+
+    private static JsonObject Retrato(IReadOnlyList<AjusteDeDestinatario> ajustes) =>
+        new() { ["ajustes"] = new JsonArray([.. ajustes.OrderBy(a => a.PerfilId).Select(a => (JsonNode)new JsonObject { ["perfil"] = a.PerfilId.ToString("D"), ["recebe"] = a.Recebe })]) };
+
+    private async Task<IReadOnlyList<TipoComAjustes>> TiposAsync(IRequestContext request, CancellationToken ct)
+    {
+        var lista = new List<TipoComAjustes>();
+        foreach (var t in TiposDeAviso.Todos)
+        {
+            lista.Add(new TipoComAjustes(t.Chave, t.Area, t.Gravidade, t.Obrigatorio, await store.AjustesAsync(request.Organization.OrganizationId, t.Chave, ct)));
+        }
+
+        return lista;
+    }
+}

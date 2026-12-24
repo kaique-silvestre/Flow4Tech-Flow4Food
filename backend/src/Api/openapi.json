@@ -13071,6 +13071,188 @@
         "x-permission": "calendario:concluir-tarefa"
       }
     },
+    "/avisos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listAvisos",
+        "parameters": [
+          {
+            "name": "aba",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDeAvisosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "notificacao:ver-proprios"
+      }
+    },
+    "/avisos/lidos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "marcarAvisosComoLidos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarcarAvisosLidosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosMarcadosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "notificacao:ver-proprios"
+      }
+    },
+    "/avisos/fluxo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "streamAvisos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "notificacao:ver-proprios"
+      }
+    },
+    "/avisos/destinatarios": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listDestinatariosDeAvisos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinatariosDeAvisosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "notificacao:destinatarios-definir"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirDestinatariosDeAviso",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirDestinatariosDeAvisoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinatariosDeAvisosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "notificacao:destinatarios-definir"
+      }
+    },
     "/estoque/importacao/modelo": {
       "get": {
         "tags": [
@@ -20749,6 +20931,22 @@
           }
         }
       },
+      "AjusteDeDestinatarioDto": {
+        "required": [
+          "perfilId",
+          "recebe"
+        ],
+        "type": "object",
+        "properties": {
+          "perfilId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recebe": {
+            "type": "boolean"
+          }
+        }
+      },
       "AlterarCategoriaRequest": {
         "required": [
           "nome",
@@ -22316,6 +22514,89 @@
           "desde": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AvisoDto": {
+        "required": [
+          "id",
+          "tipo",
+          "area",
+          "gravidade",
+          "natureza",
+          "titulo",
+          "texto",
+          "link",
+          "criadoEm",
+          "lida",
+          "resolvida"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "gravidade": {
+            "type": "string"
+          },
+          "natureza": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lida": {
+            "type": "boolean"
+          },
+          "resolvida": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AvisosErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "AvisosMarcadosDto": {
+        "required": [
+          "marcados"
+        ],
+        "type": "object",
+        "properties": {
+          "marcados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -25520,6 +25801,31 @@
           }
         }
       },
+      "ContadoresDeAvisosDto": {
+        "required": [
+          "acoes",
+          "avisos"
+        ],
+        "type": "object",
+        "properties": {
+          "acoes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avisos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ContaDto": {
         "required": [
           "consumoCentavos",
@@ -27689,6 +27995,24 @@
           }
         }
       },
+      "DefinirDestinatariosDeAvisoRequest": {
+        "required": [
+          "tipo",
+          "perfis"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "perfis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AjusteDeDestinatarioDto"
+            }
+          }
+        }
+      },
       "DefinirDonoRequest": {
         "required": [
           "dono",
@@ -28098,6 +28422,20 @@
           "atualizadoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DestinatariosDeAvisosDto": {
+        "required": [
+          "tipos"
+        ],
+        "type": "object",
+        "properties": {
+          "tipos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TipoDeAvisoDto"
+            }
           }
         }
       },
@@ -32489,6 +32827,24 @@
           }
         }
       },
+      "ListaDeAvisosDto": {
+        "required": [
+          "contadores",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "contadores": {
+            "$ref": "#/components/schemas/ContadoresDeAvisosDto"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvisoDto"
+            }
+          }
+        }
+      },
       "ListaDeComissoesDto": {
         "required": [
           "lancamentos",
@@ -32611,6 +32967,21 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MesaNoMapaDto"
+            }
+          }
+        }
+      },
+      "MarcarAvisosLidosRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -38707,6 +39078,36 @@
             ],
             "items": {
               "$ref": "#/components/schemas/RegraDto"
+            }
+          }
+        }
+      },
+      "TipoDeAvisoDto": {
+        "required": [
+          "chave",
+          "area",
+          "gravidade",
+          "obrigatorio",
+          "ajustes"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "gravidade": {
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          },
+          "ajustes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AjusteDeDestinatarioDto"
             }
           }
         }

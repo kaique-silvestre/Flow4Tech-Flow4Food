@@ -1,0 +1,199 @@
+/* The bell and the panel (prototype: .nbell, .np). Tokens only; the tabs are the design system's. */
+.avs {
+  position: relative;
+}
+
+.avs-sino {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+
+.avs-sino svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.avs-sino:hover {
+  filter: brightness(0.92);
+}
+
+.avs-sino:active {
+  filter: brightness(0.85);
+}
+
+.avs-sino:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.avs-sino[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+
+.avs-n {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+  background: var(--alert);
+  color: #fff;
+  font: 700 11px / 1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.avs-n[data-ponto] {
+  top: 0;
+  right: 0;
+  min-width: 12px;
+  height: 12px;
+  padding: 0;
+  background: #fff;
+  border-color: var(--brand);
+}
+
+.avs-painel {
+  position: fixed;
+  top: 58px;
+  right: 16px;
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(640px, calc(100dvh - 80px));
+  overflow: auto;
+  background: var(--card);
+  color: var(--ink);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--r-card);
+  box-shadow: 0 16px 48px rgb(15 23 42 / 0.22);
+}
+
+.avs-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px 4px;
+}
+
+.avs-cab h2 {
+  flex: 1;
+  margin: 0;
+  font: 600 18px / 1.2 var(--serif);
+}
+
+.avs-todas {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--brand);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.avs-todas:hover {
+  background: var(--hover);
+}
+
+.avs-todas:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.avs-c {
+  font-variant-numeric: tabular-nums;
+}
+
+.avs-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.avs-item {
+  position: relative;
+  padding: 12px 18px;
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.avs-item[data-nao-lida]::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.avs-item[data-resolvida] {
+  opacity: 0.7;
+}
+
+.avs-item p {
+  margin: 0;
+}
+
+.avs-titulo {
+  font-weight: 600;
+}
+
+.avs-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.avs-meta [data-gravidade="critico"] {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.avs-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.avs-dest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-6);
+  min-width: 0;
+}
+
+.avs-linhas {
+  display: grid;
+  gap: var(--f4-space-3);
+  margin: 0 0 var(--f4-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .avs-linhas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.avs-rodape {
+  padding: 8px 18px 12px;
+}

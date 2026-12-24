@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Notificacoes.Application;
 
 namespace Flow4Tech.Financeiro.Application;
 
@@ -16,7 +17,8 @@ public sealed partial class GestaoDeContasAPagar(
     ICategoriaDeDespesaStore categorias,
     IDecisaoDePagamento decisao,
     IAuditLog audit,
-    IClock clock)
+    IClock clock,
+    IAvisos avisos)
 {
     public Task<ListaDeContas> ListarAsync(IRequestContext request, FiltroDeContas? filtro = null, CancellationToken cancellationToken = default)
     {
@@ -165,6 +167,7 @@ public sealed partial class GestaoDeContasAPagar(
 
                 var agora = clock.UtcNow;
                 await store.CancelarAsync(org.OrganizationId, id, new CancelamentoDaConta(texto, request.UserId, agora), ct);
+                await avisos.ResolverAsync(org, AvisosDeVencimento.FatoDaConta(id), ct);
                 await audit.RecordAsync(
                     request,
                     new AuditEntry

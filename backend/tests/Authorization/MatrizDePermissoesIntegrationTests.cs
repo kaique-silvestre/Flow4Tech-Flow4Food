@@ -260,6 +260,6 @@ public sealed class MatrizDePermissoesIntegrationTests(PostgresFixture postgres)
         }
 
         // What concerns only the account itself is the whole of what it holds.
-        Assert.Equal(6, matrix.Count(r => r.Value["conta"].Allowed));
+        Assert.Equal(7, matrix.Count(r => r.Value["conta"].Allowed));
     }
 }

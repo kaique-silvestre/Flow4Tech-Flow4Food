@@ -15,6 +15,8 @@ using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Cardapio.Infrastructure;
 using Flow4Tech.Calendario.Application;
 using Flow4Tech.Calendario.Infrastructure;
+using Flow4Tech.Notificacoes.Application;
+using Flow4Tech.Notificacoes.Infrastructure;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Infrastructure;
 using Flow4Tech.Equipe.Application;
@@ -141,7 +143,17 @@ builder.Services.AddSingleton<ICategoriasDoRelatorio>(provider => provider.GetRe
 builder.Services.AddSingleton<INomesDeContas>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
 builder.Services.AddSingleton<IPerfisDoDashboard, PerfisDoDashboardDaConta>();
 builder.Services.AddSingleton<IHoraLocalDoRelatorio, HoraLocalDoRelatorioDaAgenda>();
+builder.Services.AddNotificacoes();
+builder.Services.AddSingleton<ICandidatosAoAviso, CandidatosAoAvisoDaOrganizacao>();
+builder.Services.AddSingleton<IEmailDeAviso, EmailDeAvisoPorEmail>();
 builder.Services.AddFinanceiro();
+// Due-date notices (F4-0305): the round that raises "due soon / due today / overdue" runs every Flow4Tech:Financeiro:VencimentosSegundos seconds (default 600; 0 turns it off).
+builder.Services.AddAvisosDeVencimento(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Financeiro:VencimentosSegundos", 600);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 builder.Services.AddSingleton<IDecisaoDePagamento, DecisaoDePagamentoDoOperador>();
 builder.Services.AddCalendario();
 builder.Services.AddSingleton<IPermissaoDoCalendario, PermissaoDoOperador>();
@@ -356,6 +368,7 @@ app.MapPainelAoVivo();
 app.MapResumoDoDia();
 app.MapFinanceiro();
 app.MapCalendario();
+app.MapAvisos();
 app.MapImportacaoDeEstoque();
 app.MapImportacaoDeCadastros();
 app.MapNfe();

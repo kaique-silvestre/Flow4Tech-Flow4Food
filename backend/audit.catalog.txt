@@ -185,6 +185,8 @@ mesa:criar
 mesa:definir-area
 metodo-pagamento:alterar
 metodo-pagamento:criar
+notificacao:destinatarios-definir
+notificacao:marcar-lida
 operacao:alterar-assinatura
 operacao:criar-organizacao
 operacao:definir-limite-de-unidades

@@ -98,6 +98,8 @@ insumo:editar
 mesa:gerenciar
 mesa:ver
 metodo-pagamento:gerenciar
+notificacao:destinatarios-definir
+notificacao:ver-proprios
 organizacao:configurar
 organizacao:trocar-unidade
 organizacao:ver-unidades

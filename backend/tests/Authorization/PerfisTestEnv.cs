@@ -83,6 +83,7 @@ internal sealed class PerfisTestEnv : IAsyncDisposable
         "sessao:ver-proprias",
         "sessao:revogar-propria",
         "conta:gerir-google",
+        "notificacao:ver-proprios",
     ];
 
     private readonly NpgsqlDataSource _source;

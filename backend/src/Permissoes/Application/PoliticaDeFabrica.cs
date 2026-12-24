@@ -31,6 +31,7 @@ public static class PoliticaDeFabrica
         "sessao:ver-proprias",
         "sessao:revogar-propria",
         "conta:gerir-google",
+        "notificacao:ver-proprios",
     ];
 
     public static PolicySet Criar(IEnumerable<string> catalogo)

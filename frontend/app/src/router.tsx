@@ -366,6 +366,17 @@ const resumoDestinatariosRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/central/DestinatariosPage"), "DestinatariosPage"),
 });
 
+/** Who receives each kind of notice of the central de avisos, by profile. */
+const avisosDestinatariosRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/avisos/destinatarios",
+  staticData: { titulo: "Quem recebe cada aviso", grupo: "Gestão" },
+  component: lazyRouteComponent(
+    () => import("./features/avisos/DestinatariosDeAvisosPage"),
+    "DestinatariosDeAvisosPage",
+  ),
+});
+
 const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
@@ -430,6 +441,7 @@ const routeTree = rootRoute.addChildren([
     dashboardConfigurarRoute,
     resumoDoDiaRoute,
     resumoDestinatariosRoute,
+    avisosDestinatariosRoute,
   ]),
   entryLayout.addChildren([entrarRoute, trocarSenhaRoute, unidadeRoute]),
 ]);

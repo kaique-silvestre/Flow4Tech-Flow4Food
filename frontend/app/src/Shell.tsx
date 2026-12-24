@@ -1,6 +1,7 @@
 import { Button, type EscolhaDoMenu, Icon, menuRecolhido, PageHeader, useFaixa } from "@flow4tech/design-system";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { Sino } from "./features/avisos/Sino";
 import { useAgora } from "./features/comandas/agora";
 import { AlternarMenuContext } from "./features/comandas/atalhos";
 import { useComandas } from "./features/comandas/consultas";
@@ -150,6 +151,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                     <Hoje />
                     {caixa}
                   </p>
+                  {permissoes.pode("notificacao:ver-proprios") ? <Sino /> : null}
                   <BotaoDeTema />
                 </header>
                 <Migalhas grupo={rota?.grupo} pai={rota?.pai} titulo={titulo} />
@@ -177,6 +179,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                     {caixa} · <strong>{contexto.usuario}</strong>
                   </p>
                 ) : null}
+                {permissoes.pode("notificacao:ver-proprios") ? <Sino /> : null}
                 <BotaoDeTema />
                 <div ref={definirResto} className="app-resto" />
               </header>

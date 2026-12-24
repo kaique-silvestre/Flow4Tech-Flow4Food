@@ -18,6 +18,7 @@ public sealed class PoliticaDeFabricaTests
         "sessao:ver-proprias",
         "sessao:revogar-propria",
         "conta:gerir-google",
+        "notificacao:ver-proprios",
         "usuario:convidar",
         "usuario:redefinir-acesso",
         "sessao:ver-todas",
@@ -43,6 +44,7 @@ public sealed class PoliticaDeFabricaTests
     [InlineData("sessao:ver-proprias")]
     [InlineData("sessao:revogar-propria")]
     [InlineData("conta:gerir-google")]
+    [InlineData("notificacao:ver-proprios")]
     public async Task Every_account_can_do_what_concerns_only_itself(string permission)
     {
         Assert.True((await AskAsync(permission, PerfisDeFabrica.Conta)).IsAllowed);

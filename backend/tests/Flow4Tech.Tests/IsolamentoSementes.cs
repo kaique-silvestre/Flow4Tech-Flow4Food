@@ -108,6 +108,7 @@ internal static class IsolamentoRegistroCorpos
             "receberCompra" => new { chave = Id("chave:chave"), itens = new[] { new { linha = 1, quantidade = 1.0, valorTotalCentavos = 100L } }, encerrar = false },
             "criarColaborador" or "alterarColaborador" => new { nome = "B-Colaborador", funcao = "garcom", telefone = Telefone("(11) 97777-0001", marcador), usuarioId = foco == "conta" ? Id("conta") : null, unidadeIds = new[] { Id("unidade") }, ativo = true, versao = 1 },
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
+            "definirDestinatariosDeAviso" => new { tipo = "conta-pagar-vence-hoje", perfis = new[] { new { perfilId = Id("perfil"), recebe = true } } },
             "pagarContaAPagar" => new { valorCentavos = 100L, metodo = "dinheiro" },
             "atualizarCategoriaDeDespesa" => new { nome = "B-Renomeada" },
             "ratearContaAPagar" => new { partilhas = new[] { new { unidadeDoRateioId = Id("unidade"), percentualBp = 10_000 } } },
