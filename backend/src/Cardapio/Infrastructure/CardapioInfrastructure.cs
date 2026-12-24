@@ -826,6 +826,160 @@ public sealed class PostgresImportacoesDeCadastroStore : IImportacoesDeCadastroS
         new(r.Id, r.Tipo, r.Hash, new ResumoDeCadastro(r.Criados, r.Atualizados, r.SemMudanca, r.TotalCentavos), (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(r.Desfazer)!, r.CriadoPor, r.CriadoEm, r.DesfeitaEm);
 }
 
+internal sealed class MapeamentoDeImportacaoRow
+{
+    public string Colunas { get; set; } = "";
+}
+
+/// <summary>The saved column mappings of the bulk import (F4-0313): one row per organization and kind, replaced on each save.</summary>
+public sealed class PostgresMapeamentosDeImportacaoStore : IMapeamentosDeImportacaoStore
+{
+    public async Task<IReadOnlyDictionary<string, string>?> LerAsync(Guid organizationId, string tipo, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var r = await context.Database.SqlQuery<MapeamentoDeImportacaoRow>($"SELECT colunas::text AS \"Colunas\" FROM importacao_mapeamentos WHERE tipo = {tipo}").FirstOrDefaultAsync(cancellationToken);
+        return r is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(r.Colunas);
+    }
+
+    public async Task SalvarAsync(Guid organizationId, string tipo, IReadOnlyDictionary<string, string> colunas, Guid por, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(colunas);
+        var json = System.Text.Json.JsonSerializer.Serialize(colunas);
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO importacao_mapeamentos (organizacao_id, tipo, colunas, atualizado_por, atualizado_em)
+            VALUES ({organizationId}, {tipo}, {json}::jsonb, {por}, {agora})
+            ON CONFLICT (organizacao_id, tipo) DO UPDATE SET colunas = EXCLUDED.colunas, atualizado_por = EXCLUDED.atualizado_por, atualizado_em = EXCLUDED.atualizado_em
+            """,
+            cancellationToken);
+    }
+}
+
+internal sealed class ExecucaoDeImportacaoRow
+{
+    public Guid Id { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public string Estado { get; set; } = "";
+
+    public int Progresso { get; set; }
+
+    public int TotalLinhas { get; set; }
+
+    public string Modo { get; set; } = "";
+
+    public string? Resumo { get; set; }
+
+    public string? Erros { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public DateTimeOffset? ConcluidoEm { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public Guid UsuarioId { get; set; }
+
+    public Guid SessaoId { get; set; }
+
+    public string Formato { get; set; } = "";
+
+    public byte[]? Conteudo { get; set; }
+
+    public string? Mapeamento { get; set; }
+}
+
+/// <summary>The background executions of the bulk import (F4-0313). The file stays in the row until the execution ends, then it is dropped.</summary>
+public sealed class PostgresExecucoesDeImportacaoStore : IExecucoesDeImportacaoStore
+{
+    public async Task<bool> InserirAsync(Guid organizationId, ExecucaoParaRodar execucao, string hash, int totalLinhas, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(execucao);
+        var formato = execucao.Formato == FormatoDePlanilha.Csv ? "csv" : "xlsx";
+        var modo = ModosDeImportacao.Codigo(execucao.Modo);
+        var mapa = execucao.Mapeamento is null ? null : System.Text.Json.JsonSerializer.Serialize(execucao.Mapeamento);
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO importacao_execucoes (organizacao_id, id, tipo, unidade_id, usuario_id, sessao_id, formato, conteudo, conteudo_sha256, modo, mapeamento, total_linhas, estado, progresso, criado_em)
+            VALUES ({organizationId}, {execucao.Id}, {execucao.Tipo}, {execucao.UnidadeId}, {execucao.UsuarioId}, {execucao.SessaoId}, {formato}, {execucao.Conteudo.ToArray()}, {hash}, {modo}, {mapa}::jsonb, {totalLinhas}, 'pendente', 0, {agora})
+            ON CONFLICT (organizacao_id, id) DO NOTHING
+            """,
+            cancellationToken);
+        return linhas == 1;
+    }
+
+    public async Task<ExecucaoDeImportacao?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var r = await context.Database.SqlQuery<ExecucaoDeImportacaoRow>($"SELECT id AS \"Id\", tipo AS \"Tipo\", estado AS \"Estado\", progresso AS \"Progresso\", total_linhas AS \"TotalLinhas\", modo AS \"Modo\", resumo::text AS \"Resumo\", erros::text AS \"Erros\", criado_em AS \"CriadoEm\", concluido_em AS \"ConcluidoEm\", unidade_id AS \"UnidadeId\", usuario_id AS \"UsuarioId\", sessao_id AS \"SessaoId\", formato AS \"Formato\", NULL::bytea AS \"Conteudo\", NULL::text AS \"Mapeamento\" FROM importacao_execucoes WHERE id = {id}").FirstOrDefaultAsync(cancellationToken);
+        return r is null ? null : Para(r);
+    }
+
+    public async Task<ExecucaoParaRodar?> AcharParaRodarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var r = await context.Database.SqlQuery<ExecucaoDeImportacaoRow>($"SELECT id AS \"Id\", tipo AS \"Tipo\", estado AS \"Estado\", progresso AS \"Progresso\", total_linhas AS \"TotalLinhas\", modo AS \"Modo\", resumo::text AS \"Resumo\", erros::text AS \"Erros\", criado_em AS \"CriadoEm\", concluido_em AS \"ConcluidoEm\", unidade_id AS \"UnidadeId\", usuario_id AS \"UsuarioId\", sessao_id AS \"SessaoId\", formato AS \"Formato\", conteudo AS \"Conteudo\", mapeamento::text AS \"Mapeamento\" FROM importacao_execucoes WHERE id = {id} AND estado IN ('pendente', 'executando') AND conteudo IS NOT NULL").FirstOrDefaultAsync(cancellationToken);
+        return r is null
+            ? null
+            : new ExecucaoParaRodar(
+                r.Id,
+                r.Tipo,
+                r.Formato == "csv" ? FormatoDePlanilha.Csv : FormatoDePlanilha.Xlsx,
+                r.Conteudo!,
+                ModosDeImportacao.Ler(r.Modo) ?? ModoDeImportacao.CriarEAtualizar,
+                r.Mapeamento is null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(r.Mapeamento),
+                r.UnidadeId,
+                r.UsuarioId,
+                r.SessaoId,
+                r.Estado);
+    }
+
+    public async Task<bool> IniciarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.ExecuteSqlAsync($"UPDATE importacao_execucoes SET estado = 'executando' WHERE id = {id} AND estado = 'pendente'", cancellationToken) == 1;
+    }
+
+    public async Task ConcluirAsync(Guid organizationId, Guid id, string estado, ResumoDeCadastro? resumo, IReadOnlyList<ErroDeImportacao> erros, string? motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(erros);
+        var json = new System.Text.Json.Nodes.JsonObject
+        {
+            ["motivo"] = motivo,
+            ["erros"] = new System.Text.Json.Nodes.JsonArray([.. erros.Select(e => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonObject { ["linha"] = e.Linha, ["coluna"] = e.Coluna, ["mensagem"] = e.Mensagem })]),
+        }.ToJsonString();
+        var contagens = resumo is null ? null : new System.Text.Json.Nodes.JsonObject { ["criados"] = resumo.Criados, ["atualizados"] = resumo.Atualizados, ["semMudanca"] = resumo.SemMudanca, ["totalCentavos"] = resumo.TotalCentavos }.ToJsonString();
+        var progresso = estado == "concluida" ? 100 : 0;
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync(
+            $"UPDATE importacao_execucoes SET estado = {estado}, progresso = {progresso}, resumo = {contagens}::jsonb, erros = {json}::jsonb, conteudo = NULL, concluido_em = {agora} WHERE id = {id} AND estado IN ('pendente', 'executando')",
+            cancellationToken);
+    }
+
+    private static ExecucaoDeImportacao Para(ExecucaoDeImportacaoRow r)
+    {
+        var resumo = r.Resumo is null ? null : System.Text.Json.Nodes.JsonNode.Parse(r.Resumo)!.AsObject();
+        var detalhe = r.Erros is null ? null : System.Text.Json.Nodes.JsonNode.Parse(r.Erros)!.AsObject();
+        var erros = (detalhe?["erros"] as System.Text.Json.Nodes.JsonArray ?? []).Select(e => new ErroDeImportacao(e!["linha"]!.GetValue<int>(), e["coluna"]!.GetValue<string>(), e["mensagem"]!.GetValue<string>())).ToList();
+        return new ExecucaoDeImportacao(
+            r.Id,
+            r.Tipo,
+            r.Estado,
+            r.Progresso,
+            r.TotalLinhas,
+            r.Modo,
+            resumo is null ? null : new ResumoDeCadastro(resumo["criados"]!.GetValue<int>(), resumo["atualizados"]!.GetValue<int>(), resumo["semMudanca"]!.GetValue<int>(), resumo["totalCentavos"]!.GetValue<long>()),
+            erros,
+            detalhe?["motivo"]?.GetValue<string>(),
+            r.CriadoEm,
+            r.ConcluidoEm,
+            r.UsuarioId);
+    }
+}
+
 /// <summary>Menu events through the outbox, on the unit of work in progress (they commit or roll back with the change that raised them).</summary>
 public sealed class OutboxEventosDoCardapio(OutboxWriter outbox) : IEventosDoCardapio
 {
@@ -853,6 +1007,9 @@ public static class CardapioServices
         services.AddSingleton<ILeitorDePlanilha, LeitorDePlanilha>();
         services.AddSingleton<IImportacoesDeCadastroStore, PostgresImportacoesDeCadastroStore>();
         services.AddSingleton<MotorDeImportacaoDeCadastros>();
+        services.AddSingleton<IMapeamentosDeImportacaoStore, PostgresMapeamentosDeImportacaoStore>();
+        services.AddSingleton<IExecucoesDeImportacaoStore, PostgresExecucoesDeImportacaoStore>();
+        services.AddSingleton<ImportacaoEmMassa>();
         services.AddSingleton<GestaoDaImportacao>();
         return services;
     }

@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cada entidade nova: prévia, aplicar, desfazer, com chave natural
 - [ ] Mapeamento salvo reaparece na próxima importação

@@ -149,11 +149,11 @@ internal static class CadastrosImportacaoEndpoints
             .Produces<ImportacaoErro>(StatusCodes.Status409Conflict);
     }
 
-    private static PreviaDeCadastroDto Previa(PlanoDeCadastro plano) => new(
+    internal static PreviaDeCadastroDto Previa(PlanoDeCadastro plano) => new(
         plano.Valido,
         [.. plano.Erros.Select(e => new ErroDeLinhaDto(e.Linha, e.Coluna, e.Mensagem))],
         [.. plano.Itens.Select(i => new ItemDaPreviaDeCadastroDto(i.Linha, i.Chave, i.Acao))],
         Dto(plano.Resumo));
 
-    private static ResumoDeCadastroDto Dto(ResumoDeCadastro r) => new(r.Criados, r.Atualizados, r.SemMudanca, r.TotalCentavos);
+    internal static ResumoDeCadastroDto Dto(ResumoDeCadastro r) => new(r.Criados, r.Atualizados, r.SemMudanca, r.TotalCentavos);
 }

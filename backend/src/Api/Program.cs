@@ -116,6 +116,9 @@ builder.Services.AddOrganizacao(
     moduleSettings,
     provider => definition => provider.GetRequiredService<IConfiguration>()[definition.SystemConfigPath]);
 builder.Services.AddCardapio();
+builder.Services.AddSingleton<FilaDeImportacoes>();
+builder.Services.AddSingleton<IAvisoDeImportacao, AvisoDeImportacaoNaCentral>();
+builder.Services.AddHostedService<ExecutorDeImportacoes>();
 builder.Services.AddCaixa();
 // Lock order (ADR-003, F4-0266): the outbox runs the consumers of one event in registration order, in one transaction. The reports consumers ask for the organization's shared reports lock, which a
 // rebuild holds exclusively for as long as it runs, so they are registered before every module whose consumers audit or lock a business row (Estoque, Equipe): a waiting delivery then holds nothing
@@ -167,6 +170,7 @@ builder.Services.AddCalendario();
 builder.Services.AddSingleton<IPermissaoDoCalendario, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjusteDeComissao, DecisaoDeAjusteDeComissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
+builder.Services.AddSingleton<IPermissaoDeImportacao, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDeRelatorios, PermissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDoEstoque, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjuste, DecisaoDeAjusteDeEstoque>();
@@ -381,6 +385,7 @@ app.MapCalendario();
 app.MapAvisos();
 app.MapImportacaoDeEstoque();
 app.MapImportacaoDeCadastros();
+app.MapImportacaoEmMassa();
 app.MapNfe();
 app.MapCaixa();
 app.MapComandas();

@@ -118,3 +118,30 @@
   outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: 2px;
 }
+
+.imc-opcoes {
+  display: grid;
+  gap: var(--f4-space-3);
+}
+.imc-campo {
+  max-width: 28rem;
+}
+.imc-mapa {
+  display: grid;
+  gap: var(--f4-space-2);
+  list-style: none;
+  padding: 0;
+  margin: var(--f4-space-2) 0;
+  max-width: 28rem;
+}
+.imc-hub {
+  display: grid;
+  gap: var(--f4-space-2);
+  list-style: none;
+  padding: 0;
+}
+.imc-progresso {
+  width: 100%;
+  max-width: 28rem;
+  accent-color: var(--f4-accent);
+}

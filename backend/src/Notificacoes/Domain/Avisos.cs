@@ -35,6 +35,7 @@ public static class TiposDeAviso
     public const string RelatorioPronto = "relatorio-longo-pronto";
 
     public const string ExportacaoIncomum = "exportacao-volume-incomum";
+    public const string ImportacaoConcluida = "importacao-concluida";
 
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
@@ -43,6 +44,7 @@ public static class TiposDeAviso
         new(ContaAtrasada, "financeiro", GravidadeDoAviso.Critico, "conta-pagar:pagar", true, "Há uma conta a pagar atrasada"),
         new(RelatorioPronto, "relatorios", GravidadeDoAviso.Info, "relatorio:ver-vendas", false, "Seu relatório está pronto"),
         new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
+        new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));

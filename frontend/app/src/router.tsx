@@ -224,6 +224,23 @@ const importarHistoricoRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/importacao/ImportarCadastrosPage"), "ImportarHistoricoPage"),
 });
 
+/** Bulk import hub (suppliers, tables, payment methods, opening balances) and one screen per kind (F4-0313). */
+const importarHubRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/importar",
+  staticData: { titulo: "Importação", grupo: "Gestão" },
+  component: lazyRouteComponent(() => import("./features/importacao/EmMassaRotas"), "ImportacaoHubPage"),
+});
+
+const importarEmMassaRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/importar/$tipo",
+  validateSearch: ({ execucao }: Record<string, unknown>): { execucao?: string } =>
+    typeof execucao === "string" ? { execucao } : {},
+  staticData: { titulo: "Importar", grupo: "Gestão", pai: { titulo: "Importação", to: "/gestao/importar" } },
+  component: lazyRouteComponent(() => import("./features/importacao/EmMassaRotas"), "ImportarEmMassaRota"),
+});
+
 /** The stock items of the organization, desk work. */
 const estoqueRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -427,6 +444,8 @@ const routeTree = rootRoute.addChildren([
     importarComissoesRoute,
     importarContasRoute,
     importarHistoricoRoute,
+    importarHubRoute,
+    importarEmMassaRoute,
     inventarioRoute,
     comprasRoute,
     financeiroRoute,

@@ -15,6 +15,7 @@ internal static class IsolamentoRegistroCorpos
         var caminho = operationId switch
         {
             "importarCardapio" or "previaDaImportacaoDoCardapio" => "/cardapio/importacao",
+            "importarEmMassa" or "previaDaImportacaoEmMassa" => "/importacao/fornecedores",
             "importarDeClientes" or "previaDaImportacaoDeClientes" => "/clientes/importacao",
             "importarDeComissoes" or "previaDaImportacaoDeComissoes" => "/equipe/comissoes/importacao",
             "importarDeContasAPagar" or "previaDaImportacaoDeContasAPagar" => "/financeiro/contas-a-pagar/importacao",
@@ -42,6 +43,7 @@ internal static class IsolamentoRegistroCorpos
         ["/cardapio/importacao"] = DoisTenantsEndpointsTests.PlanilhaDeImportacao,
         ["/estoque/fichas/importacao"] = "produto;insumo;quantidade;unidade\r\nB-ProdutoSemFicha;B-Insumo;1;un\r\n",
         ["/relatorios/historico-legado/importacao"] = "dia;tipo;nome;quantidade;valor\r\n15/11/2025;dia;;42;2100,00\r\n15/11/2025;produto;B-Burger;30;2100,00\r\n",
+        ["/importacao/fornecedores"] = "nome;cnpj;contato;telefone;email\r\nB-Fornecedor;;;;\r\n",
         ["/estoque/importacao"] = "tipo;nome;categoria;unidade\r\ninsumo;B-Importado;bebidas;un\r\n",
     };
 
@@ -153,7 +155,7 @@ internal static class IsolamentoRegistroCorpos
             "definirDestinatarioDoResumoDoDia" => new { secoes = new[] { "vendas" }, porEmail = false },
             "alterarConfiguracao" => new { camada = "organizacao", valor = "7", motivo = "B-turno" },
             "restaurarConfiguracao" => new { camada = "organizacao", versao = 1 },
-            "importarDeFichas" or "importarDoHistoricoLegado" or "previaDaImportacaoDeFichas" or "previaDaImportacaoDoHistoricoLegado" or "importarCardapio" or "importarDeClientes" or "importarDeComissoes" or "importarDeContasAPagar" or "importarEstoque" or "previaDaImportacaoDoCardapio" or "previaDaImportacaoDeClientes" or "previaDaImportacaoDeComissoes" or "previaDaImportacaoDeContasAPagar" or "previaDaImportacaoDeEstoque" => Importacao(operationId, s, marcador),
+            "importarDeFichas" or "importarDoHistoricoLegado" or "previaDaImportacaoDeFichas" or "previaDaImportacaoDoHistoricoLegado" or "importarCardapio" or "importarDeClientes" or "importarDeComissoes" or "importarDeContasAPagar" or "importarEstoque" or "importarEmMassa" or "previaDaImportacaoEmMassa" or "previaDaImportacaoDoCardapio" or "previaDaImportacaoDeClientes" or "previaDaImportacaoDeComissoes" or "previaDaImportacaoDeContasAPagar" or "previaDaImportacaoDeEstoque" => Importacao(operationId, s, marcador),
             "emitirVoucher" => new { voucherId = Id("chave:voucherId"), valorCentavos = 100, motivo = "B-fidelidade" },
             _ => null,
         };
@@ -207,6 +209,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["unidade"] = tenant.Unit.ToString("D");
         _ids["conta"] = tenant.Operational.Id.ToString("D");
         _ids["chave"] = "sessao.inatividade-horas";
+        _ids["tipo-de-importacao"] = "fornecedores";
         _ids["sessao"] = (await DoisTenantsEndpointsTests.LoginAsync(client, tenant.OwnerEmail, DoisTenantsEndpointsTests.DonoSenha)).SessaoId.ToString("D");
 
         // A commission rate BEFORE the salão flow, so the comanda it closes books a commission entry for its waiter (the founder).
@@ -289,6 +292,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Importar("/estoque/fichas/importacao", "importacao:estoquefichas", IsolamentoRegistroCorpos.PlanilhasDeImportacao["/estoque/fichas/importacao"]);
         await Importar("/relatorios/historico-legado/importacao", "importacao:relatorioshistorico-legado", IsolamentoRegistroCorpos.PlanilhasDeImportacao["/relatorios/historico-legado/importacao"]);
         await Importar("/cardapio/importacao", "importacao:cardapioimportacao", IsolamentoRegistroCorpos.PlanilhasDeImportacao["/cardapio/importacao"]);
+        await Importar("/importacao/fornecedores", "importacao:importacao-em-massa", IsolamentoRegistroCorpos.PlanilhasDeImportacao["/importacao/fornecedores"]);
+        await SemearExecucaoDeImportacaoAsync();
 
         await SemearTudoQueAindaEstaVazioAsync(insumo);
         await AguardarOutboxAsync();
@@ -567,6 +572,36 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         }
 
         return JsonNode.Parse(await resposta.Content.ReadAsStringAsync()) is JsonObject o && Guid.TryParse(o["id"]?.ToString(), out var id) ? id : null;
+    }
+
+    /// <summary>A background import of its own (501 tables), waited for, so the route that reads one has a record of this organization to be refused for the other.</summary>
+    private async Task SemearExecucaoDeImportacaoAsync()
+    {
+        var id = Guid.CreateVersion7();
+        var csv = new System.Text.StringBuilder("identificacao;capacidade\r\n");
+        for (var i = 1; i <= 501; i++)
+        {
+            csv.Append(marcador).Append("-M").Append(i.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(";2\r\n");
+        }
+
+        using var resposta = await DoisTenantsEndpointsTests.SendAsync(client, HttpMethod.Post, "/importacao/mesas", token, DoisTenantsEndpointsTests.PedidoDeImportacao(id, csv.ToString()));
+        if (resposta.StatusCode != HttpStatusCode.Accepted)
+        {
+            Pendentes.Add($"POST /importacao/mesas -> {(int)resposta.StatusCode}");
+            return;
+        }
+
+        for (var i = 0; i < 120; i++)
+        {
+            if ((await suporte.QueryAsync(tenant, $"SELECT estado FROM importacao_execucoes WHERE id = '{id:D}'", r => r.GetString(0))).FirstOrDefault() is "concluida" or "falhou")
+            {
+                break;
+            }
+
+            await Task.Delay(250);
+        }
+
+        _ids["execucao-importacao"] = id.ToString("D");
     }
 
     private async Task Importar(string caminho, string chave, string csv)

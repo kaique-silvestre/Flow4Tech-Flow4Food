@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using System.Data.Common;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Domain;
@@ -574,6 +575,8 @@ public static class ComprasServiceCollectionExtensions
         services.AddSingleton<ICompraStore, PostgresCompraStore>();
         services.AddSingleton<IEventosDeCompras, OutboxEventosDeCompras>();
         services.AddSingleton<GestaoDeFornecedores>();
+        services.AddSingleton<ImportadorDeFornecedores>();
+        services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeFornecedores>());
         services.AddSingleton<GestaoDeCompras>();
         services.AddSingleton<GestaoDaImportacaoDeEstoque>();
         services.AddSingleton<PostgresNotaStore>();

@@ -130,6 +130,7 @@ internal static class Recursos
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
     {
         ["sessoes"] = "sessao",
+        ["execucoes"] = "execucao-importacao",
         ["convites"] = "convite",
         ["contas"] = "conta",
         ["configuracoes"] = "chave",
@@ -166,6 +167,8 @@ internal static class Recursos
         return parametro switch
         {
             "chave" => "chave",
+            "tipo" => "tipo-de-importacao",
+            "importacaoId" when caminho.StartsWith("/importacao/", StringComparison.Ordinal) => "importacao:importacao-em-massa",
             "importacaoId" => "importacao:" + caminho.Split('/', StringSplitOptions.RemoveEmptyEntries)[0] + caminho.Split('/', StringSplitOptions.RemoveEmptyEntries)[1],
             "pagamentoId" => caminho.StartsWith("/financeiro", StringComparison.Ordinal) ? "pagamento-conta" : "pagamento",
             "itemId" => "item",
@@ -583,7 +586,8 @@ internal static class IsolamentoRegistro
 
     /// <summary>Routes whose path parameter is a catalog constant (the key of a setting), not a record: A's own call is a normal 2xx on A's own values. What matters is that A sees and writes only its own layer, never B's value.</summary>
     public static readonly IReadOnlyDictionary<string, string> ChaveDeCatalogo = Agrupar(
-        ("A chave e uma constante do catalogo de configuracoes, igual nas duas organizacoes; o valor e por organizacao. A le e grava so o proprio valor (a historia de A difere da de B) e o snapshot de B prova que nada de B muda.", ["alterarConfiguracao", "historicoConfiguracao", "restaurarConfiguracao"]));
+        ("A chave e uma constante do catalogo de configuracoes, igual nas duas organizacoes; o valor e por organizacao. A le e grava so o proprio valor (a historia de A difere da de B) e o snapshot de B prova que nada de B muda.", ["alterarConfiguracao", "historicoConfiguracao", "restaurarConfiguracao"]),
+        ("O tipo e uma constante do servidor (fornecedores, mesas, metodos-de-pagamento, saldos-iniciais), igual nas duas organizacoes, e nao um registro: a rota age so sobre os dados e o mapeamento da propria organizacao (RLS), o mesmo importacaoId em duas organizacoes e importacao nova de cada uma, e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests, The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart.", ["modeloDaImportacaoEmMassa", "lerMapeamentoDeImportacao", "salvarMapeamentoDeImportacao", "previaDaImportacaoEmMassa", "importarEmMassa", "historicoDeImportacaoEmMassa"]));
 
     /// <summary>Routes where B's identifier is refused with 403 BY DESIGN (the destination is validated against the caller's own scope, not against a permission), so a 403 is the isolation answer.</summary>
     public static readonly IReadOnlyDictionary<string, string> RecusaPorEscopo = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -604,11 +608,13 @@ internal static class IsolamentoRegistro
         ("Os avisos sao da PESSOA da sessao (filtro por usuario_id e RLS da organizacao) e os tipos e ajustes da organizacao: B do teste nao tem aviso nem ajuste proprio, entao nao ha diferenca para medir. A prova positiva (o aviso de A nao chega a B, cada pessoa ve so o seu) esta em InsumosEndpointsTests.", ["listAvisos", "streamAvisos", "listDestinatariosDeAvisos"]),
         ("O relatorio compara duas contagens de estoque aprovadas (contagemInicialId e contagemFinalId, ambas obrigatorias): a semente de B so abre uma contagem, aberta, e o relatorio a recusa com 400 tanto para o id de B quanto para um sorteado, entao a resposta de B nao difere da de uma organizacao vazia. A isolacao das contagens e provada pelas rotas de contagem; o relatorio le pela RLS.", ["getCmvTeoricoXReal"]),
         ("A confirmacao e a resposta da PROPRIA pessoa a um convite: o item de B do teste nao a convida, entao a rota recusa com 403 (nao e convidado) mesmo no proprio item. Com o id de B, A recebe 404 igual a um id inexistente (sem oraculo de existencia); a prova positiva esta nos testes do calendario (F4-0310).", ["confirmarPresencaNoCalendario"]));
+        ("O mapeamento salvo e o historico de importacoes sao da organizacao da sessao (RLS); a B do teste nao salvou mapeamento nem importou deste tipo, entao nao ha diferenca para medir, e o PUT de B sem colunas validas e recusado igual. A prova positiva (o mapeamento e o historico de A nao chegam a B) esta em ComandasEndpointsTests, The_saved_mapping_comes_back_on_the_next_import_and_the_preview_uses_it e The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart.", ["lerMapeamentoDeImportacao", "salvarMapeamentoDeImportacao", "historicoDeImportacaoEmMassa"]),
+        ("O desfazer acha a importacao pelo id na propria organizacao (RLS) e so atua sobre os tipos desta importacao; o id de B nao existe para A e responde 404 igual a um id sorteado. O controle positivo do gerador nao alcanca a importacao semeada, entao a prova esta em ComandasEndpointsTests: The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart (o id real de A desfeito por B responde 404) e Suppliers_preview_writes_nothing_apply_audits_once_modes_apply_and_undo_deactivates_what_was_created (o proprio dono desfaz pelo id).", ["desfazerImportacaoEmMassa"]));
 
     /// <summary>The static import templates: fixed text of the server, the same for every organization and read from none, so B's answer equals an empty organization's by construction. Only these are excused from "B's own answer must differ from an empty one".</summary>
     public static readonly IReadOnlyDictionary<string, string> RespostaEstaticaPorConstrucao = Agrupar(
         ("Modelo estatico da planilha de importacao: texto fixo do servidor, igual em toda organizacao e sem leitura de dado de organizacao; a resposta de B igual a de uma organizacao vazia e o esperado. A de A e a de E1 sao comparadas com a de E0 e varridas por dado de B como as demais.", [
-            "modeloDaImportacaoDoCardapio", "modeloDaImportacaoDeClientes", "modeloDaImportacaoDeComissoes", "modeloDaImportacaoDeEstoque", "modeloDaImportacaoDeContasAPagar", "modeloDaImportacaoDeFichas", "modeloDaImportacaoDoHistoricoLegado"]));
+            "modeloDaImportacaoEmMassa", "modeloDaImportacaoDoCardapio", "modeloDaImportacaoDeClientes", "modeloDaImportacaoDeComissoes", "modeloDaImportacaoDeEstoque", "modeloDaImportacaoDeContasAPagar", "modeloDaImportacaoDeFichas", "modeloDaImportacaoDoHistoricoLegado"]));
 
     private static Dictionary<string, string> Agrupar(params (string Porque, string[] Ids)[] grupos) =>
         grupos.SelectMany(g => g.Ids.Select(id => (id, g.Porque))).ToDictionary(x => x.id, x => x.Porque, StringComparer.Ordinal);

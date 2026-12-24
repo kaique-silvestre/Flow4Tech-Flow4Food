@@ -832,6 +832,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
         return chave switch
         {
             "id" when rota.Id == "abrirComanda" => "chave:comanda",
+            "importacaoId" when partes.Length > 1 && partes[0] == "importacao" => "importacao:importacao-em-massa",
             "importacaoId" => partes.Length > 1 ? "importacao:" + partes[0] + partes[1] : null,
             "pagamentoId" => rota.Id == "receberRecebimentoDaComanda" ? "chave:pagamento-linha" : "chave:pagamento",
             "rodadaId" => rota.Id == "repetirUltimaRodada" ? "chave:rodada-repetida" : "chave:rodada",

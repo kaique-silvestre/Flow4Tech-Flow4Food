@@ -23,6 +23,10 @@ public static class ComandasAuditActions
 
     public const string CriarMesa = "mesa:criar";
 
+    public const string ImportarMesas = "mesa:importar";
+
+    public const string DesfazerImportacaoDeMesas = "mesa:desfazer-importacao";
+
     public const string CriarArea = "area:criar";
 
     public const string AlterarArea = "area:alterar";
@@ -96,6 +100,12 @@ public interface IMesasStore
 
     /// <summary>Active tables of the unit, ordered by identification.</summary>
     Task<IReadOnlyList<Mesa>> ListarAtivasAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    /// <summary>Every table of the unit, retired ones included (the bulk import matches by identification, and a retired table still holds its name).</summary>
+    Task<IReadOnlyList<Mesa>> ListarTodasAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
+
+    /// <summary>Sets the seats and whether the table is active; false when the table is not one of the unit.</summary>
+    Task<bool> AtualizarAsync(Guid organizationId, Guid unitId, Guid mesaId, int? capacidade, bool ativa, CancellationToken cancellationToken);
 
     /// <summary>The active table of the unit with this id, or null (unknown, retired or of another unit).</summary>
     Task<Mesa?> AcharAtivaAsync(Guid organizationId, Guid unitId, Guid mesaId, CancellationToken cancellationToken);

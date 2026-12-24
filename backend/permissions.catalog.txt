@@ -99,6 +99,10 @@ financeiro:ver-dre
 fornecedor:gerenciar
 fornecedor:ver
 impersonacao:entrar
+importacao:desfazer
+importacao:executar
+importacao:modelos-baixar
+importacao:ver-historico
 insumo:criar
 insumo:desativar
 insumo:editar

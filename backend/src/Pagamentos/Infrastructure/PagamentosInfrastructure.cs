@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using Flow4Tech.Clientes.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
@@ -397,6 +398,8 @@ public static class PagamentosServices
         services.AddSingleton<ILeituraDePagamentosDoPeriodo, PostgresLeituraDePagamentosDoPeriodo>();
         services.AddSingleton<IMetodosDePagamentoStore, PostgresMetodosDePagamentoStore>();
         services.AddSingleton<GestaoDeMetodosDePagamento>();
+        services.AddSingleton<ImportadorDeMetodosDePagamento>();
+        services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeMetodosDePagamento>());
         services.AddSingleton<IEventosDePagamentos, OutboxEventosDePagamentos>();
         services.AddSingleton<IProvedorDePagamento, ProvedorManual>();
         services.AddSingleton<GestaoDePagamentos>();

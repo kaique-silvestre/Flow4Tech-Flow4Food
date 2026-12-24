@@ -172,6 +172,8 @@ financeiro:categoria-reativar
 financeiro:categoria-renomear
 fornecedor:alterar
 fornecedor:criar
+fornecedor:desfazer-importacao
+fornecedor:importar
 funcionalidade:definir
 funcionalidade:herdar
 grupo-opcao:alterar
@@ -183,14 +185,19 @@ impersonacao:entrar
 impersonacao:negar
 impersonacao:pedir
 impersonacao:saida
+importacao:mapeamento-salvar
 insumo:alterar
 insumo:criar
 insumo:desativar
 insumo:reativar
 mesa:criar
 mesa:definir-area
+mesa:desfazer-importacao
+mesa:importar
 metodo-pagamento:alterar
 metodo-pagamento:criar
+metodo-pagamento:desfazer-importacao
+metodo-pagamento:importar
 notificacao:destinatarios-definir
 notificacao:marcar-lida
 operacao:alterar-assinatura
@@ -248,6 +255,8 @@ reserva:cancelar
 reserva:chegou
 reserva:criar
 reserva:nao-compareceu
+saldo-inicial:desfazer-importacao
+saldo-inicial:importar
 sessao:encerrar
 sessao:iniciar
 sessao:refresh-reutilizado

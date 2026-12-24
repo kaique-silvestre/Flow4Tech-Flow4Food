@@ -60,6 +60,39 @@ public enum ResultadoDoDesfazer
 
 public sealed record RespostaDoDesfazer(ResultadoDoDesfazer Resultado, int Revertidos = 0, string? Motivo = null);
 
+/// <summary>What a row may do to a record that exists or not: <c>criar</c> only creates, <c>criar-e-atualizar</c> does both, <c>so-atualizar</c> only changes what exists (a row without a record is left out).</summary>
+public enum ModoDeImportacao
+{
+    Criar,
+
+    CriarEAtualizar,
+
+    SoAtualizar,
+}
+
+public static class ModosDeImportacao
+{
+    /// <summary>Blank is the default (<c>criar-e-atualizar</c>); null for a code that is not a mode.</summary>
+    public static ModoDeImportacao? Ler(string? codigo) => codigo switch
+    {
+        null or "" or "criar-e-atualizar" => ModoDeImportacao.CriarEAtualizar,
+        "criar" => ModoDeImportacao.Criar,
+        "so-atualizar" => ModoDeImportacao.SoAtualizar,
+        _ => null,
+    };
+
+    public static string Codigo(ModoDeImportacao modo) => modo switch
+    {
+        ModoDeImportacao.Criar => "criar",
+        ModoDeImportacao.SoAtualizar => "so-atualizar",
+        _ => "criar-e-atualizar",
+    };
+
+    public static bool PodeCriar(this ModoDeImportacao modo) => modo != ModoDeImportacao.SoAtualizar;
+
+    public static bool PodeAtualizar(this ModoDeImportacao modo) => modo != ModoDeImportacao.Criar;
+}
+
 /// <summary>One kind of import: its template, how rows are read and planned against the stored data, and how a recorded import is undone. Runs inside the engine's unit of work.</summary>
 public interface IImportadorDeCadastro
 {
@@ -79,6 +112,12 @@ public interface IImportadorDeCadastro
     bool DesfazQualquerImportacao => false;
 
     Task<EscritaPlanejada> PlanejarAsync(IRequestContext request, IReadOnlyList<LinhaDeCadastro> linhas, CancellationToken cancellationToken);
+
+    /// <summary>The same plan under a mode (F4-0313). A kind that ignores the mode (the first kinds) keeps its single behaviour: the default calls the plan above.</summary>
+    Task<EscritaPlanejada> PlanejarAsync(IRequestContext request, IReadOnlyList<LinhaDeCadastro> linhas, ModoDeImportacao modo, CancellationToken cancellationToken) => PlanejarAsync(request, linhas, cancellationToken);
+
+    /// <summary>The template columns, for the saved column mapping (F4-0313). Empty: the kind has no mapping.</summary>
+    IReadOnlyList<string> Colunas => [];
 
     /// <summary>Checks first and writes only when nothing blocks it.</summary>
     Task<RespostaDoDesfazer> DesfazerAsync(IRequestContext request, JsonObject desfazer, CancellationToken cancellationToken);
@@ -189,7 +228,11 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
 {
     public static readonly TimeSpan JanelaParaDesfazer = TimeSpan.FromHours(24);
 
-    public async Task<RespostaDaPrevia> ValidarAsync(IRequestContext request, IImportadorDeCadastro importador, FormatoDePlanilha formato, byte[] conteudo, CancellationToken cancellationToken = default)
+    public Task<RespostaDaPrevia> ValidarAsync(IRequestContext request, IImportadorDeCadastro importador, FormatoDePlanilha formato, byte[] conteudo, CancellationToken cancellationToken = default) =>
+        ValidarAsync(request, importador, formato, conteudo, ModoDeImportacao.CriarEAtualizar, null, cancellationToken);
+
+    /// <summary>The preview under a mode, with the columns of the file mapped to the template columns (<paramref name="mapeamento"/>: file column to template column).</summary>
+    public async Task<RespostaDaPrevia> ValidarAsync(IRequestContext request, IImportadorDeCadastro importador, FormatoDePlanilha formato, byte[] conteudo, ModoDeImportacao modo, IReadOnlyDictionary<string, string>? mapeamento, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(importador);
@@ -200,18 +243,25 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
             return new RespostaDaPrevia(ResultadoDoCadastro.ArquivoInvalido, leitura);
         }
 
-        var linhas = Linhas(leitura);
+        var linhas = Mapeadas(Linhas(leitura), mapeamento);
         return await unitOfWork.ExecuteAsync(
             request,
             async ct =>
             {
-                var escrita = await importador.PlanejarAsync(request, linhas, ct);
+                var escrita = await importador.PlanejarAsync(request, linhas, modo, ct);
                 return new RespostaDaPrevia(escrita.Plano.Valido ? ResultadoDoCadastro.Ok : ResultadoDoCadastro.ComErros, leitura, escrita.Plano);
             },
             cancellationToken);
     }
 
-    public async Task<RespostaDoCadastro> AplicarAsync(IRequestContext request, IImportadorDeCadastro importador, Guid importacaoId, FormatoDePlanilha formato, byte[] conteudo, CancellationToken cancellationToken = default)
+    public Task<RespostaDoCadastro> AplicarAsync(IRequestContext request, IImportadorDeCadastro importador, Guid importacaoId, FormatoDePlanilha formato, byte[] conteudo, CancellationToken cancellationToken = default) =>
+        AplicarAsync(request, importador, importacaoId, formato, conteudo, ModoDeImportacao.CriarEAtualizar, null, false, cancellationToken);
+
+    /// <summary>The apply under a mode and a column mapping; the audit record then also says the mode.</summary>
+    public Task<RespostaDoCadastro> AplicarAsync(IRequestContext request, IImportadorDeCadastro importador, Guid importacaoId, FormatoDePlanilha formato, byte[] conteudo, ModoDeImportacao modo, IReadOnlyDictionary<string, string>? mapeamento, CancellationToken cancellationToken) =>
+        AplicarAsync(request, importador, importacaoId, formato, conteudo, modo, mapeamento, true, cancellationToken);
+
+    private async Task<RespostaDoCadastro> AplicarAsync(IRequestContext request, IImportadorDeCadastro importador, Guid importacaoId, FormatoDePlanilha formato, byte[] conteudo, ModoDeImportacao modo, IReadOnlyDictionary<string, string>? mapeamento, bool registrarModo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(importador);
@@ -222,7 +272,7 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
             return new RespostaDoCadastro(ResultadoDoCadastro.ArquivoInvalido, Leitura: leitura);
         }
 
-        var linhas = Linhas(leitura);
+        var linhas = Mapeadas(Linhas(leitura), mapeamento);
         var hash = Convert.ToHexStringLower(SHA256.HashData(conteudo));
         var org = request.Organization.OrganizationId;
         try
@@ -239,7 +289,7 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                             : new RespostaDoCadastro(ResultadoDoCadastro.IdReutilizado);
                     }
 
-                    var escrita = await importador.PlanejarAsync(request, linhas, ct);
+                    var escrita = await importador.PlanejarAsync(request, linhas, modo, ct);
                     if (!escrita.Plano.Valido)
                     {
                         return new RespostaDoCadastro(ResultadoDoCadastro.ComErros, Plano: escrita.Plano);
@@ -259,6 +309,11 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
                     }
 
                     var contagens = ComUnidade(Contagens(resumo), desfazer);
+                    if (registrarModo)
+                    {
+                        contagens["modo"] = ModosDeImportacao.Codigo(modo);
+                    }
+
                     if (importador.AtestaODesfazer)
                     {
                         contagens["desfazerSha256"] = await store.ImpressaoDoDesfazerAsync(org, importacaoId, ct);
@@ -327,6 +382,20 @@ public sealed class MotorDeImportacaoDeCadastros(IUnitOfWork unitOfWork, ILeitor
         {
             return new RespostaDoCadastro(ResultadoDoCadastro.JaDesfeita);
         }
+    }
+
+    /// <summary>The header row (the first with content) renamed by the mapping (file column to template column, compared without case or accent); every other row is untouched.</summary>
+    private static List<LinhaDeCadastro> Mapeadas(List<LinhaDeCadastro> linhas, IReadOnlyDictionary<string, string>? mapeamento)
+    {
+        if (mapeamento is not { Count: > 0 } || linhas.FindIndex(l => l.Celulas.Any(c => !string.IsNullOrWhiteSpace(c))) is not (>= 0 and var i))
+        {
+            return linhas;
+        }
+
+        var chaves = mapeamento.ToDictionary(m => PlanilhaDeCadastro.Chave(m.Key), m => m.Value);
+        var cabecalho = linhas[i];
+        linhas[i] = cabecalho with { Celulas = [.. cabecalho.Celulas.Select(c => chaves.TryGetValue(PlanilhaDeCadastro.Chave(c), out var alvo) ? alvo : c)] };
+        return linhas;
     }
 
     // The reader's rows are plain text: only their number and cells cross to the importers.
@@ -454,6 +523,17 @@ public static class PlanilhaDeCadastro
     /// <summary>A civil date as <c>dd/MM/yyyy</c> or <c>yyyy-MM-dd</c>; null otherwise.</summary>
     public static DateOnly? Data(string? texto) =>
         DateOnly.TryParseExact(texto?.Trim(), ["dd/MM/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data : null;
+
+    /// <summary>SHA-256 (lower-case hex) of a text: what an undo record keeps instead of a value that may be personal.</summary>
+    public static string Impressao(string? texto) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto ?? string.Empty)));
+
+    /// <summary>"sim"/"nao" style answer: true, false, or null when blank or not recognized.</summary>
+    public static bool? SimNao(string? texto) => Chave(texto) switch
+    {
+        "SIM" or "S" or "TRUE" or "1" or "X" or "ATIVO" or "ATIVA" => true,
+        "NAO" or "N" or "FALSE" or "0" or "INATIVO" or "INATIVA" => false,
+        _ => null,
+    };
 
     /// <summary>True for "sim", "s", "true", "1", "x" (any case).</summary>
     public static bool Afirmativo(string? texto) => Chave(texto) is "SIM" or "S" or "TRUE" or "1" or "X";

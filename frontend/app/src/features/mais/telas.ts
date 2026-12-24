@@ -112,6 +112,14 @@ export const telasDoMais = {
     funcionalidade: "relatorios",
     semCelular: true,
   },
+  importacao: {
+    to: "/gestao/importar",
+    label: "Importação",
+    icone: "menu-estoque",
+    iconeNoCelular: "list",
+    permissao: "importacao:executar",
+    semCelular: true,
+  },
   promocoes: {
     to: "/gestao/promocoes",
     label: "Promoções",

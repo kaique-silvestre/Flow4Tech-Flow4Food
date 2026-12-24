@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using System.Data.Common;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Estoque.Domain;
@@ -285,6 +286,8 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<IOutboxConsumer, ConferenciaDeSaldo>();
         services.AddSingleton<IFichaStore, PostgresFichaStore>();
         services.AddSingleton<ImportadorDeFichas>();
+        services.AddSingleton<ImportadorDeSaldosIniciais>();
+        services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeSaldosIniciais>());
         services.AddSingleton<GestaoDeFichas>();
         services.AddSingleton<IContagemStore, PostgresContagemStore>();
         services.AddSingleton<GestaoDeContagens>();

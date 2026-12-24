@@ -79,6 +79,7 @@ export const abas: readonly TabItem[] = [
   caixa,
   { ...telasDoMais.resumoDoDia, grupo: "Gestão" },
   { ...telasDoMais.relatorios, grupo: "Gestão" },
+  { ...telasDoMais.importacao, grupo: "Gestão" },
   { ...telasDoMais.promocoes, grupo: "Gestão" },
   { ...telasDoMais.equipe, grupo: "Gestão" },
   { ...telasDoMais.calendario, grupo: "Gestão" },

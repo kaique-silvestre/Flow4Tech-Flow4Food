@@ -13,7 +13,13 @@ export interface Configuracao {
   regras?: string[];
   nomeDoModelo: string;
   voltar: {
-    to: "/gestao/clientes" | "/gestao/equipe" | "/gestao/financeiro" | "/gestao/relatorios" | "/salao/cardapio";
+    to:
+      | "/gestao/importar"
+      | "/gestao/clientes"
+      | "/gestao/equipe"
+      | "/gestao/financeiro"
+      | "/gestao/relatorios"
+      | "/salao/cardapio";
     rotulo: string;
     verRotulo: string;
   };
@@ -26,6 +32,8 @@ export interface Configuracao {
   limiteDoDesfazer: string;
   /** Lists the past imports on the screen, each with its undo (the history only). */
   listaDeImportacoes?: boolean;
+  /** Served by the bulk engine: mode selector, saved column mapping and background run above the row limit. */
+  emMassa?: boolean;
   /** What the counts of a sheet are called; the history counts lines (a day is several), and never updates. */
   contagens: { criados: string; atualizados: string | null; semMudanca: string };
   /** The header of the column that names each row of the preview. */
@@ -146,6 +154,85 @@ export const CONFIGURACOES: Record<TipoDeCadastro, Configuracao> = {
         ? `1 ficha será substituída: ${mostrados}. A ficha atual do produto deixa de existir.`
         : `${nomes.length} fichas serão substituídas: ${mostrados}${resto}. As fichas atuais desses produtos deixam de existir.`;
     },
+  },
+  fornecedores: {
+    tipo: "fornecedores",
+    permissao: "importacao:executar",
+    titulo: "Importar fornecedores",
+    tituloDoResultado: "Fornecedores importados",
+    descricao: "Traga os fornecedores do sistema antigo. Você confere tudo antes de valer.",
+    avisos: [
+      "O fornecedor é reconhecido pelo CNPJ ou, na falta dele, pelo nome. Escolha acima se a planilha só cria, cria e atualiza ou só atualiza.",
+    ],
+    nomeDoModelo: "modelo-fornecedores.csv",
+    voltar: { to: "/gestao/importar", rotulo: "Importação", verRotulo: "Ver as importações" },
+    consulta: "compras",
+    rotuloDoTotal: null,
+    substantivo: { um: "fornecedor", varios: "fornecedores" },
+    efeitoDoDesfazer: "Os fornecedores criados são removidos e os alterados voltam ao que eram.",
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    emMassa: true,
+    contagens: { criados: "Novos", atualizados: "Atualizados", semMudanca: "Já estavam iguais" },
+    registro: "Fornecedor",
+  },
+  mesas: {
+    tipo: "mesas",
+    permissao: "importacao:executar",
+    titulo: "Importar mesas",
+    tituloDoResultado: "Mesas importadas",
+    descricao: "Traga as mesas e seus números. Você confere tudo antes de valer.",
+    avisos: ["A mesa é reconhecida pelo nome ou número. Escolha acima o modo da importação."],
+    nomeDoModelo: "modelo-mesas.csv",
+    voltar: { to: "/gestao/importar", rotulo: "Importação", verRotulo: "Ver as importações" },
+    consulta: "comandas",
+    rotuloDoTotal: null,
+    substantivo: { um: "mesa", varios: "mesas" },
+    efeitoDoDesfazer:
+      "As mesas criadas são removidas e as alteradas voltam ao que eram. Não é possível se alguma mesa está em uso.",
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    emMassa: true,
+    contagens: { criados: "Novos", atualizados: "Atualizados", semMudanca: "Já estavam iguais" },
+    registro: "Mesa",
+  },
+  "metodos-de-pagamento": {
+    tipo: "metodos-de-pagamento",
+    permissao: "importacao:executar",
+    titulo: "Importar métodos de pagamento",
+    tituloDoResultado: "Métodos importados",
+    descricao: "Traga os métodos de pagamento personalizados da casa. Você confere tudo antes de valer.",
+    avisos: ["O método é reconhecido pelo nome. Escolha acima o modo da importação."],
+    nomeDoModelo: "modelo-metodos-de-pagamento.csv",
+    voltar: { to: "/gestao/importar", rotulo: "Importação", verRotulo: "Ver as importações" },
+    consulta: "pagamentos",
+    rotuloDoTotal: null,
+    substantivo: { um: "método", varios: "métodos" },
+    efeitoDoDesfazer: "Os métodos criados são removidos e os alterados voltam ao que eram.",
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    emMassa: true,
+    contagens: { criados: "Novos", atualizados: "Atualizados", semMudanca: "Já estavam iguais" },
+    registro: "Método",
+  },
+  "saldos-iniciais": {
+    tipo: "saldos-iniciais",
+    permissao: "importacao:executar",
+    titulo: "Importar saldos iniciais de estoque",
+    tituloDoResultado: "Saldos importados",
+    descricao: "Traga o saldo de abertura de cada insumo. Você confere tudo antes de valer.",
+    avisos: [
+      "O insumo precisa já estar cadastrado, com o mesmo nome. O saldo entra no livro do estoque como saldo inicial.",
+      "Quantidade com vírgula decimal e sem separador de milhar.",
+    ],
+    nomeDoModelo: "modelo-saldos-iniciais.csv",
+    voltar: { to: "/gestao/importar", rotulo: "Importação", verRotulo: "Ver as importações" },
+    consulta: "estoque",
+    rotuloDoTotal: null,
+    substantivo: { um: "saldo", varios: "saldos" },
+    efeitoDoDesfazer:
+      "Os saldos lançados são estornados no livro do estoque. Não é possível se o insumo já foi movimentado depois.",
+    limiteDoDesfazer: "Só a importação mais recente pode ser desfeita, e em até 24 horas. É tudo ou nada.",
+    emMassa: true,
+    contagens: { criados: "Novos", atualizados: "Atualizados", semMudanca: "Já estavam iguais" },
+    registro: "Insumo",
   },
   historico: {
     tipo: "historico",

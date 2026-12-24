@@ -29,13 +29,19 @@ export const recebimentoDe = (
 };
 
 /** The server's links name the API's first segment; the screens live under /gestao (the API owns /relatorios). */
-export const destinoDoAviso = (link: string) => (link.startsWith("/relatorios") ? `/gestao${link}` : link);
+export const destinoDoAviso = (link: string) =>
+  link.startsWith("/relatorios")
+    ? `/gestao${link}`
+    : link.startsWith("/importacao/")
+      ? link.replace("/importacao/", "/gestao/importar/")
+      : link;
 
 const TIPOS: Readonly<Record<string, string>> = {
   "conta-pagar-vence-em-breve": "Conta a pagar perto do vencimento",
   "conta-pagar-vence-hoje": "Conta a pagar vence hoje",
   "conta-pagar-atrasada": "Conta a pagar atrasada",
   "relatorio-longo-pronto": "Relatório longo pronto",
+  "importacao-concluida": "Importação terminou",
 };
 
 export const rotuloDoTipo = (chave: string) => TIPOS[chave] ?? chave;

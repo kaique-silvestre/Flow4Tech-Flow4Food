@@ -36,6 +36,10 @@ public static class ComprasAuditActions
 
     public const string FornecedorAlterar = "fornecedor:alterar";
 
+    public const string FornecedorImportar = "fornecedor:importar";
+
+    public const string FornecedorDesfazerImportacao = "fornecedor:desfazer-importacao";
+
     public const string Registrar = "compra:registrar";
 
     public const string Receber = "compra:receber";

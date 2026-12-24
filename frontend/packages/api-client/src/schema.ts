@@ -3812,6 +3812,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/importacao/{tipo}/modelo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["modeloDaImportacaoEmMassa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/{tipo}/mapeamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lerMapeamentoDeImportacao"];
+        put: operations["salvarMapeamentoDeImportacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/{tipo}/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaDaImportacaoEmMassa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importarEmMassa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/{importacaoId}/desfazer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["desfazerImportacaoEmMassa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/{tipo}/historico": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historicoDeImportacaoEmMassa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/execucoes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["execucaoDeImportacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/importacao/execucoes/{id}/erros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["errosDaImportacaoEmMassa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/nfe/leitura": {
         parameters: {
             query?: never;
@@ -5489,6 +5617,17 @@ export interface components {
             /** Format: int64 */
             valorCentavos: null | number | string;
             motivo: string;
+        };
+        AplicarEmMassaRequest: {
+            /** Format: uuid */
+            importacaoId: string;
+            formato: null | string;
+            conteudoBase64: null | string;
+            modo: null | string;
+            mapeamento: null | {
+                [key: string]: string;
+            };
+            salvarMapeamento: boolean;
         };
         AplicarImportacaoRequest: {
             /** Format: uuid */
@@ -7426,6 +7565,25 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        ExecucaoDeImportacaoDto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            estado: string;
+            /** Format: int32 */
+            progresso: number | string;
+            /** Format: int32 */
+            totalLinhas: number | string;
+            modo: string;
+            resumo: null | components["schemas"]["ResumoDeCadastroDto"];
+            /** Format: int32 */
+            erros: number | string;
+            motivo: null | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            concluidoEm: null | string;
+        };
         ExtratoDaContaDto: {
             conta: components["schemas"]["ContaFinanceiraDto"];
             /** Format: date */
@@ -7612,6 +7770,9 @@ export interface components {
             total: number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
+        HistoricoDeImportacaoDto: {
+            importacoes: components["schemas"]["ImportacaoDoHistoricoEmMassaDto"][];
+        };
         ImpersonacaoPedidaResponse: {
             /** Format: uuid */
             impersonacaoId: string;
@@ -7675,6 +7836,18 @@ export interface components {
             dias: number | string;
             /** Format: int64 */
             totalCentavos: number | string;
+            desfeita: boolean;
+            /** Format: date-time */
+            desfeitaEm: null | string;
+        };
+        ImportacaoDoHistoricoEmMassaDto: {
+            /** Format: uuid */
+            id: string;
+            resumo: components["schemas"]["ResumoDeCadastroDto"];
+            /** Format: uuid */
+            criadoPor: string;
+            /** Format: date-time */
+            criadoEm: string;
             desfeita: boolean;
             /** Format: date-time */
             desfeitaEm: null | string;
@@ -8289,6 +8462,11 @@ export interface components {
             areas: components["schemas"]["AreaNoMapaDto"][];
             semArea: components["schemas"]["MesaNoMapaDto"][];
         };
+        MapeamentoDeImportacaoDto: {
+            colunas: {
+                [key: string]: string;
+            };
+        };
         MarcarAvisosLidosRequest: {
             ids?: null | string[];
         };
@@ -8405,6 +8583,19 @@ export interface components {
             linhasMaximas: number | string;
             /** Format: int32 */
             bytesMaximos: number | string;
+        };
+        ModeloDaImportacaoEmMassaDto: {
+            tipo: string;
+            colunas: string[];
+            formatos: string[];
+            modos: string[];
+            exemploCsv: string;
+            /** Format: int32 */
+            linhasMaximas: number | string;
+            /** Format: int32 */
+            bytesMaximos: number | string;
+            /** Format: int32 */
+            linhasEmSegundoPlano: number | string;
         };
         ModeloOferecidoResponse: {
             chave: string;
@@ -9220,6 +9411,14 @@ export interface components {
             itens: components["schemas"]["ItemDaPreviaDeCadastroDto"][];
             resumo: components["schemas"]["ResumoDeCadastroDto"];
         };
+        PreviaEmMassaRequest: {
+            formato: null | string;
+            conteudoBase64: null | string;
+            modo: null | string;
+            mapeamento: null | {
+                [key: string]: string;
+            };
+        };
         ProducaoDto: {
             /** Format: uuid */
             produtoId: string;
@@ -9753,6 +9952,11 @@ export interface components {
             lembreteMinutos?: null | number | string;
             visibilidade?: null | string;
             pedeConfirmacao?: null | boolean;
+        };
+        SalvarMapeamentoRequest: {
+            colunas: null | {
+                [key: string]: string;
+            };
         };
         SalvarSemanaRequest: {
             semana: null | components["schemas"]["JanelaDto"][];
@@ -24600,6 +24804,493 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    modeloDaImportacaoEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloDaImportacaoEmMassaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    lerMapeamentoDeImportacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapeamentoDeImportacaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    salvarMapeamentoDeImportacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarMapeamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapeamentoDeImportacaoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    previaDaImportacaoEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviaEmMassaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDeCadastroDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    importarEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarEmMassaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroAplicadoDto"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroAplicadoDto"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecucaoDeImportacaoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDeCadastroDto"];
+                };
+            };
+        };
+    };
+    desfazerImportacaoEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                importacaoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadastroDesfeitoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    historicoDeImportacaoEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricoDeImportacaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    execucaoDeImportacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecucaoDeImportacaoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
+            };
+        };
+    };
+    errosDaImportacaoEmMassa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoErro"];
+                };
             };
         };
     };

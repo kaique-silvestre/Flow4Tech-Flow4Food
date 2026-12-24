@@ -31,6 +31,10 @@ public static class PagamentosPermissions
 [AuditCatalog]
 public static class PagamentosAuditActions
 {
+    public const string ImportarMetodos = "metodo-pagamento:importar";
+
+    public const string DesfazerImportacaoDeMetodos = "metodo-pagamento:desfazer-importacao";
+
     public const string Registrar = "pagamento:registrar";
 
     public const string Estornar = "pagamento:estornar";

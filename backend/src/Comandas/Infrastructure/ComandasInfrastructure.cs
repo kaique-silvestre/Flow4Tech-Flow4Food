@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Comandas.Domain;
 using Flow4Tech.Estoque.Application;
@@ -623,6 +624,20 @@ public sealed class PostgresMesasStore : IMesasStore
     {
         await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
         return await Ativas(context, unitId).Select(m => new Mesa(m.Id, m.UnidadeId, m.Identificacao, m.Capacidade, m.Ativa, m.AreaId)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Mesa>> ListarTodasAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Mesas.AsNoTracking().Where(m => m.UnidadeId == unitId).OrderBy(m => m.Identificacao).ThenBy(m => m.Id)
+            .Select(m => new Mesa(m.Id, m.UnidadeId, m.Identificacao, m.Capacidade, m.Ativa, m.AreaId))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> AtualizarAsync(Guid organizationId, Guid unitId, Guid mesaId, int? capacidade, bool ativa, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.ExecuteSqlAsync($"UPDATE mesas SET capacidade = {capacidade}, ativa = {ativa} WHERE id = {mesaId} AND unidade_id = {unitId}", cancellationToken) == 1;
     }
 
     public async Task<Mesa?> AcharAtivaAsync(Guid organizationId, Guid unitId, Guid mesaId, CancellationToken cancellationToken)
@@ -1626,6 +1641,8 @@ public static class ComandasServices
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IMesasStore, PostgresMesasStore>();
         services.AddSingleton<GestaoDeMesas>();
+        services.AddSingleton<ImportadorDeMesas>();
+        services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeMesas>());
         services.AddSingleton<GestaoDeAreas>();
         services.AddSingleton<IReservasStore, PostgresReservasStore>();
         services.AddSingleton<GestaoDeReservas>();

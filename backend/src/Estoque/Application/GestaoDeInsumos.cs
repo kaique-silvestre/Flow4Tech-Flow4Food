@@ -55,6 +55,10 @@ public static class EstoquePermissions
 [AuditCatalog]
 public static class EstoqueAuditActions
 {
+    public const string SaldoInicialImportar = "saldo-inicial:importar";
+
+    public const string SaldoInicialDesfazerImportacao = "saldo-inicial:desfazer-importacao";
+
     public const string InsumoCriar = "insumo:criar";
 
     public const string InsumoAlterar = "insumo:alterar";

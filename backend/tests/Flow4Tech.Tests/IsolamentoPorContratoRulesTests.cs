@@ -82,7 +82,7 @@ public sealed class IsolamentoPorContratoRulesTests
     {
         var chaves = new[] { IsolamentoRegistro.Globais, IsolamentoRegistro.SemIdentificador, IsolamentoRegistro.SemControle, IsolamentoRegistro.ChaveDeCatalogo }
             .SelectMany(d => d.Keys.Select(k => (Chave: k, Dicionario: d))).ToList();
-        var repetidas = chaves.GroupBy(c => c.Chave).Where(g => g.Select(x => x.Dicionario).Distinct().Count() > 1 && g.Key is not ("alterarConfiguracao" or "historicoConfiguracao" or "restaurarConfiguracao")).Select(g => g.Key);
+        var repetidas = chaves.GroupBy(c => c.Chave).Where(g => g.Select(x => x.Dicionario).Distinct().Count() > 1 && g.Key is not ("alterarConfiguracao" or "historicoConfiguracao" or "restaurarConfiguracao" or "lerMapeamentoDeImportacao" or "salvarMapeamentoDeImportacao" or "historicoDeImportacaoEmMassa")).Select(g => g.Key);
 
         Assert.Empty(repetidas);
         Assert.All(IsolamentoRegistro.SemControle.Concat(IsolamentoRegistro.RecusaPorEscopo).Concat(IsolamentoRegistro.ChaveDeCatalogo), kv => Assert.True(kv.Value.Trim().Length >= 20, kv.Key));

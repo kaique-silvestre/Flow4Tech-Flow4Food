@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { type Arquivo, agruparPorLinha, type Falha, lerArquivo, SEM_PERMISSAO } from "../cardapio/importacao";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
+import { Acompanhamento, OpcoesEmMassa } from "./EmMassa";
 import { HistoricoDeImportacoes } from "./HistoricoDeImportacoes";
 import {
   aplicarCadastro,
@@ -16,12 +17,17 @@ import {
   diasNovosDaPrevia,
   type ItemDaPrevia,
   JA_DESFEITA,
+  lerMapeamentoSalvo,
+  type ModoDaImportacao,
+  mapeamentoDosCampos,
+  type OpcoesDaImportacao,
   type PreviaDeCadastro,
   pedirPreviaDeCadastro,
   type ResumoDeCadastro,
   rotuloDaAcao,
   semEscrita,
   type TipoDeCadastro,
+  type TipoEmMassa,
 } from "./importacao";
 import { CONFIGURACOES, type Configuracao } from "./tipos";
 import "../cardapio/cardapio.css";
@@ -41,6 +47,7 @@ type Passo =
   | { passo: "conferindo"; arquivo: Arquivo }
   | { passo: "previa"; arquivo: Arquivo; previa: PreviaDeCadastro }
   | { passo: "aplicando"; arquivo: Arquivo; previa: PreviaDeCadastro }
+  | { passo: "segundo-plano"; execucaoId: string }
   | {
       passo: "feito";
       resumo: ResumoDeCadastro;
@@ -258,7 +265,7 @@ function Desfazer({
 }
 
 /** One screen for the three register sheets (customers, open commissions, open bills): template, file, line-by-line preview, apply, then undo. The server decides; the screen shows its answer. */
-function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
+function ImportarCadastrosPage({ tipo, execucaoId }: { tipo: TipoDeCadastro; execucaoId?: string }) {
   const config = CONFIGURACOES[tipo];
   const queryClient = useQueryClient();
   const permissoes = usePermissoes();
@@ -268,7 +275,25 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
     queryFn: () => carregarModeloDeCadastro(tipo),
     retry: false,
   });
-  const [estado, setEstado] = useState<Passo>({ passo: "escolher" });
+  const [estado, setEstado] = useState<Passo>(
+    execucaoId ? { passo: "segundo-plano", execucaoId } : { passo: "escolher" },
+  );
+  const [modo, setModo] = useState<ModoDaImportacao>("criar-e-atualizar");
+  const [campos, setCampos] = useState<Record<string, string>>({});
+  const [salvar, setSalvar] = useState(false);
+  const salvo = useQuery({
+    queryKey: ["importacao", tipo, "mapeamento"],
+    queryFn: async () => {
+      const m = await lerMapeamentoSalvo(tipo as TipoEmMassa);
+      setCampos((atual) => ({ ...m, ...atual }));
+      return m;
+    },
+    enabled: Boolean(config.emMassa),
+    retry: false,
+  });
+  const opcoes: OpcoesDaImportacao | undefined = config.emMassa
+    ? { modo, mapeamento: mapeamentoDosCampos(campos), salvarMapeamento: salvar }
+    : undefined;
   const [falha, setFalha] = useState<Falha | null>(null);
   const [recusa, setRecusa] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
@@ -321,7 +346,7 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
   async function conferir(arquivo: Arquivo) {
     setFalha(null);
     setEstado({ passo: "conferindo", arquivo });
-    const r = await pedirPreviaDeCadastro(tipo, arquivo);
+    const r = await pedirPreviaDeCadastro(tipo, arquivo, opcoes);
     if (r.tipo === "previa") {
       setEstado({ passo: "previa", arquivo, previa: r.previa });
       return;
@@ -351,7 +376,12 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
   async function confirmar(arquivo: Arquivo, previa: PreviaDeCadastro) {
     setFalha(null);
     setEstado({ passo: "aplicando", arquivo, previa });
-    const r = await aplicarCadastro(tipo, arquivo);
+    const r = await aplicarCadastro(tipo, arquivo, opcoes);
+    if (r.tipo === "em-segundo-plano") {
+      setEstado({ passo: "segundo-plano", execucaoId: r.execucao.id });
+      return;
+    }
+
     if (r.tipo === "aplicada") {
       await atualizarNumeros(queryClient, config.consulta);
       // Only a 201 gives something to undo: a 200 wrote nothing (or is the answer to a repeat).
@@ -408,6 +438,20 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
 
   const comErros = estado.passo === "previa" && !estado.previa.valida;
   const ocupado = (estado.passo === "conferindo" && !falha) || estado.passo === "aplicando";
+
+  if (estado.passo === "segundo-plano") {
+    return (
+      <section className="cdp" aria-labelledby="imp-titulo">
+        <TituloDaTela titleId="imp-titulo" title={config.titulo} />
+        <Acompanhamento
+          execucaoId={estado.execucaoId}
+          config={config}
+          onOutra={() => setEstado({ passo: "escolher" })}
+          onConcluida={() => atualizarNumeros(queryClient, config.consulta)}
+        />
+      </section>
+    );
+  }
 
   if (estado.passo === "feito") {
     const nada = semEscrita(estado.resumo);
@@ -525,6 +569,21 @@ function ImportarCadastrosPage({ tipo }: { tipo: TipoDeCadastro }) {
         }}
       />
 
+      {config.emMassa ? (
+        <OpcoesEmMassa
+          colunas={colunas}
+          modos={modelo.data.modos}
+          modo={modo}
+          onModo={setModo}
+          campos={campos}
+          onCampos={setCampos}
+          salvar={salvar}
+          onSalvar={setSalvar}
+          temSalvo={Object.keys(salvo.data ?? {}).length > 0}
+          desabilitado={ocupado}
+        />
+      ) : null}
+
       {recusa ? (
         <p role="alert" className="f4-field-error">
           {recusa}
@@ -603,3 +662,6 @@ export const ImportarComissoesPage = () => <ImportarCadastrosPage tipo="comissoe
 export const ImportarFichasPage = () => <ImportarCadastrosPage tipo="fichas" />;
 export const ImportarContasPage = () => <ImportarCadastrosPage tipo="contas" />;
 export const ImportarHistoricoPage = () => <ImportarCadastrosPage tipo="historico" />;
+export const ImportarEmMassaPage = ({ tipo, execucaoId }: { tipo: TipoEmMassa; execucaoId?: string }) => (
+  <ImportarCadastrosPage tipo={tipo} {...(execucaoId ? { execucaoId } : {})} />
+);

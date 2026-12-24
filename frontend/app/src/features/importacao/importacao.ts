@@ -6,7 +6,31 @@ import { api } from "../sessao/sessao";
 type Esquemas = components["schemas"];
 
 /** The sheets that share one flow: customers, open commissions, open bills, product recipes (fichas técnicas) and the summarized sales history of the old system. */
-export type TipoDeCadastro = "clientes" | "comissoes" | "contas" | "fichas" | "historico";
+export type TipoDeCadastro =
+  | "clientes"
+  | "comissoes"
+  | "contas"
+  | "fichas"
+  | "historico"
+  | "fornecedores"
+  | "mesas"
+  | "metodos-de-pagamento"
+  | "saldos-iniciais";
+
+/** The kinds served by the one bulk engine (`/importacao/{tipo}`): they have a mode, a saved column mapping and may run in the background. */
+export const TIPOS_EM_MASSA = ["fornecedores", "mesas", "metodos-de-pagamento", "saldos-iniciais"] as const;
+export type TipoEmMassa = (typeof TIPOS_EM_MASSA)[number];
+
+export const ehTipoEmMassa = (t: string): t is TipoEmMassa => (TIPOS_EM_MASSA as readonly string[]).includes(t);
+
+export type ModoDaImportacao = "criar" | "criar-e-atualizar" | "so-atualizar";
+
+/** What the bulk kinds add to a preview or an apply: the mode and the mapping (file column to template column). */
+export interface OpcoesDaImportacao {
+  modo?: ModoDaImportacao;
+  mapeamento?: Record<string, string> | undefined;
+  salvarMapeamento?: boolean;
+}
 
 export interface ResumoDeCadastro {
   criados: number;
@@ -33,6 +57,9 @@ export interface ModeloDeCadastro {
   exemploCsv: string;
   bytesMaximos: number;
   linhasMaximas: number;
+  /** Data rows above which the apply runs in the background (bulk kinds only). */
+  linhasEmSegundoPlano?: number;
+  modos?: string[];
 }
 
 /** After a register import (or its undo) every screen that reads what it changed starts again: the reports, the panel and the day summary read the imported history too. */
@@ -81,17 +108,50 @@ function codigoDe(error: unknown): string {
 type Resposta<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
 
 interface Rotas {
-  modelo: () => Resposta<Esquemas["ModeloDaImportacaoDeCadastroDto"]>;
-  previa: (corpo: { formato: "csv" | "xlsx"; conteudoBase64: string }) => Resposta<Esquemas["PreviaDeCadastroDto"]>;
-  aplicar: (corpo: {
-    importacaoId: string;
-    formato: "csv" | "xlsx";
-    conteudoBase64: string;
-  }) => Resposta<Esquemas["CadastroAplicadoDto"]>;
+  modelo: () => Resposta<Esquemas["ModeloDaImportacaoDeCadastroDto"] | Esquemas["ModeloDaImportacaoEmMassaDto"]>;
+  previa: (
+    corpo: { formato: "csv" | "xlsx"; conteudoBase64: string },
+    opcoes?: OpcoesDaImportacao,
+  ) => Resposta<Esquemas["PreviaDeCadastroDto"]>;
+  aplicar: (
+    corpo: {
+      importacaoId: string;
+      formato: "csv" | "xlsx";
+      conteudoBase64: string;
+    },
+    opcoes?: OpcoesDaImportacao,
+  ) => Resposta<Esquemas["CadastroAplicadoDto"] | Esquemas["ExecucaoDeImportacaoDto"]>;
   desfazer: (id: string) => Resposta<Esquemas["CadastroDesfeitoDto"]>;
 }
 
+function rotasEmMassa(tipo: TipoEmMassa): Rotas {
+  const params = { params: { path: { tipo } } };
+  return {
+    modelo: () => api.GET("/importacao/{tipo}/modelo", params),
+    previa: (corpo, o) =>
+      api.POST("/importacao/{tipo}/previa", {
+        ...params,
+        body: { ...corpo, modo: o?.modo ?? null, mapeamento: o?.mapeamento ?? null },
+      }),
+    aplicar: (corpo, o) =>
+      api.POST("/importacao/{tipo}", {
+        ...params,
+        body: {
+          ...corpo,
+          modo: o?.modo ?? null,
+          mapeamento: o?.mapeamento ?? null,
+          salvarMapeamento: o?.salvarMapeamento ?? false,
+        },
+      }),
+    desfazer: (importacaoId) => api.POST("/importacao/{importacaoId}/desfazer", { params: { path: { importacaoId } } }),
+  };
+}
+
 const ROTAS: Record<TipoDeCadastro, Rotas> = {
+  fornecedores: rotasEmMassa("fornecedores"),
+  mesas: rotasEmMassa("mesas"),
+  "metodos-de-pagamento": rotasEmMassa("metodos-de-pagamento"),
+  "saldos-iniciais": rotasEmMassa("saldos-iniciais"),
   clientes: {
     modelo: () => api.GET("/clientes/importacao/modelo"),
     previa: (body) => api.POST("/clientes/importacao/previa", { body }),
@@ -246,18 +306,20 @@ export async function carregarModeloDeCadastro(tipo: TipoDeCadastro): Promise<Mo
     exemploCsv: data.exemploCsv,
     bytesMaximos: n(data.bytesMaximos),
     linhasMaximas: n(data.linhasMaximas),
+    ...("modos" in data ? { linhasEmSegundoPlano: n(data.linhasEmSegundoPlano), modos: data.modos } : {}),
   };
 }
 
 export async function pedirPreviaDeCadastro(
   tipo: TipoDeCadastro,
   a: Arquivo,
+  opcoes?: OpcoesDaImportacao,
 ): Promise<{ tipo: "previa"; previa: PreviaDeCadastro } | Falha> {
   try {
-    const { data, error, response } = await ROTAS[tipo].previa({
-      formato: a.formato,
-      conteudoBase64: a.conteudoBase64,
-    });
+    const { data, error, response } = await ROTAS[tipo].previa(
+      { formato: a.formato, conteudoBase64: a.conteudoBase64 },
+      opcoes,
+    );
     if (data) {
       return { tipo: "previa", previa: paraPrevia(data) };
     }
@@ -279,17 +341,25 @@ export async function pedirPreviaDeCadastro(
 export type AplicacaoDeCadastro =
   | { tipo: "aplicada"; importacaoId: string; jaAplicada: boolean; escreveu: boolean; resumo: ResumoDeCadastro }
   | { tipo: "invalida"; previa: PreviaDeCadastro }
+  | { tipo: "em-segundo-plano"; execucao: ExecucaoDeImportacao }
   | Falha;
 
 /** 201 wrote and gave an import id to undo; 200 means nothing was written (zero counts) or the id had already been applied. */
-export async function aplicarCadastro(tipo: TipoDeCadastro, a: Arquivo): Promise<AplicacaoDeCadastro> {
+export async function aplicarCadastro(
+  tipo: TipoDeCadastro,
+  a: Arquivo,
+  opcoes?: OpcoesDaImportacao,
+): Promise<AplicacaoDeCadastro> {
   try {
-    const { data, error, response } = await ROTAS[tipo].aplicar({
-      importacaoId: a.importacaoId,
-      formato: a.formato,
-      conteudoBase64: a.conteudoBase64,
-    });
-    if (data && "resumo" in data) {
+    const { data, error, response } = await ROTAS[tipo].aplicar(
+      { importacaoId: a.importacaoId, formato: a.formato, conteudoBase64: a.conteudoBase64 },
+      opcoes,
+    );
+    if (data && response.status === 202) {
+      return { tipo: "em-segundo-plano", execucao: paraExecucao(data as Esquemas["ExecucaoDeImportacaoDto"]) };
+    }
+
+    if (data && "importacaoId" in data) {
       return {
         tipo: "aplicada",
         importacaoId: data.importacaoId,
@@ -344,4 +414,67 @@ export async function desfazerCadastro(tipo: TipoDeCadastro, importacaoId: strin
   } catch {
     return { tipo: "falha", mensagem: SEM_CONEXAO, offline: true };
   }
+}
+
+export type EstadoDaExecucao = "pendente" | "executando" | "concluida" | "falhou";
+
+export interface ExecucaoDeImportacao {
+  id: string;
+  estado: EstadoDaExecucao;
+  progresso: number;
+  totalLinhas: number;
+  resumo: ResumoDeCadastro | null;
+  erros: number;
+  motivo: string | null;
+}
+
+function paraExecucao(e: Esquemas["ExecucaoDeImportacaoDto"]): ExecucaoDeImportacao {
+  return {
+    id: e.id,
+    estado: e.estado as EstadoDaExecucao,
+    progresso: n(e.progresso),
+    totalLinhas: n(e.totalLinhas),
+    resumo: e.resumo ? paraResumo(e.resumo) : null,
+    erros: n(e.erros),
+    motivo: e.motivo,
+  };
+}
+
+export const terminou = (e: ExecucaoDeImportacao) => e.estado === "concluida" || e.estado === "falhou";
+
+/** The state of a background import; asking again after closing the screen finds it, so nothing is lost. */
+export async function lerExecucao(id: string): Promise<ExecucaoDeImportacao> {
+  const { data } = await api.GET("/importacao/execucoes/{id}", { params: { path: { id } } });
+  if (!data) {
+    throw new Error("execucao");
+  }
+
+  return paraExecucao(data);
+}
+
+/** The CSV with the lines that stopped a background import. */
+export const enderecoDosErros = (id: string) => `/importacao/execucoes/${id}/erros`;
+
+/** The mapping saved for the kind, as template column to file column (the screen's inputs are by template column). */
+export async function lerMapeamentoSalvo(tipo: TipoEmMassa): Promise<Record<string, string>> {
+  const { data } = await api.GET("/importacao/{tipo}/mapeamento", { params: { path: { tipo } } });
+  const salvo: Record<string, string> = {};
+  for (const [arquivo, modelo] of Object.entries(data?.colunas ?? {})) {
+    salvo[modelo] = arquivo;
+  }
+
+  return salvo;
+}
+
+/** The request mapping (file column to template column) from the inputs (template column to file column): only the filled ones that differ from the template name. */
+export function mapeamentoDosCampos(campos: Record<string, string>): Record<string, string> | undefined {
+  const m: Record<string, string> = {};
+  for (const [modelo, arquivo] of Object.entries(campos)) {
+    const a = arquivo.trim();
+    if (a && a !== modelo) {
+      m[a] = modelo;
+    }
+  }
+
+  return Object.keys(m).length > 0 ? m : undefined;
 }
