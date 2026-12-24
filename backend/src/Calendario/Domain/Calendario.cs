@@ -27,7 +27,14 @@ public sealed record ItemDoCalendario(
     bool Concluida,
     IReadOnlyList<Guid> Responsaveis,
     int Versao,
-    int? LembreteMinutos = null);
+    int? LembreteMinutos = null,
+    string Visibilidade = RegrasDoCalendario.VisibilidadeUnidade,
+    Guid CriadoPor = default,
+    bool PedeConfirmacao = false,
+    IReadOnlyList<ConfirmacaoDoResponsavel>? Confirmacoes = null);
+
+/// <summary>The answer of one responsible person to an invitation (<see cref="RegrasDoCalendario.SemResposta"/> until they answer).</summary>
+public sealed record ConfirmacaoDoResponsavel(Guid UsuarioId, string Estado);
 
 /// <summary>
 /// What was materialized for ONE occurrence of a series, only when someone edited, skipped or completed it. <paramref name="Editada"/> says the snapshot fields (title to hours) replace the
@@ -63,11 +70,27 @@ public sealed record OcorrenciaDoCalendario(
     bool Editada,
     bool Concluida,
     bool Atrasada,
-    int? LembreteMinutos = null);
+    int? LembreteMinutos = null,
+    string Visibilidade = RegrasDoCalendario.VisibilidadeUnidade,
+    Guid CriadoPor = default,
+    bool PedeConfirmacao = false,
+    IReadOnlyList<ConfirmacaoDoResponsavel>? Confirmacoes = null);
 
 public static partial class RegrasDoCalendario
 {
     public const string Evento = "evento";
+
+    public const string VisibilidadePessoal = "pessoal";
+
+    public const string VisibilidadeUnidade = "unidade";
+
+    public const string VisibilidadeOrganizacao = "organizacao";
+
+    public const string Aceito = "aceito";
+
+    public const string Recusado = "recusado";
+
+    public const string SemResposta = "sem-resposta";
 
     public const string Tarefa = "tarefa";
 
@@ -98,6 +121,19 @@ public static partial class RegrasDoCalendario
     private const int LimiteDeIteracoes = 100_000;
 
     public static readonly IReadOnlyList<string> Frequencias = [Diaria, Semanal, Mensal, Anual];
+
+    /// <summary>The normalized visibility, or null when it is not one of pessoal, unidade, organizacao.</summary>
+    public static string? Visibilidade(string? v) => new[] { VisibilidadePessoal, VisibilidadeUnidade, VisibilidadeOrganizacao }.FirstOrDefault(x => string.Equals(x, v?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The normalized answer to an invitation, or null.</summary>
+    public static string? Resposta(string? r) => new[] { Aceito, Recusado, SemResposta }.FirstOrDefault(x => string.Equals(x, r?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A personal item is for its author and the people responsible for it; anyone else needs <paramref name="podeVerDeOutros"/>. Other visibilities are open to whoever can see the calendar.</summary>
+    public static bool Visivel(ItemDoCalendario item, Guid usuario, bool podeVerDeOutros)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Visibilidade != VisibilidadePessoal || item.CriadoPor == usuario || item.Responsaveis.Contains(usuario) || podeVerDeOutros;
+    }
 
     public static string? Tipo(string? tipo) => new[] { Evento, Tarefa }.FirstOrDefault(t => string.Equals(t, tipo?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -241,7 +277,11 @@ public static partial class RegrasDoCalendario
                 editada,
                 concluida,
                 Atrasada(item.Tipo, concluida, data, diaInteiro, fim ?? inicio, hoje, agora),
-                item.LembreteMinutos));
+                item.LembreteMinutos,
+                item.Visibilidade,
+                item.CriadoPor,
+                item.PedeConfirmacao,
+                item.Confirmacoes));
         }
 
         return [.. resultado.OrderBy(o => o.Data).ThenBy(o => o.HoraInicio ?? TimeOnly.MinValue).ThenBy(o => o.Titulo, StringComparer.Ordinal)];

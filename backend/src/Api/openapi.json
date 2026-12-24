@@ -13000,6 +13000,67 @@
         "x-permission": "calendario:gerenciar"
       }
     },
+    "/calendario/itens/{id}/confirmar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "confirmarPresencaNoCalendario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmarPresencaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "calendario:ver"
+      }
+    },
     "/calendario/itens/{id}/concluir": {
       "post": {
         "tags": [
@@ -25495,6 +25556,36 @@
           }
         }
       },
+      "ConfirmacaoDto": {
+        "required": [
+          "usuarioId",
+          "estado"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "type": "string"
+          }
+        }
+      },
+      "ConfirmarPresencaRequest": {
+        "required": [
+          "resposta"
+        ],
+        "type": "object",
+        "properties": {
+          "resposta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ConsentimentoDoClienteDto": {
         "required": [
           "concedido",
@@ -31679,7 +31770,11 @@
           "responsaveis",
           "versao",
           "daOrganizacao",
-          "lembreteMinutos"
+          "lembreteMinutos",
+          "visibilidade",
+          "criadoPor",
+          "pedeConfirmacao",
+          "confirmacoes"
         ],
         "type": "object",
         "properties": {
@@ -31770,6 +31865,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "visibilidade": {
+            "type": "string"
+          },
+          "criadoPor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pedeConfirmacao": {
+            "type": "boolean"
+          },
+          "confirmacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmacaoDto"
+            }
           }
         }
       },
@@ -33830,7 +33941,11 @@
           "editada",
           "concluida",
           "atrasada",
-          "lembreteMinutos"
+          "lembreteMinutos",
+          "visibilidade",
+          "criadoPor",
+          "pedeConfirmacao",
+          "confirmacoes"
         ],
         "type": "object",
         "properties": {
@@ -33913,6 +34028,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "visibilidade": {
+            "type": "string"
+          },
+          "criadoPor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pedeConfirmacao": {
+            "type": "boolean"
+          },
+          "confirmacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmacaoDto"
+            }
           }
         }
       },
@@ -38796,6 +38927,18 @@
               "string"
             ],
             "format": "int32"
+          },
+          "visibilidade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pedeConfirmacao": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

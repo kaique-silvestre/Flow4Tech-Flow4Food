@@ -356,4 +356,67 @@ public sealed partial class ComandasEndpointsTests
         using var ampliado = await SendAsync(client, HttpMethod.Put, $"/calendario/itens/{daUnidade.Id}", t.Dono, new { item = new { tipo = "evento", titulo = "Show", data = CalSegunda, diaInteiro = true, daOrganizacao = true }, versao = 1 });
         Assert.Null((await ampliado.Content.ReadFromJsonAsync<CalItemBody>())!.UnidadeId);
     }
+
+    private sealed record CalConfirmacaoBody(Guid UsuarioId, string Estado);
+
+    private sealed record CalVisivelBody(Guid Id, string Visibilidade, Guid CriadoPor, bool PedeConfirmacao, Guid? UnidadeId, int Versao, List<CalConfirmacaoBody> Confirmacoes);
+
+    [Fact]
+    public async Task A_personal_item_of_someone_else_needs_see_of_others_sharing_needs_its_permission_and_only_the_responsible_answers()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var (gestor, funcionario) = await CalPerfisAsync(api);
+
+        // The manager (no see-of-others, no share) keeps a personal item: nobody else gets it, the owner (who holds see-of-others) does.
+        using (var criado = await SendAsync(client, HttpMethod.Post, "/calendario/itens", gestor, new { tipo = "evento", titulo = "Dentista", data = CalSegunda, diaInteiro = true, visibilidade = "pessoal" }))
+        {
+            Assert.Equal(HttpStatusCode.Created, criado.StatusCode);
+            var pessoal = (await criado.Content.ReadFromJsonAsync<CalVisivelBody>())!;
+            Assert.Equal(("pessoal", Supervisor), (pessoal.Visibilidade, pessoal.CriadoPor));
+        }
+
+        var aberto = await CalItemAsync(client, gestor, CalEvento("Reuniao", CalSegunda));
+        var pessoalId = (await CalListaAsync(client, gestor, CalSegunda, CalSegunda)).Single(o => o.Titulo == "Dentista").ItemId;
+        Assert.Equal(["Dentista", "Reuniao"], (await CalListaAsync(client, gestor, CalSegunda, CalSegunda)).Select(o => o.Titulo));
+        Assert.Equal(["Reuniao"], (await CalListaAsync(client, funcionario, CalSegunda, CalSegunda)).Select(o => o.Titulo));
+        Assert.Equal(["Dentista", "Reuniao"], (await CalListaAsync(client, t.Dono, CalSegunda, CalSegunda)).Select(o => o.Titulo));
+        await ExpectAsync(client, HttpMethod.Get, $"/calendario/itens/{pessoalId}", funcionario, null, HttpStatusCode.NotFound, "nao-encontrado");
+        await ExpectAsync(client, HttpMethod.Put, $"/calendario/itens/{pessoalId}", funcionario, new { item = CalEvento("X", CalSegunda), versao = 1 }, HttpStatusCode.Forbidden);
+        await ExpectAsync(client, HttpMethod.Get, $"/calendario/itens/{pessoalId}", t.Dono, null, HttpStatusCode.OK);
+
+        // Widening to the unit or the organization needs calendario:compartilhar; keeping what it is does not.
+        await ExpectAsync(client, HttpMethod.Post, "/calendario/itens", gestor, new { tipo = "evento", titulo = "Aberto", data = CalSegunda, diaInteiro = true, visibilidade = "organizacao" }, HttpStatusCode.Forbidden);
+        await ExpectAsync(client, HttpMethod.Post, "/calendario/itens", gestor, new { tipo = "evento", titulo = "Aberto", data = CalSegunda, diaInteiro = true, visibilidade = "publica" }, HttpStatusCode.BadRequest, "invalido");
+        using (var ampla = await SendAsync(client, HttpMethod.Post, "/calendario/itens", t.Dono, new { tipo = "evento", titulo = "Festa", data = CalSegunda, diaInteiro = true, visibilidade = "organizacao" }))
+        {
+            var festa = (await ampla.Content.ReadFromJsonAsync<CalVisivelBody>())!;
+            Assert.Equal(("organizacao", null), (festa.Visibilidade, festa.UnidadeId));
+        }
+
+        // Invitations: only the responsible person answers, only for themselves, and an edit keeps the answers of who stays.
+        var convite = await CalItemAsync(client, t.Dono, new { tipo = "evento", titulo = "Treino", data = CalSegunda, diaInteiro = true, responsaveis = new[] { Garcom, Supervisor }, pedeConfirmacao = true });
+        var url = $"/calendario/itens/{convite.Id}/confirmar";
+        await ExpectAsync(client, HttpMethod.Post, url, funcionario, new { resposta = "aceito" }, HttpStatusCode.NoContent);
+        await ExpectAsync(client, HttpMethod.Post, url, t.Dono, new { resposta = "aceito" }, HttpStatusCode.Forbidden);
+        await ExpectAsync(client, HttpMethod.Post, url, funcionario, new { resposta = "talvez" }, HttpStatusCode.BadRequest, "invalido");
+        await ExpectAsync(client, HttpMethod.Post, $"/calendario/itens/{aberto.Id}/confirmar", funcionario, new { resposta = "aceito" }, HttpStatusCode.Forbidden);
+        await ExpectAsync(client, HttpMethod.Post, $"/calendario/itens/{Guid.NewGuid()}/confirmar", funcionario, new { resposta = "aceito" }, HttpStatusCode.NotFound);
+        using (var depois = await SendAsync(client, HttpMethod.Get, $"/calendario/itens/{convite.Id}", t.Dono))
+        {
+            var item = (await depois.Content.ReadFromJsonAsync<CalVisivelBody>())!;
+            Assert.True(item.PedeConfirmacao);
+            Assert.Equal([("aceito", Garcom), ("sem-resposta", Supervisor)], item.Confirmacoes.OrderBy(c => c.Estado).Select(c => (c.Estado, c.UsuarioId)));
+        }
+
+        using (var editado = await SendAsync(client, HttpMethod.Put, $"/calendario/itens/{convite.Id}", t.Dono, new { item = new { tipo = "evento", titulo = "Treino 2", data = CalSegunda.AddDays(1), diaInteiro = true, responsaveis = new[] { Garcom } }, versao = 1 }))
+        {
+            var item = (await editado.Content.ReadFromJsonAsync<CalVisivelBody>())!;
+            Assert.Equal([("aceito", Garcom)], item.Confirmacoes.Select(c => (c.Estado, c.UsuarioId)));
+            Assert.True(item.PedeConfirmacao);
+        }
+
+        Assert.Equal(1, await CountAsync("auditoria_registros WHERE acao = 'calendario:confirmar-presenca'"));
+    }
 }

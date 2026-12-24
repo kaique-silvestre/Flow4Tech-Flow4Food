@@ -44,6 +44,10 @@ const oc = (id: string, titulo: string, data: string, extra: Partial<Ocorrencia>
   concluida: false,
   atrasada: false,
   lembreteMinutos: null,
+  visibilidade: "unidade",
+  criadoPor: "u-1",
+  pedeConfirmacao: false,
+  confirmacoes: [],
   ...extra,
 });
 

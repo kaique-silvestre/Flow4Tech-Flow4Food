@@ -14,6 +14,8 @@ import {
   LEMBRETES,
   type Ocorrencia,
   paraCorpo,
+  VISIBILIDADES,
+  type Visibilidade,
   validar,
 } from "./logica";
 
@@ -25,6 +27,8 @@ interface Props {
   diaInicial: string;
   /** The signed-in account: the "I am responsible" switch adds or removes it, other people stay as they are. */
   conta: string | null;
+  /** `calendario:compartilhar`: without it an item stays personal. */
+  compartilhar: boolean;
   onFechar: () => void;
   onSalvo: (aviso: string) => void;
   /** The server says the item was changed elsewhere: the page reads the window again. */
@@ -32,7 +36,16 @@ interface Props {
 }
 
 /** The form of an event or a task (prototype `calForm`). A repeating one asks which part the change is for; one occurrence alone keeps the series' rule. */
-export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar, onSalvo, onDesatualizado }: Props) {
+export function EditorDeItem({
+  existente,
+  tipoNovo,
+  diaInicial,
+  conta,
+  compartilhar,
+  onFechar,
+  onSalvo,
+  onDesatualizado,
+}: Props) {
   const formId = useId();
   const item = existente?.item ?? null;
   const serieDoItem = item?.recorrencia != null;
@@ -40,7 +53,7 @@ export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar,
   const [form, setForm] = useState<Formulario>(
     item && existente
       ? formularioDo(item, serieDoItem ? existente.ocorrencia.dataOriginal : item.data)
-      : formularioNovo(tipoNovo, diaInicial, conta),
+      : formularioNovo(tipoNovo, diaInicial, conta, compartilhar ? "unidade" : "pessoal"),
   );
   const [marcados, setMarcados] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -73,7 +86,7 @@ export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar,
     }
 
     setEnviando(true);
-    const corpo = paraCorpo(form, regraEditavel, item === null || form.daOrganizacao !== item.daOrganizacao);
+    const corpo = paraCorpo(form, regraEditavel, item === null || form.visibilidade !== item.visibilidade);
     const resposta =
       item && existente
         ? await alterarItem(
@@ -211,11 +224,20 @@ export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar,
               ))}
             </div>
           </fieldset>
-          <Switch
-            label={form.daOrganizacao ? "Vale para toda a organização" : "Vale só para esta unidade"}
-            checked={form.daOrganizacao}
-            onCheckedChange={(daOrganizacao) => mudar({ daOrganizacao })}
-          />
+          <Select
+            label="Quem vê"
+            value={form.visibilidade}
+            onChange={(e) => {
+              const visibilidade = e.target.value as Visibilidade;
+              mudar({ visibilidade, daOrganizacao: visibilidade === "organizacao" });
+            }}
+          >
+            {VISIBILIDADES.filter((v) => !v.compartilha || compartilhar || v.value === form.visibilidade).map((v) => (
+              <option key={v.value} value={v.value}>
+                {v.label}
+              </option>
+            ))}
+          </Select>
           {tarefa && conta ? (
             <Switch
               label={euResponsavel ? "Eu sou responsável" : "Sem mim como responsável"}
@@ -225,6 +247,13 @@ export function EditorDeItem({ existente, tipoNovo, diaInicial, conta, onFechar,
                   responsaveis: marcado ? [...form.responsaveis, conta] : form.responsaveis.filter((r) => r !== conta),
                 })
               }
+            />
+          ) : null}
+          {form.responsaveis.length > 0 ? (
+            <Switch
+              label="Pedir confirmação dos responsáveis"
+              checked={form.pedeConfirmacao}
+              onCheckedChange={(pedeConfirmacao) => mudar({ pedeConfirmacao })}
             />
           ) : null}
           <Select

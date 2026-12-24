@@ -1,7 +1,7 @@
 import { BottomSheet, Button, Notice, Radio, Skeleton } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { carregarItem, concluirTarefa, excluirItem } from "./dados";
+import { carregarItem, concluirTarefa, confirmarPresenca, excluirItem } from "./dados";
 import {
   diaPorExtenso,
   ESCOPOS,
@@ -9,17 +9,21 @@ import {
   ehTarefa,
   horario,
   type ItemDoCalendario,
+  NOME_DA_RESPOSTA,
   NOME_DA_SITUACAO,
   type Ocorrencia,
   situacao,
   textoDaRecorrencia,
   textoDoLembrete,
+  VISIBILIDADES,
 } from "./logica";
 
 interface Props {
   ocorrencia: Ocorrencia;
   unidades: ReadonlyMap<string, string>;
   gerencia: boolean;
+  /** The signed-in account: a responsible person of an item that asks for confirmation answers here. */
+  conta: string | null;
   /** The person may tick this task (manager or responsible). */
   podeMarcar: boolean;
   /** A task the person sees but may not tick: the sheet says why instead of hiding the question. */
@@ -35,6 +39,7 @@ export function DetalheDaOcorrencia({
   ocorrencia: o,
   unidades,
   gerencia,
+  conta,
   podeMarcar,
   tarefaDeOutro,
   onFechar,
@@ -61,6 +66,22 @@ export function DetalheDaOcorrencia({
     }
 
     setFalha(resposta.mensagem);
+  }
+
+  const minhaConfirmacao = o.pedeConfirmacao && conta !== null && o.responsaveis.includes(conta);
+  const minhaResposta = o.confirmacoes.find((c) => c.usuarioId === conta)?.estado;
+
+  async function responder(resposta: "aceito" | "recusado") {
+    setEnviando(true);
+    setFalha(undefined);
+    const r = await confirmarPresenca(o.itemId, resposta);
+    setEnviando(false);
+    if (r.ok) {
+      onMudou(resposta === "aceito" ? `Presença em “${o.titulo}” confirmada.` : `Você recusou “${o.titulo}”.`);
+      return;
+    }
+
+    setFalha(r.mensagem);
   }
 
   async function excluir() {
@@ -123,6 +144,20 @@ export function DetalheDaOcorrencia({
           Editar
         </Button>
       ) : null}
+      {minhaConfirmacao ? (
+        <>
+          <Button
+            variant="secondary"
+            onClick={() => void responder("recusado")}
+            disabled={enviando || minhaResposta === "recusado"}
+          >
+            Recusar
+          </Button>
+          <Button onClick={() => void responder("aceito")} disabled={enviando || minhaResposta === "aceito"}>
+            Aceitar
+          </Button>
+        </>
+      ) : null}
       {podeMarcar ? (
         <Button onClick={() => void marcar()} loading={enviando}>
           {o.concluida ? "Reabrir tarefa" : "Marcar como concluída"}
@@ -183,6 +218,26 @@ export function DetalheDaOcorrencia({
             <dt>Onde vale</dt>
             <dd>{onde}</dd>
           </div>
+          <div>
+            <dt>Quem vê</dt>
+            <dd>{VISIBILIDADES.find((v) => v.value === o.visibilidade)?.label ?? "Toda a unidade"}</dd>
+          </div>
+          {o.pedeConfirmacao ? (
+            <div>
+              <dt>Confirmações</dt>
+              <dd>
+                <ul className="cal-confirmacoes">
+                  {o.responsaveis.map((r) => (
+                    <li key={r} data-estado={o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"}>
+                      {r === conta ? "Você" : r.slice(0, 8)}:{" "}
+                      {NOME_DA_RESPOSTA[o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"] ??
+                        "Sem resposta"}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ) : null}
           {estado ? (
             <div>
               <dt>Situação</dt>

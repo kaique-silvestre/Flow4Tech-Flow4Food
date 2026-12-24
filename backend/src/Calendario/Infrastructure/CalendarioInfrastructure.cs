@@ -44,6 +44,10 @@ internal sealed class ItemRow
 
     public int? LembreteMinutos { get; set; }
 
+    public string Visibilidade { get; set; } = "unidade";
+
+    public bool PedeConfirmacao { get; set; }
+
     public Guid CriadoPor { get; set; }
 
     public DateTimeOffset CriadoEm { get; set; }
@@ -60,6 +64,8 @@ internal sealed class ResponsavelRow
     public Guid ItemId { get; set; }
 
     public Guid UsuarioId { get; set; }
+
+    public string Confirmacao { get; set; } = "sem-resposta";
 }
 
 internal sealed class ExcecaoRow
@@ -122,6 +128,8 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Concluida).HasColumnName("concluida");
             e.Property(x => x.Versao).HasColumnName("versao");
             e.Property(x => x.LembreteMinutos).HasColumnName("lembrete_minutos");
+            e.Property(x => x.Visibilidade).HasColumnName("visibilidade");
+            e.Property(x => x.PedeConfirmacao).HasColumnName("pede_confirmacao");
             e.Property(x => x.CriadoPor).HasColumnName("criado_por");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
@@ -134,6 +142,7 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
             e.Property(x => x.ItemId).HasColumnName("item_id");
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
+            e.Property(x => x.Confirmacao).HasColumnName("confirmacao");
         });
         modelBuilder.Entity<ExcecaoRow>(e =>
         {
@@ -222,6 +231,8 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
                     .SetProperty(i => i.Concluida, item.Concluida)
                     .SetProperty(i => i.Versao, item.Versao)
                     .SetProperty(i => i.LembreteMinutos, item.LembreteMinutos)
+                    .SetProperty(i => i.Visibilidade, item.Visibilidade)
+                    .SetProperty(i => i.PedeConfirmacao, item.PedeConfirmacao)
                     .SetProperty(i => i.AtualizadoEm, now),
                 cancellationToken);
         if (rows != 1)
@@ -229,10 +240,19 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
             return false;
         }
 
-        await context.Responsaveis.Where(r => r.ItemId == item.Id).ExecuteDeleteAsync(cancellationToken);
-        context.Responsaveis.AddRange(item.Responsaveis.Select(r => new ResponsavelRow { OrganizacaoId = organizationId, ItemId = item.Id, UsuarioId = r }));
+        // Who stays keeps their answer to the invitation; only who left goes and only who is new comes.
+        var ids = item.Responsaveis.ToArray();
+        await context.Responsaveis.Where(r => r.ItemId == item.Id && !ids.Contains(r.UsuarioId)).ExecuteDeleteAsync(cancellationToken);
+        var ficam = await context.Responsaveis.Where(r => r.ItemId == item.Id).Select(r => r.UsuarioId).ToListAsync(cancellationToken);
+        context.Responsaveis.AddRange(ids.Where(r => !ficam.Contains(r)).Select(r => new ResponsavelRow { OrganizacaoId = organizationId, ItemId = item.Id, UsuarioId = r }));
         await context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<bool> ConfirmarAsync(Guid organizationId, Guid itemId, Guid usuarioId, string estado, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Responsaveis.Where(r => r.ItemId == itemId && r.UsuarioId == usuarioId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Confirmacao, estado), cancellationToken) == 1;
     }
 
     public async Task ExcluirAsync(Guid organizationId, Guid id, DateTimeOffset now, CancellationToken cancellationToken)
@@ -294,7 +314,7 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
     private static async Task<IReadOnlyList<ItemComExcecoes>> CarregarAsync(CalendarioDbContext context, List<ItemRow> rows, CancellationToken cancellationToken)
     {
         var ids = rows.Select(r => r.Id).ToArray();
-        var responsaveis = (await context.Responsaveis.AsNoTracking().Where(r => ids.Contains(r.ItemId)).ToListAsync(cancellationToken)).ToLookup(r => r.ItemId, r => r.UsuarioId);
+        var responsaveis = (await context.Responsaveis.AsNoTracking().Where(r => ids.Contains(r.ItemId)).ToListAsync(cancellationToken)).ToLookup(r => r.ItemId);
         var excecoes = (await context.Excecoes.AsNoTracking().Where(x => ids.Contains(x.ItemId)).ToListAsync(cancellationToken)).ToLookup(x => x.ItemId);
         return [.. rows.Select(r => new ItemComExcecoes(Mapa(r, [.. responsaveis[r.Id]]), [.. excecoes[r.Id].Select(Mapa)]))];
     }
@@ -317,10 +337,12 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
         row.Concluida = item.Concluida;
         row.Versao = item.Versao;
         row.LembreteMinutos = item.LembreteMinutos;
+        row.Visibilidade = item.Visibilidade;
+        row.PedeConfirmacao = item.PedeConfirmacao;
         row.AtualizadoEm = now;
     }
 
-    private static ItemDoCalendario Mapa(ItemRow r, IReadOnlyList<Guid> responsaveis) =>
+    private static ItemDoCalendario Mapa(ItemRow r, IReadOnlyList<ResponsavelRow> responsaveis) =>
         new(
             r.Id,
             r.Tipo,
@@ -334,9 +356,13 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
             r.UnidadeId,
             r.Frequencia is null ? null : new Recorrencia(r.Frequencia, r.Intervalo ?? 1, r.TerminaEm, r.Ocorrencias),
             r.Concluida,
-            responsaveis,
+            [.. responsaveis.Select(x => x.UsuarioId)],
             r.Versao,
-            r.LembreteMinutos);
+            r.LembreteMinutos,
+            r.Visibilidade,
+            r.CriadoPor,
+            r.PedeConfirmacao,
+            [.. responsaveis.Select(x => new ConfirmacaoDoResponsavel(x.UsuarioId, x.Confirmacao))]);
 
     private static ExcecaoDoCalendario Mapa(ExcecaoRow x) =>
         new(x.DataOriginal, x.Pulada, x.Editada, x.Titulo, x.Descricao, x.Data, x.DiaInteiro, x.HoraInicio, x.HoraFim, x.Concluida);

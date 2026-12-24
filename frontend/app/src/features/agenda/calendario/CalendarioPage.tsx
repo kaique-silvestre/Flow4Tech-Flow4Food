@@ -1,9 +1,11 @@
 import {
+  BottomSheet,
   Button,
   Chip,
   EmptyState,
   Icon,
   Notice,
+  Radio,
   Skeleton,
   Switch,
   Tab,
@@ -22,7 +24,9 @@ import "./calendario.css";
 import { DetalheDaOcorrencia } from "./DetalheDaOcorrencia";
 import { DetalheDoSistema } from "./DetalheDoSistema";
 import {
+  alterarItem,
   CHAVE_DO_CALENDARIO,
+  carregarItem,
   carregarOcorrencias,
   carregarSistema,
   carregarUnidades,
@@ -31,16 +35,23 @@ import {
 } from "./dados";
 import { EditorDeItem } from "./EditorDeItem";
 import {
+  arrastavel,
   CAMADAS,
   type Camada,
+  diasEntre,
   type Entrada,
+  ESCOPOS,
+  type Escopo,
+  formularioDo,
   hojeIso,
   type ItemDoCalendario,
   janelaDaVisao,
   type Lembrete,
   mover,
   type Ocorrencia,
+  paraCorpo,
   podeMarcar,
+  somarDias,
   textoDoLembrete,
   tituloDoPeriodo,
   VISOES,
@@ -75,12 +86,16 @@ export function CalendarioPage() {
   const ver = permissoes.carregado && permissoes.pode("calendario:ver");
   const gerencia = permissoes.pode("calendario:gerenciar");
   const concluir = permissoes.pode("calendario:concluir-tarefa");
+  const compartilhar = permissoes.pode("calendario:compartilhar");
   const [escolhida, setEscolhida] = useState<Visao | null>(null);
   const visao: Visao = escolhida ?? (celular ? "lista" : "mes");
   const [ancora, setAncora] = useState(hojeIso);
   const [mostraEventos, setMostraEventos] = useState(true);
   const [mostraTarefas, setMostraTarefas] = useState(true);
   const [soUnidade, setSoUnidade] = useState(false);
+  const [arrasto, setArrasto] = useState<{ o: Entrada; dia: string } | null>(null);
+  const [escopoDoArrasto, setEscopoDoArrasto] = useState<Escopo>("esta");
+  const [movendo, setMovendo] = useState(false);
   const [painel, setPainel] = useState<Painel | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [marcando, setMarcando] = useState<string | null>(null);
@@ -172,6 +187,48 @@ export function CalendarioPage() {
     setFalhaAoMarcar(resposta.mensagem);
   }
 
+  /** Dragging an own item onto another day: the same PUT as an edit, with the scope for a series; the answer of the server (403, 404, stale version) is shown as is. */
+  async function reagendar(o: Entrada, dia: string, escopo: Escopo) {
+    setMovendo(true);
+    setFalhaAoMarcar(null);
+    setAviso(null);
+    try {
+      const item = await carregarItem(o.itemId);
+      const serie = item.recorrencia != null;
+      const efetivo: Escopo = serie ? escopo : "todas";
+      const novoDia = efetivo === "todas" ? somarDias(item.data, diasEntre(o.dataOriginal, dia)) : dia;
+      const corpo = paraCorpo({ ...formularioDo(item, novoDia) }, efetivo !== "esta", false);
+      const resposta = await alterarItem(
+        item.id,
+        corpo,
+        Number(item.versao),
+        efetivo,
+        serie ? o.dataOriginal : undefined,
+      );
+      if (resposta.ok) {
+        setAviso(`“${o.titulo}” movido para ${dia.split("-").reverse().join("/")}.`);
+      } else {
+        setFalhaAoMarcar(resposta.mensagem);
+      }
+    } catch {
+      setFalhaAoMarcar("Não foi possível mover. Tente de novo.");
+    }
+
+    setMovendo(false);
+    setArrasto(null);
+    recarregar();
+  }
+
+  function pedirMover(o: Entrada, dia: string) {
+    if (o.recorrente) {
+      setEscopoDoArrasto("esta");
+      setArrasto({ o, dia });
+      return;
+    }
+
+    void reagendar(o, dia, "todas");
+  }
+
   const irPara = (dia: string, nova: Visao) => {
     setAncora(dia);
     setEscolhida(nova);
@@ -218,6 +275,8 @@ export function CalendarioPage() {
             ocorrencias={ocorrencias}
             onAbrir={(ocorrencia) => setPainel({ tipo: "detalhe", ocorrencia })}
             onDia={(dia) => irPara(dia, "dia")}
+            arrastavel={(o) => arrastavel(o, gerencia, conta)}
+            onMover={pedirMover}
           />
         </>
       );
@@ -410,6 +469,7 @@ export function CalendarioPage() {
           ocorrencia={painel.ocorrencia}
           unidades={nomesDasUnidades}
           gerencia={gerencia}
+          conta={conta}
           podeMarcar={marcavel(painel.ocorrencia)}
           tarefaDeOutro={painel.ocorrencia.tipo === "tarefa" && !marcavel(painel.ocorrencia)}
           onFechar={() => setPainel(null)}
@@ -430,6 +490,7 @@ export function CalendarioPage() {
           tipoNovo={painel.novo}
           diaInicial={visao === "dia" ? ancora : hoje}
           conta={conta}
+          compartilhar={compartilhar}
           onFechar={() => setPainel(null)}
           onSalvo={(texto) => {
             setPainel(null);
@@ -438,6 +499,45 @@ export function CalendarioPage() {
           }}
           onDesatualizado={recarregar}
         />
+      ) : null}
+      {arrasto ? (
+        <BottomSheet
+          open
+          onOpenChange={(aberta) => {
+            if (!aberta && !movendo) {
+              setArrasto(null);
+            }
+          }}
+          size="md"
+          title={`Mover “${arrasto.o.titulo}”`}
+          description={`Para ${arrasto.dia.split("-").reverse().join("/")}. Este item se repete.`}
+          trail={["Calendário", "Mover"]}
+          loading={movendo}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setArrasto(null)} disabled={movendo}>
+                Cancelar
+              </Button>
+              <Button onClick={() => void reagendar(arrasto.o, arrasto.dia, escopoDoArrasto)} loading={movendo}>
+                Mover
+              </Button>
+            </>
+          }
+        >
+          <fieldset className="cal-escopos" disabled={movendo}>
+            <legend className="f4-field-label">Esta mudança vale para</legend>
+            {ESCOPOS.map((e) => (
+              <Radio
+                key={e.value}
+                name="escopo-arrasto"
+                label={e.label}
+                description={e.dica}
+                checked={escopoDoArrasto === e.value}
+                onChange={() => setEscopoDoArrasto(e.value)}
+              />
+            ))}
+          </fieldset>
+        </BottomSheet>
       ) : null}
     </section>
   );

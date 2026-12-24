@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Item pessoal de outra pessoa nunca sai do servidor sem a permissão
 - [ ] Confirmar presença só pelo próprio responsável; auditado

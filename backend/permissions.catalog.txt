@@ -6,9 +6,11 @@ caixa:sangria
 caixa:suprimento
 caixa:ver
 caixa:ver-todos
+calendario:compartilhar
 calendario:concluir-tarefa
 calendario:gerenciar
 calendario:ver
+calendario:ver-de-outros
 cardapio:custo-ver
 cardapio:ficha-editar
 cardapio:ficha-importar

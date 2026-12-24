@@ -3188,6 +3188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/itens/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmarPresencaNoCalendario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario/itens/{id}/concluir": {
         parameters: {
             query?: never;
@@ -6245,6 +6261,14 @@ export interface components {
             valorDaOrganizacao: null | string;
             valorDaUnidade: null | string;
         };
+        ConfirmacaoDto: {
+            /** Format: uuid */
+            usuarioId: string;
+            estado: string;
+        };
+        ConfirmarPresencaRequest: {
+            resposta: null | string;
+        };
         ConsentimentoDoClienteDto: {
             concedido: boolean;
             /** Format: date-time */
@@ -7702,6 +7726,11 @@ export interface components {
             daOrganizacao: boolean;
             /** Format: int32 */
             lembreteMinutos: null | number | string;
+            visibilidade: string;
+            /** Format: uuid */
+            criadoPor: string;
+            pedeConfirmacao: boolean;
+            confirmacoes: components["schemas"]["ConfirmacaoDto"][];
         };
         ItemDoSistemaDto: {
             camada: string;
@@ -8224,6 +8253,11 @@ export interface components {
             atrasada: boolean;
             /** Format: int32 */
             lembreteMinutos: null | number | string;
+            visibilidade: string;
+            /** Format: uuid */
+            criadoPor: string;
+            pedeConfirmacao: boolean;
+            confirmacoes: components["schemas"]["ConfirmacaoDto"][];
         };
         OpcaoDoItemDto: {
             /** Format: uuid */
@@ -9372,6 +9406,8 @@ export interface components {
             responsaveis?: null | string[];
             /** Format: int32 */
             lembreteMinutos?: null | number | string;
+            visibilidade?: null | string;
+            pedeConfirmacao?: null | boolean;
         };
         SalvarSemanaRequest: {
             semana: null | components["schemas"]["JanelaDto"][];
@@ -22092,6 +22128,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    confirmarPresencaNoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarPresencaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
             };
         };
     };

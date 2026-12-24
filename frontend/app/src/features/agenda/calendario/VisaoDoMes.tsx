@@ -9,6 +9,9 @@ interface Props {
   ocorrencias: readonly Entrada[];
   onAbrir: (o: Entrada) => void;
   onDia: (dia: string) => void;
+  /** Items this person may reschedule by dragging (their own); with `onMover` a chip drags onto another day. */
+  arrastavel: (o: Entrada) => boolean;
+  onMover: (o: Entrada, dia: string) => void;
 }
 
 const POR_DIA = 3;
@@ -16,7 +19,7 @@ const POR_DIA = 3;
 const chave = (o: Entrada) => `${o.itemId}-${o.dataOriginal}`;
 
 /** The month grid (prototype `.cal-m`): up to three items a day as chips, "+N mais" opens the day. Narrow: only dots, the day button carries the count and opens the day. */
-export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }: Props) {
+export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia, arrastavel, onMover }: Props) {
   const dias = porDia(ocorrencias);
   return (
     <div className="cal-mes">
@@ -31,7 +34,20 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }
           const fora = dia.slice(0, 7) !== ancora.slice(0, 7);
           const quantos = itens.length;
           return (
-            <li key={dia} className="cal-celula" data-fora={fora || undefined} data-hoje={dia === hoje || undefined}>
+            <li
+              key={dia}
+              className="cal-celula"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const alvo = ocorrencias.find((o) => chave(o) === e.dataTransfer.getData("text/plain"));
+                if (alvo && alvo.data !== dia) {
+                  onMover(alvo, dia);
+                }
+              }}
+              data-fora={fora || undefined}
+              data-hoje={dia === hoje || undefined}
+            >
               <button
                 type="button"
                 className="cal-celula-n f4-num"
@@ -62,6 +78,8 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia }
                       data-atrasada={o.atrasada || undefined}
                       data-sistema={o.sistema ? "" : undefined}
                       title={o.titulo}
+                      draggable={arrastavel(o) || undefined}
+                      onDragStart={(e) => e.dataTransfer.setData("text/plain", chave(o))}
                       style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties}
                       onClick={() => onAbrir(o)}
                     >

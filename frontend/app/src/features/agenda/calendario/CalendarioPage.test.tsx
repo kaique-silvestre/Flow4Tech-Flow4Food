@@ -1,5 +1,5 @@
 import type { components } from "@flow4tech/api-client";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../../test-utils";
@@ -41,6 +41,10 @@ const oc = (extra: Partial<Ocorrencia> = {}): Ocorrencia => ({
   concluida: false,
   atrasada: false,
   lembreteMinutos: null,
+  visibilidade: "unidade",
+  criadoPor: "u-1",
+  pedeConfirmacao: false,
+  confirmacoes: [],
   ...extra,
 });
 
@@ -90,6 +94,10 @@ const itemDaSerie: Item = {
   responsaveis: [],
   versao: 4,
   lembreteMinutos: null,
+  visibilidade: "unidade",
+  criadoPor: "u-1",
+  pedeConfirmacao: false,
+  confirmacoes: [],
 };
 
 const conta: components["schemas"]["ItemDoSistemaDto"] = {
@@ -476,5 +484,84 @@ describe("calendário", () => {
         lembreteMinutos: 60,
       }),
     );
+  });
+
+  it("lets a responsible person accept an invitation, and shows who answered what", async () => {
+    const convite = oc({
+      itemId: "c1",
+      titulo: "Reunião de compras",
+      responsaveis: ["conta-1", "conta-9"],
+      pedeConfirmacao: true,
+      confirmacoes: [{ usuarioId: "conta-9", estado: "recusado" }],
+    });
+    const chamadas = stubRede(
+      base({ "POST /calendario/itens/:id/confirmar": new Response(null, { status: 204 }) }, VER, [convite]),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await abrir("Reunião de compras"));
+    const detalhe = await screen.findByRole("dialog", { name: "Reunião de compras" });
+    expect(within(detalhe).getByText(/Recusou/)).toBeVisible();
+    await userEvent.click(within(detalhe).getByRole("button", { name: "Aceitar" }));
+    await waitFor(() => expect(chamadas.find((c) => c.path.endsWith("/confirmar"))).toBeDefined());
+    expect(chamadas.find((c) => c.path.endsWith("/confirmar"))?.body).toEqual({ resposta: "aceito" });
+    expect(await screen.findByText("Presença em “Reunião de compras” confirmada.")).toBeVisible();
+  });
+
+  it("offers no answer to someone who is not responsible", async () => {
+    const convite = oc({
+      itemId: "c1",
+      titulo: "Reunião de compras",
+      responsaveis: ["conta-9"],
+      pedeConfirmacao: true,
+    });
+    stubRede(base({}, VER, [convite]));
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await abrir("Reunião de compras"));
+    const detalhe = await screen.findByRole("dialog", { name: "Reunião de compras" });
+    expect(within(detalhe).queryByRole("button", { name: "Aceitar" })).toBeNull();
+  });
+
+  it("reschedules an own item dragged to another day, and only an own one drags", async () => {
+    const minha = oc({ itemId: "e1", titulo: "Reunião de equipe", criadoPor: "conta-1" });
+    const chamadas = stubRede(
+      base(
+        {
+          "PUT /calendario/itens/:id": jsonDoContrato("put", "/calendario/itens/{id}", 200, itemDaSerie),
+          "GET /calendario/itens/:id": jsonDoContrato("get", "/calendario/itens/{id}", 200, {
+            ...itemDaSerie,
+            id: "e1",
+            recorrencia: null,
+            data: "2026-11-27",
+          }),
+        },
+        GERENCIAR,
+        [minha, oc({ itemId: "e2", titulo: "De outro", criadoPor: "conta-9" })],
+      ),
+    );
+    await renderEm("/gestao/calendario");
+    const grade = await screen.findByRole("list", { name: "Dias do mês" });
+    const chip = within(grade).getByRole("button", { name: /Reunião de equipe/ });
+    expect(chip).toHaveAttribute("draggable", "true");
+    expect(within(grade).getByRole("button", { name: /De outro/ })).not.toHaveAttribute("draggable");
+    const alvo = within(grade)
+      .getByRole("button", { name: /^Segunda-feira, 30 de novembro/ })
+      .closest("li");
+    const dt = {
+      data: {} as Record<string, string>,
+      setData(k: string, v: string) {
+        this.data[k] = v;
+      },
+      getData(k: string) {
+        return this.data[k];
+      },
+    };
+    fireEvent.dragStart(chip, { dataTransfer: dt });
+    fireEvent.drop(alvo as Element, { dataTransfer: dt });
+    await waitFor(() => expect(chamadas.find((c) => c.method === "PUT")).toBeDefined());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({
+      escopo: "todas",
+      item: { data: "2026-11-30" },
+    });
+    expect(await screen.findByText(/movido para 30\/11\/2026/)).toBeVisible();
   });
 });

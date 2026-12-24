@@ -116,3 +116,6 @@ export const excluirItem = (
 
 export const concluirTarefa = (id: string, data: string, concluida: boolean): Promise<Envio> =>
   enviar(() => api.POST("/calendario/itens/{id}/concluir", { params: { path: { id } }, body: { data, concluida } }));
+
+export const confirmarPresenca = (id: string, resposta: "aceito" | "recusado"): Promise<Envio> =>
+  enviar(() => api.POST("/calendario/itens/{id}/confirmar", { params: { path: { id } }, body: { resposta } }));

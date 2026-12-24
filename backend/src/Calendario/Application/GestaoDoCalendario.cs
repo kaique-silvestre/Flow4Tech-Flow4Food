@@ -21,6 +21,12 @@ public static class CalendarioPermissions
 
     /// <summary>Mark done the tasks the caller is responsible for (whoever also manages may mark any).</summary>
     public const string ConcluirTarefa = "calendario:concluir-tarefa";
+
+    /// <summary>See the personal items of other people.</summary>
+    public const string VerDeOutros = "calendario:ver-de-outros";
+
+    /// <summary>Make an item visible to the unit or the organization.</summary>
+    public const string Compartilhar = "calendario:compartilhar";
 }
 
 [AuditCatalog]
@@ -36,6 +42,9 @@ public static class CalendarioAuditActions
 
     /// <summary>A reminder was handed to a person (once per occurrence and person).</summary>
     public const string ReceberLembrete = "calendario:receber-lembrete";
+
+    /// <summary>A responsible person answered an invitation.</summary>
+    public const string ConfirmarPresenca = "calendario:confirmar-presenca";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api). Decides WHAT the handler may do, not whether the route runs.</summary>
@@ -71,6 +80,9 @@ public interface ICalendarioStore
 
     /// <summary>Records that the reminder of one occurrence was handed to a person. True only for the call that recorded it: the same occurrence is never handed twice, even by two devices at once.</summary>
     Task<bool> EntregarLembreteAsync(Guid organizationId, Guid itemId, DateOnly dataOriginal, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Writes the answer of one responsible person; false when they are not responsible for the item.</summary>
+    Task<bool> ConfirmarAsync(Guid organizationId, Guid itemId, Guid usuarioId, string estado, CancellationToken cancellationToken);
 
     /// <summary>How many of the accounts exist in the organization.</summary>
     Task<int> ContasExistentesAsync(Guid organizationId, IReadOnlyCollection<Guid> contaIds, CancellationToken cancellationToken);
@@ -117,7 +129,9 @@ public sealed record DadosDoItem(
     bool? DaOrganizacao,
     Recorrencia? Recorrencia,
     IReadOnlyList<Guid>? Responsaveis,
-    int? LembreteMinutos = null);
+    int? LembreteMinutos = null,
+    string? Visibilidade = null,
+    bool? PedeConfirmacao = null);
 
 /// <summary>The layers of the system the calendar shows next to the house's own events (read only).</summary>
 public static class CamadasDoCalendario
@@ -167,7 +181,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         var hoje = DateOnly.FromDateTime(local);
         var agora = TimeOnly.FromDateTime(local);
         var filtro = RegrasDoCalendario.Tipo(tipo);
-        var itens = await unitOfWork.ExecuteAsync(request, ct => store.ListarAsync(org, de, ate, soUnidadeAtiva ? unidade : null, responsavelId, ct), cancellationToken);
+        var itens = await unitOfWork.ExecuteAsync(request, async ct => await SoVisiveisAsync(request, await store.ListarAsync(org, de, ate, soUnidadeAtiva ? unidade : null, responsavelId, ct), ct), cancellationToken);
         return new ConsultaDoCalendario([
             .. itens
                 .Where(i => filtro is null || i.Item.Tipo == filtro)
@@ -278,13 +292,28 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     private static DadosDoItem ComDestinatario(IRequestContext request, DadosDoItem dados) =>
         dados.LembreteMinutos is not null && (dados.Responsaveis is null || dados.Responsaveis.Count == 0) ? dados with { Responsaveis = [request.UserId] } : dados;
 
+    /// <summary>Drops the personal items of other people unless the caller may see them: they never leave the server otherwise. Asks the engine only when there is one to hide.</summary>
+    private async Task<IReadOnlyList<ItemComExcecoes>> SoVisiveisAsync(IRequestContext request, IReadOnlyList<ItemComExcecoes> itens, CancellationToken ct)
+    {
+        if (!itens.Any(i => !RegrasDoCalendario.Visivel(i.Item, request.UserId, false)))
+        {
+            return itens;
+        }
+
+        var pode = await permissoes.PodeAsync(request, CalendarioPermissions.VerDeOutros, ct);
+        return [.. itens.Where(i => RegrasDoCalendario.Visivel(i.Item, request.UserId, pode))];
+    }
+
+    private async Task<ItemComExcecoes?> AcharVisivelAsync(IRequestContext request, Guid id, CancellationToken ct) =>
+        await store.AcharAsync(request.Organization.OrganizationId, id, ct) is { } achado && (await SoVisiveisAsync(request, [achado], ct)).Count == 1 ? achado : null;
+
     private Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(request, ct => permissoes.PodeAsync(request, permission, ct), cancellationToken);
 
     public async Task<ItemDoCalendario?> ObterAsync(IRequestContext request, Guid id, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return (await unitOfWork.ExecuteAsync(request, ct => store.AcharAsync(request.Organization.OrganizationId, id, ct), cancellationToken))?.Item;
+        return (await unitOfWork.ExecuteAsync(request, ct => AcharVisivelAsync(request, id, ct), cancellationToken))?.Item;
     }
 
     public Task<RespostaDoItem> CriarAsync(IRequestContext request, DadosDoItem dados, CancellationToken cancellationToken = default)
@@ -292,7 +321,8 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
         dados = ComDestinatario(request, dados);
-        if (Montar(EntityId.New().Value, 1, dados, dados.Data, Unidade(request, dados, UnidadeAtiva(request))) is not { } novo)
+        var unidade = Unidade(request, dados, UnidadeAtiva(request));
+        if (Montar(EntityId.New().Value, 1, dados, dados.Data, unidade, Visibilidade(dados, null, unidade), request.UserId) is not { } novo)
         {
             return Task.FromResult(new RespostaDoItem(ResultadoDoCalendario.Invalido));
         }
@@ -301,6 +331,11 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             request,
             async ct =>
             {
+                if (!await PodeCompartilharAsync(request, dados, null, ct))
+                {
+                    return new RespostaDoItem(ResultadoDoCalendario.Negado);
+                }
+
                 if (!await ReferenciasValidasAsync(request.Organization.OrganizationId, novo, ct))
                 {
                     return new RespostaDoItem(ResultadoDoCalendario.Invalido);
@@ -327,7 +362,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             request,
             async ct =>
             {
-                if (await store.AcharAsync(org, id, ct) is not { } atual)
+                if (await AcharVisivelAsync(request, id, ct) is not { } atual)
                 {
                     return new RespostaDoItem(ResultadoDoCalendario.NaoEncontrado);
                 }
@@ -366,7 +401,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             request,
             async ct =>
             {
-                if (await store.AcharAsync(org, id, ct) is not { } atual)
+                if (await AcharVisivelAsync(request, id, ct) is not { } atual)
                 {
                     return ResultadoDoCalendario.NaoEncontrado;
                 }
@@ -419,7 +454,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             request,
             async ct =>
             {
-                if (await store.AcharAsync(org, id, ct) is not { } atual || atual.Item.Tipo != RegrasDoCalendario.Tarefa)
+                if (await AcharVisivelAsync(request, id, ct) is not { } atual || atual.Item.Tipo != RegrasDoCalendario.Tarefa)
                 {
                     return ResultadoDoCalendario.NaoEncontrado;
                 }
@@ -461,10 +496,18 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     private async Task<RespostaDoItem> AlterarTodasAsync(IRequestContext request, ItemComExcecoes atual, DadosDoItem dados, CancellationToken ct)
     {
         var org = request.Organization.OrganizationId;
-        if (Montar(atual.Item.Id, atual.Item.Versao + 1, dados, dados.Data, Unidade(request, dados, atual.Item.UnidadeId)) is not { } novo || novo.Tipo != atual.Item.Tipo || !await ReferenciasValidasAsync(org, novo, ct))
+        var unidade = Unidade(request, dados, atual.Item.UnidadeId);
+        if (Montar(atual.Item.Id, atual.Item.Versao + 1, dados, dados.Data, unidade, Visibilidade(dados, atual.Item, unidade), atual.Item.CriadoPor) is not { } novo || novo.Tipo != atual.Item.Tipo || !await ReferenciasValidasAsync(org, novo, ct))
         {
             return new RespostaDoItem(ResultadoDoCalendario.Invalido);
         }
+
+        if (!await PodeCompartilharAsync(request, dados, atual.Item, ct))
+        {
+            return new RespostaDoItem(ResultadoDoCalendario.Negado);
+        }
+
+        novo = novo with { PedeConfirmacao = dados.PedeConfirmacao ?? atual.Item.PedeConfirmacao };
 
         // Completion of a plain task survives an edit; a series keeps no completion on the item.
         novo = novo with { Concluida = novo.Recorrencia is null && atual.Item.Recorrencia is null && atual.Item.Concluida };
@@ -487,7 +530,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     private async Task<RespostaDoItem> AlterarEstaAsync(IRequestContext request, ItemComExcecoes atual, DadosDoItem dados, DateOnly ocorrencia, CancellationToken ct)
     {
         var item = atual.Item;
-        var novo = Montar(item.Id, item.Versao, dados with { Recorrencia = item.Recorrencia, Cor = item.Cor, Responsaveis = item.Responsaveis, Tipo = item.Tipo }, item.Data, item.UnidadeId);
+        var novo = Montar(item.Id, item.Versao, dados with { Recorrencia = item.Recorrencia, Cor = item.Cor, Responsaveis = item.Responsaveis, Tipo = item.Tipo, Visibilidade = null }, item.Data, item.UnidadeId, item.Visibilidade, item.CriadoPor);
         if (novo is null)
         {
             return new RespostaDoItem(ResultadoDoCalendario.Invalido);
@@ -507,10 +550,18 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     private async Task<RespostaDoItem> AlterarEstaESeguintesAsync(IRequestContext request, ItemComExcecoes atual, DadosDoItem dados, DateOnly ocorrencia, CancellationToken ct)
     {
         var org = request.Organization.OrganizationId;
-        if (Montar(EntityId.New().Value, 1, dados, dados.Data ?? ocorrencia, Unidade(request, dados, atual.Item.UnidadeId)) is not { } novo || novo.Tipo != atual.Item.Tipo || !await ReferenciasValidasAsync(org, novo, ct))
+        var unidade = Unidade(request, dados, atual.Item.UnidadeId);
+        if (Montar(EntityId.New().Value, 1, dados, dados.Data ?? ocorrencia, unidade, Visibilidade(dados, atual.Item, unidade), atual.Item.CriadoPor) is not { } novo || novo.Tipo != atual.Item.Tipo || !await ReferenciasValidasAsync(org, novo, ct))
         {
             return new RespostaDoItem(ResultadoDoCalendario.Invalido);
         }
+
+        if (!await PodeCompartilharAsync(request, dados, atual.Item, ct))
+        {
+            return new RespostaDoItem(ResultadoDoCalendario.Negado);
+        }
+
+        novo = novo with { PedeConfirmacao = dados.PedeConfirmacao ?? atual.Item.PedeConfirmacao };
 
         if (!await EncerrarAntesDeAsync(org, atual, ocorrencia, ct))
         {
@@ -563,14 +614,60 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     private static Guid? UnidadeAtiva(IRequestContext request) => request.Organization.UnitId == Guid.Empty ? null : request.Organization.UnitId;
 
     /// <summary>The unit of an item: the organization when asked, the active unit when asked, and otherwise what it had.</summary>
-    private static Guid? Unidade(IRequestContext request, DadosDoItem dados, Guid? atual) => dados.DaOrganizacao switch
+    private static Guid? Unidade(IRequestContext request, DadosDoItem dados, Guid? atual) => RegrasDoCalendario.Visibilidade(dados.Visibilidade) switch
     {
-        true => null,
-        false => UnidadeAtiva(request),
-        null => atual,
+        RegrasDoCalendario.VisibilidadeOrganizacao => null,
+        RegrasDoCalendario.VisibilidadeUnidade => UnidadeAtiva(request),
+        _ => dados.DaOrganizacao switch
+        {
+            true => null,
+            false => UnidadeAtiva(request),
+            null => atual,
+        },
     };
 
-    private static ItemDoCalendario? Montar(Guid id, int versao, DadosDoItem dados, DateOnly? data, Guid? unidade)
+    /// <summary>What was asked, else a personal item stays personal, else it follows where it lives (the unit's, or the organization's when it has no unit).</summary>
+    private static string Visibilidade(DadosDoItem dados, ItemDoCalendario? atual, Guid? unidade) =>
+        RegrasDoCalendario.Visibilidade(dados.Visibilidade) ?? (atual?.Visibilidade == RegrasDoCalendario.VisibilidadePessoal ? RegrasDoCalendario.VisibilidadePessoal : unidade is null ? RegrasDoCalendario.VisibilidadeOrganizacao : RegrasDoCalendario.VisibilidadeUnidade);
+
+    /// <summary>Asking for a wider visibility than the item has needs <c>calendario:compartilhar</c>; leaving it as it is, or making it personal, does not.</summary>
+    private async Task<bool> PodeCompartilharAsync(IRequestContext request, DadosDoItem dados, ItemDoCalendario? atual, CancellationToken ct) =>
+        RegrasDoCalendario.Visibilidade(dados.Visibilidade) is not { } pedida
+        || pedida == RegrasDoCalendario.VisibilidadePessoal
+        || pedida == atual?.Visibilidade
+        || await permissoes.PodeAsync(request, CalendarioPermissions.Compartilhar, ct);
+
+    /// <summary>Only a responsible person answers, and only for themselves; the item must ask for answers.</summary>
+    public Task<ResultadoDoCalendario> ConfirmarPresencaAsync(IRequestContext request, Guid id, string? resposta, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (RegrasDoCalendario.Resposta(resposta) is not { } estado)
+        {
+            return Task.FromResult(ResultadoDoCalendario.Invalido);
+        }
+
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await AcharVisivelAsync(request, id, ct) is not { } atual)
+                {
+                    return ResultadoDoCalendario.NaoEncontrado;
+                }
+
+                if (!atual.Item.PedeConfirmacao || !atual.Item.Responsaveis.Contains(request.UserId) || !await store.ConfirmarAsync(request.Organization.OrganizationId, id, request.UserId, estado, ct))
+                {
+                    return ResultadoDoCalendario.Negado;
+                }
+
+                var antes = atual.Item.Confirmacoes?.FirstOrDefault(c => c.UsuarioId == request.UserId)?.Estado ?? RegrasDoCalendario.SemResposta;
+                await RegistrarAsync(request, CalendarioAuditActions.ConfirmarPresenca, id, new JsonObject { ["usuarioId"] = request.UserId.ToString("D"), ["confirmacao"] = antes }, new JsonObject { ["usuarioId"] = request.UserId.ToString("D"), ["confirmacao"] = estado }, ct);
+                return ResultadoDoCalendario.Ok;
+            },
+            cancellationToken);
+    }
+
+    private static ItemDoCalendario? Montar(Guid id, int versao, DadosDoItem dados, DateOnly? data, Guid? unidade, string visibilidade, Guid criadoPor)
     {
         var responsaveis = (dados.Responsaveis ?? []).Distinct().ToList();
         if (data is not { } dia
@@ -581,12 +678,13 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             || !RegrasDoCalendario.Horas(dados.DiaInteiro, dados.HoraInicio, dados.HoraFim)
             || !RegrasDoCalendario.Recorrencia(dados.Recorrencia, dia)
             || !RegrasDoCalendario.Lembrete(dados.LembreteMinutos)
+            || (dados.Visibilidade is not null && RegrasDoCalendario.Visibilidade(dados.Visibilidade) is null)
             || responsaveis.Count > RegrasDoCalendario.ResponsaveisMaximo)
         {
             return null;
         }
 
-        return new ItemDoCalendario(id, tipo, titulo, descricao, dia, dados.DiaInteiro, dados.HoraInicio, dados.HoraFim, cor, unidade, dados.Recorrencia, false, responsaveis, versao, dados.LembreteMinutos);
+        return new ItemDoCalendario(id, tipo, titulo, descricao, dia, dados.DiaInteiro, dados.HoraInicio, dados.HoraFim, cor, unidade, dados.Recorrencia, false, responsaveis, versao, dados.LembreteMinutos, visibilidade, criadoPor, dados.PedeConfirmacao ?? false);
     }
 
     private Task RegistrarAsync(IRequestContext request, string action, Guid id, JsonObject? antes, JsonObject? depois, CancellationToken ct) =>
@@ -616,5 +714,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         ["responsaveis"] = new JsonArray([.. i.Responsaveis.Order().Select(r => (JsonNode)r.ToString("D"))]),
         ["versao"] = i.Versao,
         ["lembreteMinutos"] = i.LembreteMinutos,
+        ["visibilidade"] = i.Visibilidade,
+        ["pedeConfirmacao"] = i.PedeConfirmacao,
     };
 }

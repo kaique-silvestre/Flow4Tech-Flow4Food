@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  diasEntre,
   entradaDoSistema,
   formularioDo,
   formularioNovo,
@@ -40,6 +41,10 @@ const oc = (extra: Partial<Ocorrencia> = {}): Ocorrencia => ({
   concluida: false,
   atrasada: false,
   lembreteMinutos: null,
+  visibilidade: "unidade",
+  criadoPor: "u-1",
+  pedeConfirmacao: false,
+  confirmacoes: [],
   ...extra,
 });
 
@@ -191,6 +196,10 @@ describe("paraCorpo", () => {
       responsaveis: ["conta-2"],
       versao: 3,
       lembreteMinutos: 30,
+      visibilidade: "organizacao",
+      criadoPor: "u-1",
+      pedeConfirmacao: false,
+      confirmacoes: [],
     };
     expect(formularioDo(item)).toMatchObject({
       tipo: "tarefa",
@@ -238,5 +247,14 @@ describe("camadas do sistema", () => {
     expect(paraCorpo({ ...formularioNovo("evento", "2026-11-27", null), lembrete: "15" }).lembreteMinutos).toBe(15);
     expect(textoDoLembrete(0)).toBe("na hora");
     expect(textoDoLembrete(60)).toBe("1 hora antes");
+  });
+
+  it("sends the visibility and the confirmation request, and counts days between dates", () => {
+    const f = { ...formularioNovo("tarefa", "2026-11-27", "c1", "pessoal"), pedeConfirmacao: true };
+    expect(paraCorpo(f)).toMatchObject({ visibilidade: "pessoal", pedeConfirmacao: true });
+    expect(paraCorpo(f, true, false)).not.toHaveProperty("visibilidade");
+    expect(paraCorpo({ ...f, responsaveis: [] }).pedeConfirmacao).toBe(false);
+    expect(diasEntre("2026-11-27", "2026-12-02")).toBe(5);
+    expect(diasEntre("2026-11-27", "2026-11-20")).toBe(-7);
   });
 });

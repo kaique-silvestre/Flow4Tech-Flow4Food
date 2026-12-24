@@ -44,6 +44,10 @@ export function entradaDoSistema(i: ItemDoSistema): Entrada {
     concluida: false,
     atrasada: false,
     lembreteMinutos: null,
+    visibilidade: "organizacao",
+    criadoPor: "",
+    pedeConfirmacao: false,
+    confirmacoes: [],
     sistema: i,
   };
 }
@@ -275,6 +279,32 @@ export const ESCOPOS: readonly { value: Escopo; label: string; dica: string }[] 
   { value: "todas", label: "Todas as ocorrências", dica: "A série inteira." },
 ];
 
+export type Visibilidade = "pessoal" | "unidade" | "organizacao";
+
+export const VISIBILIDADES: readonly { value: Visibilidade; label: string; compartilha: boolean }[] = [
+  { value: "pessoal", label: "Só eu e quem for responsável", compartilha: false },
+  { value: "unidade", label: "Toda a unidade", compartilha: true },
+  { value: "organizacao", label: "Toda a organização", compartilha: true },
+];
+
+const visibilidadeConhecida = (v: string): Visibilidade => (v === "pessoal" || v === "organizacao" ? v : "unidade");
+
+export const NOME_DA_RESPOSTA: Record<string, string> = {
+  aceito: "Aceitou",
+  recusado: "Recusou",
+  "sem-resposta": "Sem resposta",
+};
+
+/** Only the person who created an item moves it by dragging; things of the system never move. */
+export const arrastavel = (o: Entrada, gerencia: boolean, conta: string | null): boolean =>
+  gerencia && !o.sistema && conta !== null && o.criadoPor === conta;
+
+/** Whole days from `de` to `para` (both `YYYY-MM-DD`). */
+export function diasEntre(de: string, para: string): number {
+  const t = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  return Math.round((t(para) - t(de)) / 86_400_000);
+}
+
 export interface Formulario {
   tipo: "evento" | "tarefa";
   titulo: string;
@@ -285,6 +315,8 @@ export interface Formulario {
   horaFim: string;
   cor: string;
   daOrganizacao: boolean;
+  visibilidade: Visibilidade;
+  pedeConfirmacao: boolean;
   frequencia: "" | "diaria" | "semanal" | "mensal" | "anual";
   intervalo: string;
   termino: "nunca" | "data" | "vezes";
@@ -294,7 +326,12 @@ export interface Formulario {
   lembrete: string;
 }
 
-export function formularioNovo(tipo: Formulario["tipo"], data: string, conta: string | null): Formulario {
+export function formularioNovo(
+  tipo: Formulario["tipo"],
+  data: string,
+  conta: string | null,
+  visibilidade: Visibilidade = "unidade",
+): Formulario {
   return {
     tipo,
     titulo: "",
@@ -304,7 +341,9 @@ export function formularioNovo(tipo: Formulario["tipo"], data: string, conta: st
     horaInicio: "09:00",
     horaFim: "10:00",
     cor: CORES[0].valor,
-    daOrganizacao: false,
+    daOrganizacao: visibilidade === "organizacao",
+    visibilidade,
+    pedeConfirmacao: false,
     frequencia: "",
     intervalo: "1",
     termino: "nunca",
@@ -331,6 +370,8 @@ export function formularioDo(item: ItemDoCalendario, data: string = item.data): 
     horaFim: item.horaFim ?? "10:00",
     cor: item.cor ?? CORES[0].valor,
     daOrganizacao: item.daOrganizacao,
+    visibilidade: visibilidadeConhecida(item.visibilidade),
+    pedeConfirmacao: item.pedeConfirmacao,
     frequencia: r ? frequenciaConhecida(r.frequencia) : "",
     intervalo: r ? String(Number(r.intervalo)) : "1",
     termino: r?.terminaEm ? "data" : r?.ocorrencias ? "vezes" : "nunca",
@@ -413,7 +454,8 @@ export function paraCorpo(f: Formulario, serie = true, enviarOnde = true): Corpo
     horaInicio: f.diaInteiro ? null : f.horaInicio,
     horaFim: f.diaInteiro || f.horaFim === "" ? null : f.horaFim,
     cor: f.cor,
-    ...(enviarOnde ? { daOrganizacao: f.daOrganizacao } : {}),
+    ...(enviarOnde ? { daOrganizacao: f.daOrganizacao, visibilidade: f.visibilidade } : {}),
+    pedeConfirmacao: f.pedeConfirmacao && f.responsaveis.length > 0,
     recorrencia,
     responsaveis: [...f.responsaveis],
     lembreteMinutos: f.lembrete === "" ? null : Number(f.lembrete),
