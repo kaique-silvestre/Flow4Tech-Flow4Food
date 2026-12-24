@@ -3,7 +3,7 @@
 Fatia: S-10
 Aberta: 2026-12-24
 Fechada: em andamento
-Tickets: a definir
+Tickets: F4-0296..F4-0321
 
 Status: ready-for-agent (decisões do dono aprovadas em 2026-12-24). Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar. Origem: R10 de `06-roadmap.md`; F8.3 a F8.9, F10 (engenharia de cardápio, CMV teórico × real), F15 e F17 de `02-features.md`; RNF1 (ciclo de vida dos dados, metas de relatório) de `02b`; §6 e §10 de `02c`; §Financeiro, §Relatórios, §Calendário e §Importação de `02d`; §Financeiro, §Rotinas e §Segurança de `02f`; telas `#screen=financeiro&ntab=visao|pagar|receber|contas|dre|cat`, `#screen=relatorios&rtab=...|custos` e `#screen=calendario` do protótipo `prototipos/index.html`. Spec: F4-0296.
 
@@ -216,7 +216,8 @@ Decididas pelo dono em 2026-12-24: as oito recomendações abaixo foram aprovada
 Importação de extrato bancário (OFX/CNAB) e Open Finance; partida dobrada; SPED, NFC-e e qualquer obrigação fiscal (Fase 10); orçamento por categoria (I9); folha de pagamento; push no navegador, WhatsApp e SMS; avisos das áreas de estoque, caixa e salão na central nova (só o núcleo e os avisos listados); sugestões de impacto do calendário (F15.11); relatórios agendados por e-mail; particionamento das tabelas (ADR com gatilho); exclusão definitiva automática ligada (fica desligada até aprovação); alerta de margem e simulador (F18.3, Fase 8); rentabilidade por evento; réplica de leitura; mudar o comportamento do que já foi entregue além do necessário para ligar as peças (pagamento de conta passa a pedir a conta financeira).
 
 ## Further Notes
-- IDs: F4-0296 é a spec; os tickets virão do `/to-tickets` a partir de F4-0297.
+- IDs: F4-0296 é a spec; os tickets são F4-0297..F4-0321.
+- Ondas (paralelo por `Blocked by`): 1) 0297, 0298, 0305, 0308, 0309, 0310, 0315; 2) 0299, 0307, 0312, 0313, 0314, 0317, 0320; 3) 0300, 0301, 0318; 4) 0302, 0304, 0319; 5) 0303, 0306, 0311; 6) 0316; 7) 0321. Nenhum espera decisão do dono (aprovadas em 2026-12-24); ações do dono só para produção: chaves do Resend (0305) e do R2 (0315), `pg_dump` e OK antes do primeiro arquivamento real (0318).
 - Ordem sugerida: prefactor (motor de importação neutro, plano de contas migrado das categorias); contas financeiras e lançamentos; contas a receber e métodos com taxa; fluxo e DRE; núcleo de avisos; relatórios avançados e agregados mensais; calendário; importação e exportação; pacote do contador; camada fria, arquivamento e restauração; fechamento (carga de 12 meses, suíte completa, CI verde no dev-v2).
 - Produção não tem backup de banco (`docs/agents/project.md`): o arquivamento só apaga depois da leitura conferida, e o primeiro arquivamento real em produção exige `pg_dump` manual antes e aprovação do dono.
 - ADRs novos esperados: contas financeiras e lançamentos; contas a receber e repasse; ciclo de vida dos dados (camada fria, sem particionar, gatilho); central de avisos; iCal.
