@@ -2,10 +2,9 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
-using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 
-namespace Flow4Tech.Cardapio.Application;
+namespace Flow4Tech.Kernel.Importacao;
 
 // The shared engine of the imports of registers (F4-0235: customers, open commissions, open bills). It lives beside the sheet reader (also shared) and every kind plugs in as an
 // IImportadorDeCadastro owned by its own module: the engine knows nothing of customers, commissions or bills.

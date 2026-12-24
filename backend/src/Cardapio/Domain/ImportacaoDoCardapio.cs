@@ -1,10 +1,8 @@
+using Flow4Tech.Kernel.Importacao;
 using System.Globalization;
 using Flow4Tech.Kernel;
 
 namespace Flow4Tech.Cardapio.Domain;
-
-/// <summary>One non-parsed row of the sheet: its number in the file (what the owner sees) and its cells, left to right.</summary>
-public sealed record LinhaDaPlanilha(int Numero, IReadOnlyList<string> Celulas);
 
 /// <summary>A problem found in a row: the line, the template column it is about ("" when it is about the whole sheet) and a message the owner can act on.</summary>
 public sealed record ErroDeLinha(int Linha, string Coluna, string Mensagem);

@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Todas as rotas de importação existentes respondem igual (testes atuais verdes sem alteração de asserção)
 - [ ] Nenhum módulo passa a depender de `Cardapio` só por causa do motor; teste de arquitetura verde

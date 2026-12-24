@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using Flow4Tech.Cardapio.Domain;
 
 namespace Flow4Tech.Tests;

@@ -1,3 +1,4 @@
+using Flow4Tech.Kernel.Importacao;
 using Flow4Tech.Cardapio.Domain;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
@@ -24,39 +25,6 @@ public sealed record CardapioImportado(Guid EventId, Guid ImportacaoId, ResumoDa
     public const string Type = "cardapio.importado";
 
     public string EventType => Type;
-}
-
-public enum FormatoDePlanilha
-{
-    Csv,
-
-    Xlsx,
-}
-
-public enum ErroDeLeitura
-{
-    Nenhum,
-
-    /// <summary>Not a readable file of the declared format (bad zip or XML, bad text, no sheet).</summary>
-    FormatoInvalido,
-
-    ArquivoGrande,
-
-    LinhasDemais,
-
-    /// <summary>A workbook that carries macros (a VBA project). Never opened.</summary>
-    ComMacro,
-
-    /// <summary>A cell with a formula. Formulas are never executed, so the sheet is refused (the line says where).</summary>
-    ComFormula,
-}
-
-public sealed record LeituraDaPlanilha(ErroDeLeitura Erro, IReadOnlyList<LinhaDaPlanilha> Linhas, int Linha = 0);
-
-/// <summary>Port: turns the bytes of a CSV or XLSX file into rows of text. Reads values only (no formula is evaluated, no macro is touched) and enforces the size and row limits.</summary>
-public interface ILeitorDePlanilha
-{
-    LeituraDaPlanilha Ler(FormatoDePlanilha formato, byte[] conteudo);
 }
 
 /// <summary>An applied import. <paramref name="Hash"/> fingerprints the file so the same id sent with another file is told apart from a repeat.</summary>
