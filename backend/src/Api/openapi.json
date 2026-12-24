@@ -10585,6 +10585,61 @@
         "x-permission": "relatorio:ver-custos"
       }
     },
+    "/relatorios/engenharia-de-cardapio": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getEngenhariaDeCardapio",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngenhariaDeCardapioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-custos"
+      }
+    },
     "/relatorios/vendas-por-garcom": {
       "get": {
         "tags": [
@@ -28585,6 +28640,56 @@
           }
         }
       },
+      "EngenhariaDeCardapioDto": {
+        "required": [
+          "de",
+          "ate",
+          "unidadeId",
+          "margemMediaUnitariaCentavos",
+          "produtos",
+          "semFicha",
+          "origem"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "margemMediaUnitariaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutoDaMatrizDto"
+            }
+          },
+          "semFicha": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutoSemFichaDto"
+            }
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoPeriodoDto"
+          }
+        }
+      },
       "EntradaDeEstoqueRequest": {
         "required": [
           "quantidade",
@@ -36132,6 +36237,84 @@
           }
         }
       },
+      "ProdutoDaMatrizDto": {
+        "required": [
+          "produtoId",
+          "produtoNome",
+          "quantidade",
+          "receitaCentavos",
+          "custoCentavos",
+          "margemCentavos",
+          "margemUnitariaCentavos",
+          "participacaoPontosBase",
+          "quadrante",
+          "acao"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemUnitariaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "participacaoPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "quadrante": {
+            "type": "string"
+          },
+          "acao": {
+            "type": "string"
+          }
+        }
+      },
       "ProdutoDaPromocaoRequest": {
         "required": [
           "produtoId",
@@ -36305,6 +36488,40 @@
           },
           "semEstoque": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProdutoSemFichaDto": {
+        "required": [
+          "produtoId",
+          "produtoNome",
+          "quantidade",
+          "receitaCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

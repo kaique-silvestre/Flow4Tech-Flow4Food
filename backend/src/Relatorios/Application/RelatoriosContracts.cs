@@ -147,6 +147,11 @@ public sealed record RespostaDePerdas(ResultadoDoRelatorio Resultado, PerdasECor
 
 public sealed record RespostaDeCmv(ResultadoDoRelatorio Resultado, CmvPorProduto? Relatorio = null);
 
+/// <summary>The menu engineering matrix of a period (F4-0308). Needs <c>relatorio:ver-custos</c>: without it the answer is <c>Negado</c>.</summary>
+public sealed record EngenhariaDeCardapioDoPeriodo(DateOnly De, DateOnly Ate, Guid UnidadeId, MatrizDeCardapio Matriz, OrigemDoPeriodo Origem);
+
+public sealed record RespostaDeEngenhariaDeCardapio(ResultadoDoRelatorio Resultado, EngenhariaDeCardapioDoPeriodo? Relatorio = null);
+
 /// <summary>What the read model keeps of a product: a row per (product) with the cost summed from the lines whose cost was frozen. <c>CustoCompleto</c> is false when any line had no recipe or a missing price.</summary>
 public sealed record LinhaDeCmv(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long CustoCentavos, bool CustoCompleto);
 

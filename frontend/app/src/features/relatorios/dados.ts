@@ -396,3 +396,25 @@ export function useCmvTeoricoXReal(inicialId: string, finalId: string, enabled: 
     },
   });
 }
+
+/** Menu engineering matrix of the period (needs the right to see costs). */
+export function useEngenhariaDeCardapio(i: Intervalo, enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "engenharia-de-cardapio", i.de ?? "hoje", i.ate ?? "hoje"],
+    enabled,
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/engenharia-de-cardapio", {
+        params: { query: consulta(i) },
+      });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("engenharia-de-cardapio");
+      }
+
+      return data;
+    },
+  });
+}

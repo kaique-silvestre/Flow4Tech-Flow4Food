@@ -88,6 +88,22 @@ internal sealed record CmvPorProdutoDto(
     List<CmvDoProdutoDto> Produtos,
     OrigemDoPeriodoDto Origem);
 
+/// <summary>One product of the menu engineering matrix. <c>Quadrante</c> is estrela, vaca-leiteira, abacaxi or cao; <c>ParticipacaoPontosBase</c> is its share of the matrix's units in basis points.</summary>
+internal sealed record ProdutoDaMatrizDto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos, long CustoCentavos, long MargemCentavos, long MargemUnitariaCentavos, long ParticipacaoPontosBase, string Quadrante, string Acao);
+
+/// <summary>A product with no complete cost: out of the matrix, with no margin at all.</summary>
+internal sealed record ProdutoSemFichaDto(Guid ProdutoId, string ProdutoNome, long Quantidade, long ReceitaCentavos);
+
+/// <summary>The matrix needs <c>relatorio:ver-custos</c>. <c>MargemMediaUnitariaCentavos</c> (the margin threshold) is absent when no product has a complete cost.</summary>
+internal sealed record EngenhariaDeCardapioDto(
+    DateOnly De,
+    DateOnly Ate,
+    Guid UnidadeId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MargemMediaUnitariaCentavos,
+    List<ProdutoDaMatrizDto> Produtos,
+    List<ProdutoSemFichaDto> SemFicha,
+    OrigemDoPeriodoDto Origem);
+
 /// <summary>An expense category paid in the period (cash basis).</summary>
 internal sealed record DespesaDoDreDto(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
 
@@ -273,6 +289,24 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        app.MapGet("/relatorios/engenharia-de-cardapio", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.EngenhariaDeCardapioAsync(request, de, ate, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Relatorio!)),
+                    ResultadoDoRelatorio.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getEngenhariaDeCardapio")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerCustos)
+            .Produces<EngenhariaDeCardapioDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         app.MapGet("/relatorios/vendas-por-garcom", async (DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
             {
                 var r = await gestao.VendasPorGarcomAsync(request, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), cancellationToken);
@@ -435,6 +469,17 @@ internal static class RelatoriosEndpoints
 
     private static PeriodoDoDreDto Dto(PeriodoDoDre p) =>
         new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos, Dto(p.Origem));
+
+    private static EngenhariaDeCardapioDto Dto(EngenhariaDeCardapioDoPeriodo e) =>
+        new(e.De, e.Ate, e.UnidadeId, e.Matriz.MargemMediaUnitariaCentavos, [.. e.Matriz.Produtos.Select(p => new ProdutoDaMatrizDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.MargemUnitariaCentavos, p.ParticipacaoPontosBase, NomeDoQuadrante(p.Quadrante), p.Acao))], [.. e.Matriz.SemFicha.Select(p => new ProdutoSemFichaDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos))], Dto(e.Origem));
+
+    private static string NomeDoQuadrante(Quadrante q) => q switch
+    {
+        Quadrante.Estrela => "estrela",
+        Quadrante.VacaLeiteira => "vaca-leiteira",
+        Quadrante.Abacaxi => "abacaxi",
+        _ => "cao",
+    };
 
     private static CmvPorProdutoDto Dto(CmvPorProduto c) =>
         new(c.De, c.Ate, c.UnidadeId, c.ReceitaCentavos, c.CustoCentavos, c.MargemCentavos, c.CmvPontosBase, [.. c.Produtos.Select(p => new CmvDoProdutoDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.CmvPontosBase, p.CustoCompleto))], Dto(c.Origem));

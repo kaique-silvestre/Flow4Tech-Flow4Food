@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Classificação por regra pura com casos de borda (empate no limiar, um só produto)
 - [ ] Produto sem ficha nunca recebe margem inventada

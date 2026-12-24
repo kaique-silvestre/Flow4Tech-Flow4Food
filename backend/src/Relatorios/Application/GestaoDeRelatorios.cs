@@ -232,6 +232,32 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             cancellationToken);
     }
 
+    /// <summary>Menu engineering (popularity x margin) over the CMV lines of the period; products without a complete cost go to a separate list. Refused without <c>relatorio:ver-custos</c>.</summary>
+    public Task<RespostaDeEngenhariaDeCardapio> EngenhariaDeCardapioAsync(IRequestContext request, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (!await permissoes.PodeAsync(request, RelatoriosPermissions.VerCustos, ct))
+                {
+                    return new RespostaDeEngenhariaDeCardapio(ResultadoDoRelatorio.Negado);
+                }
+
+                if (await PeriodoAsync(request, de, ate, null, ct) is not { } filtro)
+                {
+                    return new RespostaDeEngenhariaDeCardapio(ResultadoDoRelatorio.Invalido);
+                }
+
+                var linhas = await store.CmvAsync(request.Organization.OrganizationId, filtro, ct);
+                var matriz = EngenhariaDeCardapio.Classificar(linhas.Select(l => new EntradaDeCardapio(l.ProdutoId, l.ProdutoNome, l.Quantidade, l.ReceitaCentavos, l.CustoCentavos, l.CustoCompleto)));
+                var origem = await SemDadosLegadosAsync(request, filtro, ct);
+                return new RespostaDeEngenhariaDeCardapio(ResultadoDoRelatorio.Ok, new EngenhariaDeCardapioDoPeriodo(filtro.De, filtro.Ate, filtro.UnidadeId, matriz, origem));
+            },
+            cancellationToken);
+    }
+
     /// <summary>The sales per waiter of a period with the same-length period before it, for the comparison.</summary>
     public Task<RespostaDeVendasPorGarcom> VendasPorGarcomAsync(IRequestContext request, ConsultaDeVendas consulta, CancellationToken cancellationToken = default)
     {

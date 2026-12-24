@@ -32,6 +32,7 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { AbaCardapio } from "./AbaCardapio";
 import { AbaCustos } from "./AbaCustos";
 import { AbaDre } from "./AbaDre";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
@@ -41,6 +42,7 @@ import {
   useCategoriasDoFiltro,
   useCmvPorProduto,
   useDre,
+  useEngenhariaDeCardapio,
   useFechamentoDeCaixa,
   useHistorico,
   useNomesDasContas,
@@ -75,7 +77,7 @@ import "./relatorios.css";
 
 const rota = getRouteApi("/app/gestao/relatorios");
 const SEM_PERMISSAO = "Você não tem permissão para ver os relatórios.";
-type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "custos" | "dre";
+type Aba = "vendas" | "garcom" | "produtos" | "pico" | "caixa" | "perdas" | "cmv" | "custos" | "dre" | "cardapio";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
@@ -90,6 +92,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   cmv: "CMV por produto",
   custos: "CMV teórico × real",
   dre: "DRE",
+  cardapio: "Engenharia de cardápio",
 };
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
@@ -288,6 +291,7 @@ export function RelatoriosPage() {
       podeVer && "cmv",
       podeVer && podeCustos && "custos",
       podeDre && "dre",
+      podeVer && podeCustos && "cardapio",
     ] as const
   ).filter((a): a is Aba => a !== false);
   const [abaEscolhida, setAbaEscolhida] = useState<Aba>("vendas");
@@ -314,6 +318,7 @@ export function RelatoriosPage() {
   const perdas = usePerdasECortesias(intervalo, podePerdas && aba === "perdas");
   const cmv = useCmvPorProduto(intervalo, podeVer && aba === "cmv");
   const dre = useDre(intervalo, podeDre && aba === "dre");
+  const cardapio = useEngenhariaDeCardapio(intervalo, podeCustos && aba === "cardapio");
   const contas = useNomesDasContas(abas.length > 0);
   const nomes = contas.data ?? new Map<string, string>();
   const porGarcom = useVendasPorGarcom(intervalo, filtrosDeVendas, podeVer && aba === "garcom");
@@ -398,6 +403,7 @@ export function RelatoriosPage() {
             cmv: "CMV por produto",
             custos: "CMV teórico × real por insumo",
             dre: "DRE gerencial",
+            cardapio: "Engenharia de cardápio",
           }[aba],
         );
   const barraDeVendas = (relatorio: "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas") => (
@@ -675,6 +681,10 @@ export function RelatoriosPage() {
         <TabPanel value="dre" className="relatorios-painel">
           {barraDePeriodo}
           <AbaDre consulta={dre} lista={faixa !== "computador"} />
+        </TabPanel>
+        <TabPanel value="cardapio" className="relatorios-painel">
+          {barraDePeriodo}
+          <AbaCardapio consulta={cardapio} lista={faixa !== "computador"} />
         </TabPanel>
       </Tabs>
 
