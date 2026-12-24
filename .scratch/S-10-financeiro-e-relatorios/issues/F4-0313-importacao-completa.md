@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Cada entidade nova: prévia, aplicar, desfazer, com chave natural

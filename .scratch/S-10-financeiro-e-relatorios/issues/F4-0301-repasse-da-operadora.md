@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Líquido e vencimento por regra pura (FsCheck: líquido + taxa = bruto; D+N úteis pula fim de semana)

@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Lembrete entregue uma vez por ocorrência e pessoa, mesmo sem tela aberta

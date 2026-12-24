@@ -8,6 +8,8 @@
 
 **Nature:** objective
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Turno fechado gera um lançamento; reentrega do evento não duplica (caminho real do outbox)

@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Arquivo XLSX abre (validado por leitura com o leitor existente) e CSV com BOM e `;`

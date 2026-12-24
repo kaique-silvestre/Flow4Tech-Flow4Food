@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Prazo efetivo = plano sobre global; mudança auditada na trilha da plataforma

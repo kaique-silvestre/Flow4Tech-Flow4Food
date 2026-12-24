@@ -8,6 +8,8 @@
 
 **Nature:** objective
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Arquivar um mês conhecido: linhas saem só daquela organização e mês; relatórios do mês respondem igual pelos agregados

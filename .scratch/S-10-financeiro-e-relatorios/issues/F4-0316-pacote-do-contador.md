@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Mês conhecido: lista de arquivos, totais de cada CSV iguais aos relatórios do período, XMLs e hashes do índice conferidos

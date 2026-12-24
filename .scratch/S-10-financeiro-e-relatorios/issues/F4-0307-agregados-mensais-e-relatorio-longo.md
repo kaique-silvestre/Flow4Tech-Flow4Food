@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Relatório de 12 meses pelos mensais = soma dos diários (teste com dados conhecidos)

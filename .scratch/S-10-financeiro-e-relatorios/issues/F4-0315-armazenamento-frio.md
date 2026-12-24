@@ -8,6 +8,8 @@
 
 **Nature:** objective
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Suíte de contrato verde em disco e em MinIO (classes `*Integration*`)

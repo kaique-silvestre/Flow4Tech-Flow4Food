@@ -8,6 +8,8 @@
 
 **Nature:** objective
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Todas as rotas de importação existentes respondem igual (testes atuais verdes sem alteração de asserção)

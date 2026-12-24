@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Fiado novo nasce com vencimento; fiado antigo aparece com o vencimento calculado da data da compra

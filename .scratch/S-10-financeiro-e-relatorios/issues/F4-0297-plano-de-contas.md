@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Contas e DRE anteriores à migração dão os mesmos totais (teste antes/depois com dados conhecidos)

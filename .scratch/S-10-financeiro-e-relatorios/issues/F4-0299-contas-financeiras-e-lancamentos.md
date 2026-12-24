@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Saldo = saldo inicial + soma dos lançamentos (FsCheck) e o extrato mostra saldo após cada linha

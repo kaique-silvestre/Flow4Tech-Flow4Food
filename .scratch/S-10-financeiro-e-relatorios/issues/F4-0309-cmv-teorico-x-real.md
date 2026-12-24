@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Cenário conhecido (compra, vendas, perda, contagem) dá a diferença exata em quantidade e centavos

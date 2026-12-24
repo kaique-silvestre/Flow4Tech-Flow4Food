@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Vencimento dispara uma vez por transição; pagar a conta resolve a Ação para todos

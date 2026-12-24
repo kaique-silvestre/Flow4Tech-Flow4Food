@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Restaurar devolve cada linha idêntica (mesmo id e conteúdo); repetir não duplica

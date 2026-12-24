@@ -8,6 +8,8 @@
 
 **Nature:** objective
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Medição registrada no ticket com os números

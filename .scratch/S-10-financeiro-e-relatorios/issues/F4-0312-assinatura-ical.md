@@ -8,6 +8,8 @@
 
 **Nature:** mixed
 
+**tdd-scope:** required
+
 **Status:** ready-for-agent
 
 - [ ] Token errado, revogado, conta desativada e organização suspensa dão a mesma resposta genérica
