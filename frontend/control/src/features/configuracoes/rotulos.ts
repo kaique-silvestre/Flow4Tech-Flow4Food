@@ -21,6 +21,14 @@ export const ROTULOS: Record<string, string> = {
   "plataforma.textoBloqueada": "Texto da tela de bloqueada",
   "plataforma.textoEncerrada": "Texto da tela de encerrada",
   "acesso.ips": "Endereços permitidos",
+  "retencao.quenteMeses": "Retenção: dados quentes",
+  "retencao.financeiroMeses": "Retenção: financeiro",
+  "retencao.vendasMeses": "Retenção: vendas",
+  "retencao.auditoriaMeses": "Retenção: auditoria",
+  "retencao.anexosMeses": "Retenção: anexos",
+  "retencao.notificacoesDias": "Retenção: notificações",
+  "retencao.logTecnicoDias": "Retenção: log técnico",
+  "retencao.avisoDias": "Aviso prévio de arquivamento",
   // What the server calls the group of limits in the history.
   "assinaturas.limites": "Limites por perfil",
 };
@@ -33,6 +41,18 @@ const OPCOES: Record<string, string> = {
 };
 
 export const OPCAO = (valor: string) => OPCOES[valor] ?? valor;
+
+/** The retention fields: name in the document, label and unit. */
+export const CAMPOS_DE_RETENCAO = [
+  ["quenteMeses", "Dados quentes", "meses"],
+  ["financeiroMeses", "Financeiro", "meses"],
+  ["vendasMeses", "Vendas", "meses"],
+  ["auditoriaMeses", "Auditoria", "meses"],
+  ["anexosMeses", "Anexos", "meses"],
+  ["notificacoesDias", "Notificações", "dias"],
+  ["logTecnicoDias", "Log técnico", "dias"],
+  ["avisoDias", "Aviso prévio de arquivamento", "dias"],
+] as const;
 
 /** The flat view of a document: field path -> the text that is shown for it. */
 function achatar(p: Parametros): Record<string, string> {
@@ -56,6 +76,9 @@ function achatar(p: Parametros): Record<string, string> {
     "plataforma.textoSuspensa": p.plataforma.textoSuspensa,
     "plataforma.textoBloqueada": p.plataforma.textoBloqueada,
     "plataforma.textoEncerrada": p.plataforma.textoEncerrada,
+    ...Object.fromEntries(
+      CAMPOS_DE_RETENCAO.map(([nome, , unidade]) => [`retencao.${nome}`, `${p.retencao[nome]} ${unidade}`]),
+    ),
     "acesso.ips": p.acesso.ips.map((ip) => ip.endereco).join(", "),
   };
 }
@@ -132,10 +155,18 @@ export function numerosVazios(p: Parametros): string[] {
     "plataforma.limiteUsuarios": g.limiteUsuarios,
     "plataforma.limiteUnidades": g.limiteUnidades,
   };
+  for (const [nome] of CAMPOS_DE_RETENCAO) {
+    numeros[`retencao.${nome}`] = p.retencao[nome];
+  }
+
   return Object.keys(numeros).filter((campo) => Number.isNaN(numeros[campo]));
 }
 
 /** The tab a field lives in. */
 export function abaDoCampo(campo: string): "assinaturas" | "plataforma" | "acesso" {
-  return campo.startsWith("assinaturas") ? "assinaturas" : campo.startsWith("plataforma") ? "plataforma" : "acesso";
+  return campo.startsWith("assinaturas")
+    ? "assinaturas"
+    : campo.startsWith("plataforma") || campo.startsWith("retencao")
+      ? "plataforma"
+      : "acesso";
 }

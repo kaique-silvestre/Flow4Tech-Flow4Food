@@ -33,6 +33,16 @@ const padrao = (): Parametros => ({
     textoBloqueada: "Acesso bloqueado.",
     textoEncerrada: "Assinatura encerrada.",
   },
+  retencao: {
+    quenteMeses: 24,
+    financeiroMeses: 60,
+    vendasMeses: 60,
+    auditoriaMeses: 60,
+    anexosMeses: 60,
+    notificacoesDias: 90,
+    logTecnicoDias: 30,
+    avisoDias: 15,
+  },
   acesso: {
     ips: [
       { endereco: "203.0.113.10", descricao: "Escritório" },
@@ -110,6 +120,17 @@ describe("configurações: leitura e rascunho", () => {
     await user.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.getByLabelText(/Duração padrão do teste/)).toHaveValue(30);
     expect(barra()).not.toBeInTheDocument();
+  });
+
+  it("shows the retention group in the Plataforma tab and counts a change to it", async () => {
+    abrir(completo);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: "Plataforma" }));
+    expect(await screen.findByLabelText(/Dados quentes/)).toHaveValue(24);
+    expect(screen.getByLabelText(/Log técnico/)).toHaveValue(30);
+    await user.clear(screen.getByLabelText(/Dados quentes/));
+    await user.type(screen.getByLabelText(/Dados quentes/), "36");
+    expect(barra()).toHaveTextContent("1 alteração não salva");
   });
 
   it("is read-only for a profile without the edit permission, and says which one is missing", async () => {

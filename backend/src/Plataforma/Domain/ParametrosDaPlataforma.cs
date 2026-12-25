@@ -13,6 +13,8 @@ public sealed record ParametrosDaPlataforma
 
     public ParametrosDeAcesso Acesso { get; init; } = new();
 
+    public ParametrosDeRetencao Retencao { get; init; } = new();
+
     /// <summary>The parameters as they are before anyone saves: the defaults, and the allow list the host was started with (the seed, see <c>OpcoesDoControl</c>).</summary>
     public static ParametrosDaPlataforma Padrao(IEnumerable<string> ipsIniciais)
     {
@@ -123,4 +125,28 @@ public sealed record IpPermitido
     public string Endereco { get; init; } = "";
 
     public string Descricao { get; init; } = "";
+}
+
+/// <summary>
+/// Retention periods per category (F4-0317, decision 3 of the spec). <see cref="QuenteMeses"/> is the default hot period (the plan may override it); the others are how long the data is kept at all.
+/// <see cref="AvisoDias"/> is how many days before a month is archived the owner is told. The definitive deletion is NOT a parameter: it is off in code (<see cref="RegrasDeRetencao.ExclusaoDefinitivaLigada"/>)
+/// and nothing in the app turns it on.
+/// </summary>
+public sealed record ParametrosDeRetencao
+{
+    public int QuenteMeses { get; init; } = 24;
+
+    public int FinanceiroMeses { get; init; } = 60;
+
+    public int VendasMeses { get; init; } = 60;
+
+    public int AuditoriaMeses { get; init; } = 60;
+
+    public int AnexosMeses { get; init; } = 60;
+
+    public int NotificacoesDias { get; init; } = 90;
+
+    public int LogTecnicoDias { get; init; } = 30;
+
+    public int AvisoDias { get; init; } = 15;
 }

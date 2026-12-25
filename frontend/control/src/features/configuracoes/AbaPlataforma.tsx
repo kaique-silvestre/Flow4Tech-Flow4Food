@@ -1,6 +1,7 @@
 import { SectionCard } from "@flow4tech/design-system";
 import type { Parametros } from "./api";
 import { CampoNumero, CampoTexto, type Erros } from "./campos";
+import { CAMPOS_DE_RETENCAO } from "./rotulos";
 
 type Geral = Parametros["plataforma"];
 
@@ -8,11 +9,15 @@ type Geral = Parametros["plataforma"];
 export function AbaPlataforma({
   valor,
   aoMudar,
+  retencao,
+  aoMudarRetencao,
   somenteLeitura,
   erros,
 }: {
   valor: Geral;
   aoMudar: (novo: Geral) => void;
+  retencao: Parametros["retencao"];
+  aoMudarRetencao: (novo: Parametros["retencao"]) => void;
   somenteLeitura: boolean;
   erros: Erros;
 }) {
@@ -56,6 +61,25 @@ export function AbaPlataforma({
             somenteLeitura={somenteLeitura}
             erro={erros[campo("limiteUnidades")]}
           />
+        </div>
+      </SectionCard>
+      <SectionCard
+        title="Retenção"
+        description="Quanto tempo cada categoria fica guardada. O plano pode mudar só o prazo dos dados quentes. Nada é excluído definitivamente."
+      >
+        <div className="cf-grade">
+          {CAMPOS_DE_RETENCAO.map(([nome, rotulo, unidade]) => (
+            <CampoNumero
+              key={nome}
+              campo={`retencao.${nome}`}
+              rotulo={rotulo}
+              unidade={unidade}
+              valor={retencao[nome]}
+              aoMudar={(v) => aoMudarRetencao({ ...retencao, [nome]: v })}
+              somenteLeitura={somenteLeitura}
+              erro={erros[`retencao.${nome}`]}
+            />
+          ))}
         </div>
       </SectionCard>
       <SectionCard

@@ -17,6 +17,7 @@ import { useAdministrador } from "../../administrador";
 import { AtoSheet } from "../organizacoes/AtoSheet";
 import { criar, editar, type Plano } from "./api";
 import { CHAVE_DOS_PLANOS, usePlanos } from "./consultas";
+import { RetencaoDoPlanoSheet } from "./RetencaoDoPlanoSheet";
 import { limiteDoCampo, limiteEmTexto, precoEmTexto } from "./texto";
 
 interface Rascunho {
@@ -38,7 +39,7 @@ const deUmPlano = (p: Plano): Rascunho => ({
   ativo: p.ativo,
 });
 
-const colunas: readonly Column<Plano>[] = [
+const colunasDe = (aoAbrirRetencao: ((p: Plano) => void) | undefined): readonly Column<Plano>[] => [
   {
     key: "nome",
     header: "Plano",
@@ -63,6 +64,27 @@ const colunas: readonly Column<Plano>[] = [
       </span>
     ),
   },
+  ...(aoAbrirRetencao
+    ? [
+        {
+          key: "retencao",
+          header: "Retenção",
+          align: "end" as const,
+          cell: (p: Plano) => (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={(e) => {
+                e.stopPropagation();
+                aoAbrirRetencao(p);
+              }}
+            >
+              Quente (meses)
+            </Button>
+          ),
+        },
+      ]
+    : []),
 ];
 
 /** The plan catalog (F4-0285): editable here, never deleted (an archived plan is no longer offered). A limit is never taken below what an organization of the plan already uses: the server refuses it with the numbers. */
@@ -75,6 +97,7 @@ export function PlanosPage() {
   const [alvo, setAlvo] = useState<Plano | null | undefined>();
   const [rascunho, setRascunho] = useState<Rascunho>(VAZIO);
   const [aviso, setAviso] = useState<string | undefined>();
+  const [retencaoDe, setRetencaoDe] = useState<Plano | undefined>();
 
   const abrir = (plano: Plano | null) => {
     setRascunho(plano === null ? VAZIO : deUmPlano(plano));
@@ -134,7 +157,7 @@ export function PlanosPage() {
       ) : (
         <DataTable
           caption="Planos"
-          columns={colunas}
+          columns={colunasDe(podeGerenciar ? setRetencaoDe : undefined)}
           rows={planos.data}
           rowKey={(p) => p.id}
           tall
@@ -142,6 +165,14 @@ export function PlanosPage() {
           empty={<EmptyState plain title="Nenhum plano" />}
         />
       )}
+      <RetencaoDoPlanoSheet
+        plano={retencaoDe}
+        aoFechar={() => setRetencaoDe(undefined)}
+        aoConcluir={() => {
+          setAviso("Retenção do plano atualizada.");
+          setRetencaoDe(undefined);
+        }}
+      />
       <AtoSheet
         aberta={alvo !== undefined}
         aoFechar={() => setAlvo(undefined)}

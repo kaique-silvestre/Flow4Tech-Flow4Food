@@ -207,6 +207,8 @@ export function ConfiguracoesPage() {
           <AbaPlataforma
             valor={atual.plataforma}
             aoMudar={(p) => editar({ ...atual, plataforma: p })}
+            retencao={atual.retencao}
+            aoMudarRetencao={(r) => editar({ ...atual, retencao: r })}
             somenteLeitura={somenteLeitura}
             erros={erros}
           />

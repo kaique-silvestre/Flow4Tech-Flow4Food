@@ -183,6 +183,25 @@ public sealed partial class PlataformaConfiguracoesEndpointsTests(PlataformaData
     }
 
     [Fact]
+    public async Task The_retention_periods_are_saved_audited_and_refused_outside_their_range()
+    {
+        using var client = db.Api.CreateClient();
+        var token = await SuperAsync(client);
+        var antes = await LerAsync(client, token);
+
+        using var invalida = await SalvarAsync(client, token, antes.Versao, "Prazo fora da faixa", antes.Parametros with { Retencao = antes.Parametros.Retencao with { QuenteMeses = 0, AvisoDias = 90 } });
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+        Assert.Equal([new Problema("retencao.quenteMeses", "fora-da-faixa"), new Problema("retencao.avisoDias", "fora-da-faixa")], (await invalida.Content.ReadFromJsonAsync<Erro>(Web))!.Problemas);
+
+        using var salva = await SalvarAsync(client, token, antes.Versao, "Quente de 18 meses para todos", antes.Parametros with { Retencao = antes.Parametros.Retencao with { QuenteMeses = 18, NotificacoesDias = 60 } });
+        Assert.Equal(HttpStatusCode.OK, salva.StatusCode);
+        var vigentes = (await salva.Content.ReadFromJsonAsync<Vigentes>(Web))!;
+        Assert.Equal((18, 60, 60), (vigentes.Parametros.Retencao.QuenteMeses, vigentes.Parametros.Retencao.NotificacoesDias, vigentes.Parametros.Retencao.FinanceiroMeses));
+        Assert.Equal(Json(vigentes), Json(await LerAsync(client, token)));
+        Assert.Equal(1, await ContarAsync($"SELECT count(*) FROM plataforma_auditoria WHERE acao = 'configuracao-plataforma:salvar' AND objeto_id = '{vigentes.Versao}' AND depois LIKE '%retencao.quenteMeses%'"));
+    }
+
+    [Fact]
     public async Task A_save_without_a_reason_over_a_stale_version_or_with_nothing_changed_writes_nothing()
     {
         using var client = db.Api.CreateClient();

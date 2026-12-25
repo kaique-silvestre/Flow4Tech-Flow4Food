@@ -274,8 +274,19 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             _ids["conta-a-pagar-propria"] = propria.ToString("D");
         }
+        // Bills of their own for the split and the payment routes (an earlier route may close the first bill), and the funded drawer for the payment: the first account by name is the one the transfer route drains.
+        foreach (var (descricao, chave) in new[] { ("B-ContaRateio", "conta-a-pagar-rateio"), ("B-ContaPagavel", "conta-a-pagar-pagavel") })
+        {
+            await Criar(HttpMethod.Post, "/financeiro/contas-a-pagar", new { categoriaId = categoriaDespesa, valorCentavos = 50_000L, venceEm = DateTime.UtcNow.Date.AddDays(14).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao });
+            if (await Um($"SELECT id FROM contas_pagar WHERE descricao LIKE '%-{descricao[2..]}'") is { } daConta)
+            {
+                _ids[chave] = daConta.ToString("D");
+            }
+        }
+
         var contaFinanceira = await Criar(HttpMethod.Post, "/financeiro/contas-financeiras", new { nome = "B-Caixa", tipo = "caixa", saldoInicialCentavos = 100_000L, daOrganizacao = true });
         var contaFinanceira2 = await Criar(HttpMethod.Post, "/financeiro/contas-financeiras", new { nome = "B-Banco", tipo = "banco", saldoInicialCentavos = 0L, daOrganizacao = true });
+        _ids["conta-financeira-com-saldo"] = contaFinanceira?.ToString("D") ?? "";
         await Criar(HttpMethod.Post, $"/financeiro/contas-financeiras/{contaFinanceira}/lancamentos", new { sentido = "entrada", valorCentavos = 500L, categoriaId = categoriaDespesa, motivo = "B-Rendimento" });
         await Criar(HttpMethod.Post, "/financeiro/transferencias", new { contaDeOrigemId = contaFinanceira, contaDeDestinoId = contaFinanceira2, valorCentavos = 700L, motivo = "B-Deposito" });
         await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/pagamentos", new { valorCentavos = 1_000L, contaFinanceiraId = contaFinanceira, metodo = "dinheiro" });

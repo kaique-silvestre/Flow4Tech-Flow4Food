@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Prazo efetivo = plano sobre global; mudança auditada na trilha da plataforma
 - [ ] Aviso sai uma vez por mês a arquivar, 15 dias antes

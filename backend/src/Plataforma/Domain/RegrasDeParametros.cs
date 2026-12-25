@@ -45,6 +45,16 @@ public static class RegrasDeParametros
         Tamanho(problemas, "plataforma.textoBloqueada", p.TextoBloqueada, 1, 1000);
         Tamanho(problemas, "plataforma.textoEncerrada", p.TextoEncerrada, 1, 1000);
 
+        var r = parametros.Retencao;
+        Faixa(problemas, "retencao.quenteMeses", r.QuenteMeses, 1, 120);
+        Faixa(problemas, "retencao.financeiroMeses", r.FinanceiroMeses, 12, 240);
+        Faixa(problemas, "retencao.vendasMeses", r.VendasMeses, 12, 240);
+        Faixa(problemas, "retencao.auditoriaMeses", r.AuditoriaMeses, 12, 240);
+        Faixa(problemas, "retencao.anexosMeses", r.AnexosMeses, 12, 240);
+        Faixa(problemas, "retencao.notificacoesDias", r.NotificacoesDias, 7, 3650);
+        Faixa(problemas, "retencao.logTecnicoDias", r.LogTecnicoDias, 7, 3650);
+        Faixa(problemas, "retencao.avisoDias", r.AvisoDias, 1, 60);
+
         ValidarIps(problemas, parametros.Acesso.Ips, ipDoChamador);
         return problemas;
     }
@@ -98,6 +108,15 @@ public static class RegrasDeParametros
         Se("plataforma.textoSuspensa", m.TextoSuspensa, n.TextoSuspensa);
         Se("plataforma.textoBloqueada", m.TextoBloqueada, n.TextoBloqueada);
         Se("plataforma.textoEncerrada", m.TextoEncerrada, n.TextoEncerrada);
+        var (c, d) = (antes.Retencao, depois.Retencao);
+        Se("retencao.quenteMeses", c.QuenteMeses, d.QuenteMeses);
+        Se("retencao.financeiroMeses", c.FinanceiroMeses, d.FinanceiroMeses);
+        Se("retencao.vendasMeses", c.VendasMeses, d.VendasMeses);
+        Se("retencao.auditoriaMeses", c.AuditoriaMeses, d.AuditoriaMeses);
+        Se("retencao.anexosMeses", c.AnexosMeses, d.AnexosMeses);
+        Se("retencao.notificacoesDias", c.NotificacoesDias, d.NotificacoesDias);
+        Se("retencao.logTecnicoDias", c.LogTecnicoDias, d.LogTecnicoDias);
+        Se("retencao.avisoDias", c.AvisoDias, d.AvisoDias);
         if (!antes.Acesso.Ips.SequenceEqual(depois.Acesso.Ips))
         {
             campos.Add("acesso.ips");

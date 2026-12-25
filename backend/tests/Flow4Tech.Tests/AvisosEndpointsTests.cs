@@ -4,6 +4,7 @@ using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Identidade.Infrastructure;
 using Flow4Tech.Kernel;
+using Flow4Tech.Plataforma.Application;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flow4Tech.Tests;
@@ -83,6 +84,31 @@ public sealed partial class InsumosEndpointsTests
 
         await RodarVencimentosAsync(api);
         Assert.Equal(2, await ContarLinhasAsync("avisos"));
+    }
+
+    [Fact]
+    public async Task The_archiving_notice_reaches_the_owner_once_inside_the_window_and_never_outside_it()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var p = await PessoasAsync(api);
+        var aviso = api.Services.GetRequiredService<AvisoDeArquivamento>();
+        var unidade = new OrganizationContext(OrgA, UnitA);
+        var antes = await ContarLinhasAsync("avisos WHERE tipo = 'arquivamento-proximo'");
+
+        // A notice window of zero days never opens (the next archiving is always at least one day away).
+        await aviso.RodarAsync(unidade, 24, 0, CancellationToken.None);
+        Assert.Equal(antes, await ContarLinhasAsync("avisos WHERE tipo = 'arquivamento-proximo'"));
+
+        // A window of 31 days is always open: the round, repeated, still leaves ONE notice per person who may act (the owner), with the shortcut to export.
+        await aviso.RodarAsync(unidade, 24, 31, CancellationToken.None);
+        await aviso.RodarAsync(unidade, 24, 31, CancellationToken.None);
+        var dono = await AvisosDeAsync(client, p.Dono);
+        var item = Assert.Single(dono.Itens, i => i.Tipo == "arquivamento-proximo");
+        Assert.Equal(("dados", "atencao", "acao"), (item.Area, item.Gravidade, item.Natureza));
+        Assert.StartsWith("/relatorios?exportar=1&mes=", item.Link, StringComparison.Ordinal);
+        Assert.Equal(antes + 1, await ContarLinhasAsync("avisos WHERE tipo = 'arquivamento-proximo'"));
+        Assert.DoesNotContain((await AvisosDeAsync(client, p.Leitor)).Itens, i => i.Tipo == "arquivamento-proximo");
     }
 
     [Fact]

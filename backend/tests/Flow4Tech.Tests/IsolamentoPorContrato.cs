@@ -421,6 +421,10 @@ internal static class IsolamentoRegistro
         ["controlTrocarPlanoDaOrganizacao"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests.",
         // F4-0285: plan catalog (platform data, no organization).
         ["controlListarPlanos"] = "Sessao de administrador da plataforma (realm control): le o catalogo de planos e o maior uso por plano, sem dado de cliente alem de contagens (OrganizacoesDoControlEndpointsTests).",
+        // F4-0317: retention of the plans (platform data, no organization) and what is in force for one organization.
+        ["controlLerRetencaoDoPlano"] = "Sessao de administrador da plataforma (realm control): retencao quente de um plano, dado global da plataforma sem organizacao (OrganizacoesDoControlEndpointsTests).",
+        ["controlDefinirRetencaoDoPlano"] = "Sessao de administrador da plataforma (realm control): retencao quente de um plano, dado global da plataforma sem organizacao (OrganizacoesDoControlEndpointsTests).",
+        ["controlLerRetencaoDaOrganizacao"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests.",
         ["controlObterAssinatura"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlEndpointsTests.cs).",
         ["controlIniciarTeste"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlEndpointsTests.cs).",
         ["controlProrrogarTeste"] = "Sessao de administrador da plataforma (realm control, recusado no app e o token do app e recusado aqui): o identificador da organizacao e o objeto do ato e o escopo do administrador decide (fora do escopo, 404 igual ao inexistente); OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlEndpointsTests.cs).",
@@ -573,6 +577,8 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> SementeDaRota = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
     {
         ["alterarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-propria", ["categoria"] = "categoria-despesa" },
+        ["ratearContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-rateio" },
+        ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
         ["excluirPerfil"] = new Dictionary<string, string> { ["perfil"] = "perfil-livre" },
         ["getDivisaoDaComanda"] = new Dictionary<string, string> { ["comanda"] = "comanda-dividida" },
         ["definirAreaDaMesa"] = new Dictionary<string, string> { ["mesa"] = "mesa-da-area", ["area"] = "area-da-mesa" },

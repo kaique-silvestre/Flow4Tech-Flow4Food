@@ -96,9 +96,27 @@ function DoPedido({ pedido }: { pedido: Pedido }) {
 }
 
 /** Long report: a period up to five years. Short ones answer at once; longer ones are prepared by the server and followed here. */
-export function AbaPeriodoLongo({ pedidoInicial }: { pedidoInicial: string | undefined }) {
-  const [de, setDe] = useState("");
-  const [ate, setAte] = useState("");
+/** `AAAA-MM` as its first and last day. */
+function limitesDoMes(mes: string | undefined): [string, string] {
+  if (!mes) {
+    return ["", ""];
+  }
+
+  const [ano = 0, m = 0] = mes.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(ano, m, 0)).getUTCDate();
+  return [`${mes}-01`, `${mes}-${String(ultimo).padStart(2, "0")}`];
+}
+
+export function AbaPeriodoLongo({
+  pedidoInicial,
+  mesInicial,
+}: {
+  pedidoInicial: string | undefined;
+  mesInicial?: string | undefined;
+}) {
+  const [inicio, fim] = limitesDoMes(mesInicial);
+  const [de, setDe] = useState(inicio);
+  const [ate, setAte] = useState(fim);
   const [pedidoId, setPedidoId] = useState(pedidoInicial);
   const [direto, setDireto] = useState<Periodo | null>(null);
   const pedir = usePedirPeriodo();

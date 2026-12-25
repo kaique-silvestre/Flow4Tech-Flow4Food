@@ -45,10 +45,16 @@ export function nomeDoOperador(id: string | null, nomes: ReadonlyMap<string, str
 }
 
 /** `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
-export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: string; pedido?: string } {
+export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: string; pedido?: string; mes?: string } {
   const dia = bruto["dia"];
   const pedido = bruto["pedido"];
-  const idValido = typeof pedido === "string" && /^[0-9a-f-]{36}$/i.test(pedido) ? { pedido } : {};
+  const mes = bruto["mes"];
+  const mesValido =
+    String(bruto["exportar"]) === "1" && typeof mes === "string" && /^2\d{3}-(0[1-9]|1[0-2])$/.test(mes) ? { mes } : {};
+  const idValido = {
+    ...(typeof pedido === "string" && /^[0-9a-f-]{36}$/i.test(pedido) ? { pedido } : {}),
+    ...mesValido,
+  };
   if (typeof dia !== "string" || !/^2\d{3}-\d{2}-\d{2}$/.test(dia)) {
     return idValido;
   }

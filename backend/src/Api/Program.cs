@@ -251,6 +251,13 @@ builder.Services.AddRotinaDaAssinatura(provider =>
     var seconds = configuration.GetValue("Flow4Tech:Plataforma:AssinaturaRotinaSegundos", 60);
     return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
+// The notice of the archiving (F4-0317): 15 days before a month leaves the hot layer the owner is told once; the round runs every Flow4Tech:Plataforma:AvisoDeArquivamentoSegundos seconds (default 21600; 0 turns it off).
+builder.Services.AddAvisoDeArquivamento(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Plataforma:AvisoDeArquivamentoSegundos", 21600);
+    return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 // The operator console issues and reads no token, so it needs no signing key; it still reaches Sessoes (an operator revocation closes the impersonations left without a session, F4-0288).
 builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => operatorConsole
     ? new EmissorDoConsoleDeOperacao()
@@ -359,6 +366,7 @@ app.MapControlUsuarios();
 app.MapControlAuditoria();
 app.MapControlParametros();
 app.MapControlPlanos();
+app.MapControlRetencao();
 app.MapControlAssinaturas();
 app.MapControlCobranca();
 app.MapControlFuncionalidadesEComunicados();

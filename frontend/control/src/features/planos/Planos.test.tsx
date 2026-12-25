@@ -99,6 +99,25 @@ describe("planos: catalogo", () => {
     expect(within(janela).getByLabelText("Limite de usuários")).toHaveValue(2);
   });
 
+  it("sets the hot period of a plan, blank meaning the global one, with the reason", async () => {
+    const { chamadas } = simularApi({
+      ...base(),
+      "GET /control/api/planos": json([plano()]),
+      "GET /control/api/planos/p1/retencao": json({ planoId: "p1", quenteMeses: null, quenteEfetivoMeses: 24 }),
+      "PUT /control/api/planos/p1/retencao": json({ planoId: "p1", quenteMeses: 36, quenteEfetivoMeses: 36 }),
+    });
+    renderizarControl("/planos");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Quente (meses)" }));
+    const janela = await screen.findByRole("dialog");
+    await user.type(await within(janela).findByLabelText("Quente (meses)"), "36");
+    await user.type(within(janela).getByLabelText("Motivo"), "Plano maior");
+    await user.click(within(janela).getByRole("button", { name: "Salvar retenção" }));
+    expect(await screen.findByText("Retenção do plano atualizada.")).toBeInTheDocument();
+    const envio = chamadas.find((c) => c.method === "PUT" && c.path === "/control/api/planos/p1/retencao");
+    expect(envio?.body).toEqual({ quenteMeses: 36, motivo: "Plano maior" });
+  });
+
   it("lets a read-only profile see the plans but not create or edit them", async () => {
     simularApi({ ...base(perfilLeitura), "GET /control/api/planos": json([plano()]) });
     renderizarControl("/planos");
@@ -157,10 +176,21 @@ describe("planos: aba da organizacao", () => {
       ...base(),
       "GET /control/api/organizacoes/o1": json(ficha()),
       "GET /control/api/planos": json([plano()]),
+      "GET /control/api/organizacoes/o1/retencao": json({
+        global: { quenteMeses: 24, financeiroMeses: 60, vendasMeses: 60, auditoriaMeses: 60 },
+        planoId: "p1",
+        planoNome: "Piloto",
+        quenteDoPlanoMeses: 36,
+        quenteEfetivoMeses: 36,
+        exclusaoDefinitivaLigada: false,
+      }),
     });
     renderizarControl("/organizacoes/o1");
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Plano" }));
     expect(await screen.findByText("3 (sem limite)")).toBeInTheDocument();
+    expect(await screen.findByText("36 meses")).toBeInTheDocument();
+    expect(screen.getByText("definido pelo plano Piloto")).toBeInTheDocument();
+    expect(screen.getByText(/Exclusão definitiva desligada/)).toBeInTheDocument();
     expect(screen.getAllByText("Piloto").length).toBeGreaterThan(0);
     expect(screen.getByText(/upgrade/)).toBeInTheDocument();
   });

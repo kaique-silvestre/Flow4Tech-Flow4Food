@@ -29,6 +29,8 @@ public static class PlataformaServices
         services.AddSingleton<IEscopoDosAdministradores, PostgresEscopoDosAdministradores>();
         services.AddSingleton<ICatalogoDePlanos, PostgresCatalogoDePlanos>();
         services.AddSingleton<PlanosDaPlataforma>();
+        services.AddSingleton<IRetencaoDosPlanos, PostgresRetencaoDosPlanos>();
+        services.AddSingleton<RetencaoDaPlataforma>();
         services.AddSingleton<OrganizacoesDaPlataforma>();
         services.AddSingleton<IAssinaturasDaOrganizacao, PostgresAssinaturasDaOrganizacao>();
         services.AddSingleton<IAgendamentosDaAssinatura, PostgresAgendamentosDaAssinatura>();

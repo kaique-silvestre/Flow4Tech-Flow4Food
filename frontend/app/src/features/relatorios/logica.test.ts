@@ -40,6 +40,9 @@ describe("sales screen rules", () => {
     expect(buscaDeRelatorios({ dia: "2026-02-31" })).toEqual({});
     expect(buscaDeRelatorios({ dia: "20" })).toEqual({});
     expect(buscaDeRelatorios({})).toEqual({});
+    expect(buscaDeRelatorios({ exportar: "1", mes: "2026-03" })).toEqual({ mes: "2026-03" });
+    expect(buscaDeRelatorios({ exportar: "1", mes: "2026-13" })).toEqual({});
+    expect(buscaDeRelatorios({ mes: "2026-03" })).toEqual({});
   });
 
   it("clamps a share between 0 and 100", () => {

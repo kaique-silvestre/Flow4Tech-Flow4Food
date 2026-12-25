@@ -87,3 +87,39 @@ internal sealed class PostgresCatalogoDePlanos : ICatalogoDePlanos
     private static PlanoDaPlataforma Mapear(PlanoDoCatalogoRow l) =>
         new(l.Id, l.Nome, l.PrecoCentavos is { } centavos ? new Money(centavos, l.Moeda) : null, l.LimiteUsuarios, l.LimiteUnidades, l.Ativo, l.CriadoEm, l.AtualizadoEm);
 }
+
+internal sealed class RetencaoDoPlanoRow
+{
+    public Guid PlanoId { get; set; }
+
+    public int QuenteMeses { get; set; }
+}
+
+/// <summary>The hot retention each plan overrides (migration 0530, <c>plataforma_planos_retencao</c>), on the transaction of the platform unit of work in progress.</summary>
+internal sealed class PostgresRetencaoDosPlanos : IRetencaoDosPlanos
+{
+    public async Task<int?> QuenteAsync(Guid planoId, CancellationToken cancellationToken)
+    {
+        await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
+        var linhas = await context.Database.SqlQuery<int>($"SELECT quente_meses AS \"Value\" FROM plataforma_planos_retencao WHERE plano_id = {planoId} AND quente_meses IS NOT NULL").ToListAsync(cancellationToken);
+        return linhas.Count == 0 ? null : linhas[0];
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> TodosAsync(CancellationToken cancellationToken)
+    {
+        await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
+        var linhas = await context.Database.SqlQuery<RetencaoDoPlanoRow>($"SELECT plano_id AS \"PlanoId\", quente_meses AS \"QuenteMeses\" FROM plataforma_planos_retencao WHERE quente_meses IS NOT NULL").ToListAsync(cancellationToken);
+        return linhas.ToDictionary(l => l.PlanoId, l => l.QuenteMeses);
+    }
+
+    public async Task DefinirAsync(Guid planoId, int? quenteMeses, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new PlataformaDbContext(PlatformUnitOfWork.Require());
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO plataforma_planos_retencao (plano_id, quente_meses, atualizado_em) VALUES ({planoId}, {quenteMeses}, {agora})
+            ON CONFLICT (plano_id) DO UPDATE SET quente_meses = EXCLUDED.quente_meses, atualizado_em = EXCLUDED.atualizado_em
+            """,
+            cancellationToken);
+    }
+}

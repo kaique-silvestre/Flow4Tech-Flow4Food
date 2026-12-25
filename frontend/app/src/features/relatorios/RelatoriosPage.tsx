@@ -288,7 +288,7 @@ export function RelatoriosPage() {
   const faixa = useFaixa();
   const celular = faixa === "celular";
   const unidade = useContextoDaSessao()?.unidade;
-  const { dia, pedido } = rota.useSearch();
+  const { dia, pedido, mes } = rota.useSearch();
   const navigate = rota.useNavigate();
   const queryClient = useQueryClient();
   const podeVer = permissoes.carregado && permissoes.pode("relatorio:ver-vendas");
@@ -312,7 +312,7 @@ export function RelatoriosPage() {
       permissoes.pode("relatorio:ver-todas-unidades") && "unidades",
     ] as const
   ).filter((a): a is Aba => a !== false);
-  const [abaEscolhida, setAbaEscolhida] = useState<Aba>(pedido ? "periodo" : "vendas");
+  const [abaEscolhida, setAbaEscolhida] = useState<Aba>(pedido || mes ? "periodo" : "vendas");
   const aba = abas.includes(abaEscolhida) ? abaEscolhida : (abas[0] ?? "vendas");
   const podeExportar = permissoes.pode("relatorio:exportar");
   const [filtrosDeVendas, setFiltrosDeVendas] = useState(SEM_FILTROS);
@@ -498,7 +498,7 @@ export function RelatoriosPage() {
         ) : null}
 
         <TabPanel value="periodo" className="relatorios-painel">
-          <AbaPeriodoLongo pedidoInicial={pedido} />
+          <AbaPeriodoLongo pedidoInicial={pedido} mesInicial={mes} />
         </TabPanel>
 
         <TabPanel value="unidades" className="relatorios-painel">

@@ -836,6 +836,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control/api/planos/{id}/retencao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlLerRetencaoDoPlano"];
+        put: operations["controlDefinirRetencaoDoPlano"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/retencao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlLerRetencaoDaOrganizacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/control/api/organizacoes/{id}/assinatura": {
         parameters: {
             query?: never;
@@ -7348,6 +7380,11 @@ export interface components {
             /** Format: int64 */
             precoCentavos: number | string;
         };
+        DefinirRetencaoDoPlanoRequest: {
+            /** Format: int32 */
+            quenteMeses: null | number | string;
+            motivo: null | string;
+        };
         DefinirWidgetsRequest: {
             widgets: string[];
         };
@@ -9182,6 +9219,7 @@ export interface components {
             assinaturas?: components["schemas"]["ParametrosDeAssinatura"];
             plataforma?: components["schemas"]["ParametrosDaPlataformaGeral"];
             acesso?: components["schemas"]["ParametrosDeAcesso"];
+            retencao?: components["schemas"]["ParametrosDeRetencao"];
         };
         ParametrosDaPlataformaGeral: {
             contatoEmail?: string;
@@ -9209,6 +9247,24 @@ export interface components {
             /** Format: int32 */
             retencaoMeses?: number | string;
             limites?: components["schemas"]["LimitesDosPerfis"];
+        };
+        ParametrosDeRetencao: {
+            /** Format: int32 */
+            quenteMeses?: number | string;
+            /** Format: int32 */
+            financeiroMeses?: number | string;
+            /** Format: int32 */
+            vendasMeses?: number | string;
+            /** Format: int32 */
+            auditoriaMeses?: number | string;
+            /** Format: int32 */
+            anexosMeses?: number | string;
+            /** Format: int32 */
+            notificacoesDias?: number | string;
+            /** Format: int32 */
+            logTecnicoDias?: number | string;
+            /** Format: int32 */
+            avisoDias?: number | string;
         };
         ParteDaDivisaoDto: {
             /** Format: int32 */
@@ -10064,6 +10120,43 @@ export interface components {
             /** Format: int64 */
             esperadoCentavos: null | number | string;
             porMetodo: components["schemas"]["EsperadoDoMetodoDto"][];
+        };
+        RetencaoDaOrganizacaoResponse: {
+            global: components["schemas"]["RetencaoGlobalResponse"];
+            /** Format: uuid */
+            planoId: null | string;
+            planoNome: null | string;
+            /** Format: int32 */
+            quenteDoPlanoMeses: null | number | string;
+            /** Format: int32 */
+            quenteEfetivoMeses: number | string;
+            exclusaoDefinitivaLigada: boolean;
+        };
+        RetencaoDoPlanoResponse: {
+            /** Format: uuid */
+            planoId: string;
+            /** Format: int32 */
+            quenteMeses: null | number | string;
+            /** Format: int32 */
+            quenteEfetivoMeses: number | string;
+        };
+        RetencaoGlobalResponse: {
+            /** Format: int32 */
+            quenteMeses: number | string;
+            /** Format: int32 */
+            financeiroMeses: number | string;
+            /** Format: int32 */
+            vendasMeses: number | string;
+            /** Format: int32 */
+            auditoriaMeses: number | string;
+            /** Format: int32 */
+            anexosMeses: number | string;
+            /** Format: int32 */
+            notificacoesDias: number | string;
+            /** Format: int32 */
+            logTecnicoDias: number | string;
+            /** Format: int32 */
+            avisoDias: number | string;
         };
         RodadaDto: {
             /** Format: uuid */
@@ -13883,6 +13976,146 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlanoRecusaResponse"];
                 };
+            };
+        };
+    };
+    controlLerRetencaoDoPlano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetencaoDoPlanoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlDefinirRetencaoDoPlano: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirRetencaoDoPlanoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetencaoDoPlanoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    controlLerRetencaoDaOrganizacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetencaoDaOrganizacaoResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

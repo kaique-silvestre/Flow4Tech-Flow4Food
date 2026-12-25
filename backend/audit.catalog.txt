@@ -244,6 +244,7 @@ permissao:definir-overrides
 permissao:negar-escalada
 plano:criar
 plano:editar
+plano:retencao-definir
 produto:alterar
 produto:criar
 produto:grupos-opcao-definir
