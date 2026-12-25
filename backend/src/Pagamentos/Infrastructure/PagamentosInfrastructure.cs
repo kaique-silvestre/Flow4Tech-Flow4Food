@@ -429,6 +429,7 @@ public static class PagamentosServices
         services.AddSingleton<GestaoDePagamentos>();
         services.AddSingleton<ICreditoStore, PostgresCreditoStore>();
         services.AddSingleton<CreditoNoPagamento>();
+        services.AddSingleton<IConsultaDeFiado, ConsultaDeFiado>();
         services.AddSingleton<GestaoDeFiado>();
         services.AddSingleton<GestaoDeVouchers>();
         // The answer Clientes needs before anonymizing a customer.

@@ -12,7 +12,7 @@ namespace Flow4Tech.Financeiro.Application;
 /// operator paid and the account that received, and the difference to the expected becomes an adjustment entry in the ledger. The route has already asked for <c>conta-receber:ver</c> or <c>conta-receber:baixar</c>. Lock
 /// order: receivables by id, then the account, then the audit. Each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceberStore store, IContaFinanceiraStore contas, ICategoriaDeDespesaStore categorias, IAuditLog audit, IClock clock)
+public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceberStore store, IContaFinanceiraStore contas, ICategoriaDeDespesaStore categorias, IConsultaDeFiado fiado, IAuditLog audit, IClock clock)
 {
     public const int MaximoPorBaixa = 200;
 
@@ -20,7 +20,214 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
     {
         ArgumentNullException.ThrowIfNull(request);
         var org = request.Organization;
-        return unitOfWork.ExecuteAsync(request, ct => store.ListarAsync(org.OrganizationId, org.UnitId, situacao, operadora, de, ate, ct), cancellationToken);
+        return unitOfWork.ExecuteAsync<IReadOnlyList<ContaReceber>>(request, async ct => [.. (await store.ListarAsync(org.OrganizationId, org.UnitId, situacao, operadora, de, ate, ct)).Where(c => c.Origem == RegrasDeRepasse.Repasse)], cancellationToken);
+    }
+
+    /// <summary>
+    /// Every receivable of the unit in one list: operator payouts, hand-entered receivables and credit sales (read from Pagamentos by its contract). Each filter is optional; the totals are those of the filtered set.
+    /// A credit sale is received through the customer's settlement (<c>fiado:receber</c>), never here.
+    /// </summary>
+    public Task<ListaDeContasAReceber> ListarTodasAsync(IRequestContext request, string? situacao, string? origem, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        var hoje = RegrasDeContaAPagar.Hoje(clock.UtcNow);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var itens = new List<ItemAReceber>();
+                foreach (var c in await store.ListarAsync(org.OrganizationId, org.UnitId, null, null, null, null, ct))
+                {
+                    var saldo = c.Situacao == RegrasDeRepasse.Aberta ? (c.Origem == RegrasDeContaAReceber.Avulsa ? RegrasDeContaAReceber.Saldo(c.BrutoCentavos, c.RecebidoCentavos) : c.LiquidoCentavos) : 0;
+                    var valor = c.Origem == RegrasDeContaAReceber.Avulsa ? c.BrutoCentavos : c.LiquidoCentavos;
+                    var recebido = c.Origem == RegrasDeContaAReceber.Avulsa ? c.RecebidoCentavos : (c.Situacao == RegrasDeRepasse.Baixada ? c.LiquidoCentavos : 0);
+                    var s = RegrasDeContaAReceber.Situacao(c.Situacao, saldo, c.PrevistoEm, hoje);
+                    var descricao = c.Origem == RegrasDeContaAReceber.Avulsa ? c.Descricao ?? "" : $"Repasse {c.Operadora ?? c.MetodoNome}".Trim();
+                    itens.Add(new ItemAReceber(c.Origem, c.Id, descricao, c.PrevistoEm, valor, recebido, saldo, s, RegrasDeContaAReceber.DiasDeAtraso(s, c.PrevistoEm, hoje), null, null));
+                }
+
+                foreach (var f in await fiado.ListarAsync(org, ct))
+                {
+                    var s = RegrasDeContaAReceber.Situacao(RegrasDeRepasse.Aberta, f.EmAbertoCentavos, f.VencimentoEm, hoje);
+                    itens.Add(new ItemAReceber(RegrasDeContaAReceber.Fiado, f.VendaId, $"Fiado de {f.ClienteNome}".Trim(), f.VencimentoEm, f.ValorCentavos, f.ValorCentavos - f.EmAbertoCentavos, f.EmAbertoCentavos, s, RegrasDeContaAReceber.DiasDeAtraso(s, f.VencimentoEm, hoje), f.ClienteId, f.ClienteNome));
+                }
+
+                var filtrados = itens
+                    .Where(i => (situacao is null || i.Situacao == situacao) && (origem is null || i.Origem == origem) && (de is null || i.VenceEm >= de) && (ate is null || i.VenceEm <= ate))
+                    .OrderBy(i => i.VenceEm)
+                    .ThenBy(i => i.Origem, StringComparer.Ordinal)
+                    .ThenBy(i => i.Id)
+                    .ToList();
+                return new ListaDeContasAReceber(filtrados, RegrasDeContaAReceber.Totais(filtrados));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Enters a receivable by hand: an amount, a due date, a description and a revenue category of the chart. Nothing is posted to an account until money comes in.</summary>
+    public Task<RespostaDaAvulsa> CriarAvulsaAsync(IRequestContext request, long valorCentavos, DateOnly venceEm, string? descricao, Guid categoriaId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        var agora = clock.UtcNow;
+        if (valorCentavos is < 1 or > RegrasDeContaFinanceira.ValorMaximo || !RegrasDeContaAReceber.DescricaoValida(descricao) || org.UnitId == Guid.Empty)
+        {
+            return Task.FromResult(new RespostaDaAvulsa(ResultadoDaContaAReceber.Invalido));
+        }
+
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await categorias.AcharAsync(org.OrganizationId, categoriaId, ct) is not { Ativo: true } categoria)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (categoria.Tipo != PlanoDeContas.Receita)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.Invalido);
+                }
+
+                var conta = new ContaReceber(EntityId.New().Value, org.UnitId, RegrasDeContaAReceber.Avulsa, null, null, null, valorCentavos, 0, 0, 0, 0, valorCentavos, 0, false, venceEm, RegrasDeRepasse.Aberta, agora, descricao, categoriaId);
+                await store.InserirAsync(org.OrganizationId, conta, ct);
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.CriarContaAReceber,
+                        ObjectType = "conta-receber",
+                        ObjectId = conta.Id.ToString("D"),
+                        After = new JsonObject { ["valorCentavos"] = valorCentavos, ["venceEm"] = venceEm.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["descricao"] = descricao, ["categoriaId"] = categoriaId.ToString("D") },
+                    },
+                    ct);
+                return new RespostaDaAvulsa(ResultadoDaContaAReceber.Ok, conta);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// A (partial) receipt of a hand-entered receivable: from one cent up to what is still owed, into an account of the unit. The ledger gets the entry in the receivable's revenue category; the receivable is settled when
+    /// nothing is left. Lock order: the receivable, then the account, then the audit.
+    /// </summary>
+    public async Task<RespostaDaAvulsa> ReceberAvulsaAsync(IRequestContext request, Guid id, long valorCentavos, DateOnly? recebidoEm, Guid contaFinanceiraId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        var agora = clock.UtcNow;
+        var hoje = RegrasDeContaAPagar.Hoje(agora);
+        var data = recebidoEm ?? hoje;
+        if (valorCentavos is < 1 or > RegrasDeContaFinanceira.ValorMaximo || data > hoje || org.UnitId == Guid.Empty)
+        {
+            return new RespostaDaAvulsa(ResultadoDaContaAReceber.Invalido);
+        }
+
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await store.TravarAsync(org.OrganizationId, [id], ct) is not [{ Origem: RegrasDeContaAReceber.Avulsa } avulsa] || avulsa.UnidadeId != org.UnitId)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (await contas.AcharAsync(org.OrganizationId, contaFinanceiraId, ct) is not { } visivel || (visivel.UnidadeId is not null && visivel.UnidadeId != org.UnitId)
+                    || await contas.TravarUmaAsync(org.OrganizationId, contaFinanceiraId, ct) is not { } conta)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (!conta.Ativa)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.ContaInativa);
+                }
+
+                if (avulsa.Situacao != RegrasDeRepasse.Aberta)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoAberta);
+                }
+
+                var saldo = RegrasDeContaAReceber.Saldo(avulsa.BrutoCentavos, avulsa.RecebidoCentavos);
+                if (!RegrasDeContaAReceber.RecebimentoValido(valorCentavos, saldo))
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.ExcedeSaldo);
+                }
+
+                var recebimento = EntityId.New().Value;
+                var recebido = avulsa.RecebidoCentavos + valorCentavos;
+                var depois = avulsa with { RecebidoCentavos = recebido, Situacao = recebido == avulsa.BrutoCentavos ? RegrasDeRepasse.Baixada : RegrasDeRepasse.Aberta };
+                await store.ReceberAsync(org.OrganizationId, depois, recebimento, valorCentavos, data, contaFinanceiraId, request.UserId, agora, ct);
+                await contas.LancarAsync(org.OrganizationId, new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, valorCentavos, data, data, avulsa.CategoriaId, org.UnitId, RegrasDeContaAReceber.OrigemLancamento, avulsa.Id, null, $"conta-receber:{recebimento:N}", avulsa.Descricao, request.UserId, agora), ct);
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.ReceberContaAReceber,
+                        ObjectType = "conta-receber",
+                        ObjectId = avulsa.Id.ToString("D"),
+                        Before = new JsonObject { ["recebidoCentavos"] = avulsa.RecebidoCentavos, ["situacao"] = avulsa.Situacao, ["saldoDaContaCentavos"] = conta.SaldoCentavos },
+                        After = new JsonObject
+                        {
+                            ["recebimentoId"] = recebimento.ToString("D"),
+                            ["valorCentavos"] = valorCentavos,
+                            ["contaFinanceiraId"] = contaFinanceiraId.ToString("D"),
+                            ["recebidoEm"] = data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                            ["recebidoCentavos"] = recebido,
+                            ["situacao"] = depois.Situacao,
+                            ["saldoDaContaCentavos"] = conta.SaldoCentavos + valorCentavos,
+                        },
+                    },
+                    ct);
+                return new RespostaDaAvulsa(ResultadoDaContaAReceber.Ok, depois, conta with { SaldoCentavos = conta.SaldoCentavos + valorCentavos });
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Cancels an open hand-entered receivable with a reason. Once part of it came in it stays: there is money in the ledger that a cancellation would not explain.</summary>
+    public async Task<RespostaDaAvulsa> CancelarAvulsaAsync(IRequestContext request, Guid id, string? motivo, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        var agora = clock.UtcNow;
+        if (!RegrasDeContaAReceber.MotivoValido(motivo) || org.UnitId == Guid.Empty)
+        {
+            return new RespostaDaAvulsa(ResultadoDaContaAReceber.Invalido);
+        }
+
+        return await unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await store.TravarAsync(org.OrganizationId, [id], ct) is not [{ Origem: RegrasDeContaAReceber.Avulsa } avulsa] || avulsa.UnidadeId != org.UnitId)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoEncontrada);
+                }
+
+                if (avulsa.Situacao != RegrasDeRepasse.Aberta)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.NaoAberta);
+                }
+
+                if (avulsa.RecebidoCentavos > 0)
+                {
+                    return new RespostaDaAvulsa(ResultadoDaContaAReceber.ComRecebimento);
+                }
+
+                await store.CancelarAsync(org.OrganizationId, id, motivo!, agora, ct);
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = FinanceiroAuditActions.CancelarContaAReceber,
+                        ObjectType = "conta-receber",
+                        ObjectId = id.ToString("D"),
+                        Before = new JsonObject { ["situacao"] = avulsa.Situacao },
+                        After = new JsonObject { ["situacao"] = RegrasDeRepasse.Cancelada, ["motivo"] = motivo },
+                    },
+                    ct);
+                return new RespostaDaAvulsa(ResultadoDaContaAReceber.Ok, avulsa with { Situacao = RegrasDeRepasse.Cancelada, CanceladaMotivo = motivo });
+            },
+            cancellationToken);
     }
 
     public Task<IReadOnlyList<RepasseAgrupado>> AgruparAsync(IRequestContext request, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)

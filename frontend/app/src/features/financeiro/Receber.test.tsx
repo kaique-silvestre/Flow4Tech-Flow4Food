@@ -78,6 +78,26 @@ function rede(permissoes: string[]) {
       item("r1"),
       item("r2"),
     ]),
+    "GET /financeiro/contas-a-receber/todas": jsonDoContrato("get", "/financeiro/contas-a-receber/todas", 200, {
+      itens: [
+        {
+          origem: "avulsa",
+          id: "a1",
+          descricao: "Aluguel do salão",
+          venceEm: "2026-12-01",
+          valorCentavos: 50000,
+          recebidoCentavos: 10000,
+          saldoCentavos: 40000,
+          situacao: "atrasada",
+          diasDeAtraso: 23,
+          clienteId: null,
+          clienteNome: null,
+        },
+      ],
+      totais: [{ situacao: "atrasada", quantidade: 1, valorCentavos: 50000, saldoCentavos: 40000 }],
+    }),
+    "POST /financeiro/contas-a-receber/avulsas/a1/recebimentos": json({}, { status: 201 }),
+    "POST /financeiro/contas-a-receber/avulsas/a1/cancelamento": json({}, { status: 200 }),
     "POST /financeiro/contas-a-receber/baixas": json({}, { status: 201 }),
     "GET /pagamentos/metodos": jsonDoContrato("get", "/pagamentos/metodos", 200, [metodo]),
     "PUT /pagamentos/metodos/m1/repasse": jsonDoContrato("put", "/pagamentos/metodos/{metodoId}/repasse", 200, metodo),
@@ -125,6 +145,50 @@ describe("A receber", () => {
     await userEvent.setup().click(await screen.findByRole("tab", { name: "A receber" }));
     await screen.findByRole("list", { name: "Repasses a receber" });
     expect(screen.queryByRole("button", { name: /Dar baixa/ })).toBeNull();
+  });
+});
+
+describe("A receber unificado", () => {
+  it("shows days late and totals, receives part of a one-off and cancels with a reason", async () => {
+    const chamadas = rede(["conta-pagar:ver", "conta-receber:ver", "conta-receber:baixar", "conta-receber:criar"]);
+    await renderEm("/gestao/financeiro");
+    const pessoa = userEvent.setup();
+    await pessoa.click(await screen.findByRole("tab", { name: "A receber" }));
+    const lista = within(await screen.findByRole("list", { name: "Todas as contas a receber" }));
+    expect(lista.getByText("23 dias de atraso")).toBeTruthy();
+    expect(screen.getByText(/Saldo: Atrasadas R\$\s400,00/)).toBeTruthy();
+
+    await pessoa.click(lista.getByRole("button", { name: "Receber Aluguel do salão" }));
+    const janela = within(await screen.findByRole("dialog", { name: /Receber: Aluguel/ }));
+    const valor = janela.getByLabelText("Valor recebido");
+    await pessoa.clear(valor);
+    await pessoa.type(valor, "15000");
+    await pessoa.click(janela.getByRole("button", { name: "Receber" }));
+    await vi.waitFor(() => {
+      const corpo = chamadas.find((c) => c.path.endsWith("/avulsas/a1/recebimentos"))?.body;
+      expect(corpo).toMatchObject({ valorCentavos: 15000, contaFinanceiraId: "f1" });
+    });
+
+    await pessoa.click(lista.getByRole("button", { name: "Cancelar Aluguel do salão" }));
+    const cancelar = within(await screen.findByRole("dialog", { name: /Cancelar: Aluguel/ }));
+    await pessoa.click(cancelar.getByRole("button", { name: "Cancelar conta" }));
+    expect(await cancelar.findByText("Diga o motivo do cancelamento.")).toBeTruthy();
+    await pessoa.type(cancelar.getByLabelText("Motivo"), "Evento desfeito");
+    await pessoa.click(cancelar.getByRole("button", { name: "Cancelar conta" }));
+    await vi.waitFor(() => {
+      expect(chamadas.find((c) => c.path.endsWith("/avulsas/a1/cancelamento"))?.body).toMatchObject({
+        motivo: "Evento desfeito",
+      });
+    });
+  });
+
+  it("hides one-off actions without permission", async () => {
+    rede(["conta-pagar:ver", "conta-receber:ver"]);
+    await renderEm("/gestao/financeiro");
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "A receber" }));
+    await screen.findByRole("list", { name: "Todas as contas a receber" });
+    expect(screen.queryByRole("button", { name: /Receber Aluguel/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nova conta a receber" })).toBeNull();
   });
 });
 

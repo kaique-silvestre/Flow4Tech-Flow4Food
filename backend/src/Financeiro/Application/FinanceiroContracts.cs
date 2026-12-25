@@ -48,6 +48,9 @@ public static class FinanceiroPermissions
 
     /// <summary>Settle receivables: say what the operator paid, when and into which account (the difference to the expected becomes an adjustment entry).</summary>
     public const string BaixarContaAReceber = "conta-receber:baixar";
+
+    /// <summary>Enter a receivable by hand (event, corporate voucher, space rental) and cancel it with a reason.</summary>
+    public const string CriarContaAReceber = "conta-receber:criar";
 }
 
 [AuditCatalog]
@@ -81,6 +84,12 @@ public static class FinanceiroAuditActions
     public const string AbaterContaDeRepasse = "conta-receber:abater-de-estorno";
 
     public const string BaixarContaAReceber = "conta-receber:baixar";
+
+    public const string CriarContaAReceber = "conta-receber:criar";
+
+    public const string ReceberContaAReceber = "conta-receber:receber";
+
+    public const string CancelarContaAReceber = "conta-receber:cancelar";
 
     public const string CriarCategoria = "financeiro:categoria-criar";
 

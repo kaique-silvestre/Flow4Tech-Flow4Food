@@ -118,6 +118,49 @@ public sealed class GestaoDeFiado(
             cancellationToken);
     }
 
+    /// <summary>The term exception of a customer: days from the sale to the due date (0 to 365), or null to follow the organization's default. It only touches sales made afterwards.</summary>
+    public Task<ResultadoDeFiado> DefinirPrazoAsync(IRequestContext request, Guid clienteId, int? prazoDias, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (ContaDeFiado.SemLimite(clienteId).ComPrazo(prazoDias) is null)
+                {
+                    return new ResultadoDeFiado(ResultadoDoFiado.Invalido);
+                }
+
+                var org = request.Organization.OrganizationId;
+                if (await clientes.SituacaoAsync(org, clienteId, ct) == SituacaoParaVinculo.NaoEncontrado)
+                {
+                    return new ResultadoDeFiado(ResultadoDoFiado.ClienteNaoEncontrado);
+                }
+
+                await store.CriarContaSeFaltarAsync(org, clienteId, ct);
+                var antes = await store.TravarContaAsync(org, clienteId, ct) ?? throw new InvalidOperationException("A conta de fiado acabou de ser criada.");
+                var depois = antes.ComPrazo(prazoDias)!;
+                if (depois != antes)
+                {
+                    await store.SalvarContaAsync(org, depois, ct);
+                    await audit.RecordAsync(
+                        request,
+                        new AuditEntry
+                        {
+                            Action = FiadoAuditActions.DefinirPrazo,
+                            ObjectType = "cliente",
+                            ObjectId = clienteId.ToString("D"),
+                            Before = new JsonObject { ["prazoDias"] = antes.PrazoDias },
+                            After = new JsonObject { ["prazoDias"] = depois.PrazoDias },
+                        },
+                        ct);
+                }
+
+                return new ResultadoDeFiado(ResultadoDoFiado.Ok, await LerAsync(org, depois, ct));
+            },
+            cancellationToken);
+    }
+
     /// <summary>
     /// Settles part or all of a debt: from one cent up to what is owed, by any active method other than credit and voucher. The money belongs to the operator's open shift (when the unit requires one),
     /// cash entering its drawer. The customer's state does not matter: a debt can always be paid. A settlement is written once and is not undone here.
@@ -218,5 +261,5 @@ public sealed class GestaoDeFiado(
     }
 
     private async Task<ContaDeFiadoLida> LerAsync(Guid organizationId, ContaDeFiado conta, CancellationToken ct) =>
-        new(conta.ClienteId, conta.LimiteCentavos, conta.DividaCentavos, conta.DisponivelCentavos, [.. (await store.ListarLancamentosAsync(organizationId, conta.ClienteId, LimiteDoExtrato, ct)).Select(LancamentoDeFiadoLido.De)]);
+        new(conta.ClienteId, conta.LimiteCentavos, conta.DividaCentavos, conta.DisponivelCentavos, [.. (await store.ListarLancamentosAsync(organizationId, conta.ClienteId, LimiteDoExtrato, ct)).Select(LancamentoDeFiadoLido.De)], conta.PrazoDias);
 }

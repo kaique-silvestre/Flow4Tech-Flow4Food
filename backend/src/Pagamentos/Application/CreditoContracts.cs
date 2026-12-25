@@ -2,6 +2,7 @@ using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Kernel.Events;
+using Flow4Tech.Kernel.Settings;
 using Flow4Tech.Pagamentos.Domain;
 
 namespace Flow4Tech.Pagamentos.Application;
@@ -22,9 +23,27 @@ public static class FiadoPermissions
     public const string Receber = "fiado:receber";
 }
 
+[SettingsCatalog]
+public static class FiadoSettings
+{
+    /// <summary>Days between a credit sale and its due date. A customer may have a term of their own (<c>PUT /clientes/{id}/fiado/prazo</c>), which wins over this one.</summary>
+    public static readonly SettingDefinition PrazoDias = new(
+        "fiado.prazo-dias",
+        SettingType.Inteiro,
+        "30",
+        SettingLayers.Organizacao,
+        "Prazo, em dias, para o fiado vencer.")
+    {
+        Minimum = 0,
+        Maximum = RegrasDeVencimentoDoFiado.PrazoMaximoDias,
+    };
+}
+
 [AuditCatalog]
 public static class FiadoAuditActions
 {
+    public const string DefinirPrazo = "fiado:definir-prazo";
+
     public const string DefinirLimite = "fiado:definir-limite";
 
     public const string Receber = "fiado:receber";
@@ -70,6 +89,12 @@ public interface ICreditoStore
     Task<bool> InserirLancamentoAsync(Guid organizationId, LancamentoDeFiado lancamento, CancellationToken cancellationToken);
 
     Task<LancamentoDeFiado?> AcharLancamentoAsync(Guid organizationId, Guid lancamentoId, CancellationToken cancellationToken);
+
+    /// <summary>The whole history of credit of the organization (sales, settlements, refunds), oldest first: what the receivables reading needs to say which sale is still open.</summary>
+    Task<IReadOnlyList<LancamentoDeFiado>> ListarHistoricoAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The term exceptions: customer id to days, only for the customers that have one.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> ListarPrazosAsync(Guid organizationId, CancellationToken cancellationToken);
 
     /// <summary>The accounts with a limit or a debt, in no particular order.</summary>
     Task<IReadOnlyList<ContaDeFiado>> ListarContasEmUsoAsync(Guid organizationId, CancellationToken cancellationToken);
@@ -164,7 +189,7 @@ public sealed class CreditoRecusadoException : InvalidOperationException
 /// <summary>
 /// What a payment line moved in a customer's balance (positive cents). <c>VoucherId</c> null: store credit, and <c>SaldoAposCentavos</c> is the debt it left; otherwise the voucher, and what is left of it.
 /// </summary>
-public sealed record MovimentoDeCredito(Guid ClienteId, Guid? VoucherId, long ValorCentavos, long SaldoAposCentavos);
+public sealed record MovimentoDeCredito(Guid ClienteId, Guid? VoucherId, long ValorCentavos, long SaldoAposCentavos, int? PrazoDias = null);
 
 /// <summary>A voucher as the API sees it; <c>Vencido</c> is decided with the operating day of the session's unit.</summary>
 public sealed record VoucherLido(Guid Id, Guid ClienteId, Guid UnidadeId, long EmitidoCentavos, long SaldoCentavos, DateOnly? Validade, bool Vencido, string Motivo, Guid EmitidoPor, DateTimeOffset EmitidoEm)
@@ -212,10 +237,19 @@ public sealed record LancamentoDeFiadoLido(Guid Id, Guid UnidadeId, string Tipo,
 }
 
 /// <summary>The store credit of a customer as the API sees it; <c>Lancamentos</c> newest first.</summary>
-public sealed record ContaDeFiadoLida(Guid ClienteId, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos, IReadOnlyList<LancamentoDeFiadoLido> Lancamentos);
+public sealed record ContaDeFiadoLida(Guid ClienteId, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos, IReadOnlyList<LancamentoDeFiadoLido> Lancamentos, int? PrazoDias = null);
 
 /// <summary>An account in the list of who buys on credit: the name is never masked (ADR-017), and nothing else of the customer is here.</summary>
 public sealed record DevedorDeFiado(Guid ClienteId, string Nome, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos);
+
+/// <summary>One credit sale as the receivables see it, with the name of the customer (ADR-017: name only). <c>EmAbertoCentavos</c> zero means received.</summary>
+public sealed record FiadoAReceber(Guid VendaId, Guid ClienteId, string ClienteNome, DateOnly CompraEm, DateOnly VencimentoEm, long ValorCentavos, long EmAbertoCentavos);
+
+/// <summary>Public contract of Pagamentos for Financeiro (ADR-021, ADR-031): the credit sales of a unit with due date and what is still owed. Runs inside the caller's unit of work.</summary>
+public interface IConsultaDeFiado
+{
+    Task<IReadOnlyList<FiadoAReceber>> ListarAsync(OrganizationContext organization, CancellationToken cancellationToken);
+}
 
 /// <summary>A store credit debt was settled (<c>fiado.quitado</c>). <c>Dinheiro</c> says the method is cash; the other methods are posted by the account the owner ties to them.</summary>
 public sealed record FiadoQuitado(Guid EventId, Guid RecebimentoId, Guid ClienteId, Guid UnidadeId, Guid? TurnoId, Guid MetodoId, string MetodoNome, bool Dinheiro, long ValorCentavos) : IDomainEvent

@@ -77,6 +77,7 @@ const conta = (limite = 30000, divida = 12000, lancamentos = [lancamento("l1", "
   dividaCentavos: divida,
   disponivelCentavos: Math.max(0, limite - divida),
   lancamentos,
+  prazoDias: null,
 });
 const semConta = conta(0, 0, []);
 

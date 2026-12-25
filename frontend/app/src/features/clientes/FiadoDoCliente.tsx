@@ -15,7 +15,7 @@ import { type Cliente, Recusado } from "./consultas";
 import { type ContaDeFiado, useContaDeFiado } from "./consultasDoCredito";
 import { contaEmUso, LIMITE_DO_EXTRATO, linhaDoExtrato, situacaoDoFiado } from "./credito";
 import { FalhaDoCredito } from "./DialogoDeCredito";
-import { LimiteDialogo, ReceberDialogo } from "./DialogosDoFiado";
+import { LimiteDialogo, PrazoDialogo, ReceberDialogo } from "./DialogosDoFiado";
 
 function Extrato({ lancamentos }: { lancamentos: ContaDeFiado["lancamentos"] }) {
   return (
@@ -58,9 +58,9 @@ export function FiadoDoCliente({
   permissoes: Permissoes;
 }) {
   const consulta = useContaDeFiado(cliente.id);
-  const [janela, setJanela] = useState<"limite" | "receber" | null>(null);
+  const [janela, setJanela] = useState<"limite" | "receber" | "prazo" | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const abrir = (qual: "limite" | "receber") => {
+  const abrir = (qual: "limite" | "receber" | "prazo") => {
     setAviso(null);
     setJanela(qual);
   };
@@ -135,6 +135,17 @@ export function FiadoDoCliente({
               recebida.
             </p>
           )}
+          <p className="f4-field-hint">
+            Prazo para pagar: {conta.prazoDias === null ? "padrão da organização" : `${Number(conta.prazoDias)} dias`}
+            {define ? (
+              <>
+                {" "}
+                <button type="button" className="cli-link" onClick={() => abrir("prazo")}>
+                  Alterar prazo
+                </button>
+              </>
+            ) : null}
+          </p>
           {recebe ? (
             <div className="cli-acoes">
               <Button onClick={() => abrir("receber")}>Receber pagamento</Button>
@@ -150,6 +161,15 @@ export function FiadoDoCliente({
           limiteCentavos={limite}
           dividaCentavos={divida}
           liberando={!emUso}
+          onFechar={() => setJanela(null)}
+          onSalvo={concluir}
+        />
+      ) : null}
+      {conta && janela === "prazo" ? (
+        <PrazoDialogo
+          clienteId={cliente.id}
+          nome={cliente.nome}
+          prazoDias={conta.prazoDias === null ? null : Number(conta.prazoDias)}
           onFechar={() => setJanela(null)}
           onSalvo={concluir}
         />

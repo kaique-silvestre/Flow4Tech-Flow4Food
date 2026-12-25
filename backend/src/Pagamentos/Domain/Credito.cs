@@ -31,7 +31,7 @@ public static class RegrasDeCredito
 /// The store credit of one customer: the limit the organization set (zero until it sets one) and what the customer owes. The debt is never negative; a sale never takes it past the limit. A limit
 /// lowered below the debt keeps the debt and sells nothing more.
 /// </summary>
-public sealed record ContaDeFiado(Guid ClienteId, long LimiteCentavos, long DividaCentavos)
+public sealed record ContaDeFiado(Guid ClienteId, long LimiteCentavos, long DividaCentavos, int? PrazoDias = null)
 {
     public static ContaDeFiado SemLimite(Guid clienteId) => new(clienteId, 0, 0);
 
@@ -40,6 +40,9 @@ public sealed record ContaDeFiado(Guid ClienteId, long LimiteCentavos, long Divi
 
     /// <summary>The account with a new limit (zero or more, up to the typo guard); null when it is not acceptable.</summary>
     public ContaDeFiado? ComLimite(long limiteCentavos) => limiteCentavos is >= 0 and <= RegrasDeCredito.ValorMaximoCentavos ? this with { LimiteCentavos = limiteCentavos } : null;
+
+    /// <summary>The account with the term exception of this customer (0 to a year of days; null goes back to the organization default); null when it is not acceptable.</summary>
+    public ContaDeFiado? ComPrazo(int? prazoDias) => prazoDias is null or (>= 0 and <= RegrasDeVencimentoDoFiado.PrazoMaximoDias) ? this with { PrazoDias = prazoDias } : null;
 
     /// <summary>The account after a sale on credit; null when the amount is below one cent or passes what is available.</summary>
     public ContaDeFiado? Vender(long valorCentavos) => valorCentavos >= 1 && valorCentavos <= DisponivelCentavos ? this with { DividaCentavos = DividaCentavos + valorCentavos } : null;
@@ -102,11 +105,47 @@ public sealed record LancamentoDeFiado(
     Guid? MetodoId,
     string? MetodoNome,
     Guid OperadorId,
-    DateTimeOffset RegistradoEm)
+    DateTimeOffset RegistradoEm,
+    DateOnly? VencimentoEm = null)
 {
     public const string Venda = "venda";
 
     public const string Recebimento = "recebimento";
 
     public const string Estorno = "estorno";
+}
+
+/// <summary>A credit sale still (or no longer) owed, as the receivables screen sees it: bought on <c>CompraEm</c>, due on <c>VencimentoEm</c>.</summary>
+public sealed record VendaDeFiado(Guid Id, Guid ClienteId, Guid UnidadeId, DateOnly CompraEm, DateOnly VencimentoEm, long ValorCentavos, long EmAbertoCentavos);
+
+/// <summary>Pure rules of the due date of store credit (F4-0302).</summary>
+public static class RegrasDeVencimentoDoFiado
+{
+    public const int PrazoMaximoDias = 365;
+
+    /// <summary>The civil day of a purchase: the platform default time zone applies to everyone (ADR-013; unit zones are not persisted yet).</summary>
+    public static DateOnly DiaDaCompra(DateTimeOffset instante) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")).DateTime);
+
+    /// <summary>The due date: the purchase day plus the term (the customer's own, else the organization's).</summary>
+    public static DateOnly Vencimento(DateOnly compraEm, int prazoDias) => compraEm.AddDays(prazoDias);
+
+    /// <summary>
+    /// What each sale still owes. The debt is one balance per customer, so what was paid (settlements and refunds: sales minus the debt now) covers the OLDEST sales first. The result keeps the order of the input;
+    /// the open amounts add up to exactly the debt (never above a sale's value).
+    /// </summary>
+    public static IReadOnlyList<long> EmAberto(IReadOnlyList<long> vendasDaMaisAntiga, long dividaAtualCentavos)
+    {
+        ArgumentNullException.ThrowIfNull(vendasDaMaisAntiga);
+        var restantePago = Math.Max(0, vendasDaMaisAntiga.Sum() - Math.Max(0, dividaAtualCentavos));
+        var aberto = new long[vendasDaMaisAntiga.Count];
+        for (var i = 0; i < aberto.Length; i++)
+        {
+            var coberto = Math.Min(restantePago, vendasDaMaisAntiga[i]);
+            aberto[i] = vendasDaMaisAntiga[i] - coberto;
+            restantePago -= coberto;
+        }
+
+        return aberto;
+    }
 }

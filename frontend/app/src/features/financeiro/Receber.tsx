@@ -18,6 +18,7 @@ import { useContasFinanceiras } from "./ContasFinanceiras";
 import { Janela } from "./Janela";
 import { dia, hojeIso } from "./logica";
 import type { Categoria } from "./NovaConta";
+import { ReceberTodas } from "./ReceberTodas";
 
 type Grupo = components["schemas"]["RepasseAgrupadoDto"];
 
@@ -121,7 +122,7 @@ function Baixa({
 }
 
 /** Card and voucher receivables grouped by operator and expected date; the settlement is the "Dar baixa" of a group. */
-export function Receber({ categorias }: { categorias: readonly Categoria[] }) {
+function Repasses({ categorias }: { categorias: readonly Categoria[] }) {
   const permissoes = usePermissoes();
   const baixa = permissoes.pode("conta-receber:baixar");
   const [aberto, setAberto] = useState<Grupo>();
@@ -196,6 +197,22 @@ export function Receber({ categorias }: { categorias: readonly Categoria[] }) {
         })}
       </ul>
       {aberto ? <Baixa grupo={aberto} categorias={categorias} onFechar={() => setAberto(undefined)} /> : null}
+    </>
+  );
+}
+
+/** The unified receivables (all origins, with totals and one-off accounts) above the card transfers by operator. */
+export function Receber({ categorias }: { categorias: readonly Categoria[] }) {
+  const permissoes = usePermissoes();
+  return (
+    <>
+      <ReceberTodas
+        categorias={categorias}
+        podeCriar={permissoes.pode("conta-receber:criar")}
+        podeReceber={permissoes.pode("conta-receber:baixar")}
+      />
+      <h3>Repasses por operadora</h3>
+      <Repasses categorias={categorias} />
     </>
   );
 }

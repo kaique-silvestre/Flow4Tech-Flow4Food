@@ -45,6 +45,14 @@ internal sealed class ContaReceberRow
     public string Situacao { get; set; } = "";
 
     public DateTimeOffset CriadaEm { get; set; }
+
+    public string? Descricao { get; set; }
+
+    public Guid? CategoriaId { get; set; }
+
+    public long RecebidoCentavos { get; set; }
+
+    public string? CanceladaMotivo { get; set; }
 }
 
 internal sealed class RepasseAgrupadoRow
@@ -72,9 +80,9 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
         return await context.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO contas_receber (id, organizacao_id, unidade_id, origem, pagamento_id, operadora, metodo_nome, bruto_centavos, abatido_centavos, taxa_bp, taxa_fixa_centavos, taxa_centavos, liquido_centavos,
-                                        prazo_dias, prazo_util, previsto_em, situacao, criada_em, atualizada_em)
+                                        prazo_dias, prazo_util, previsto_em, situacao, criada_em, atualizada_em, descricao, categoria_id, recebido_centavos)
             VALUES ({conta.Id}, {organizationId}, {conta.UnidadeId}, {conta.Origem}, {conta.PagamentoId}, {conta.Operadora}, {conta.MetodoNome}, {conta.BrutoCentavos}, {conta.AbatidoCentavos}, {conta.TaxaBp},
-                    {conta.TaxaFixaCentavos}, {conta.TaxaCentavos}, {conta.LiquidoCentavos}, {conta.PrazoDias}, {conta.PrazoUtil}, {conta.PrevistoEm}, {conta.Situacao}, {conta.CriadaEm}, {conta.CriadaEm})
+                    {conta.TaxaFixaCentavos}, {conta.TaxaCentavos}, {conta.LiquidoCentavos}, {conta.PrazoDias}, {conta.PrazoUtil}, {conta.PrevistoEm}, {conta.Situacao}, {conta.CriadaEm}, {conta.CriadaEm}, {conta.Descricao}, {conta.CategoriaId}, {conta.RecebidoCentavos})
             ON CONFLICT DO NOTHING
             """,
             cancellationToken) == 1;
@@ -87,7 +95,7 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
             $"""
             SELECT id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
                    abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
-                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm" FROM contas_receber
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo" FROM contas_receber
              WHERE unidade_id = {unitId}
                AND ({situacao}::text IS NULL OR situacao = {situacao}::text)
                AND ({operadora}::text IS NULL OR COALESCE(operadora, '') = {operadora}::text)
@@ -130,7 +138,7 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
             $"""
             SELECT id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
                    abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
-                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm" FROM contas_receber WHERE id = ANY({ordenados}) ORDER BY id
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo" FROM contas_receber WHERE id = ANY({ordenados}) ORDER BY id
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(Mapa)];
     }
@@ -146,7 +154,7 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
             $"""
             SELECT id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
                    abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
-                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm" FROM contas_receber WHERE pagamento_id = {pagamentoId}
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo" FROM contas_receber WHERE pagamento_id = {pagamentoId}
             """).ToListAsync(cancellationToken);
         return linha.Count == 1 ? Mapa(linha[0]) : null;
     }
@@ -179,8 +187,24 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
         _ = await context.Database.ExecuteSqlAsync($"UPDATE contas_receber SET situacao = 'baixada', atualizada_em = {agora} WHERE id = {conta.Id}", cancellationToken);
     }
 
+    public async Task ReceberAsync(Guid organizationId, ContaReceber depois, Guid recebimentoId, long valorCentavos, DateOnly recebidoEm, Guid contaFinanceiraId, Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(depois);
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO contas_receber_recebimentos (id, organizacao_id, conta_receber_id, valor_centavos, recebido_em, conta_financeira_id, usuario_id, criada_em) VALUES ({recebimentoId}, {organizationId}, {depois.Id}, {valorCentavos}, {recebidoEm}, {contaFinanceiraId}, {usuarioId}, {agora})",
+            cancellationToken);
+        _ = await context.Database.ExecuteSqlAsync($"UPDATE contas_receber SET recebido_centavos = {depois.RecebidoCentavos}, situacao = {depois.Situacao}, atualizada_em = {agora} WHERE id = {depois.Id}", cancellationToken);
+    }
+
+    public async Task CancelarAsync(Guid organizationId, Guid id, string motivo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync($"UPDATE contas_receber SET situacao = 'cancelada', cancelada_motivo = {motivo}, atualizada_em = {agora} WHERE id = {id}", cancellationToken);
+    }
+
     private static ContaReceber Mapa(ContaReceberRow r) =>
-        new(r.Id, r.UnidadeId, r.Origem, r.PagamentoId, r.Operadora, r.MetodoNome, r.BrutoCentavos, r.AbatidoCentavos, r.TaxaBp, r.TaxaFixaCentavos, r.TaxaCentavos, r.LiquidoCentavos, r.PrazoDias, r.PrazoUtil, r.PrevistoEm, r.Situacao, r.CriadaEm);
+        new(r.Id, r.UnidadeId, r.Origem, r.PagamentoId, r.Operadora, r.MetodoNome, r.BrutoCentavos, r.AbatidoCentavos, r.TaxaBp, r.TaxaFixaCentavos, r.TaxaCentavos, r.LiquidoCentavos, r.PrazoDias, r.PrazoUtil, r.PrevistoEm, r.Situacao, r.CriadaEm, r.Descricao, r.CategoriaId, r.RecebidoCentavos, r.CanceladaMotivo);
 }
 
 /// <summary>Turns <c>pagamento.registrado</c> of a card or voucher method into the receivable of the operator. Redelivery is harmless (one receivable per payment).</summary>

@@ -24,6 +24,12 @@ public interface IContaReceberStore
     /// <summary>Records the refund (once per refund id) and lowers the receivable; false (nothing changed) when this refund was already applied.</summary>
     Task<bool> AbaterAsync(Guid organizationId, Guid estornoId, ContaReceber depois, long valorCentavos, DateTimeOffset agora, CancellationToken cancellationToken);
 
+    /// <summary>Appends one (partial) receipt of a hand-entered receivable and writes its new received amount and situation (the caller holds the row locked).</summary>
+    Task ReceberAsync(Guid organizationId, ContaReceber depois, Guid recebimentoId, long valorCentavos, DateOnly recebidoEm, Guid contaFinanceiraId, Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken);
+
+    /// <summary>Cancels the receivable (the caller holds the row locked) keeping the reason.</summary>
+    Task CancelarAsync(Guid organizationId, Guid id, string motivo, DateTimeOffset agora, CancellationToken cancellationToken);
+
     /// <summary>Marks the receivable settled and appends its settlement row.</summary>
     Task BaixarAsync(Guid organizationId, ContaReceber conta, Guid loteId, DateOnly recebidoEm, Guid contaFinanceiraId, Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken);
 }
@@ -42,9 +48,21 @@ public enum ResultadoDaContaAReceber
 
     /// <summary>The destination account is deactivated.</summary>
     ContaInativa,
+
+    /// <summary>The receipt is above what is still owed.</summary>
+    ExcedeSaldo,
+
+    /// <summary>Part of it already came in: it cannot be cancelled.</summary>
+    ComRecebimento,
 }
 
 /// <summary>The outcome of a settlement: what was expected, what came, and the difference posted as an adjustment.</summary>
 public sealed record RespostaDaBaixa(ResultadoDaContaAReceber Resultado, Guid? LoteId = null, long PrevistoCentavos = 0, long RecebidoCentavos = 0, long DiferencaCentavos = 0, ContaFinanceira? Conta = null);
 
 public sealed record RespostaDasContasAReceber(IReadOnlyList<ContaReceber> Contas);
+
+/// <summary>The outcome of creating, receiving or cancelling a hand-entered receivable: the receivable after it and, on a receipt, the account after it.</summary>
+public sealed record RespostaDaAvulsa(ResultadoDaContaAReceber Resultado, ContaReceber? Conta = null, ContaFinanceira? ContaFinanceira = null);
+
+/// <summary>The unified list of receivables of the unit with the totals of the same set.</summary>
+public sealed record ListaDeContasAReceber(IReadOnlyList<ItemAReceber> Itens, IReadOnlyList<TotalPorSituacao> Totais);

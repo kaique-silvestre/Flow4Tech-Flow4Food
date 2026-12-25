@@ -1,4 +1,4 @@
-import { Button, formatBRL, MoneyField, Notice, Select, Skeleton } from "@flow4tech/design-system";
+import { Button, formatBRL, MoneyField, Notice, Select, Skeleton, TextField } from "@flow4tech/design-system";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
@@ -179,6 +179,68 @@ export function LimiteDialogo({
         digits={digitos}
         onDigitsChange={setDigitos}
         error={tentou || digitos !== "" ? (erro ?? undefined) : undefined}
+        disabled={envio.enviando}
+      />
+    </Dialogo>
+  );
+}
+
+/** The payment term (days) of one customer; empty goes back to the organization's default. Only later sales take it. */
+export function PrazoDialogo({
+  clienteId,
+  nome,
+  prazoDias,
+  onFechar,
+  onSalvo,
+}: {
+  clienteId: string;
+  nome: string;
+  prazoDias: number | null;
+  onFechar: () => void;
+  onSalvo: (aviso: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [texto, setTexto] = useState(prazoDias === null ? "" : String(prazoDias));
+  const envio = useEnvio(SEM_CONEXAO);
+  const dias = texto.trim() === "" ? null : Number(texto);
+  const invalido = dias !== null && !(Number.isInteger(dias) && dias >= 1 && dias <= 365);
+
+  async function salvar() {
+    const { data, error, response } = await api.PUT("/clientes/{clienteId}/fiado/prazo", {
+      params: { path: { clienteId } },
+      body: { prazoDias: dias },
+    });
+    if (!data) {
+      return mensagemDoFiado(response.status, error?.codigo);
+    }
+
+    queryClient.setQueryData(chaveDaConta(clienteId), data);
+    void queryClient.invalidateQueries({ queryKey: CHAVE_DO_FIADO });
+    onSalvo(dias === null ? "Prazo do fiado: o padrão da organização." : `Prazo do fiado: ${dias} dias.`);
+    return undefined;
+  }
+
+  return (
+    <Dialogo
+      titulo={`Prazo do fiado · ${nome}`}
+      descricao="Vale só para as próximas vendas fiadas. As que já existem mantêm o vencimento."
+      envio={envio}
+      confirmar="Salvar prazo"
+      onFechar={onFechar}
+      onEnviar={() => {
+        if (!invalido) {
+          void envio.enviar(salvar);
+        }
+      }}
+    >
+      <TextField
+        label="Prazo em dias"
+        type="number"
+        inputMode="numeric"
+        hint="Vazio usa o padrão da organização."
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        error={invalido ? "Informe de 1 a 365 dias." : undefined}
         disabled={envio.enviando}
       />
     </Dialogo>

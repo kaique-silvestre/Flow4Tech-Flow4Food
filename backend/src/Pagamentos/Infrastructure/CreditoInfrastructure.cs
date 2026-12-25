@@ -14,6 +14,8 @@ internal sealed class ContaDeFiadoRow
     public long LimiteCentavos { get; set; }
 
     public long DividaCentavos { get; set; }
+
+    public int? PrazoDias { get; set; }
 }
 
 internal sealed class LancamentoDeFiadoRow
@@ -47,6 +49,8 @@ internal sealed class LancamentoDeFiadoRow
     public Guid OperadorId { get; set; }
 
     public DateTimeOffset RegistradoEm { get; set; }
+
+    public DateOnly? VencimentoEm { get; set; }
 }
 
 internal sealed class VoucherRow
@@ -153,6 +157,7 @@ internal sealed class CreditoDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.ClienteId).HasColumnName("cliente_id");
             e.Property(x => x.LimiteCentavos).HasColumnName("limite_centavos");
             e.Property(x => x.DividaCentavos).HasColumnName("divida_centavos");
+            e.Property(x => x.PrazoDias).HasColumnName("prazo_dias");
         });
         modelBuilder.Entity<LancamentoDeFiadoRow>(e =>
         {
@@ -173,6 +178,7 @@ internal sealed class CreditoDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.MetodoNome).HasColumnName("metodo_nome");
             e.Property(x => x.OperadorId).HasColumnName("operador_id");
             e.Property(x => x.RegistradoEm).HasColumnName("registrado_em");
+            e.Property(x => x.VencimentoEm).HasColumnName("vencimento_em");
         });
     }
 }
@@ -210,7 +216,7 @@ public sealed class PostgresCreditoStore : ICreditoStore
         ArgumentNullException.ThrowIfNull(conta);
         await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));
         var rows = await context.Database.ExecuteSqlAsync(
-            $"UPDATE contas_fiado SET limite_centavos = {conta.LimiteCentavos}, divida_centavos = {conta.DividaCentavos} WHERE cliente_id = {conta.ClienteId}",
+            $"UPDATE contas_fiado SET limite_centavos = {conta.LimiteCentavos}, divida_centavos = {conta.DividaCentavos}, prazo_dias = {conta.PrazoDias} WHERE cliente_id = {conta.ClienteId}",
             cancellationToken);
         if (rows != 1)
         {
@@ -225,8 +231,8 @@ public sealed class PostgresCreditoStore : ICreditoStore
         var l = lancamento;
         var rows = await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO lancamentos_fiado (id, organizacao_id, unidade_id, cliente_id, tipo, valor_centavos, divida_apos_centavos, comanda_id, pagamento_id, estorno_id, turno_id, metodo_id, metodo_nome, operador_id, registrado_em)
-            VALUES ({l.Id}, {organizationId}, {l.UnidadeId}, {l.ClienteId}, {l.Tipo}, {l.ValorCentavos}, {l.DividaAposCentavos}, {l.ComandaId}, {l.PagamentoId}, {l.EstornoId}, {l.TurnoId}, {l.MetodoId}, {l.MetodoNome}, {l.OperadorId}, {l.RegistradoEm})
+            INSERT INTO lancamentos_fiado (id, organizacao_id, unidade_id, cliente_id, tipo, valor_centavos, divida_apos_centavos, comanda_id, pagamento_id, estorno_id, turno_id, metodo_id, metodo_nome, operador_id, registrado_em, vencimento_em)
+            VALUES ({l.Id}, {organizationId}, {l.UnidadeId}, {l.ClienteId}, {l.Tipo}, {l.ValorCentavos}, {l.DividaAposCentavos}, {l.ComandaId}, {l.PagamentoId}, {l.EstornoId}, {l.TurnoId}, {l.MetodoId}, {l.MetodoNome}, {l.OperadorId}, {l.RegistradoEm}, {l.VencimentoEm})
             ON CONFLICT (organizacao_id, id) DO NOTHING
             """,
             cancellationToken);
@@ -238,6 +244,20 @@ public sealed class PostgresCreditoStore : ICreditoStore
         await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));
         var row = await context.Lancamentos.AsNoTracking().Where(l => l.Id == lancamentoId).FirstOrDefaultAsync(cancellationToken);
         return row is null ? null : Para(row);
+    }
+
+    public async Task<IReadOnlyList<LancamentoDeFiado>> ListarHistoricoAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Lancamentos.AsNoTracking().OrderBy(l => l.RegistradoEm).ThenBy(l => l.Id).ToListAsync(cancellationToken);
+        return [.. rows.Select(Para)];
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> ListarPrazosAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new CreditoDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Contas.AsNoTracking().Where(c => c.PrazoDias != null).ToListAsync(cancellationToken);
+        return rows.ToDictionary(c => c.ClienteId, c => c.PrazoDias!.Value);
     }
 
     public async Task<IReadOnlyList<ContaDeFiado>> ListarContasEmUsoAsync(Guid organizationId, CancellationToken cancellationToken)
@@ -337,8 +357,8 @@ public sealed class PostgresCreditoStore : ICreditoStore
 
     private static Voucher Para(VoucherRow v) => new(v.Id, v.UnidadeId, v.ClienteId, v.EmitidoCentavos, v.SaldoCentavos, v.Validade, v.Motivo, v.EmitidoPor, v.EmitidoEm);
 
-    private static ContaDeFiado Para(ContaDeFiadoRow r) => new(r.ClienteId, r.LimiteCentavos, r.DividaCentavos);
+    private static ContaDeFiado Para(ContaDeFiadoRow r) => new(r.ClienteId, r.LimiteCentavos, r.DividaCentavos, r.PrazoDias);
 
     private static LancamentoDeFiado Para(LancamentoDeFiadoRow l) =>
-        new(l.Id, l.UnidadeId, l.ClienteId, l.Tipo, l.ValorCentavos, l.DividaAposCentavos, l.ComandaId, l.PagamentoId, l.EstornoId, l.TurnoId, l.MetodoId, l.MetodoNome, l.OperadorId, l.RegistradoEm);
+        new(l.Id, l.UnidadeId, l.ClienteId, l.Tipo, l.ValorCentavos, l.DividaAposCentavos, l.ComandaId, l.PagamentoId, l.EstornoId, l.TurnoId, l.MetodoId, l.MetodoNome, l.OperadorId, l.RegistradoEm, l.VencimentoEm);
 }

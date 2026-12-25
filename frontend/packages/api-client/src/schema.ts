@@ -3300,6 +3300,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeiro/contas-a-receber/todas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTodasContasAReceber"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-receber/avulsas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["criarContaAReceberAvulsa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-receber/avulsas/{id}/recebimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receberContaAReceberAvulsa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/contas-a-receber/avulsas/{id}/cancelamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelarContaAReceberAvulsa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeiro/contas-a-receber/repasses": {
         parameters: {
             query?: never;
@@ -5188,6 +5252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clientes/{clienteId}/fiado/prazo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirPrazoDeFiado"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clientes/fiado": {
         parameters: {
             query?: never;
@@ -6089,6 +6169,9 @@ export interface components {
             texto: null | string;
             motivoDoEstorno?: null | string;
         };
+        CancelarContaAReceberAvulsaRequest: {
+            motivo: string;
+        };
         CancelarItemRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -6774,6 +6857,25 @@ export interface components {
             compraId?: null | string;
             pendencia?: null | string;
         };
+        ContaAReceberAvulsaDto: {
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            /** Format: uuid */
+            categoriaDeReceitaId: string;
+            /** Format: date */
+            venceEm: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            recebidoCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+            situacao: string;
+            canceladaMotivo: null | string;
+            /** Format: date-time */
+            criadaEm: string;
+        };
         ContaAReceberDto: {
             /** Format: uuid */
             id: string;
@@ -6827,6 +6929,8 @@ export interface components {
             /** Format: int64 */
             disponivelCentavos: number | string;
             lancamentos: components["schemas"]["LancamentoDeFiadoDto"][];
+            /** Format: int32 */
+            prazoDias: null | number | string;
         };
         ContadoresDeAvisosDto: {
             /** Format: int32 */
@@ -7170,6 +7274,15 @@ export interface components {
             /** Format: int32 */
             repetirMensalmente?: null | number | string;
         };
+        CriarContaAReceberAvulsaRequest: {
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            descricao: string;
+            /** Format: uuid */
+            categoriaDeReceitaId: string;
+        };
         CriarContaFinanceiraRequest: {
             nome: null | string;
             tipo: null | string;
@@ -7375,6 +7488,10 @@ export interface components {
             /** Format: int32 */
             minutosMaximos: null | number | string;
             motivoObrigatorio: null | boolean;
+        };
+        DefinirPrazoDeFiadoRequest: {
+            /** Format: int32 */
+            prazoDias: null | number | string;
         };
         DefinirPrecoDaUnidadeRequest: {
             /** Format: int64 */
@@ -8199,6 +8316,26 @@ export interface components {
             /** Format: int32 */
             comandaVersao: number | string;
         };
+        ItemAReceberDto: {
+            origem: string;
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            /** Format: date */
+            venceEm: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            recebidoCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+            situacao: string;
+            /** Format: int32 */
+            diasDeAtraso: number | string;
+            /** Format: uuid */
+            clienteId: null | string;
+            clienteNome: null | string;
+        };
         ItemCanceladoDto: {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
@@ -8648,6 +8785,10 @@ export interface components {
         ListaDeContasAPagarDto: {
             contas: components["schemas"]["ContaAPagarDto"][];
             totais: components["schemas"]["TotaisDeContasDto"];
+        };
+        ListaDeContasAReceberDto: {
+            itens: components["schemas"]["ItemAReceberDto"][];
+            totais: components["schemas"]["TotalPorSituacaoDto"][];
         };
         LoginRequest: {
             /** Format: uuid */
@@ -9811,6 +9952,14 @@ export interface components {
             /** @default false */
             encerrar: boolean;
         };
+        ReceberContaAReceberAvulsaRequest: {
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: uuid */
+            contaFinanceiraId: string;
+            /** Format: date */
+            recebidoEm?: null | string;
+        };
         ReceberFiadoRequest: {
             /** Format: uuid */
             recebimentoId: string;
@@ -9839,6 +9988,10 @@ export interface components {
             observacao: null | string;
             encerrou: boolean;
             itens: components["schemas"]["ItemRecebidoDaCompraDto"][];
+        };
+        RecebimentoDeAvulsaDto: {
+            conta: components["schemas"]["ContaAReceberAvulsaDto"];
+            contaFinanceira: components["schemas"]["ContaFinanceiraDto"];
         };
         RecebimentoDeFiadoDto: {
             lancamento: components["schemas"]["LancamentoDeFiadoDto"];
@@ -10345,6 +10498,15 @@ export interface components {
             comandasCanceladas: number | string;
             /** Format: int64 */
             ticketMedioCentavos: null | number | string;
+        };
+        TotalPorSituacaoDto: {
+            situacao: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
         };
         TransferenciaFeitaDto: {
             /** Format: uuid */
@@ -23372,6 +23534,244 @@ export interface operations {
             };
         };
     };
+    listTodasContasAReceber: {
+        parameters: {
+            query?: {
+                situacao?: string;
+                origem?: string;
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeContasAReceberDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarContaAReceberAvulsa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarContaAReceberAvulsaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaAReceberAvulsaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    receberContaAReceberAvulsa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceberContaAReceberAvulsaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecebimentoDeAvulsaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    cancelarContaAReceberAvulsa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelarContaAReceberAvulsaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaAReceberAvulsaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
     listRepassesAReceber: {
         parameters: {
             query?: {
@@ -30606,6 +31006,64 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+        };
+    };
+    definirPrazoDeFiado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clienteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirPrazoDeFiadoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDeFiadoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiadoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

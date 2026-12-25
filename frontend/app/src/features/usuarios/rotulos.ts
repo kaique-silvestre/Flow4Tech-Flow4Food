@@ -62,6 +62,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "conta-pagar:pagar": "Pagar conta",
   "conta-pagar:ver": "Ver contas a pagar",
   "conta-receber:baixar": "Dar baixa em repasse da operadora",
+  "conta-receber:criar": "Lançar e cancelar conta a receber avulsa",
   "conta-receber:ver": "Ver contas a receber e repasses",
   "convite:aceitar": "Aceitar convite",
   "dashboard:configurar": "Configurar os widgets do dashboard",

@@ -112,6 +112,10 @@ internal static class IsolamentoRegistroCorpos
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
             "definirDestinatariosDeAviso" => new { tipo = "conta-pagar-vence-hoje", perfis = new[] { new { perfilId = Id("perfil"), recebe = true } } },
             "pagarContaAPagar" => new { valorCentavos = 100L, contaFinanceiraId = Id("conta-financeira"), metodo = "dinheiro" },
+            "criarContaAReceberAvulsa" => new { valorCentavos = 100L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-AvulsaNova", categoriaDeReceitaId = Id("categoria-receita") },
+            "receberContaAReceberAvulsa" => new { valorCentavos = 1L, contaFinanceiraId = Id("conta-financeira") },
+            "cancelarContaAReceberAvulsa" => new { motivo = "B-Cancelada" },
+            "definirPrazoDeFiado" => new { prazoDias = 7 },
             "baixarContasAReceber" => new { contasAReceberIds = new[] { Id("conta-a-receber") }, valorRecebidoCentavos = 1L, contaFinanceiraId = Id("conta-financeira"), categoriaDoAjusteId = Id("categoria-despesa") },
             "criarContaFinanceira" => new { nome = "B-ContaNova", tipo = "banco", saldoInicialCentavos = 0L, daOrganizacao = true },
             "atualizarContaFinanceira" => new { nome = "B-ContaRenomeada" },
@@ -367,6 +371,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
 
         await SemearFiadoAsync();
         await SemearRepasseAsync();
+        await SemearAvulsaAsync();
         await SemearIdsEscolhidosAsync();
         var pai = await Criar(HttpMethod.Post, "/cardapio/categorias", new { nome = "B-Pai" });
         if (pai is { } paiId)
@@ -420,6 +425,17 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             await Task.Delay(100);
         }
+    }
+
+    /// <summary>A receivable entered by hand (F4-0302) with its own revenue category: the avulsa routes and the unified list have a record of their own.</summary>
+    private async Task SemearAvulsaAsync()
+    {
+        if (await Criar(HttpMethod.Post, "/financeiro/categorias", new { nome = "B-Eventos", tipo = "receita", grupo = "receitas" }) is not { } categoria)
+        {
+            return;
+        }
+
+        _ = await Criar(HttpMethod.Post, "/financeiro/contas-a-receber/avulsas", new { valorCentavos = 5_000L, venceEm = DateTime.UtcNow.Date.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Evento da firma", categoriaDeReceitaId = categoria });
     }
 
     /// <summary>Launches a round of one item on the comanda (version 1) and returns the version after it.</summary>
@@ -694,7 +710,9 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("comissao", "SELECT id FROM comissoes_lancamentos ORDER BY id LIMIT 1"),
             ("categoria-despesa", "SELECT id FROM plano_contas WHERE tipo = 'despesa' ORDER BY id LIMIT 1"),
             ("conta-a-pagar", "SELECT id FROM contas_pagar ORDER BY id LIMIT 1"),
-            ("conta-a-receber", "SELECT id FROM contas_receber WHERE situacao = 'aberta' ORDER BY id LIMIT 1"),
+            ("conta-a-receber", "SELECT id FROM contas_receber WHERE situacao = 'aberta' AND origem = 'repasse' ORDER BY id LIMIT 1"),
+            ("conta-a-receber-avulsa", "SELECT id FROM contas_receber WHERE situacao = 'aberta' AND origem = 'avulsa' ORDER BY id LIMIT 1"),
+            ("categoria-receita", "SELECT id FROM plano_contas WHERE tipo = 'receita' ORDER BY id LIMIT 1"),
             ("conta-financeira", "SELECT id FROM contas_financeiras ORDER BY nome_busca LIMIT 1"),
             ("conta-financeira2", "SELECT id FROM contas_financeiras ORDER BY nome_busca OFFSET 1 LIMIT 1"),
             ("pagamento-conta", "SELECT id FROM contas_pagar_pagamentos ORDER BY id LIMIT 1"),

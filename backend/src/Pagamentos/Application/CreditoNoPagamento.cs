@@ -1,5 +1,6 @@
 using Flow4Tech.Clientes.Application;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Settings;
 using Flow4Tech.Pagamentos.Domain;
 
 namespace Flow4Tech.Pagamentos.Application;
@@ -8,7 +9,7 @@ namespace Flow4Tech.Pagamentos.Application;
 /// The balance side of a payment line, always inside the payment's own unit of work. The balances are locked and changed BEFORE anything else of the payment takes a lock (the shift row, the audit chain),
 /// always credit accounts first and then vouchers, each in the order of their ids, so receipts, refunds and settlements never wait on each other in a circle.
 /// </summary>
-public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo clientes, IConsultaDeNomes nomes, IDecisaoDeFiado decisao, IDiaDeValidade dia, IClock clock)
+public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo clientes, IConsultaDeNomes nomes, IDecisaoDeFiado decisao, IDiaDeValidade dia, ISettings settings, IClock clock)
 {
     /// <summary>The name of the customer of each credit sale of the comanda, keyed by payment id (name only, ADR-017: never masked, no contact). Inside the caller's unit of work.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> NomesDaComandaAsync(Guid organizationId, Guid comandaId, CancellationToken cancellationToken)
@@ -49,7 +50,7 @@ public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo c
             await ExigirClienteAsync(org, clienteId, cancellationToken);
             var depois = conta.Vender(linha.AplicadoCentavos) ?? throw new CreditoRecusadoException(RecusaDeCredito.LimiteExcedido);
             await store.SalvarContaAsync(org, depois, cancellationToken);
-            movimentos[linha.Pedido.PagamentoId] = new MovimentoDeCredito(clienteId, null, linha.AplicadoCentavos, depois.DividaCentavos);
+            movimentos[linha.Pedido.PagamentoId] = new MovimentoDeCredito(clienteId, null, linha.AplicadoCentavos, depois.DividaCentavos, depois.PrazoDias);
         }
 
         foreach (var linha in vales)
@@ -67,7 +68,7 @@ public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo c
     }
 
     /// <summary>Writes the history row of a line that spent a balance, once its payment row exists.</summary>
-    public Task LancarVendaAsync(IRequestContext request, MovimentoDeCredito movimento, Pagamento pagamento, CancellationToken cancellationToken)
+    public async Task LancarVendaAsync(IRequestContext request, MovimentoDeCredito movimento, Pagamento pagamento, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(movimento);
@@ -75,9 +76,16 @@ public sealed class CreditoNoPagamento(ICreditoStore store, IConsultaDeVinculo c
         var org = request.Organization.OrganizationId;
         var agora = RegrasDoInstante.Microssegundos(clock.UtcNow);
         // The history ids of a sale are generated here: the insert cannot find them taken.
-        return movimento.VoucherId is { } voucherId
-            ? store.InserirLancamentoDeVoucherAsync(org, new LancamentoDeVoucher(EntityId.New().Value, pagamento.UnidadeId, voucherId, LancamentoDeVoucher.Uso, -movimento.ValorCentavos, movimento.SaldoAposCentavos, pagamento.ComandaId, pagamento.Id, null, request.UserId, agora), cancellationToken)
-            : store.InserirLancamentoAsync(org, new LancamentoDeFiado(EntityId.New().Value, pagamento.UnidadeId, movimento.ClienteId, LancamentoDeFiado.Venda, movimento.ValorCentavos, movimento.SaldoAposCentavos, pagamento.ComandaId, pagamento.Id, null, null, null, null, request.UserId, agora), cancellationToken);
+        if (movimento.VoucherId is { } voucherId)
+        {
+            await store.InserirLancamentoDeVoucherAsync(org, new LancamentoDeVoucher(EntityId.New().Value, pagamento.UnidadeId, voucherId, LancamentoDeVoucher.Uso, -movimento.ValorCentavos, movimento.SaldoAposCentavos, pagamento.ComandaId, pagamento.Id, null, request.UserId, agora), cancellationToken);
+            return;
+        }
+
+        // The due date is fixed here, from the customer's own term or else the organization's (a later change of the term never moves a sale already made).
+        var prazo = movimento.PrazoDias ?? (int)(await settings.ResolveAsync(FiadoSettings.PrazoDias, org, null, agora, cancellationToken)).AsInteger();
+        var vencimento = RegrasDeVencimentoDoFiado.Vencimento(await dia.HojeAsync(request.Organization, cancellationToken), prazo);
+        await store.InserirLancamentoAsync(org, new LancamentoDeFiado(EntityId.New().Value, pagamento.UnidadeId, movimento.ClienteId, LancamentoDeFiado.Venda, movimento.ValorCentavos, movimento.SaldoAposCentavos, pagamento.ComandaId, pagamento.Id, null, null, null, null, request.UserId, agora, vencimento), cancellationToken);
     }
 
     /// <summary>

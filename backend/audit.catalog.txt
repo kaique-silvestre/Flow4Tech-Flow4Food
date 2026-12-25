@@ -122,7 +122,10 @@ conta-pagar:pendenciar-de-compra
 conta-pagar:ratear
 conta-receber:abater-de-estorno
 conta-receber:baixar
+conta-receber:cancelar
+conta-receber:criar
 conta-receber:gerar-de-repasse
+conta-receber:receber
 conta:criar
 conta:definir-dono
 conta:desativar
@@ -166,6 +169,7 @@ estoque:registrar-perda
 estoque:transferir
 exportacao:executar
 fiado:definir-limite
+fiado:definir-prazo
 fiado:receber
 ficha:alterar
 ficha:desfazer-importacao

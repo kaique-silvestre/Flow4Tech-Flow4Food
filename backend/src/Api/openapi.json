@@ -13383,6 +13383,288 @@
         "x-permission": "conta-receber:ver"
       }
     },
+    "/financeiro/contas-a-receber/todas": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listTodasContasAReceber",
+        "parameters": [
+          {
+            "name": "situacao",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "origem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDeContasAReceberDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "conta-receber:ver"
+      }
+    },
+    "/financeiro/contas-a-receber/avulsas": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "criarContaAReceberAvulsa",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarContaAReceberAvulsaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaAReceberAvulsaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-receber:criar"
+      }
+    },
+    "/financeiro/contas-a-receber/avulsas/{id}/recebimentos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "receberContaAReceberAvulsa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceberContaAReceberAvulsaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecebimentoDeAvulsaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-receber:baixar"
+      }
+    },
+    "/financeiro/contas-a-receber/avulsas/{id}/cancelamento": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "cancelarContaAReceberAvulsa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelarContaAReceberAvulsaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaAReceberAvulsaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "conta-receber:criar"
+      }
+    },
     "/financeiro/contas-a-receber/repasses": {
       "get": {
         "tags": [
@@ -21173,6 +21455,74 @@
         "x-permission": "fiado:definir-limite"
       }
     },
+    "/clientes/{clienteId}/fiado/prazo": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirPrazoDeFiado",
+        "parameters": [
+          {
+            "name": "clienteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirPrazoDeFiadoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaDeFiadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiadoErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiadoErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fiado:definir-limite"
+      }
+    },
     "/clientes/fiado": {
       "get": {
         "tags": [
@@ -24871,6 +25221,17 @@
           }
         }
       },
+      "CancelarContaAReceberAvulsaRequest": {
+        "required": [
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
       "CancelarItemRequest": {
         "required": [
           "versao",
@@ -27661,6 +28022,75 @@
           }
         }
       },
+      "ContaAReceberAvulsaDto": {
+        "required": [
+          "id",
+          "descricao",
+          "categoriaDeReceitaId",
+          "venceEm",
+          "valorCentavos",
+          "recebidoCentavos",
+          "saldoCentavos",
+          "situacao",
+          "canceladaMotivo",
+          "criadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "categoriaDeReceitaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recebidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "canceladaMotivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ContaAReceberDto": {
         "required": [
           "id",
@@ -27852,7 +28282,8 @@
           "limiteCentavos",
           "dividaCentavos",
           "disponivelCentavos",
-          "lancamentos"
+          "lancamentos",
+          "prazoDias"
         ],
         "type": "object",
         "properties": {
@@ -27889,6 +28320,15 @@
             "items": {
               "$ref": "#/components/schemas/LancamentoDeFiadoDto"
             }
+          },
+          "prazoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -29319,6 +29759,36 @@
           }
         }
       },
+      "CriarContaAReceberAvulsaRequest": {
+        "required": [
+          "valorCentavos",
+          "venceEm",
+          "descricao",
+          "categoriaDeReceitaId"
+        ],
+        "type": "object",
+        "properties": {
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "categoriaDeReceitaId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CriarContaFinanceiraRequest": {
         "required": [
           "nome",
@@ -30368,6 +30838,23 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "DefinirPrazoDeFiadoRequest": {
+        "required": [
+          "prazoDias"
+        ],
+        "type": "object",
+        "properties": {
+          "prazoDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -33751,6 +34238,86 @@
           }
         }
       },
+      "ItemAReceberDto": {
+        "required": [
+          "origem",
+          "id",
+          "descricao",
+          "venceEm",
+          "valorCentavos",
+          "recebidoCentavos",
+          "saldoCentavos",
+          "situacao",
+          "diasDeAtraso",
+          "clienteId",
+          "clienteNome"
+        ],
+        "type": "object",
+        "properties": {
+          "origem": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "recebidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "diasDeAtraso": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "clienteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ItemCanceladoDto": {
         "required": [
           "item",
@@ -35556,6 +36123,27 @@
           },
           "totais": {
             "$ref": "#/components/schemas/TotaisDeContasDto"
+          }
+        }
+      },
+      "ListaDeContasAReceberDto": {
+        "required": [
+          "itens",
+          "totais"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemAReceberDto"
+            }
+          },
+          "totais": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TotalPorSituacaoDto"
+            }
           }
         }
       },
@@ -40458,6 +41046,34 @@
           }
         }
       },
+      "ReceberContaAReceberAvulsaRequest": {
+        "required": [
+          "valorCentavos",
+          "contaFinanceiraId"
+        ],
+        "type": "object",
+        "properties": {
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "contaFinanceiraId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recebidoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "ReceberFiadoRequest": {
         "required": [
           "recebimentoId",
@@ -40568,6 +41184,21 @@
             "items": {
               "$ref": "#/components/schemas/ItemRecebidoDaCompraDto"
             }
+          }
+        }
+      },
+      "RecebimentoDeAvulsaDto": {
+        "required": [
+          "conta",
+          "contaFinanceira"
+        ],
+        "type": "object",
+        "properties": {
+          "conta": {
+            "$ref": "#/components/schemas/ContaAReceberAvulsaDto"
+          },
+          "contaFinanceira": {
+            "$ref": "#/components/schemas/ContaFinanceiraDto"
           }
         }
       },
@@ -42758,6 +43389,44 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "TotalPorSituacaoDto": {
+        "required": [
+          "situacao",
+          "quantidade",
+          "valorCentavos",
+          "saldoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
               "integer",
               "string"
             ],

@@ -5,6 +5,9 @@ namespace Flow4Tech.Api;
 /// <summary>The new credit limit of a customer in cents: zero (nothing is sold on credit) up to R$ 1.000.000,00.</summary>
 internal sealed record DefinirLimiteDeFiadoRequest(long LimiteCentavos);
 
+/// <summary>The term of a customer in days from the sale to the due date (0 to 365); null goes back to the organization's default (<c>fiado.prazo-dias</c>). It only affects sales made afterwards.</summary>
+internal sealed record DefinirPrazoDeFiadoRequest(int? PrazoDias);
+
 /// <summary>
 /// One change of a customer's debt. <c>Tipo</c> is <c>venda</c> (positive <c>ValorCentavos</c>, with the comanda and payment), <c>recebimento</c> (a settlement: negative, with the method and the shift) or
 /// <c>estorno</c> (negative, a refund of a sale). <c>DividaAposCentavos</c> is what the customer owed after it.
@@ -15,7 +18,7 @@ internal sealed record LancamentoDeFiadoDto(Guid Id, Guid UnidadeId, string Tipo
 /// The store credit of a customer: the limit (zero until someone sets it), the debt, what is still available (limit minus debt, never negative) and the last 100 changes, newest first. The customer's data is
 /// read at <c>GET /clientes/{id}</c>, with its masking.
 /// </summary>
-internal sealed record ContaDeFiadoDto(Guid ClienteId, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos, List<LancamentoDeFiadoDto> Lancamentos);
+internal sealed record ContaDeFiadoDto(Guid ClienteId, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos, List<LancamentoDeFiadoDto> Lancamentos, int? PrazoDias);
 
 /// <summary>A customer with a limit or a debt. Only the name of the customer is here (never masked); contacts are at <c>GET /clientes/{id}</c>.</summary>
 internal sealed record DevedorDeFiadoDto(Guid ClienteId, string Nome, long LimiteCentavos, long DividaCentavos, long DisponivelCentavos);
@@ -83,6 +86,21 @@ internal static class FiadoEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<FiadoErro>(StatusCodes.Status404NotFound)
             .Produces<FiadoErro>(StatusCodes.Status409Conflict);
+
+        app.MapPut("/clientes/{clienteId:guid}/fiado/prazo", async (Guid clienteId, DefinirPrazoDeFiadoRequest body, RequestContextAccessor request, GestaoDeFiado gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.DefinirPrazoAsync(request, clienteId, body.PrazoDias, cancellationToken);
+                return r.Resultado == ResultadoDoFiado.Ok ? Results.Ok(Dto(r.Conta!)) : Erro(r.Resultado);
+            })
+            .WithName("definirPrazoDeFiado")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(FiadoPermissions.DefinirLimite, sensitive: true)
+            .Produces<ContaDeFiadoDto>()
+            .Produces<FiadoErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<FiadoErro>(StatusCodes.Status404NotFound);
 
         app.MapGet("/clientes/fiado", async (RequestContextAccessor request, GestaoDeFiado gestao, CancellationToken cancellationToken) =>
                 Results.Ok((await gestao.ListarAsync(request, cancellationToken)).Select(d => new DevedorDeFiadoDto(d.ClienteId, d.Nome, d.LimiteCentavos, d.DividaCentavos, d.DisponivelCentavos)).ToList()))
@@ -172,7 +190,7 @@ internal static class FiadoEndpoints
         return Results.Json(new VoucherErro(codigo), statusCode: status);
     }
 
-    private static ContaDeFiadoDto Dto(ContaDeFiadoLida c) => new(c.ClienteId, c.LimiteCentavos, c.DividaCentavos, c.DisponivelCentavos, [.. c.Lancamentos.Select(Dto)]);
+    private static ContaDeFiadoDto Dto(ContaDeFiadoLida c) => new(c.ClienteId, c.LimiteCentavos, c.DividaCentavos, c.DisponivelCentavos, [.. c.Lancamentos.Select(Dto)], c.PrazoDias);
 
     private static LancamentoDeFiadoDto Dto(LancamentoDeFiadoLido l) => new(l.Id, l.UnidadeId, l.Tipo, l.ValorCentavos, l.DividaAposCentavos, l.ComandaId, l.PagamentoId, l.TurnoId, l.MetodoNome, l.OperadorId, l.RegistradoEm);
 

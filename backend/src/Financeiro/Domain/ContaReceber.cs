@@ -21,10 +21,68 @@ public sealed record ContaReceber(
     bool PrazoUtil,
     DateOnly PrevistoEm,
     string Situacao,
-    DateTimeOffset CriadaEm);
+    DateTimeOffset CriadaEm,
+    string? Descricao = null,
+    Guid? CategoriaId = null,
+    long RecebidoCentavos = 0,
+    string? CanceladaMotivo = null);
 
 /// <summary>The receivables of one operator due the same day: what the machine statement shows as one deposit.</summary>
 public sealed record RepasseAgrupado(string Operadora, DateOnly PrevistoEm, int Quantidade, long BrutoCentavos, long TaxaCentavos, long LiquidoCentavos);
+
+/// <summary>One line of the unified list of receivables: an operator payout, a hand-entered receivable or a credit sale. <c>Situacao</c> is prevista, recebida, atrasada or cancelada.</summary>
+public sealed record ItemAReceber(string Origem, Guid Id, string Descricao, DateOnly VenceEm, long ValorCentavos, long RecebidoCentavos, long SaldoCentavos, string Situacao, int DiasDeAtraso, Guid? ClienteId, string? ClienteNome);
+
+public sealed record TotalPorSituacao(string Situacao, int Quantidade, long ValorCentavos, long SaldoCentavos);
+
+/// <summary>Pure rules of the receivables beyond the operator payout: hand-entered receivables and the unified view (F4-0302).</summary>
+public static class RegrasDeContaAReceber
+{
+    public const string Avulsa = "avulsa";
+
+    public const string Fiado = "fiado";
+
+    public const string Prevista = "prevista";
+
+    public const string Recebida = "recebida";
+
+    public const string Atrasada = "atrasada";
+
+    public const string CanceladaNaLista = "cancelada";
+
+    public const string OrigemLancamento = "conta-receber";
+
+    public static readonly IReadOnlyList<string> Situacoes = [Prevista, Atrasada, Recebida, CanceladaNaLista];
+
+    public static bool DescricaoValida(string? descricao) => descricao is { Length: >= 3 and <= 200 } && descricao == descricao.Trim();
+
+    public static bool MotivoValido(string? motivo) => motivo is { Length: >= 3 and <= 200 } && motivo == motivo.Trim();
+
+    /// <summary>What is still to come in of a receivable of which <paramref name="recebidoCentavos"/> already came in.</summary>
+    public static long Saldo(long brutoCentavos, long recebidoCentavos) => Math.Max(0, brutoCentavos - recebidoCentavos);
+
+    /// <summary>A (partial) receipt is from one cent up to what is still owed.</summary>
+    public static bool RecebimentoValido(long valorCentavos, long saldoCentavos) => valorCentavos >= 1 && valorCentavos <= saldoCentavos;
+
+    /// <summary>The situation a person reads: an open receivable past its due date is atrasada, a settled one recebida.</summary>
+    public static string Situacao(string situacaoGravada, long saldoCentavos, DateOnly venceEm, DateOnly hoje) => situacaoGravada switch
+    {
+        RegrasDeRepasse.Cancelada => CanceladaNaLista,
+        RegrasDeRepasse.Baixada => Recebida,
+        _ when saldoCentavos <= 0 => Recebida,
+        _ => venceEm < hoje ? Atrasada : Prevista,
+    };
+
+    public static int DiasDeAtraso(string situacao, DateOnly venceEm, DateOnly hoje) => situacao == Atrasada ? hoje.DayNumber - venceEm.DayNumber : 0;
+
+    /// <summary>The count and the sums of each situation (the four of them, always, in a fixed order).</summary>
+    public static IReadOnlyList<TotalPorSituacao> Totais(IEnumerable<ItemAReceber> itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        var lista = itens.ToList();
+        return [.. Situacoes.Select(s => new TotalPorSituacao(s, lista.Count(i => i.Situacao == s), lista.Where(i => i.Situacao == s).Sum(i => i.ValorCentavos), lista.Where(i => i.Situacao == s).Sum(i => i.SaldoCentavos)))];
+    }
+}
 
 /// <summary>Pure rules of the settlement of operators (F4-0301).</summary>
 public static class RegrasDeRepasse

@@ -162,9 +162,20 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   margin-left: 0;
+}
+
 .fin-exportar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2, 8px);
   align-items: center;
+}
+
+.fin h3 {
+  margin: var(--f4-space-5) 0 var(--f4-space-2);
+}
+
+/* The filters of the receivables: fields side by side, wrapping on the phone. */
+.fin-conta-acoes > .f4-field {
+  flex: 1 1 10rem;
 }
