@@ -41,6 +41,12 @@ public interface IContaFinanceiraStore
     /// <summary>The posting a bill payment made (null for payments without an account).</summary>
     Task<LancamentoFinanceiro?> DoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken);
 
+    /// <summary>True when a posting with the key exists (the idempotency check of the system postings, read under the account lock).</summary>
+    Task<bool> ExisteChaveAsync(Guid organizationId, string chave, CancellationToken cancellationToken);
+
+    /// <summary>Keeps the event that found no account; false when it was already kept. Append-only.</summary>
+    Task<bool> PendenciarAsync(Guid organizationId, Guid unitId, string origem, Guid origemId, long valorCentavos, string motivo, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>The check sum x balance: ids of accounts whose materialized balance differs from initial balance plus the sum of their postings. Empty when all agree.</summary>
     Task<IReadOnlyList<Guid>> DivergentesAsync(Guid organizationId, CancellationToken cancellationToken);
 }

@@ -19,6 +19,7 @@ public sealed class GestaoDeFiado(
     GestaoDePagamentos pagamentos,
     IMetodosDePagamentoStore metodos,
     IMovimentosDoCaixa caixa,
+    IEventosDePagamentos eventos,
     IAuditLog audit,
     IClock clock)
 {
@@ -212,6 +213,7 @@ public sealed class GestaoDeFiado(
             ["dividaAposCentavos"] = depois.DividaCentavos,
         };
         await audit.RecordAsync(request, new AuditEntry { Action = FiadoAuditActions.Receber, ObjectType = "cliente", ObjectId = clienteId.ToString("D"), After = registro }, ct);
+        await eventos.PublicarAsync(org, new FiadoQuitado(EntityId.New().Value, lancamento.Id, clienteId, org.UnitId, contexto.TurnoId, metodo.Id, metodo.Nome, metodo.Tipo == TipoDeMetodo.Dinheiro, pedido.ValorCentavos), ct);
         return new ResultadoDeFiado(ResultadoDoFiado.Ok, await LerAsync(org.OrganizationId, depois, ct), LancamentoDeFiadoLido.De(lancamento));
     }
 

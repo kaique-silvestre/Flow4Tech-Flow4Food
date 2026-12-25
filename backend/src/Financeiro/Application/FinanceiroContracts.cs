@@ -107,6 +107,12 @@ public static class FinanceiroAuditActions
     public const string LancarNaConta = "conta-financeira:lancar";
 
     public const string TransferirEntreContas = "conta-financeira:transferir";
+
+    /// <summary>The shift close or a store credit settlement posted into the cash account of the unit (by the system, from the outbox).</summary>
+    public const string LancarAutomatico = "conta-financeira:lancar-automatico";
+
+    /// <summary>The same event found no account to post into: kept as a pending entry with the reason.</summary>
+    public const string PendenciarLancamento = "conta-financeira:pendenciar-lancamento";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller may pay this amount (limit per payment and cumulative daily cap). Runs inside the unit of work in progress, where the cap is reserved.</summary>

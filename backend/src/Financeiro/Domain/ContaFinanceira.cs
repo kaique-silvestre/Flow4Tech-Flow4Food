@@ -39,6 +39,10 @@ public static class RegrasDeContaFinanceira
 
     public const string OrigemAvulso = "avulso";
 
+    public const string OrigemTurno = "turno-caixa";
+
+    public const string OrigemFiado = "fiado";
+
     public const string Entrada = "entrada";
 
     public const string Saida = "saida";

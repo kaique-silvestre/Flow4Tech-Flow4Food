@@ -1,11 +1,13 @@
 using System.Data.Common;
 using System.Text.Json;
+using Flow4Tech.Caixa.Application;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
+using Flow4Tech.Pagamentos.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -779,6 +781,36 @@ internal sealed class ContaDaCompraEstornada(ContasDeCompras contas) : IOutboxCo
     }
 }
 
+/// <summary>Turns <c>caixa.fechado</c> into the cash posting of the unit. Redelivery is harmless (the posting key is unique).</summary>
+internal sealed class LancamentoDoTurnoFechado(LancamentosAutomaticos lancamentos) : IOutboxConsumer
+{
+    public string Name => "financeiro.lancamento-do-turno";
+
+    public string EventType => CaixaFechado.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<CaixaFechado>(message.Payload)!;
+        return lancamentos.TurnoFechadoAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento);
+    }
+}
+
+/// <summary>Turns <c>fiado.quitado</c> into the entry of the settlement. Redelivery is harmless (the posting key is unique).</summary>
+internal sealed class LancamentoDoFiadoQuitado(LancamentosAutomaticos lancamentos) : IOutboxConsumer
+{
+    public string Name => "financeiro.lancamento-do-fiado";
+
+    public string EventType => FiadoQuitado.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<FiadoQuitado>(message.Payload)!;
+        return lancamentos.FiadoQuitadoAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento);
+    }
+}
+
 internal sealed class DespesaPagaRow
 {
     public Guid CategoriaId { get; set; }
@@ -934,6 +966,22 @@ public sealed class PostgresContaFinanceiraStore : IContaFinanceiraStore
         return await context.Lancamentos.AsNoTracking().FirstOrDefaultAsync(l => l.Origem == RegrasDeContaFinanceira.OrigemContaPagar && l.OrigemId == pagamentoId, cancellationToken) is { } row ? Mapa(row) : null;
     }
 
+    public async Task<bool> ExisteChaveAsync(Guid organizationId, string chave, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Lancamentos.AsNoTracking().AnyAsync(l => l.Chave == chave, cancellationToken);
+    }
+
+    public async Task<bool> PendenciarAsync(Guid organizationId, Guid unitId, string origem, Guid origemId, long valorCentavos, string motivo, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var id = EntityId.New().Value;
+        var linhas = await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO lancamentos_pendentes (id, organizacao_id, unidade_id, origem, origem_id, valor_centavos, motivo, criado_em) VALUES ({id}, {organizationId}, {unitId}, {origem}, {origemId}, {valorCentavos}, {motivo}, {now}) ON CONFLICT DO NOTHING",
+            cancellationToken);
+        return linhas == 1;
+    }
+
     public async Task<IReadOnlyList<Guid>> DivergentesAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
@@ -985,6 +1033,9 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<GestaoDeContasAReceber>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoRegistrado>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoEstornado>();
+        services.AddSingleton<LancamentosAutomaticos>();
+        services.AddSingleton<IOutboxConsumer, LancamentoDoTurnoFechado>();
+        services.AddSingleton<IOutboxConsumer, LancamentoDoFiadoQuitado>();
         return services;
     }
 }

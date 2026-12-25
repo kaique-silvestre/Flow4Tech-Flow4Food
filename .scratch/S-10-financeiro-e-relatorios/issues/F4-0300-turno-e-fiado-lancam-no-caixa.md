@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Turno fechado gera um lançamento; reentrega do evento não duplica (caminho real do outbox)
 - [ ] Unidade sem conta caixa: evento fica pendente com motivo legível, não perde nem quebra o consumidor

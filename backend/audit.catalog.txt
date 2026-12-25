@@ -103,6 +103,8 @@ configuracao:restaurar
 conta-financeira:alterar
 conta-financeira:criar
 conta-financeira:lancar
+conta-financeira:lancar-automatico
+conta-financeira:pendenciar-lancamento
 conta-financeira:transferir
 conta-pagar:alterar
 conta-pagar:anexar
