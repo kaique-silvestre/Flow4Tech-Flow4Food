@@ -28,4 +28,7 @@ public interface ILeituraParaPreparo
 
     /// <summary>The names of these comandas of the unit, in one query; one that no longer exists (archived) is absent.</summary>
     Task<IReadOnlyList<ComandaIdentificada>> IdentificarAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> comandaIds, CancellationToken cancellationToken);
+
+    /// <summary>The open comandas of the unit, whoever holds them.</summary>
+    Task<IReadOnlyList<Guid>> AbertasAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken);
 }
