@@ -197,8 +197,8 @@ export function PacoteDoContador() {
                   <small className="cdp-nota">
                     {[
                       nomes,
-                      `Pedido em ${dia(p.criadoEm.slice(0, 10))}`,
-                      p.estado === "pronto" && p.expiraEm ? `Disponível até ${dia(p.expiraEm.slice(0, 10))}` : "",
+                      `Pedido em ${dia(hojeIso(new Date(p.criadoEm)))}`,
+                      p.estado === "pronto" && p.expiraEm ? `Disponível até ${dia(hojeIso(new Date(p.expiraEm)))}` : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}

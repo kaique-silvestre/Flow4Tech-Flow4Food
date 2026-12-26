@@ -97,8 +97,8 @@ public interface IPacotesStore
 
     Task<PacoteDoContador?> ObterAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
-    /// <summary>The newest request of the same person, month and units that is still pending or ready and valid, or null.</summary>
-    Task<PacoteDoContador?> AcharIgualAsync(Guid organizationId, Guid usuarioId, DateOnly mes, IReadOnlyList<Guid> unidades, DateTimeOffset agora, CancellationToken cancellationToken);
+    /// <summary>The newest request of the same person, month and units that is still pending, or null.</summary>
+    Task<PacoteDoContador?> AcharPendenteAsync(Guid organizationId, Guid usuarioId, DateOnly mes, IReadOnlyList<Guid> unidades, CancellationToken cancellationToken);
 
     /// <summary>The newest requests of a person, newest first.</summary>
     Task<IReadOnlyList<PacoteDoContador>> ListarDoUsuarioAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken);
@@ -108,7 +108,8 @@ public interface IPacotesStore
     /// <summary>Ready packages whose validity ended.</summary>
     Task<IReadOnlyList<PacoteDoContador>> VencidosAsync(Guid organizationId, DateTimeOffset agora, CancellationToken cancellationToken);
 
-    Task ConcluirAsync(Guid organizationId, Guid id, string chaveFria, long tamanhoBytes, string sha256, int arquivos, DateTimeOffset prontoEm, DateTimeOffset expiraEm, CancellationToken cancellationToken);
+    /// <summary>False when the request was no longer pending (another instance finished it first).</summary>
+    Task<bool> ConcluirAsync(Guid organizationId, Guid id, string chaveFria, long tamanhoBytes, string sha256, int arquivos, DateTimeOffset prontoEm, DateTimeOffset expiraEm, CancellationToken cancellationToken);
 
     Task FalharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
@@ -147,7 +148,7 @@ public sealed class GestaoDoPacoteDoContador(
 
     // ----- asking and reading ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-    /// <summary>Asks for the package of <paramref name="mes"/> (its first day) for <paramref name="unidades"/> (none: the session's unit). The same request again answers the first one.</summary>
+    /// <summary>Asks for the package of <paramref name="mes"/> (its first day) for <paramref name="unidades"/> (none: the session's unit). The same request again, while the first is still being prepared, answers the first one; once it is ready a new request reads the books again.</summary>
     public Task<RespostaDoPacote> SolicitarAsync(IRequestContext request, DateOnly mes, IReadOnlyList<Guid>? unidades, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -185,7 +186,7 @@ public sealed class GestaoDoPacoteDoContador(
                 }
 
                 var agora = clock.UtcNow;
-                if (await store.AcharIgualAsync(org, request.UserId, mes, ids, agora, ct) is { } igual)
+                if (await store.AcharPendenteAsync(org, request.UserId, mes, ids, ct) is { } igual)
                 {
                     return new RespostaDoPacote(ResultadoDoPacote.Ok, igual);
                 }
@@ -344,15 +345,20 @@ public sealed class GestaoDoPacoteDoContador(
         arquivosDoZip.Add((RegrasDoPacoteDoContador.Indice, RegrasDoPacoteDoContador.IndiceDosArquivos(arquivosDoZip)));
 
         var zip = Compactar(arquivosDoZip, agora);
-        var chave = $"pacotes-contador/{org:N}/{pedido.Id:N}.zip";
+        // One key per attempt: two instances preparing the same request never overwrite each other's file (the hash saved is of the file saved).
+        var chave = $"pacotes-contador/{org:N}/{pedido.Id:N}-{EntityId.New().Value:N}.zip";
         await arquivos.GravarAsync(org, chave, zip, cancellationToken);
         try
         {
-            await unitOfWork.ExecuteAsync(
+            var concluido = await unitOfWork.ExecuteAsync(
                 unidade,
                 async ct =>
                 {
-                    await store.ConcluirAsync(org, pedido.Id, chave, zip.Length, RegrasDoPacoteDoContador.Sha256(zip), arquivosDoZip.Count, agora, agora + RegrasDoPacoteDoContador.Validade, ct);
+                    if (!await store.ConcluirAsync(org, pedido.Id, chave, zip.Length, RegrasDoPacoteDoContador.Sha256(zip), arquivosDoZip.Count, agora, agora + RegrasDoPacoteDoContador.Validade, ct))
+                    {
+                        return false;
+                    }
+
                     await avisos.PublicarAsync(
                         unidade,
                         new PedidoDeAviso(TiposDoAviso.PacoteDoContadorPronto, $"pacote-contador:{pedido.Id:D}", unidade.UnitId, "Seu pacote do contador está pronto", $"O pacote de {RegrasDoPacoteDoContador.Rotulo(pedido.Mes)} está pronto e fica disponível por 7 dias.", $"/financeiro?pacote={pedido.Id:D}", pedido.UsuarioId),
@@ -360,6 +366,10 @@ public sealed class GestaoDoPacoteDoContador(
                     return true;
                 },
                 cancellationToken);
+            if (!concluido)
+            {
+                await arquivos.ApagarAsync(chave, cancellationToken);
+            }
         }
         catch
         {

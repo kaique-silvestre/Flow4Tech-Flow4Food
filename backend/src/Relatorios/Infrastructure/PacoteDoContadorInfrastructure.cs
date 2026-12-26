@@ -59,12 +59,12 @@ public sealed class PostgresPacotesStore : IPacotesStore
         return linhas.Select(Mapa).SingleOrDefault();
     }
 
-    public async Task<PacoteDoContador?> AcharIgualAsync(Guid organizationId, Guid usuarioId, DateOnly mes, IReadOnlyList<Guid> unidades, DateTimeOffset agora, CancellationToken cancellationToken)
+    public async Task<PacoteDoContador?> AcharPendenteAsync(Guid organizationId, Guid usuarioId, DateOnly mes, IReadOnlyList<Guid> unidades, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unidades);
         await using var context = Contexto(organizationId);
         var json = JsonSerializer.Serialize(unidades);
-        var linhas = await context.Database.SqlQuery<LinhaDePacote>($"SELECT id AS \"Id\", unidade_id AS \"UnidadeId\", usuario_id AS \"UsuarioId\", sessao_id AS \"SessaoId\", mes AS \"Mes\", unidades::text AS \"Unidades\", estado AS \"Estado\", criado_em AS \"CriadoEm\", pronto_em AS \"ProntoEm\", expira_em AS \"ExpiraEm\", chave_fria AS \"ChaveFria\", tamanho_bytes AS \"TamanhoBytes\", sha256 AS \"Sha256\", arquivos AS \"Arquivos\" FROM pacotes_contador WHERE usuario_id = {usuarioId} AND mes = {mes} AND unidades = {json}::jsonb AND estado IN ('pendente', 'pronto') AND (expira_em IS NULL OR expira_em > {agora}) ORDER BY criado_em DESC LIMIT 1").ToListAsync(cancellationToken);
+        var linhas = await context.Database.SqlQuery<LinhaDePacote>($"SELECT id AS \"Id\", unidade_id AS \"UnidadeId\", usuario_id AS \"UsuarioId\", sessao_id AS \"SessaoId\", mes AS \"Mes\", unidades::text AS \"Unidades\", estado AS \"Estado\", criado_em AS \"CriadoEm\", pronto_em AS \"ProntoEm\", expira_em AS \"ExpiraEm\", chave_fria AS \"ChaveFria\", tamanho_bytes AS \"TamanhoBytes\", sha256 AS \"Sha256\", arquivos AS \"Arquivos\" FROM pacotes_contador WHERE usuario_id = {usuarioId} AND mes = {mes} AND unidades = {json}::jsonb AND estado = 'pendente' ORDER BY criado_em DESC LIMIT 1").ToListAsync(cancellationToken);
         return linhas.Select(Mapa).SingleOrDefault();
     }
 
@@ -86,12 +86,12 @@ public sealed class PostgresPacotesStore : IPacotesStore
         return [.. (await context.Database.SqlQuery<LinhaDePacote>($"SELECT id AS \"Id\", unidade_id AS \"UnidadeId\", usuario_id AS \"UsuarioId\", sessao_id AS \"SessaoId\", mes AS \"Mes\", unidades::text AS \"Unidades\", estado AS \"Estado\", criado_em AS \"CriadoEm\", pronto_em AS \"ProntoEm\", expira_em AS \"ExpiraEm\", chave_fria AS \"ChaveFria\", tamanho_bytes AS \"TamanhoBytes\", sha256 AS \"Sha256\", arquivos AS \"Arquivos\" FROM pacotes_contador WHERE estado = 'pronto' AND expira_em <= {agora} ORDER BY expira_em, id").ToListAsync(cancellationToken)).Select(Mapa)];
     }
 
-    public async Task ConcluirAsync(Guid organizationId, Guid id, string chaveFria, long tamanhoBytes, string sha256, int arquivos, DateTimeOffset prontoEm, DateTimeOffset expiraEm, CancellationToken cancellationToken)
+    public async Task<bool> ConcluirAsync(Guid organizationId, Guid id, string chaveFria, long tamanhoBytes, string sha256, int arquivos, DateTimeOffset prontoEm, DateTimeOffset expiraEm, CancellationToken cancellationToken)
     {
         await using var context = Contexto(organizationId);
-        _ = await context.Database.ExecuteSqlAsync(
+        return await context.Database.ExecuteSqlAsync(
             $"UPDATE pacotes_contador SET estado = 'pronto', chave_fria = {chaveFria}, tamanho_bytes = {tamanhoBytes}, sha256 = {sha256}, arquivos = {arquivos}, pronto_em = {prontoEm}, expira_em = {expiraEm} WHERE id = {id} AND estado = 'pendente'",
-            cancellationToken);
+            cancellationToken) == 1;
     }
 
     public async Task FalharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)

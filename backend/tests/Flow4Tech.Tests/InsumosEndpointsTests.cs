@@ -474,9 +474,14 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
                     ["Flow4Tech:Tokens:AppKey"] = Key,
                     ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
                     ["Flow4Tech:Outbox:IntervaloSegundos"] = intervalo,
-                    ["COLD_STORAGE_MASTER_KEY"] = frio ? Convert.ToBase64String(new byte[32]) : null,
-                    ["COLD_STORAGE_DIR"] = frio ? Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")) : null,
                 }));
+            if (frio)
+            {
+                // A host setting, not app configuration: Program.cs decides on the cold layer while it registers the services. The background round is off, so only the test prepares the packages.
+                builder.UseSetting("COLD_STORAGE_MASTER_KEY", Convert.ToBase64String(new byte[32]));
+                builder.UseSetting("COLD_STORAGE_DIR", Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")));
+                builder.UseSetting("Flow4Tech:Relatorios:PacoteDoContadorSegundos", "0");
+            }
         }
     }
 }

@@ -229,6 +229,9 @@ public sealed partial class InsumosEndpointsTests
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, HttpMethod.Post, Pacotes, t.Dono, new { mes, unidadeIds = new[] { Guid.CreateVersion7() } })).StatusCode);
 
         // Without relatorio:ver-custos the package comes without the CMV file, and says so.
+        // A ready package does not hold the next request back: the books may have changed since.
+        Assert.NotEqual(soA.Id, (await PedirPacoteAsync(client, t.Dono, mes)).Id);
+
         var semCusto = await PedirPacoteAsync(client, leitor, mes);
         await ProcessarPacotesAsync(api);
         var zipSemCusto = await AbrirZipAsync(await BaixarPacoteAsync(client, leitor, semCusto.Id));
@@ -246,5 +249,22 @@ public sealed partial class InsumosEndpointsTests
         Assert.Equal("expirado", (await RcmAsync<PcPacote>(client, t.Dono, $"{Pacotes}/{soA.Id:D}")).Estado);
         Assert.Equal(HttpStatusCode.Gone, (await SendAsync(client, HttpMethod.Get, $"{Pacotes}/{soA.Id:D}/arquivo", t.Dono)).StatusCode);
         Assert.Equal(3, await ContarLinhasAsync("auditoria_registros WHERE acao = 'financeiro:exportar'"));
+    }
+
+    [Fact]
+    public async Task Two_instances_preparing_the_same_request_leave_one_valid_file_and_one_notice()
+    {
+        await using var api = new Api(_appConnection, "1", frio: true);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var hoje = DateOnly.Parse((await RcmAsync<DreCompleto>(client, t.Dono, Dre)).Atual.De, CultureInfo.InvariantCulture);
+        var pedido = await PedirPacoteAsync(client, t.Dono, DiaTexto(new DateOnly(hoje.Year, hoje.Month, 1)));
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => ProcessarPacotesAsync(api))));
+
+        var pronto = await RcmAsync<PcPacote>(client, t.Dono, $"{Pacotes}/{pedido.Id:D}");
+        Assert.Equal("pronto", pronto.Estado);
+        Assert.Equal(pronto.Sha256, Convert.ToHexStringLower(SHA256.HashData(await BaixarPacoteAsync(client, t.Dono, pedido.Id))));
+        Assert.Equal(1, await ContarLinhasAsync("avisos WHERE tipo = 'pacote-contador-pronto'"));
     }
 }
