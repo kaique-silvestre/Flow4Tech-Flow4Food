@@ -1,7 +1,7 @@
 import { Button } from "@flow4tech/design-system";
 import type { ReactNode } from "react";
 
-/** The product mark (the glyph of the app icon) and its name, on the entry panel. */
+/** The product mark (the glyph of the app icon) and its name, above every entry form. */
 export function EntryBrand() {
   return (
     <div className="entry-brand">

@@ -1,4 +1,4 @@
-import { Button, Notice, TextField } from "@flow4tech/design-system";
+import { Button, Icon, Notice, TextField } from "@flow4tech/design-system";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -85,6 +85,7 @@ export function TrocarSenhaPage() {
       {aviso ? <Notice tone="error">{aviso}</Notice> : null}
       <TextField
         label="Senha provisória"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="current-password"
         error={form.formState.errors.senhaAtual?.message}
@@ -92,6 +93,7 @@ export function TrocarSenhaPage() {
       />
       <TextField
         label="Nova senha"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="new-password"
         hint={`Pelo menos ${SENHA_MINIMO} caracteres. Pode ser uma frase.`}
@@ -100,6 +102,7 @@ export function TrocarSenhaPage() {
       />
       <TextField
         label="Repita a nova senha"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="new-password"
         error={form.formState.errors.confirmacao?.message}

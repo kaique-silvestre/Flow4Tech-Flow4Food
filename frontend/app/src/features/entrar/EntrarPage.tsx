@@ -1,4 +1,4 @@
-import { Button, Notice, TextField } from "@flow4tech/design-system";
+import { Button, Icon, Notice, TextField } from "@flow4tech/design-system";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -130,6 +130,8 @@ export function EntrarPage() {
 
       <TextField
         label="Usuário ou e-mail"
+        leading={<Icon name="user" />}
+        placeholder="Seu usuário ou e-mail"
         autoComplete="username"
         autoCapitalize="none"
         autoCorrect="off"
@@ -142,6 +144,7 @@ export function EntrarPage() {
       {precisaOrganizacao ? (
         <TextField
           label="Código da organização"
+          leading={<Icon name="building" />}
           hint="Informado pelo responsável. Fica salvo neste aparelho."
           autoComplete="organization"
           autoCapitalize="none"
@@ -153,13 +156,21 @@ export function EntrarPage() {
       ) : null}
       <TextField
         label="Senha"
+        leading={<Icon name="lock" />}
+        placeholder="Sua senha"
         type={mostrar ? "text" : "password"}
         autoComplete="current-password"
         disabled={bloqueado}
         error={form.formState.errors.senha?.message}
         trailing={
-          <button type="button" aria-pressed={mostrar} onClick={() => setMostrar((v) => !v)}>
-            {mostrar ? "Ocultar" : "Mostrar"}
+          <button
+            type="button"
+            aria-label={mostrar ? "Ocultar" : "Mostrar"}
+            title={mostrar ? "Ocultar senha" : "Mostrar senha"}
+            aria-pressed={mostrar}
+            onClick={() => setMostrar((v) => !v)}
+          >
+            <Icon name={mostrar ? "eye-off" : "eye"} />
           </button>
         }
         {...form.register("senha")}

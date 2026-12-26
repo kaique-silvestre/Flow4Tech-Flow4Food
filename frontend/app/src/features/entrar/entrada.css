@@ -1,9 +1,8 @@
-/* Sign-in, password change, unit choice: the brand panel and the form (F4-0336). The panel is a band on top under 1000px and the left half from there up.
-   Its blue is one value in both themes, so the entry looks the same day and night; the form follows the theme. */
+/* Sign-in, password change, unit choice (F4-0336): a laid table seen from above beside the form. Under 1000px the table is a band on top.
+   The tablecloth is one blue in both themes; the form follows the theme. */
 .entry-shell {
-  --entry-panel: oklch(0.39 0.15 263);
-  --entry-panel-ink: oklch(1 0 0);
-  --entry-panel-line: oklch(0.72 0.09 263);
+  --entry-cloth: oklch(0.39 0.15 263);
+  --entry-check: oklch(1 0 0 / 0.045);
 
   display: grid;
   grid-template-rows: auto 1fr;
@@ -12,73 +11,19 @@
 }
 
 .entry-panel {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  height: calc(148px + env(safe-area-inset-top));
-  padding: 0 24px 20px;
+  height: calc(176px + env(safe-area-inset-top));
   overflow: hidden;
-  background: var(--entry-panel);
-  color: var(--entry-panel-ink);
+  background:
+    repeating-linear-gradient(90deg, var(--entry-check) 0 36px, transparent 36px 72px),
+    repeating-linear-gradient(var(--entry-check) 0 36px, transparent 36px 72px), var(--entry-cloth);
 }
 
-.entry-brand {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: var(--f4-track-name);
-}
-
-.entry-mark {
-  flex: none;
-  width: 40px;
-  height: 40px;
-}
-
-.entry-mark rect {
-  fill: var(--entry-panel-ink);
-}
-
-.entry-mark path {
-  fill: var(--entry-panel);
-}
-
-/* On the band the drawing starts after the name and runs off the right edge; `top` lands on whole rows of tables. */
-.entry-plan {
-  position: absolute;
-  top: -208px;
-  left: 232px;
-  width: 400px;
-  fill: none;
-  stroke: var(--entry-panel-line);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.entry-plan-wall {
-  stroke-width: 5;
-}
-
-.entry-plan text {
-  fill: var(--entry-panel-ink);
-  stroke: none;
-  font-size: 20px;
-  font-weight: 600;
-  text-anchor: middle;
-}
-
-.entry-plan [data-ocupada="true"] .entry-plan-top {
-  fill: var(--entry-panel-ink);
-  stroke: var(--entry-panel-ink);
-}
-
-.entry-plan [data-ocupada="true"] text {
-  fill: var(--entry-panel);
+.entry-table {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
 }
 
 .entry-pitch {
@@ -89,36 +34,56 @@
   display: grid;
   align-content: start;
   justify-items: center;
-  padding: 32px 24px calc(40px + env(safe-area-inset-bottom));
+  padding: 28px 24px calc(40px + env(safe-area-inset-bottom));
 }
 
+.entry-brand,
 .entry-form {
-  width: min(400px, 100%);
+  width: min(384px, 100%);
+}
+
+.entry-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: var(--f4-track-name);
+}
+
+.entry-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.entry-mark rect {
+  fill: var(--f4-accent);
+}
+
+.entry-mark path {
+  fill: var(--f4-accent-ink);
 }
 
 /* A phone lying down keeps the height for the form. */
 @media (max-height: 480px) and (max-width: 999.98px) {
   .entry-panel {
-    height: 72px;
-    padding-bottom: 16px;
+    height: 64px;
   }
 }
 
 @media (min-width: 500px) and (max-width: 999.98px) and (min-height: 480.02px) {
   .entry-panel {
-    height: 300px;
-    padding: 0 40px 36px;
+    height: 380px;
   }
 
-  .entry-plan {
-    top: -130px;
-    right: 0;
-    left: auto;
-    width: 480px;
+  .entry-table {
+    object-position: 50% 55%;
   }
 
   .entry-main {
-    padding-top: 64px;
+    padding-top: 56px;
   }
 }
 
@@ -129,25 +94,27 @@
   }
 
   .entry-panel {
+    position: sticky;
+    top: 0;
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 32px;
-    height: auto;
-    padding: 40px 48px 48px;
+    box-sizing: border-box;
+    height: 100dvh;
+    padding-bottom: 48px;
   }
 
-  .entry-plan {
-    position: static;
+  .entry-table {
     flex: 1;
-    width: 100%;
     min-height: 0;
     height: 0;
+    object-position: 50% 100%;
   }
 
   .entry-pitch {
     display: block;
-    max-width: 18ch;
-    margin: 0;
+    max-width: 20ch;
+    margin: 24px 48px 0;
+    color: oklch(1 0 0);
     font-size: 2rem;
     font-weight: 600;
     line-height: 1.15;
@@ -158,6 +125,10 @@
   .entry-main {
     align-content: center;
     padding: 48px;
+  }
+
+  .entry-brand {
+    margin-bottom: 40px;
   }
 }
 
@@ -202,7 +173,7 @@
 }
 
 .entry-form .f4-input {
-  min-height: 48px;
+  min-height: 50px;
   padding: 0 14px;
   border-color: var(--f4-ink-faint);
   border-radius: var(--f4-radius-sm);
@@ -216,6 +187,38 @@
   .entry-form .f4-input {
     font-size: 0.9375rem;
   }
+}
+
+/* The leading icon and the eye sit in the field: the text starts and ends clear of them. */
+.entry-form .f4-field-leading {
+  left: 14px;
+}
+
+.entry-form .f4-field-control:has(.f4-field-leading) .f4-input {
+  padding-left: 46px;
+}
+
+.entry-form .f4-field-control:has(.f4-field-trailing) .f4-input {
+  padding-right: 52px;
+}
+
+.entry-form .f4-field-trailing button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  color: var(--f4-ink-muted);
+}
+
+@media (hover: hover) {
+  .entry-form .f4-field-trailing button:hover {
+    color: var(--f4-ink);
+  }
+}
+
+.entry-form .f4-field-control:focus-within .f4-field-leading {
+  color: var(--f4-accent);
 }
 
 .entry-form .f4-input:focus-visible {
