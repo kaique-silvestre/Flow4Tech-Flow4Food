@@ -2804,6 +2804,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/tempos-da-cozinha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTemposDaCozinha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/exportar": {
         parameters: {
             query?: never;
@@ -8286,6 +8302,14 @@ export interface components {
             /** Format: int64 */
             esperadoCentavos: null | number | string;
         };
+        EstatisticaDeTempo: {
+            /** Format: int32 */
+            medidos: number | string;
+            /** Format: int64 */
+            mediaSegundos: number | string;
+            /** Format: int64 */
+            p90Segundos: number | string;
+        };
         EstenderHojeRequest: {
             fecha: null | string;
             motivo: null | string;
@@ -11024,6 +11048,23 @@ export interface components {
             /** Format: int64 */
             totalCentavos: number | string;
         };
+        ResumoDeTempos: {
+            /** Format: int32 */
+            pedidos: number | string;
+            /** Format: int32 */
+            itens: number | string;
+            /** Format: int32 */
+            semPronto: number | string;
+            espera: null | components["schemas"]["EstatisticaDeTempo"];
+            preparo: null | components["schemas"]["EstatisticaDeTempo"];
+            entrega: null | components["schemas"]["EstatisticaDeTempo"];
+            /** Format: int32 */
+            avaliados: number | string;
+            /** Format: int32 */
+            noAlvo: number | string;
+            /** Format: int64 */
+            noAlvoPontosBase: null | number | string;
+        };
         ResumoDoDia: {
             /** Format: date */
             dia: string;
@@ -11253,6 +11294,36 @@ export interface components {
         };
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
+        };
+        TemposDaCozinha: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: uuid */
+            unidadeId: string;
+            alvosMinutos: (number | string)[];
+            total: components["schemas"]["ResumoDeTempos"];
+            pracas: components["schemas"]["TemposDaPraca"][];
+            produtos: components["schemas"]["TemposDoProduto"][];
+            horas: components["schemas"]["TemposDaHora"][];
+        };
+        TemposDaHora: {
+            /** Format: int32 */
+            hora: number | string;
+            tempos: components["schemas"]["ResumoDeTempos"];
+        };
+        TemposDaPraca: {
+            /** Format: uuid */
+            pracaId: null | string;
+            nome: null | string;
+            tempos: components["schemas"]["ResumoDeTempos"];
+        };
+        TemposDoProduto: {
+            /** Format: uuid */
+            produtoId: string;
+            nome: string;
+            tempos: components["schemas"]["ResumoDeTempos"];
         };
         TipoDeAvisoDto: {
             chave: string;
@@ -22297,6 +22368,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PicoDeVendasDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTemposDaCozinha: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemposDaCozinha"];
                 };
             };
             /** @description Bad Request */

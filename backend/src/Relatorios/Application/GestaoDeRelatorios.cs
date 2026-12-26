@@ -773,4 +773,7 @@ public static class RelatoriosExportaveis
     public const string VendasPorProduto = "vendas-por-produto";
 
     public const string PicoDeVendas = "pico-de-vendas";
+
+    /// <summary>Exported by <see cref="GestaoDosTemposDaCozinha"/>, which asks for its own permission.</summary>
+    public const string TemposDaCozinha = "tempos-da-cozinha";
 }

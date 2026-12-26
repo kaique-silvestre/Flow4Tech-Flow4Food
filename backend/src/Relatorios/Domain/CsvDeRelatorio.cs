@@ -27,6 +27,9 @@ public static class CsvDeRelatorio
     /// <summary>Basis points as a percentage with a comma (<c>2500</c> is <c>25,00</c>).</summary>
     public static string Percentual(long pontosBase) => Fracao(pontosBase);
 
+    /// <summary>Seconds as minutes with two decimals and a comma (<c>90</c> is <c>1,50</c>).</summary>
+    public static string Minutos(long segundos) => Fracao((long)Math.Round(segundos * 100m / 60, MidpointRounding.AwayFromZero));
+
     public static string Numero(long valor) => valor.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The document: a byte order mark (so the spreadsheet reads UTF-8), then one CRLF-ended line per row.</summary>

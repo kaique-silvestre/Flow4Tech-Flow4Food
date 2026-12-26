@@ -113,7 +113,7 @@ const doisDigitos = (n: number) => String(n).padStart(2, "0");
 const diaLocal = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
 
 /** The `de`/`ate` of a period ending today (this device's calendar). "Hoje" sends nothing: the server answers with its own operating day. */
-export function intervaloDoPeriodo(periodo: Periodo, agora: Date): { de?: string; ate?: string } {
+export function intervaloDoPeriodo(periodo: Periodo | "90", agora: Date): { de?: string; ate?: string } {
   if (periodo === "hoje") {
     return {};
   }
@@ -260,6 +260,20 @@ export const DIAS_DA_SEMANA = [
 /** `19` as "19h". */
 export function horaEmPalavras(hora: number | string): string {
   return `${Number(hora)}h`;
+}
+
+/** Seconds as "45 s", "2 min 30 s" or, from ten minutes on, only "14 min" (a second there says nothing). */
+export function duracaoEmPalavras(segundos: number | string): string {
+  const total = Number(segundos);
+  if (total < 60) {
+    return `${total} s`;
+  }
+
+  if (total >= 600) {
+    return `${Math.round(total / 60)} min`;
+  }
+
+  return total % 60 === 0 ? `${total / 60} min` : `${Math.floor(total / 60)} min ${total % 60} s`;
 }
 
 /** Where the figures of a period come from, as the report answers it (`origem` of each report). */

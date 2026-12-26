@@ -133,6 +133,8 @@ public static class CozinhaServices
         services.AddSingleton<IPracasStore, PostgresPracasStore>();
         services.AddSingleton<GestaoDePracas>();
         services.AddPreparo();
+        services.AddSingleton<ITemposDePreparoStore, PostgresTemposDePreparoStore>();
+        services.AddSingleton<IConsultaDeTemposDePreparo, ConsultaDeTemposDePreparo>();
         return services;
     }
 }

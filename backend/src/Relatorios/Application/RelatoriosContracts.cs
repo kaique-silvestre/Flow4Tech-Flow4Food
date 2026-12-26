@@ -32,6 +32,9 @@ public static class RelatoriosPermissions
 
     /// <summary>Compare the units of the organization side by side (F4-0307). Without it a report shows only the unit of the session.</summary>
     public const string VerTodasUnidades = "relatorio:ver-todas-unidades";
+
+    /// <summary>See how long the kitchen and the bar took (F4-0333). It shows no money.</summary>
+    public const string VerCozinha = "relatorio:ver-cozinha";
 }
 
 [AuditCatalog]
@@ -84,6 +87,9 @@ public interface IDiaDoRelatorio
 public interface IClassificadorDeDia
 {
     DateOnly DoInstante(DateTimeOffset at);
+
+    /// <summary>The unit's wall clock at the instant.</summary>
+    DateTime HoraLocal(DateTimeOffset at);
 }
 
 public sealed record FiltroDeVendas(DateOnly Dia, Guid UnidadeId, Guid? OperadorId, string? Metodo);

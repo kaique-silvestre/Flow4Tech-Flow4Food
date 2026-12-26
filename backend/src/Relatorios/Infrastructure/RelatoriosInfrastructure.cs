@@ -857,6 +857,7 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<ProjetorDeRelatorios>();
         services.AddSingleton<IReconstrutorDeRelatorios, ReconstrutorDeRelatorios>();
         services.AddSingleton<GestaoDeRelatorios>();
+        services.AddSingleton<GestaoDosTemposDaCozinha>();
         services.AddSingleton<ExportacaoDeVendasDoPeriodo>();
         services.TryAddSingleton<OpcoesDeExportacao>();
         services.AddSingleton<IListaExportavel, ContasAPagarExportaveis>();

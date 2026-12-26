@@ -148,6 +148,25 @@ export function useCmvPorProduto(i: Intervalo, enabled: boolean) {
   });
 }
 
+/** How long the kitchen and the bar took in the period, by station, hour and product. */
+export function useTemposDaCozinha(i: Intervalo) {
+  return useQuery({
+    queryKey: ["relatorios", "tempos-da-cozinha", i.de ?? "hoje", i.ate ?? "hoje"],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/tempos-da-cozinha", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("tempos-da-cozinha");
+      }
+
+      return data;
+    },
+  });
+}
+
 /** Sales of each waiter in the period, with the comparison against the previous one. */
 export function useVendasPorGarcom(i: Intervalo, f: FiltrosDeVendas, enabled: boolean) {
   return useQuery({
@@ -260,10 +279,10 @@ export function baixar(conteudo: Blob, response: Response, nomePadrao: string) {
   setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
 }
 
-export type RelatorioExportavel = "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas";
+export type RelatorioExportavel = "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas" | "tempos-da-cozinha";
 export type ResultadoDaExportacao = "ok" | "negado" | "falhou";
 
-/** Downloads the CSV of a sales report with the period and filters on the screen. Needs relatorio:exportar; the server audits it. */
+/** Downloads the CSV of a report with the period and filters on the screen. Needs relatorio:exportar; the server audits it. */
 export async function exportarRelatorio(
   relatorio: RelatorioExportavel,
   i: Intervalo,

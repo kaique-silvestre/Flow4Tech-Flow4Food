@@ -162,6 +162,7 @@ relatorio:exportar                    -                  -                  A   
 relatorio:importar-historico          -                  -                  -                  -                  -                  -                  A                  -
 relatorio:reconstruir                 -                  -                  -                  -                  -                  -                  A                  -
 relatorio:ver-caixa                   -                  -                  A                  -                  A                  -                  A                  -
+relatorio:ver-cozinha                 -                  -                  A                  -                  -                  -                  A                  -
 relatorio:ver-custos                  -                  -                  -                  -                  -                  -                  A                  -
 relatorio:ver-perdas                  -                  -                  A                  -                  A                  -                  A                  -
 relatorio:ver-resumo-do-dia           -                  -                  A                  -                  A                  -                  A                  -

@@ -154,6 +154,7 @@ relatorio:exportar
 relatorio:importar-historico
 relatorio:reconstruir
 relatorio:ver-caixa
+relatorio:ver-cozinha
 relatorio:ver-custos
 relatorio:ver-perdas
 relatorio:ver-resumo-do-dia
