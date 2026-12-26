@@ -1,6 +1,6 @@
 import type { components } from "@flow4tech/api-client";
 import { expect, test } from "@playwright/test";
-import { simularApi } from "./api-simulada";
+import { semAnimacao, simularApi } from "./api-simulada";
 import { axe, permitir, semRolagemLateral } from "./capturas";
 
 /** F4-0311: the new layers of the calendar and the organization's switches (layers and kinds of notice), with axe. The API is answered inside the browser. */
@@ -58,6 +58,8 @@ for (const tema of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Camadas e avisos" }).click();
     const folha = page.getByRole("dialog", { name: "Camadas e avisos no calendário" });
     await expect(folha.getByRole("switch", { name: "Lembrete do calendário" })).toBeChecked();
+    // The sheet fades in: measured half way, its button has too little contrast.
+    await semAnimacao(page);
     await semRolagemLateral(page);
     await axe(page);
   });
