@@ -162,6 +162,15 @@
   gap: var(--f4-space-2);
 }
 
+/* Five periods stay on one line on a phone. */
+@media (max-width: 480px) {
+  .relatorios-periodo .f4-seg button {
+    padding: 0 var(--f4-space-2);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
 /* A figure never breaks in the middle of its value. */
 .relatorios :is(.f4-num, .f4-stat-value, .f4-badge) {
   white-space: nowrap;

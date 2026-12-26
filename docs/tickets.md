@@ -357,7 +357,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | - | - | pendente |
 | F4-0331 | Impressoras, fila de impressão e estação no navegador | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0331-impressoras-e-estacao.md` | - | - | pendente |
 | F4-0332 | Cancelamento depois de enviado (Ciente) e reenvio à praça | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0332-cancelamento-e-reenvio.md` | - | - | pendente |
-| F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | - | - | pendente |
+| F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | `claude/project-thread-siwg75` | - | done |
 | F4-0334 | Critério de saída e fechamento da Fase 9 | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0334-fechamento-da-fase.md` | - | - | pendente |
 | F4-0335 | Worktrees dos agentes dentro do projeto (`.claude/worktrees/F4-NNNN`); o orquestrador apontava para um script inexistente e criava pastas irmãs | governanca | - | - | `dev-v2` | - | done |
 | F4-0336 | Tela de login redesenhada: mesa servida vista de cima e formulário sem cartão, com ícones nos campos (vale também para troca de senha e escolha de unidade) | governanca | - | - | `claude/project-thread-oouyab` | - | feito |

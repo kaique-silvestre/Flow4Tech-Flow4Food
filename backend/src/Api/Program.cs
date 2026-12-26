@@ -159,6 +159,7 @@ builder.Services.AddCompras();
 builder.Services.AddEquipe();
 builder.Services.AddSingleton<IEntregaDoResumo, EntregaDoResumoPorEmail>();
 builder.Services.AddSingleton<IDiaDoRelatorio, DiaOperacionalDaUnidade>();
+builder.Services.AddSingleton<IMudancasDoTempoAlvo, DiaOperacionalDaUnidade>();
 builder.Services.AddSingleton<ConsultasDosRelatorios>();
 builder.Services.AddSingleton<ICategoriasDoRelatorio>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
 builder.Services.AddSingleton<INomesDeContas>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());

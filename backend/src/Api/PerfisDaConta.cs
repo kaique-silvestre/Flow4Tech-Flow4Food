@@ -251,7 +251,7 @@ internal sealed class ConsultasDosRelatorios(ICardapioStore cardapio, IContaStor
 }
 
 /// <summary>Adapts the operating-day resolver (Permissoes) to the port Comandas declares, so display numbers restart with the unit's operating day without Comandas referencing Permissoes.</summary>
-internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda, ISettings settings, IConfiguracoesStore versoes) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio
+internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, AgendaDaUnidade agenda, ISettings settings, IConfiguracoesStore versoes) : IDiaOperacional, IDiaDeValidade, IDiaDoRelatorio, IMudancasDoTempoAlvo
 {
     Task<DateOnly> IDiaDeValidade.HojeAsync(OrganizationContext organization, CancellationToken cancellationToken) => AtualAsync(organization, cancellationToken);
 
@@ -269,19 +269,7 @@ internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, Ag
 
         // The rule in force at the start, plus the rule that starts at each version of the zone or the rollover (organization or unit layer) that takes effect inside the window.
         var inicios = new SortedSet<DateTimeOffset> { desde };
-        foreach (var chave in new[] { OrganizacaoSettings.FusoHorario.Key, OrganizacaoSettings.ViradaDoDia.Key })
-        {
-            foreach (var escopo in unidade is null ? [(Guid?)null] : new Guid?[] { null, unidade })
-            {
-                foreach (var versao in await versoes.HistoricoAsync(org, chave, escopo, cancellationToken))
-                {
-                    if (versao.VigenteAPartirDe > desde && versao.VigenteAPartirDe < ate)
-                    {
-                        inicios.Add(versao.VigenteAPartirDe);
-                    }
-                }
-            }
-        }
+        inicios.UnionWith(await MudancasAsync(org, unidade, [OrganizacaoSettings.FusoHorario.Key, OrganizacaoSettings.ViradaDoDia.Key], desde, ate, cancellationToken));
 
         List<(DateTimeOffset Inicio, TimeZoneInfo Fuso, TimeOnly Virada)> regras = [];
         foreach (var inicio in inicios)
@@ -294,6 +282,24 @@ internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, Ag
         return new ClassificadorDeDiaPorRegras(regras);
     }
 
+    async Task<IReadOnlyCollection<DateTimeOffset>> IMudancasDoTempoAlvo.NoIntervaloAsync(OrganizationContext organization, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken) =>
+        await MudancasAsync(organization.OrganizationId, organization.UnitId == Guid.Empty ? null : organization.UnitId, [CozinhaSettings.TempoAlvoMinutos.Key], desde, ate, cancellationToken);
+
+    /// <summary>When a version of any of the options, of the organization or of the unit, takes effect inside the window.</summary>
+    private async Task<HashSet<DateTimeOffset>> MudancasAsync(Guid org, Guid? unidade, string[] chaves, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken)
+    {
+        HashSet<DateTimeOffset> mudancas = [];
+        foreach (var chave in chaves)
+        {
+            foreach (var escopo in unidade is null ? [(Guid?)null] : new Guid?[] { null, unidade })
+            {
+                mudancas.UnionWith((await versoes.HistoricoAsync(org, chave, escopo, cancellationToken)).Select(v => v.VigenteAPartirDe).Where(v => v > desde && v < ate));
+            }
+        }
+
+        return mudancas;
+    }
+
     public Task<DateOnly> AtualAsync(OrganizationContext organization, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(organization);
@@ -304,7 +310,11 @@ internal sealed class DiaOperacionalDaUnidade(IOperatingDayResolver resolver, Ag
 /// <summary>Places an instant on its operating day by the zone and rollover that were in force at it (no read: the rules were fetched once for the whole window).</summary>
 internal sealed class ClassificadorDeDiaPorRegras(IReadOnlyList<(DateTimeOffset Inicio, TimeZoneInfo Fuso, TimeOnly Virada)> regras) : IClassificadorDeDia
 {
-    public DateOnly DoInstante(DateTimeOffset at)
+    public DateOnly DoInstante(DateTimeOffset at) => AgendaDeFuncionamento.DiaOperacional(HoraLocal(at), RegraEm(at).Virada);
+
+    public DateTime HoraLocal(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, RegraEm(at).Fuso).DateTime;
+
+    private (DateTimeOffset Inicio, TimeZoneInfo Fuso, TimeOnly Virada) RegraEm(DateTimeOffset at)
     {
         var regra = regras[0];
         foreach (var r in regras)
@@ -315,7 +325,7 @@ internal sealed class ClassificadorDeDiaPorRegras(IReadOnlyList<(DateTimeOffset 
             }
         }
 
-        return AgendaDeFuncionamento.DiaOperacional(TimeZoneInfo.ConvertTime(at, regra.Fuso).DateTime, regra.Virada);
+        return regra;
     }
 }
 

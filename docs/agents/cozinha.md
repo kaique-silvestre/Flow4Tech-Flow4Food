@@ -1,6 +1,6 @@
 # Cozinha e bar (módulo `Cozinha`, S-11)
 
-Aresta `Cozinha -> Comandas, Cardapio, Notificacoes`. Decisões da fila: ADR-039.
+Aresta `Cozinha -> Comandas, Cardapio, Notificacoes`. Decisões da fila: ADR-039. `Relatorios -> Cozinha` só para os tempos.
 
 - **Praças e destino** (F4-0324, migração 0710): ver "Praças da cozinha" em `salao.md`.
 - **Fila de preparo** (F4-0325, migração 0720): `FilaDePreparo.ReconciliarAsync` é o único caminho que cria ou muda item a partir da comanda, chamado por `ConsumidorDaCozinha` (um por tipo de evento, dentro da transação do despachante). Consumidor novo não aplica diferença: chama a reconciliação. A regra é pura (`ReconciliacaoDePreparo` em `Domain/Preparo.cs`).
@@ -11,3 +11,4 @@ Aresta `Cozinha -> Comandas, Cardapio, Notificacoes`. Decisões da fila: ADR-039
 - **Preferências do aparelho** (F4-0327, `localStorage`): `f4t-cozinha-praca`, `f4t-cozinha-visao` (quadro ou por comanda, `PorComanda.tsx`), `f4t-cozinha-monitor` (tela cheia, `monitor.ts`) e `f4t-cozinha-som` (`som.ts`). A página fica muda até o primeiro toque: regra do navegador.
 - **Perfil modelo** "Cozinha e bar" (`cozinha`), coluna K da matriz 02d: vê a fila e o estoque que usa; não vê comanda, preço nem caixa.
 - **Testes**: `PreparoRulesTests` e `CicloDoItemRulesTests` (regras), `EtapasDoPreparoEndpointsTests` (etapas) e `FilaDePreparoEndpointsTests` (caminho real do outbox; `EntregarParaACozinhaAsync` espera a entrega mesmo com o despachante do host rodando).
+- **Relatório de tempos** (F4-0333, migração 0800 = índice; `relatorio:ver-cozinha`, dono e gerente): `GET /relatorios/tempos-da-cozinha?de&ate` (dias operacionais, até 92) e o CSV em `/relatorios/exportar?relatorio=tempos-da-cozinha`. `Relatorios` lê só o contrato `IConsultaDeTemposDePreparo` da cozinha; a estatística é pura (`RegrasDeTemposDaCozinha`). Preparo conta do envio até o pronto. "No alvo" conta pedidos (o último item decide, e só com todos prontos); por produto, itens. Vale o tempo-alvo em vigor quando o pedido foi enviado. Cancelado e recusado ficam fora; item sem "pronto" é contado à parte (`SemPronto`). Testes: `TemposDaCozinhaRulesTests` e `TemposDaCozinhaEndpointsTests`.

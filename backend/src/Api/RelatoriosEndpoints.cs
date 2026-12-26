@@ -365,10 +365,28 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-        // The CSV of a sales report (relatorio: vendas-por-garcom, vendas-por-produto or pico-de-vendas), with the filters of the report. Needs relatorio:exportar and the permission to see the report; audited.
-        app.MapGet("/relatorios/exportar", async (string? relatorio, DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, string? ordem, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+        // How long the kitchen and the bar took, by station, hour and product, for up to 92 operating days (F4-0333). No money in it.
+        app.MapGet("/relatorios/tempos-da-cozinha", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDosTemposDaCozinha gestao, CancellationToken cancellationToken) =>
             {
-                var r = await gestao.ExportarAsync(request, relatorio, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), ordem, cancellationToken);
+                var r = await gestao.LerAsync(request, de, ate, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(r.Relatorio!),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getTemposDaCozinha")
+            .RequireSession()
+            .RequirePermission(RelatoriosPermissions.VerCozinha)
+            .Produces<TemposDaCozinha>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        // The CSV of a report (relatorio: vendas-por-garcom, vendas-por-produto, pico-de-vendas or tempos-da-cozinha), with the filters of the report. Needs relatorio:exportar and the permission to see the report; audited.
+        app.MapGet("/relatorios/exportar", async (string? relatorio, DateOnly? de, DateOnly? ate, Guid? garcomId, string? metodo, Guid? categoriaId, string? ordem, RequestContextAccessor request, GestaoDeRelatorios gestao, GestaoDosTemposDaCozinha tempos, CancellationToken cancellationToken) =>
+            {
+                var r = relatorio == RelatoriosExportaveis.TemposDaCozinha ? await tempos.ExportarAsync(request, de, ate, cancellationToken) : await gestao.ExportarAsync(request, relatorio, new ConsultaDeVendas(de, ate, garcomId, metodo, categoriaId), ordem, cancellationToken);
                 return r.Resultado switch
                 {
                     ResultadoDoRelatorio.Ok => Results.File(Encoding.UTF8.GetBytes(r.Arquivo!.Conteudo), "text/csv; charset=utf-8", r.Arquivo.Nome),

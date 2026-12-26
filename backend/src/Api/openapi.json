@@ -11027,6 +11027,61 @@
         "x-permission": "relatorio:ver-vendas"
       }
     },
+    "/relatorios/tempos-da-cozinha": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getTemposDaCozinha",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemposDaCozinha"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:ver-cozinha"
+      }
+    },
     "/relatorios/exportar": {
       "get": {
         "tags": [
@@ -34025,6 +34080,40 @@
           }
         }
       },
+      "EstatisticaDeTempo": {
+        "required": [
+          "medidos",
+          "mediaSegundos",
+          "p90Segundos"
+        ],
+        "type": "object",
+        "properties": {
+          "medidos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mediaSegundos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "p90Segundos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "EstenderHojeRequest": {
         "required": [
           "fecha",
@@ -45243,6 +45332,101 @@
           }
         }
       },
+      "ResumoDeTempos": {
+        "required": [
+          "pedidos",
+          "itens",
+          "semPronto",
+          "espera",
+          "preparo",
+          "entrega",
+          "avaliados",
+          "noAlvo",
+          "noAlvoPontosBase"
+        ],
+        "type": "object",
+        "properties": {
+          "pedidos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "semPronto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "espera": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstatisticaDeTempo"
+              }
+            ]
+          },
+          "preparo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstatisticaDeTempo"
+              }
+            ]
+          },
+          "entrega": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EstatisticaDeTempo"
+              }
+            ]
+          },
+          "avaliados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "noAlvo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "noAlvoPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ResumoDoDia": {
         "required": [
           "dia",
@@ -46263,6 +46447,131 @@
             "items": {
               "$ref": "#/components/schemas/RegraDto"
             }
+          }
+        }
+      },
+      "TemposDaCozinha": {
+        "required": [
+          "de",
+          "ate",
+          "unidadeId",
+          "alvosMinutos",
+          "total",
+          "pracas",
+          "produtos",
+          "horas"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alvosMinutos": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/ResumoDeTempos"
+          },
+          "pracas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemposDaPraca"
+            }
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemposDoProduto"
+            }
+          },
+          "horas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemposDaHora"
+            }
+          }
+        }
+      },
+      "TemposDaHora": {
+        "required": [
+          "hora",
+          "tempos"
+        ],
+        "type": "object",
+        "properties": {
+          "hora": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tempos": {
+            "$ref": "#/components/schemas/ResumoDeTempos"
+          }
+        }
+      },
+      "TemposDaPraca": {
+        "required": [
+          "pracaId",
+          "nome",
+          "tempos"
+        ],
+        "type": "object",
+        "properties": {
+          "pracaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tempos": {
+            "$ref": "#/components/schemas/ResumoDeTempos"
+          }
+        }
+      },
+      "TemposDoProduto": {
+        "required": [
+          "produtoId",
+          "nome",
+          "tempos"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tempos": {
+            "$ref": "#/components/schemas/ResumoDeTempos"
           }
         }
       },

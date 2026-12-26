@@ -38,6 +38,7 @@ import { AbaDre } from "./AbaDre";
 import { AbaPeriodoLongo } from "./AbaPeriodoLongo";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
+import { AbaTempos } from "./AbaTempos";
 import { AbaUnidades } from "./AbaUnidades";
 import { AbaArquivo, OfertaDeRestauracao } from "./ArquivoDosMeses";
 import {
@@ -90,6 +91,7 @@ type Aba =
   | "pico"
   | "caixa"
   | "perdas"
+  | "tempos"
   | "cmv"
   | "custos"
   | "dre"
@@ -108,6 +110,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   pico: "Pico de vendas",
   caixa: "Caixa",
   perdas: "Perdas e cortesias",
+  tempos: "Tempos da cozinha",
   cmv: "CMV por produto",
   custos: "CMV teórico × real",
   dre: "DRE",
@@ -310,6 +313,7 @@ export function RelatoriosPage() {
       podeVer && "pico",
       podeCaixa && "caixa",
       podePerdas && "perdas",
+      permissoes.pode("relatorio:ver-cozinha") && "tempos",
       podeVer && "cmv",
       podeVer && podeCustos && "custos",
       podeDre && "dre",
@@ -427,6 +431,7 @@ export function RelatoriosPage() {
             pico: "Pico de vendas",
             caixa: "Fechamento de caixa",
             perdas: "Perdas e cortesias",
+            tempos: "Tempos da cozinha",
             cmv: "CMV por produto",
             custos: "CMV teórico × real por insumo",
             dre: "DRE gerencial",
@@ -711,6 +716,10 @@ export function RelatoriosPage() {
         <TabPanel value="perdas" className="relatorios-painel">
           {barraDePeriodo}
           <AbaPerdas consulta={perdas} nomes={nomes} lista={faixa !== "computador"} verCustos={podeCustos} />
+        </TabPanel>
+
+        <TabPanel value="tempos" className="relatorios-painel">
+          <AbaTempos lista={faixa !== "computador"} podeExportar={podeExportar} />
         </TabPanel>
 
         <TabPanel value="cmv" className="relatorios-painel">
