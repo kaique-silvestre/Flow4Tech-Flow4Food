@@ -21,7 +21,7 @@ export interface FiltroExportavel {
 }
 
 /** Downloads the bills list with the filters on screen (GET /exportacoes). */
-export async function exportarContas(formato: Formato, f: FiltroExportavel): Promise<Resultado> {
+async function exportarContas(formato: Formato, f: FiltroExportavel): Promise<Resultado> {
   try {
     const query = {
       lista: "contas-a-pagar",
