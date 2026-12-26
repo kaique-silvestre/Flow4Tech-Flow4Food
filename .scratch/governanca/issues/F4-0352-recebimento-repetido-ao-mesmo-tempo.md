@@ -10,7 +10,7 @@
 
 **tdd-scope:** a rota real de recebimento, com a primeira cópia gravada entre a conferência e a leitura do saldo da segunda
 
-**Status:** em revisao
+**Status:** done
 
 - [x] A repetição recebe 200 com o recibo gravado quando a primeira cópia quitou a conta, quitou a parte da divisão ou deixou saldo menor que o pedido
 - [x] Outro recebimento (ids novos) na mesma corrida continua recusado com o mesmo código
