@@ -11,7 +11,7 @@ namespace Flow4Tech.Infrastructure.Archive;
 /// <summary>How the routine runs. <see cref="Apagar"/> false = export and check only. The hot period is in months; the window is in UTC hours (start inclusive, end exclusive; start &gt; end wraps midnight).</summary>
 public sealed record ConfiguracaoDoArquivamento(TimeSpan Intervalo, int QuenteMeses, int JanelaInicioUtc, int JanelaFimUtc);
 
-/// <summary>One round: for each organization, one at a time, every month older than the hot period that is not archived yet, oldest first. A failure stops THAT organization (logged) and the next one goes on.</summary>
+/// <summary>One round: for each organization, one at a time, every month older than the hot period that is not archived yet, oldest first. A failure stops THAT organization (logged) and the next one goes on. Not even failing to list them throws: an exception out of the worker would stop the host (F4-0347).</summary>
 public sealed class RodadaDeArquivamento(ArquivamentoMensal arquivamento, SalesUnitsDatabase unidades, ITechnicalLog log, IClock clock)
 {
     public static bool NaJanela(int hora, int inicio, int fim) => inicio <= fim ? hora >= inicio && hora < fim : hora >= inicio || hora < fim;
@@ -21,7 +21,7 @@ public sealed class RodadaDeArquivamento(ArquivamentoMensal arquivamento, SalesU
     {
         var hoje = clock.UtcNow;
         var limite = new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-(quenteMeses + 1));
-        foreach (var organizacao in (await unidades.ListAsync(cancellationToken)).GroupBy(u => u.OrganizationId).Select(g => g.First()))
+        foreach (var organizacao in (await ListarAsync(cancellationToken)).DistinctBy(u => u.OrganizationId))
         {
             try
             {
@@ -46,6 +46,24 @@ public sealed class RodadaDeArquivamento(ArquivamentoMensal arquivamento, SalesU
             {
                 log.Write(LogSeverity.Error, "arquivamento.organizacao-falhou", new Dictionary<string, object?>(StringComparer.Ordinal) { ["OrganizacaoId"] = organizacao.OrganizationId, ["Erro"] = ex.GetType().Name });
             }
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "The database away while listing the organizations is logged and must not stop the host; the next round tries again.")]
+    private async Task<IReadOnlyList<OrganizationContext>> ListarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await unidades.ListAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            log.Write(LogSeverity.Error, "arquivamento.rodada-falhou", new Dictionary<string, object?>(StringComparer.Ordinal) { ["Erro"] = ex.GetType().Name });
+            return [];
         }
     }
 }

@@ -350,3 +350,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0338 | Calendário e outras listas com filtro não carregavam no servidor local: o proxy do Vite ignorava endereços da API com `?`; faltava também `/impersonacao` | governanca | - | - | `claude/project-thread-0f022l` | - | done |
 | F4-0339 | Menu lateral com um ícone por tela, nome ao passar o mouse no menu recolhido e perfil na barra superior | governanca | - | - | `dev-v2` | - | done |
 | F4-0340 | Teste aleatório da exportação reprovava texto válido com `;=` dentro de uma célula entre aspas e barrava o pre-push | governanca | - | - | `feat/F4-0319-restauracao-camada-fria` | - | feito |
+| F4-0347 | A rotina de arquivamento mensal derrubava o servidor quando o banco estava fora do ar ao listar as organizações | governanca | - | [F4-0347](../.scratch/governanca/issues/F4-0347-arquivamento-queda-do-banco.md) | `claude/project-thread-no3qk0` | - | done |
