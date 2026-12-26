@@ -138,6 +138,13 @@ provider =>
     var configuration = provider.GetRequiredService<IConfiguration>();
     var seconds = configuration.GetValue("Flow4Tech:Relatorios:AgregadosSegundos", 60);
     return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+},
+provider =>
+{
+    // The accountant package (F4-0316): the round that prepares the requested ZIPs and removes the expired ones runs every Flow4Tech:Relatorios:PacoteDoContadorSegundos seconds (default 30; 0 turns it off).
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Relatorios:PacoteDoContadorSegundos", 30);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
 // Low stock warnings (F4-0203): the reconciliation runs every Flow4Tech:Estoque:ReconciliacaoSegundos seconds (default 60; 0 turns it off).
 builder.Services.AddEstoque(provider =>
@@ -266,6 +273,7 @@ builder.Services.AddAvisoDeArquivamento(provider =>
 if (!string.IsNullOrWhiteSpace(builder.Configuration["COLD_STORAGE_MASTER_KEY"]) && !operatorConsole)
 {
     builder.Services.AddArmazenamentoFrio(builder.Configuration);
+    builder.Services.AddSingleton<IArquivoDoPacote, ArquivoDoPacoteNaCamadaFria>();
     builder.Services.AddSingleton<IGarantidorDeAgregadosDoMes, GarantidorDeAgregadosDoMes>();
     builder.Services.AddArquivamentoMensal(
         provider =>
@@ -408,6 +416,7 @@ app.MapEquipe();
 app.MapComissoes();
 app.MapRelatorios();
 app.MapRelatoriosAgregados();
+app.MapPacoteDoContador();
 app.MapDashboard();
 app.MapPainelAoVivo();
 app.MapResumoDoDia();

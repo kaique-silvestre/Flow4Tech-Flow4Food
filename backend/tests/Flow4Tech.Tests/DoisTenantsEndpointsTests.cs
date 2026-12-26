@@ -1563,6 +1563,8 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
                 ["ConnectionStrings:Platform"] = platformConnection,
                 ["Flow4Tech:Tokens:AppKey"] = Key,
                 ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
+                ["COLD_STORAGE_MASTER_KEY"] = Convert.ToBase64String(new byte[32]),
+                ["COLD_STORAGE_DIR"] = Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")),
             }));
         }
     }

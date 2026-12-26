@@ -34,13 +34,16 @@ export const destinoDoAviso = (link: string) =>
     ? `/gestao${link}`
     : link.startsWith("/importacao/")
       ? link.replace("/importacao/", "/gestao/importar/")
-      : link;
+      : link.startsWith("/financeiro?")
+        ? `/gestao${link}`
+        : link;
 
 const TIPOS: Readonly<Record<string, string>> = {
   "conta-pagar-vence-em-breve": "Conta a pagar perto do vencimento",
   "conta-pagar-vence-hoje": "Conta a pagar vence hoje",
   "conta-pagar-atrasada": "Conta a pagar atrasada",
   "relatorio-longo-pronto": "Relatório longo pronto",
+  "pacote-contador-pronto": "Pacote do contador pronto",
   "importacao-concluida": "Importação terminou",
   "arquivamento-proximo": "Mês será arquivado em breve",
 };

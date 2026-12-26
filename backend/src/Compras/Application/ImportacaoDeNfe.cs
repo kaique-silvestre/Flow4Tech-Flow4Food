@@ -33,7 +33,13 @@ public interface INotaStore
 public interface IArquivosDeNota
 {
     Task GuardarAsync(Guid organizationId, Guid notaId, byte[] conteudo, CancellationToken cancellationToken);
+
+    /// <summary>The original files of the active notes imported in [<paramref name="desde"/>, <paramref name="ate"/>) for purchases of the given units, oldest first (the accountant package, F4-0316).</summary>
+    Task<IReadOnlyList<NotaComArquivo>> DoPeriodoAsync(Guid organizationId, IReadOnlyList<Guid> unidades, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken);
 }
+
+/// <summary>An imported note with its file exactly as it arrived.</summary>
+public sealed record NotaComArquivo(Guid NotaId, string ChaveDeAcesso, long Numero, Guid UnidadeId, ReadOnlyMemory<byte> Conteudo);
 
 /// <summary>One note line with what the system suggests for it. <paramref name="CasadoPor"/>: lembrado, codigo-de-barras, nome or null.</summary>
 public sealed record SugestaoDaNota(ItemDaNota Item, Guid? InsumoId, decimal? Quantidade, string? Medida, string? CasadoPor, bool Ignorado);

@@ -184,6 +184,8 @@ financeiro:categoria-desativar
 financeiro:categoria-mover
 financeiro:categoria-reativar
 financeiro:categoria-renomear
+financeiro:exportar
+financeiro:pacote-solicitar
 fornecedor:alterar
 fornecedor:criar
 fornecedor:desfazer-importacao

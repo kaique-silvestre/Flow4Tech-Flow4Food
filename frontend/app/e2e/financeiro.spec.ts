@@ -312,6 +312,52 @@ for (const tamanho of tamanhos) {
         await foto(page, "categorias");
       });
 
+      test("accountant package: ask, follow and download (F4-0316)", async ({ page }) => {
+        await permitir(page, [...LEITURA, "financeiro:exportar", "relatorio:ver-todas-unidades"]);
+        await simular(page);
+        const pacote = (id: string, mes: string, estado: string) => ({
+          id,
+          mes,
+          unidades: ["u1", "u2"],
+          estado,
+          criadoEm: "2026-11-02T12:00:00Z",
+          prontoEm: null,
+          expiraEm: estado === "pronto" ? "2026-12-03T12:00:00Z" : null,
+          tamanhoBytes: null,
+          sha256: null,
+          arquivos: null,
+        });
+        await page.route(
+          (url) => url.pathname === "/unidades",
+          (route) =>
+            route.fulfill({
+              json: [
+                { id: "u1", nome: "Centro" },
+                { id: "u2", nome: "Filial com um nome bem comprido da praça central" },
+              ],
+            }),
+        );
+        await page.route(
+          (url) => url.pathname === "/financeiro/pacotes-contador",
+          (route) =>
+            route.fulfill({
+              json: {
+                pacotes: [
+                  pacote("p1", "2026-10-01", "pronto"),
+                  pacote("p2", "2026-09-01", "expirado"),
+                  pacote("p3", "2026-08-01", "falhou"),
+                ],
+              },
+            }),
+        );
+        await page.goto("/gestao/financeiro?pacote=p1");
+        await expect(page.getByRole("button", { name: "Baixar o pacote de outubro de 2026" })).toBeVisible();
+        await page.getByRole("button", { name: "Centro", exact: true }).click();
+        await semAnimacao(page);
+        await semRolagemLateral(page);
+        await axe(page);
+      });
+
       test("filters answer with a situation chip and the period", async ({ page }) => {
         await permitir(page, LEITURA);
         await simular(page);

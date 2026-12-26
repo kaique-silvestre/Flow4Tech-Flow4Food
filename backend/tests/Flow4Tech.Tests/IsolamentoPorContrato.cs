@@ -155,6 +155,7 @@ internal static class Recursos
         ["itens"] = "calendario",
         ["turnos"] = "turno",
         ["pedidos"] = "pedido-relatorio",
+        ["pacotes-contador"] = "pacote-contador",
         ["perfis"] = "perfil",
         ["widgets"] = "perfil",
         ["destinatarios"] = "conta",

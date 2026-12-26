@@ -462,7 +462,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
         public OrganizationContext Organization => organization;
     }
 
-    private sealed class Api(string connection, string? intervalo = "0") : WebApplicationFactory<Program>
+    private sealed class Api(string connection, string? intervalo = "0", bool frio = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -474,6 +474,8 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
                     ["Flow4Tech:Tokens:AppKey"] = Key,
                     ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
                     ["Flow4Tech:Outbox:IntervaloSegundos"] = intervalo,
+                    ["COLD_STORAGE_MASTER_KEY"] = frio ? Convert.ToBase64String(new byte[32]) : null,
+                    ["COLD_STORAGE_DIR"] = frio ? Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")) : null,
                 }));
         }
     }

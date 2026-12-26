@@ -40,6 +40,17 @@ public sealed class PostgresNotaStore : INotaStore, IArquivosDeNota
         await context.Database.ExecuteSqlAsync($"INSERT INTO compra_nota_arquivos (organizacao_id, nota_id, conteudo) VALUES ({organizationId}, {notaId}, {conteudo})", cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NotaComArquivo>> DoPeriodoAsync(Guid organizationId, IReadOnlyList<Guid> unidades, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unidades);
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = unidades.ToArray();
+        var linhas = await context.Database
+            .SqlQuery<LinhaComArquivo>($"SELECT n.id AS \"NotaId\", n.chave_acesso AS \"ChaveDeAcesso\", n.numero AS \"Numero\", c.unidade_id AS \"UnidadeId\", a.conteudo AS \"Conteudo\" FROM compra_notas n JOIN compras c ON c.organizacao_id = n.organizacao_id AND c.id = n.compra_id JOIN compra_nota_arquivos a ON a.organizacao_id = n.organizacao_id AND a.nota_id = n.id WHERE n.ativa AND c.unidade_id = ANY({ids}) AND n.importada_em >= {desde} AND n.importada_em < {ate} ORDER BY n.importada_em, n.id")
+            .ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new NotaComArquivo(l.NotaId, l.ChaveDeAcesso, l.Numero, l.UnidadeId, l.Conteudo))];
+    }
+
     public async Task<IReadOnlyDictionary<string, Casamento>> CasamentosAsync(Guid organizationId, Guid fornecedorId, CancellationToken cancellationToken)
     {
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
@@ -61,6 +72,8 @@ public sealed class PostgresNotaStore : INotaStore, IArquivosDeNota
                 cancellationToken);
         }
     }
+
+    private sealed record LinhaComArquivo(Guid NotaId, string ChaveDeAcesso, long Numero, Guid UnidadeId, byte[] Conteudo);
 
     private sealed record LinhaAtiva(Guid CompraId, long Numero, Guid ChavePedido);
 

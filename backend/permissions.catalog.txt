@@ -99,6 +99,7 @@ fiado:receber
 fiado:vender
 fiado:ver
 financeiro:categoria-gerenciar
+financeiro:exportar
 financeiro:ver
 financeiro:ver-dre
 fornecedor:gerenciar

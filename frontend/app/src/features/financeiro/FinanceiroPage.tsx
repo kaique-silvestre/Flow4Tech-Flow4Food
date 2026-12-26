@@ -17,7 +17,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
@@ -34,6 +34,7 @@ import { ListaDeContas } from "./ListaDeContas";
 import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
 import { Metodos } from "./Metodos";
 import { type Categoria, NovaConta } from "./NovaConta";
+import { PacoteDoContador } from "./Pacote";
 import { Receber } from "./Receber";
 import { Visao } from "./Visao";
 
@@ -238,7 +239,10 @@ export function FinanceiroPage() {
   const gerenciaCategorias = permissoes.pode("financeiro:categoria-gerenciar");
   const podeCriar = permissoes.pode("conta-pagar:criar");
   const podeImportar = permissoes.pode("conta-pagar:importar");
-  const [aba, setAba] = useState("contas");
+  const podeExportarPacote = permissoes.pode("financeiro:exportar");
+  // The "package ready" notice opens the screen with ?pacote=, straight on its tab.
+  const { pacote } = useSearch({ strict: false }) as { pacote?: string };
+  const [aba, setAba] = useState(pacote ? "pacote" : "contas");
   const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
   const veReceber = permissoes.pode("conta-receber:ver");
@@ -319,7 +323,7 @@ export function FinanceiroPage() {
         }
       />
       {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
-      {gerenciaCategorias || veFinanceiras || veReceber || veFluxo || gerenciaMetodos ? (
+      {gerenciaCategorias || veFinanceiras || veReceber || veFluxo || gerenciaMetodos || podeExportarPacote ? (
         <Tabs value={aba} onValueChange={setAba}>
           <TabList aria-label="Seções do financeiro">
             <Tab value="contas">Contas a pagar</Tab>
@@ -328,6 +332,7 @@ export function FinanceiroPage() {
             {gerenciaMetodos ? <Tab value="metodos">Métodos de pagamento</Tab> : null}
             {veFinanceiras ? <Tab value="financeiras">Contas financeiras</Tab> : null}
             {gerenciaCategorias ? <Tab value="categorias">Categorias</Tab> : null}
+            {podeExportarPacote ? <Tab value="pacote">Pacote do contador</Tab> : null}
           </TabList>
           <TabPanel value="contas" className="cdp">
             {conteudo}
@@ -355,6 +360,11 @@ export function FinanceiroPage() {
           {gerenciaCategorias ? (
             <TabPanel value="categorias" className="cdp">
               <Categorias categorias={plano.data ?? []} />
+            </TabPanel>
+          ) : null}
+          {podeExportarPacote ? (
+            <TabPanel value="pacote" className="cdp">
+              <PacoteDoContador />
             </TabPanel>
           ) : null}
         </Tabs>
