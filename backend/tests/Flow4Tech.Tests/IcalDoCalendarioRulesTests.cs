@@ -28,7 +28,9 @@ public sealed class IcalDoCalendarioRulesTests
         Assert.Contains("DTSTART:20300107T200000\r\nDTEND:20300107T223000\r\n", texto, StringComparison.Ordinal);
         Assert.Contains("DTSTART;VALUE=DATE:20300107\r\nDTEND;VALUE=DATE:20300108\r\n", texto, StringComparison.Ordinal);
         Assert.DoesNotContain("Maria", texto, StringComparison.Ordinal);
-        Assert.DoesNotContain("90", texto.Replace("20300107", "", StringComparison.Ordinal).Replace("20300108", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        // The UID carries a random id, which may hold a "90" of its own (F4-0345): every other line is checked.
+        var semId = string.Join("\r\n", texto.Split("\r\n").Where(l => !l.StartsWith("UID:", StringComparison.Ordinal)));
+        Assert.DoesNotContain("90", semId.Replace("20300107", "", StringComparison.Ordinal).Replace("20300108", "", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.EndsWith("END:VCALENDAR\r\n", texto, StringComparison.Ordinal);
     }
 
