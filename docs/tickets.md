@@ -347,3 +347,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | - | - | pendente |
 | F4-0335 | Worktrees dos agentes dentro do projeto (`.claude/worktrees/F4-NNNN`); o orquestrador apontava para um script inexistente e criava pastas irmãs | governanca | - | - | `dev-v2` | - | done |
 | F4-0337 | Checagens do front reprovadas pela S-10 na integração em `dev-v2`: rotas de exportação e importação fora do proxy, token de espaçamento inexistente e exports sem uso | governanca | - | - | `dev-v2` | - | done |
+| F4-0338 | Calendário e outras listas com filtro não carregavam no servidor local: o proxy do Vite ignorava endereços da API com `?`; faltava também `/impersonacao` | governanca | - | - | `claude/project-thread-0f022l` | - | done |
