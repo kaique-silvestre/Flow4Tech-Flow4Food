@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../sessao/sessao";
 import type { Comanda } from "./tipos";
 
@@ -11,7 +11,7 @@ export interface VersaoDaComanda {
 export interface EventoLido {
   nome: string;
   id: string | null;
-  dados: { comandas?: VersaoDaComanda[] };
+  dados: { comandas?: VersaoDaComanda[]; versao?: number };
 }
 
 /**
@@ -77,16 +77,23 @@ const dormir = (ms: number, sinal: AbortSignal) =>
   });
 
 /**
- * Keeps the comandas list live while `ativo` (the list is on screen): one SSE stream (`GET /comandas/fluxo`) read with the session's fetch, because the stream needs the Authorization header that
- * EventSource cannot send. A `comanda` event reloads the list only when a version is ahead of the screen; `resync` (the server sends it on every connection) always reloads. A dropped stream is
- * reopened with backoff and `Last-Event-ID`; closed when the screen leaves. Returns whether the stream is currently down (after a failure), for the "reconectando" notice.
+ * Keeps one SSE stream open while `ativo`: `abrir` asks for it with the session's fetch (the stream needs the Authorization header that EventSource cannot send) and `aoEvento` receives each event.
+ * The server sends `resync` on every connection it accepts, so only then is the stream really up. A dropped stream is reopened with backoff and `Last-Event-ID`; closed when the screen leaves.
+ * Returns whether the stream is currently down (after a failure), for the "reconectando" notice.
  */
-export function useFluxoDeComandas(
+export function useFluxo(
   ativo: boolean,
+  abrir: (opcoes: {
+    parseAs: "stream";
+    signal: AbortSignal;
+    headers: Record<string, string>;
+  }) => Promise<{ response: Response }>,
+  aoEvento: (evento: EventoLido) => void,
   esperar: (ms: number, sinal: AbortSignal) => Promise<void> = dormir,
 ) {
-  const queryClient = useQueryClient();
   const [reconectando, setReconectando] = useState(false);
+  const atual = useRef({ abrir, aoEvento });
+  atual.current = { abrir, aoEvento };
 
   useEffect(() => {
     if (!ativo) {
@@ -95,16 +102,13 @@ export function useFluxoDeComandas(
 
     const controle = new AbortController();
     const { signal } = controle;
-    const recarregar = () => void queryClient.invalidateQueries({ queryKey: ["comandas"] });
-    const naTela = () =>
-      new Map((queryClient.getQueryData<Comanda[]>(["comandas"]) ?? []).map((c) => [c.id, c.versao] as const));
 
     void (async () => {
       let falhas = 0;
       let ultimoId: string | null = null;
       while (!signal.aborted) {
         try {
-          const { response } = await api.GET("/comandas/fluxo", {
+          const { response } = await atual.current.abrir({
             parseAs: "stream",
             signal,
             headers: ultimoId ? { "Last-Event-ID": ultimoId } : {},
@@ -134,9 +138,7 @@ export function useFluxoDeComandas(
               }
 
               ultimoId = evento.id ?? ultimoId;
-              if (evento.nome === "resync" || precisaRecarregar(evento.dados.comandas ?? [], naTela())) {
-                recarregar();
-              }
+              atual.current.aoEvento(evento);
             }
           }
 
@@ -164,7 +166,27 @@ export function useFluxoDeComandas(
       controle.abort();
       setReconectando(false);
     };
-  }, [ativo, queryClient, esperar]);
+  }, [ativo, esperar]);
 
   return reconectando;
+}
+
+/**
+ * Keeps the comandas list live while `ativo` (the list is on screen), over `GET /comandas/fluxo`. A `comanda` event reloads the list only when a version is ahead of the screen; `resync` always reloads.
+ */
+export function useFluxoDeComandas(ativo: boolean, esperar?: (ms: number, sinal: AbortSignal) => Promise<void>) {
+  const queryClient = useQueryClient();
+  return useFluxo(
+    ativo,
+    (opcoes) => api.GET("/comandas/fluxo", opcoes),
+    (evento) => {
+      const naTela = new Map(
+        (queryClient.getQueryData<Comanda[]>(["comandas"]) ?? []).map((c) => [c.id, c.versao] as const),
+      );
+      if (evento.nome === "resync" || precisaRecarregar(evento.dados.comandas ?? [], naTela)) {
+        void queryClient.invalidateQueries({ queryKey: ["comandas"] });
+      }
+    },
+    esperar,
+  );
 }

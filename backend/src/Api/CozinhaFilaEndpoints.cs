@@ -31,8 +31,16 @@ internal sealed record VersaoDoPedidoDto(Guid PedidoId, long Versao, Guid Comand
 /// <summary>SSE event <c>resync</c> of the kitchen, sent on every connection: the version of the queue and the orders on it. The client reloads when it holds a lower version of any, or an order that is not here.</summary>
 internal sealed record ResyncDaCozinhaDto(long Versao, List<VersaoDoPedidoDto> Pedidos);
 
+/// <summary><c>AcaoId</c>: a new UUID v7 per touch; repeating it answers what already happened. <c>De</c>: the step on the screen when the person touched it.</summary>
+internal sealed record MudarEtapaRequest(Guid AcaoId, string? De);
+
+/// <summary><c>Codigo</c> etapa-mudou (someone was faster) or nao-permitida, with the step it is at now; nao-encontrado; invalido.</summary>
+internal sealed record EtapaErro(string Codigo, string? EtapaAtual);
+
 internal static class CozinhaFilaEndpoints
 {
+    private const long Body = 1024;
+
     public static void MapFilaDePreparo(this IEndpointRouteBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -77,6 +85,56 @@ internal static class CozinhaFilaEndpoints
             .Produces<string>(StatusCodes.Status200OK, Sse.ContentType)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        // One route per action, so each declares its own permission. Taking a step back needs the permission of the step, which the handler decides from "De".
+        MapEtapa(app, AcaoDePreparo.Comecar, "comecar", CozinhaPermissions.MarcarPreparo);
+        MapEtapa(app, AcaoDePreparo.Pronto, "marcarPronto", CozinhaPermissions.MarcarPronto);
+        MapEtapa(app, AcaoDePreparo.Entregue, "marcarEntregue", CozinhaPermissions.MarcarEntregue);
+        MapEtapa(app, AcaoDePreparo.Voltar, "voltarEtapaDo", CozinhaPermissions.VerFila);
+    }
+
+    private static void MapEtapa(IEndpointRouteBuilder app, AcaoDePreparo acao, string nome, string permissao)
+    {
+        Declarar(
+            app.MapPost($"/cozinha/pedidos/{{pedidoId:guid}}/{AcaoEmTexto.Para(acao)}", async (Guid pedidoId, MudarEtapaRequest body, RequestContextAccessor request, GestaoDoPreparo preparo, CancellationToken cancellationToken) =>
+                EtapaEmTexto.Tentar(body.De) is { } de
+                    ? Responder(await preparo.DoPedidoAsync(request, pedidoId, new PedidoDeEtapa(body.AcaoId, acao, de), cancellationToken))
+                    : Responder(new MudancaDeEtapa(ResultadoDaEtapa.Invalido))),
+            nome + "PedidoDePreparo",
+            permissao);
+        Declarar(
+            app.MapPost($"/cozinha/itens/{{itemId:guid}}/{AcaoEmTexto.Para(acao)}", async (Guid itemId, MudarEtapaRequest body, RequestContextAccessor request, GestaoDoPreparo preparo, CancellationToken cancellationToken) =>
+                EtapaEmTexto.Tentar(body.De) is { } de
+                    ? Responder(await preparo.DoItemAsync(request, itemId, new PedidoDeEtapa(body.AcaoId, acao, de), cancellationToken))
+                    : Responder(new MudancaDeEtapa(ResultadoDaEtapa.Invalido))),
+            nome + "ItemDePreparo",
+            permissao);
+    }
+
+    private static void Declarar(RouteHandlerBuilder rota, string nome, string permissao) => rota
+        .WithName(nome)
+        .RequireSession()
+        .WithBodyLimit(Body)
+        .RequirePermission(permissao)
+        .Produces<PedidoDePreparoDto>()
+        .Produces<EtapaErro>(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces<EtapaErro>(StatusCodes.Status404NotFound)
+        .Produces<EtapaErro>(StatusCodes.Status409Conflict);
+
+    private static IResult Responder(MudancaDeEtapa m)
+    {
+        var atual = m.EtapaAtual is { } e ? EtapaEmTexto.Para(e) : null;
+        return m.Resultado switch
+        {
+            ResultadoDaEtapa.Ok => Results.Ok(Dto(m.Pedido!, m.Comanda!)),
+            ResultadoDaEtapa.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+            ResultadoDaEtapa.NaoEncontrado => Results.Json(new EtapaErro("nao-encontrado", null), statusCode: StatusCodes.Status404NotFound),
+            ResultadoDaEtapa.EtapaMudou => Results.Json(new EtapaErro("etapa-mudou", atual), statusCode: StatusCodes.Status409Conflict),
+            ResultadoDaEtapa.NaoPermitida => Results.Json(new EtapaErro("nao-permitida", atual), statusCode: StatusCodes.Status409Conflict),
+            _ => Results.Json(new EtapaErro("invalido", null), statusCode: StatusCodes.Status400BadRequest),
+        };
     }
 
     private static VersaoDoPedidoDto Dto(VersaoDoPedido p) => new(p.PedidoId, p.Versao, p.ComandaId);

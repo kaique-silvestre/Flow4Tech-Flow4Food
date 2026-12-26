@@ -31,7 +31,20 @@ public static class EtapaEmTexto
 
     public static string Para(EtapaDoItem etapa) => Todas.Single(e => e.Etapa == etapa).Texto;
 
-    public static EtapaDoItem De(string texto) => Todas.Single(e => e.Texto == texto).Etapa;
+    public static EtapaDoItem De(string texto) => Tentar(texto) ?? throw new ArgumentOutOfRangeException(nameof(texto), texto, "Etapa desconhecida.");
+
+    public static EtapaDoItem? Tentar(string? texto) => Todas.Where(e => e.Texto == texto).Select(e => (EtapaDoItem?)e.Etapa).SingleOrDefault();
+}
+
+/// <summary>The actions as they are stored.</summary>
+public static class AcaoEmTexto
+{
+    private static readonly (AcaoDePreparo Acao, string Texto)[] Todas =
+        [(AcaoDePreparo.Comecar, "comecar"), (AcaoDePreparo.Pronto, "pronto"), (AcaoDePreparo.Entregue, "entregue"), (AcaoDePreparo.Voltar, "voltar")];
+
+    public static string Para(AcaoDePreparo acao) => Todas.Single(a => a.Acao == acao).Texto;
+
+    public static AcaoDePreparo De(string texto) => Todas.Single(a => a.Texto == texto).Acao;
 }
 
 /// <summary>What the comanda says an item is, now. <paramref name="Desfeito"/>: cancelled because its whole round was undone.</summary>

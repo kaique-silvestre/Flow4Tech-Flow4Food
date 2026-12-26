@@ -1,0 +1,210 @@
+/* Cozinha e bar (/gestao/cozinha): the board of the prototype (`.sal-board`, `.sal-col`, `.sal-t`). Buttons, badges and the station filter are the design system's. */
+.fp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.fp ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  align-items: center;
+}
+
+.fp-barra > .f4-seg {
+  overflow-x: auto;
+}
+
+.fp-barra > .f4-seg button {
+  flex: none;
+}
+
+.fp-barra p {
+  margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.fp-barra b {
+  color: var(--f4-ink);
+}
+
+.fp-quadro {
+  display: grid;
+  gap: var(--f4-space-4);
+  align-items: start;
+}
+
+.fp-coluna {
+  min-width: 0;
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: color-mix(in srgb, var(--f4-bg) 60%, var(--f4-surface));
+}
+
+.fp-coluna > header {
+  display: flex;
+  gap: var(--f4-space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px var(--f4-space-1) 10px;
+}
+
+.fp-coluna h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.fp-conta {
+  min-width: 24px;
+  padding: 1px var(--f4-space-2);
+  border: 1px solid var(--f4-border-strong);
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-surface);
+  font-size: var(--f4-text-label);
+  font-weight: 700;
+  text-align: center;
+}
+
+.fp-coluna > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fp-vazia {
+  margin: var(--f4-space-2) var(--f4-space-1);
+  color: var(--f4-ink-muted);
+  text-align: center;
+}
+
+.fp-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+  padding: var(--f4-space-3) 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+}
+
+.fp-pedido[data-atrasado] {
+  border-color: color-mix(in srgb, var(--f4-error) 55%, var(--f4-border));
+  box-shadow: inset 3px 0 0 var(--f4-error);
+}
+
+.fp-pedido > header {
+  display: flex;
+  gap: var(--f4-space-2);
+  align-items: flex-start;
+}
+
+.fp-pedido > header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-pedido h3 {
+  margin: 0;
+  font-size: var(--f4-text-row);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fp-pedido small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.fp-espera {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+}
+
+.fp-pedido[data-atrasado] .fp-espera > b {
+  color: var(--f4-error);
+}
+
+/* An item is touched to move it alone: as tall as a button on a touch screen. */
+.fp-item {
+  display: flex;
+  gap: var(--f4-space-2);
+  align-items: center;
+  width: 100%;
+  min-height: var(--f4-hit-h);
+  padding: var(--f4-space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.fp-itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-1);
+}
+
+/* The outline says it can be touched, with no hover to discover it. */
+button.fp-item {
+  padding-inline: 10px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-sm);
+  cursor: pointer;
+}
+
+button.fp-item:hover {
+  background: var(--f4-hover);
+}
+
+button.fp-item:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -2px;
+}
+
+.fp-item-nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fp-item-nome small {
+  display: block;
+}
+
+.fp-item s {
+  color: var(--f4-ink-muted);
+}
+
+.fp-pedido > footer {
+  display: flex;
+  gap: var(--f4-space-2);
+  align-items: center;
+}
+
+.fp-pedido > footer > .f4-btn:not([data-variant="ghost"]) {
+  flex: 1;
+  min-height: 44px;
+}
+
+@media (min-width: 760px) {
+  .fp-quadro {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fp-quadro[data-colunas="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

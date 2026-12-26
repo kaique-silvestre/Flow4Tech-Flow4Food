@@ -102,6 +102,7 @@ const TODAS_AS_FUNCIONALIDADES = [
   "painel-ao-vivo",
   "comandas",
   "mesas",
+  "cozinha",
   "cardapio",
   "clientes",
   "reservas",
@@ -121,6 +122,8 @@ export function stubRede(informadas: Record<string, Resposta>) {
     "GET /sessao/permissoes": json({ permissoes: TODAS_AS_PERMISSOES }),
     // The live stream of the comandas stays open and silent unless a test drives it (`fluxoControlavel`).
     "GET /comandas/fluxo": () =>
+      new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
+    "GET /cozinha/fluxo": () =>
       new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
     // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
     "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),

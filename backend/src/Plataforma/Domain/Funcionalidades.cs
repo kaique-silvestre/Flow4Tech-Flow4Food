@@ -21,6 +21,7 @@ public static class CatalogoDeFuncionalidades
     public const string Promocoes = "promocoes";
     public const string Equipe = "equipe";
     public const string Calendario = "calendario";
+    public const string Cozinha = "cozinha";
 
     public static IReadOnlyList<FuncionalidadeDoCatalogo> Todas { get; } =
     [
@@ -28,6 +29,7 @@ public static class CatalogoDeFuncionalidades
         new(PainelAoVivo, "Painel ao vivo", "Operação"),
         new(Comandas, "Comandas", "Operação"),
         new(Mesas, "Mesas", "Operação"),
+        new(Cozinha, "Cozinha e bar", "Operação"),
         new(Cardapio, "Cardápio", "Operação"),
         new(Clientes, "Clientes", "Operação"),
         new(Reservas, "Reservas", "Operação"),

@@ -88,6 +88,7 @@ internal static class Recursos
         ["area"] = "area",
         ["praca"] = "praca",
         ["pracaPadrao"] = "praca",
+        ["pedido"] = "pedido-de-preparo",
         ["reserva"] = "reserva",
         ["metodo"] = "metodo",
         ["cliente"] = "cliente",
@@ -197,6 +198,8 @@ internal static class Recursos
         "planoId",
         // F4-0287: the plan a feature rule aims at (a GLOBAL record of the platform, like planoId above).
         "planoAlvo",
+        // F4-0326: the id of one touch in the kitchen, chosen by the client so that repeating it does nothing twice.
+        "acaoId",
     };
 
     /// <summary>
@@ -565,6 +568,8 @@ internal static class IsolamentoRegistro
     /// <summary>A creation or edit with free text that the duplicate check does not exercise, with the true reason (the fresh text does not reach the insert, or the field is no key of anything).</summary>
     public static readonly IReadOnlyDictionary<string, string> TextoDeclarado = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    private const string AcaoDePreparo = "A acao muda a etapa do pedido, entao uma segunda chamada nova na mesma etapa responde 409 e a comparacao com uma chave nova nao se aplica. A prova de que o acaoId de outra organizacao vale como novo e Each_step_needs_its_permission_and_another_organization_finds_no_order (EtapasDoPreparoEndpointsTests); a chave unica da tabela inclui a organizacao.";
+
     /// <summary>A client-chosen id whose replay is not run on a route, with the true reason. The idempotency keys of one table are replayed on ONE route per table (the first to write B's key in A uses it up for the others, and the table check is the same code); a split or a voucher inside a payment line is a reference to an existing record, not an id the client invents.</summary>
     public static readonly IReadOnlyDictionary<string, string> ReplayDeclarado = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -576,6 +581,14 @@ internal static class IsolamentoRegistro
         ["importarNfe:chave"] = "Mesma tabela de compras de registrarCompra (ver acima); a nota tambem e recusada por ja ter sido importada. A prova da tabela e a de registrarCompra.",
         ["receberRecebimentoDaComanda:divisaoId"] = "Referencia a uma divisao que ja existe (nao e id escolhido pelo cliente): o corpo da rota so a usa se ela existir na comanda; o caso de referencia cruzada dela nao e coberto aqui (ver o fechamento do F4-0248).",
         ["receberRecebimentoDaComanda:voucherId"] = "Referencia a um voucher que ja existe (nao e id escolhido pelo cliente); o caso de referencia cruzada dele nao e coberto aqui (ver o fechamento do F4-0248).",
+        ["comecarPedidoDePreparo:acaoId"] = AcaoDePreparo,
+        ["comecarItemDePreparo:acaoId"] = AcaoDePreparo,
+        ["marcarProntoPedidoDePreparo:acaoId"] = AcaoDePreparo,
+        ["marcarProntoItemDePreparo:acaoId"] = AcaoDePreparo,
+        ["marcarEntreguePedidoDePreparo:acaoId"] = AcaoDePreparo,
+        ["marcarEntregueItemDePreparo:acaoId"] = AcaoDePreparo,
+        ["voltarEtapaDoPedidoDePreparo:acaoId"] = AcaoDePreparo,
+        ["voltarEtapaDoItemDePreparo:acaoId"] = AcaoDePreparo,
     };
 
     /// <summary>Seeds the seeder could not create (listed by the kind or the route it reports). Empty is the goal; an entry is a declared hole, never a silent one.</summary>

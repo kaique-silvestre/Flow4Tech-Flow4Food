@@ -56,6 +56,15 @@ public interface IFilaDePreparoStore
     /// <summary>The orders with something left to do or to acknowledge, oldest first; of one station when <paramref name="pracaId"/> is given.</summary>
     Task<IReadOnlyList<PedidoNaFila>> NaFilaAsync(Guid organizationId, Guid unitId, Guid? pracaId, int limite, CancellationToken cancellationToken);
 
+    /// <summary>One order of the unit with all its items, on the queue or not: by its id, or the one that holds the item.</summary>
+    Task<PedidoNaFila?> AcharPedidoAsync(Guid organizationId, Guid unitId, Guid? pedidoId, Guid? itemId, CancellationToken cancellationToken);
+
+    /// <summary>A transition an action already recorded, or null when its id is new.</summary>
+    Task<TransicaoDePreparo?> AcharAcaoAsync(Guid organizationId, Guid acaoId, CancellationToken cancellationToken);
+
+    /// <summary>Records the transitions (all of one order) and moves the items.</summary>
+    Task TransitarAsync(Guid organizationId, Guid unitId, IReadOnlyList<TransicaoDePreparo> transicoes, long versao, CancellationToken cancellationToken);
+
     /// <summary>The orders on the queue, by version alone.</summary>
     Task<IReadOnlyList<VersaoDoPedido>> VersoesNaFilaAsync(Guid organizationId, Guid unitId, Guid? pracaId, int limite, CancellationToken cancellationToken);
 

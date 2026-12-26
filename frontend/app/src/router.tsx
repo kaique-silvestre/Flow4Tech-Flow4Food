@@ -166,11 +166,19 @@ const agendaRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
+/** What the kitchen and the bar have to prepare, live. */
+const cozinhaRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/cozinha",
+  staticData: { titulo: "Cozinha e bar", grupo: "Operação" },
+  component: lazyRouteComponent(() => import("./features/cozinha/FilaPage"), "FilaPage"),
+});
+
 /** The stations of the kitchen and the bar, and how the unit works with them. */
 const cozinhaEBarRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/cozinha-e-bar",
-  staticData: { titulo: "Cozinha e bar", grupo: "Administração" },
+  staticData: { titulo: "Praças e preparo", grupo: "Administração" },
   component: lazyRouteComponent(() => import("./features/cozinha/CozinhaEBarPage"), "CozinhaEBarPage"),
 });
 
@@ -452,6 +460,7 @@ const routeTree = rootRoute.addChildren([
     maisRoute,
     centralRoute,
     agendaRoute,
+    cozinhaRoute,
     cozinhaEBarRoute,
     clientesRoute,
     estoqueRoute,

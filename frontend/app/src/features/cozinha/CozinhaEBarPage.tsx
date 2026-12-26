@@ -9,7 +9,7 @@ import { Pracas } from "./Pracas";
 import "./cozinha.css";
 
 /**
- * Cozinha e bar at /gestao/cozinha-e-bar: the stations and how the unit works with them. The options are layered settings, so they show only to who may configure the organization.
+ * Praças e preparo at /gestao/cozinha-e-bar: the stations and how the unit works with them. The options are layered settings, so they show only to who may configure the organization.
  * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes&ctab=cozinha.
  */
 export function CozinhaEBarPage() {
@@ -18,7 +18,7 @@ export function CozinhaEBarPage() {
   // The phone header already names the unit under the title.
   const noCelular = useFaixa() === "celular";
   if (!permissoes.carregado) {
-    return <Skeleton rows={6} label="Carregando cozinha e bar" />;
+    return <Skeleton rows={6} label="Carregando praças e preparo" />;
   }
 
   if (!permissoes.pode(CONFIGURAR_PRACAS)) {
@@ -29,7 +29,7 @@ export function CozinhaEBarPage() {
     <section className="coz" aria-labelledby="cozinha-titulo">
       <TituloDaTela
         titleId="cozinha-titulo"
-        title={unidade && !noCelular ? `${unidade} · Cozinha e bar` : "Cozinha e bar"}
+        title={unidade && !noCelular ? `${unidade} · Praças e preparo` : "Praças e preparo"}
         subtitle="Quem prepara o quê, e como o pedido chega lá."
       />
       <Pracas />

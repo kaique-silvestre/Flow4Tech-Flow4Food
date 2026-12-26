@@ -14,6 +14,15 @@ public static class CozinhaPermissions
 
     /// <summary>See what there is to prepare. It shows no money.</summary>
     public const string VerFila = "cozinha:ver-fila";
+
+    /// <summary>Start preparing, and take that back.</summary>
+    public const string MarcarPreparo = "cozinha:marcar-preparo";
+
+    /// <summary>Say it is ready, and take that back.</summary>
+    public const string MarcarPronto = "cozinha:marcar-pronto";
+
+    /// <summary>Say it was delivered to the customer, and take that back for a few minutes.</summary>
+    public const string MarcarEntregue = "cozinha:marcar-entregue";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api), for a stream that has to keep checking after its route let it in.</summary>
@@ -32,6 +41,8 @@ public static class CozinhaAuditActions
     public const string PracasDaUnidade = "praca:unidade-definir";
 
     public const string DestinoDefinir = "praca:destino-definir";
+
+    public const string EtapaMudar = "preparo:etapa-mudar";
 }
 
 /// <summary>How the kitchen works in a unit. Every option follows the layers: the organization sets it, a unit may differ, and the organization may lock it.</summary>

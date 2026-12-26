@@ -1,0 +1,66 @@
+using Flow4Tech.Cozinha.Domain;
+using FsCheck.Xunit;
+
+namespace Flow4Tech.Tests;
+
+/// <summary>F4-0326: the state machine of an item in the kitchen.</summary>
+public sealed class CicloDoItemRulesTests
+{
+    private static readonly DateTimeOffset Agora = new(2026, 12, 26, 20, 0, 0, TimeSpan.Zero);
+
+    private static readonly EtapaDoItem[] DoCaminho = [EtapaDoItem.Novo, EtapaDoItem.EmPreparo, EtapaDoItem.Pronto, EtapaDoItem.Entregue];
+
+    private static EtapaDoItem? Proxima(EtapaDoItem de, AcaoDePreparo acao, bool curta = false, double minutos = 0) => CicloDoItem.Proxima(de, acao, curta, Agora.AddMinutes(-minutos), Agora);
+
+    /// <summary>Whatever people touch, in whatever order, an item never leaves the way of a dish, and with the short steps it never enters "em preparo".</summary>
+    [Property]
+    public bool No_sequence_of_touches_leaves_the_way(byte[] toques, bool curta)
+    {
+        var etapa = EtapaDoItem.Novo;
+        foreach (var toque in toques ?? [])
+        {
+            etapa = Proxima(etapa, (AcaoDePreparo)(toque % 4), curta) ?? etapa;
+            if (!DoCaminho.Contains(etapa) || (curta && etapa == EtapaDoItem.EmPreparo))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Going back undoes going forward, from any step of the way.</summary>
+    [Property]
+    public bool Going_back_undoes_going_forward(byte etapa, byte acao, bool curta)
+    {
+        var (de, frente) = (DoCaminho[etapa % 4], (AcaoDePreparo)(acao % 3));
+        return (curta && de == EtapaDoItem.EmPreparo) || Proxima(de, frente, curta) is not { } para || Proxima(para, AcaoDePreparo.Voltar, curta) == de;
+    }
+
+    [Theory]
+    [InlineData(EtapaDoItem.Cancelado)]
+    [InlineData(EtapaDoItem.Recusado)]
+    public void A_cancelled_or_refused_item_takes_no_step(EtapaDoItem etapa) =>
+        Assert.All(Enum.GetValues<AcaoDePreparo>(), a => Assert.Null(Proxima(etapa, a)));
+
+    [Fact]
+    public void Each_step_exists_only_where_it_belongs()
+    {
+        Assert.Null(Proxima(EtapaDoItem.Novo, AcaoDePreparo.Pronto));
+        Assert.Null(Proxima(EtapaDoItem.Novo, AcaoDePreparo.Comecar, curta: true));
+        Assert.Null(Proxima(EtapaDoItem.Novo, AcaoDePreparo.Voltar));
+        Assert.Null(Proxima(EtapaDoItem.EmPreparo, AcaoDePreparo.Entregue));
+        // The unit changed to the short steps with the item half way: it still goes on.
+        Assert.Equal(EtapaDoItem.Pronto, Proxima(EtapaDoItem.EmPreparo, AcaoDePreparo.Pronto, curta: true));
+        Assert.Equal(EtapaDoItem.Pronto, Proxima(EtapaDoItem.Entregue, AcaoDePreparo.Voltar, minutos: 5));
+        Assert.Null(Proxima(EtapaDoItem.Entregue, AcaoDePreparo.Voltar, minutos: 5.1));
+    }
+
+    [Fact]
+    public void An_order_is_at_the_step_of_its_item_furthest_behind_and_cancelled_ones_do_not_count()
+    {
+        Assert.Equal(EtapaDoItem.EmPreparo, CicloDoItem.Menor([EtapaDoItem.Pronto, EtapaDoItem.EmPreparo, EtapaDoItem.Cancelado]));
+        Assert.Equal(EtapaDoItem.Entregue, CicloDoItem.Menor([EtapaDoItem.Entregue, EtapaDoItem.Recusado]));
+        Assert.Null(CicloDoItem.Menor([EtapaDoItem.Cancelado]));
+    }
+}

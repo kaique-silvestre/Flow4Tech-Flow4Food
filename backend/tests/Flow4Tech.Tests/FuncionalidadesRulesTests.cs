@@ -89,6 +89,7 @@ public sealed class FuncionalidadesRulesTests
     [InlineData("GET", "/relatorios/resumo-do-dia", "relatorios")]
     [InlineData("GET", "/comandas/{comandaId:guid}", "comandas")]
     [InlineData("GET", "/cardapio/produtos/gestao", "cardapio")]
+    [InlineData("GET", "/cozinha/fila", "cozinha")]
     [InlineData("POST", "/cardapio/produtos", "cardapio")]
     public void A_route_belongs_to_the_area_of_its_prefix(string metodo, string padrao, string area) =>
         Assert.Equal(area, FuncionalidadesDasRotas.De(metodo, padrao));

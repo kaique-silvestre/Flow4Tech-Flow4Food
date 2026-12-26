@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { COLUNAS, ORDEM_INICIAL_DA_TABELA, ORDENS, type Ordem, type OrdemDaTabela } from "./regras";
 
-/** What this browser remembers of the comandas screen (pinned comandas and orders): never sent to the server, and the screen works without it. */
-function usePreferencia<T>(chave: string, ler: (guardado: unknown) => T): [T, (valor: T) => void] {
+/** What this browser remembers of a screen (pinned comandas, orders, the station of the kitchen): never sent to the server, and the screen works without it. */
+export function usePreferencia<T>(chave: string, ler: (guardado: unknown) => T): [T, (valor: T) => void] {
   const [valor, definir] = useState<T>(() => {
     try {
       return ler(JSON.parse(window.localStorage.getItem(chave) ?? "null"));

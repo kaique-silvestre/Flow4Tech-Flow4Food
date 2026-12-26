@@ -1,0 +1,87 @@
+import type { components } from "@flow4tech/api-client";
+import { num } from "../dashboard/logica";
+
+export type PedidoDePreparo = components["schemas"]["PedidoDePreparoDto"];
+export type ItemDePreparo = components["schemas"]["ItemDePreparoDto"];
+export type Etapa = "novo" | "em-preparo" | "pronto" | "entregue";
+export type Acao = "comecar" | "pronto" | "entregue" | "voltar";
+
+const CAMINHO: readonly Etapa[] = ["novo", "em-preparo", "pronto", "entregue"];
+
+export const NOME_DA_ETAPA: Record<Etapa, string> = {
+  novo: "Novo",
+  "em-preparo": "Em preparo",
+  pronto: "Pronto",
+  entregue: "Entregue",
+};
+
+export const COLUNAS = [
+  { etapa: "novo", titulo: "Novos", vazia: "Nenhum pedido novo" },
+  { etapa: "em-preparo", titulo: "Em preparo", vazia: "Nada em preparo" },
+  { etapa: "pronto", titulo: "Prontos para servir", vazia: "Nada esperando o garçom" },
+] as const;
+
+/** The step of an item, or null when it left the way (cancelled or refused). */
+export const etapaDoItem = (item: ItemDePreparo): Etapa | null => CAMINHO.find((e) => e === item.etapa) ?? null;
+
+/** The step of the order: the one of its item that is furthest behind, as the server counts it. Null when nothing is left to prepare. */
+export function etapaDoPedido(pedido: PedidoDePreparo): Etapa | null {
+  const etapas = pedido.itens.map(etapaDoItem);
+  return CAMINHO.find((e) => etapas.includes(e)) ?? null;
+}
+
+/** Where the order is drawn. One that only waits for somebody to see a cancellation stays where it would be seen first. */
+export function colunaDoPedido(pedido: PedidoDePreparo): (typeof COLUNAS)[number]["etapa"] {
+  const etapa = etapaDoPedido(pedido);
+  return etapa === null ? "novo" : etapa === "entregue" ? "pronto" : etapa;
+}
+
+export interface Passo {
+  acao: Acao;
+  /** The word of the button. */
+  nome: string;
+  permissao: string;
+}
+
+/** One step forward from `etapa`; null after the last. With the short steps an item goes from new to ready. */
+export function avancar(etapa: Etapa | null, curta: boolean): Passo | null {
+  switch (etapa) {
+    case "novo":
+      return curta
+        ? { acao: "pronto", nome: "Marcar pronto", permissao: "cozinha:marcar-pronto" }
+        : { acao: "comecar", nome: "Começar", permissao: "cozinha:marcar-preparo" };
+    case "em-preparo":
+      return { acao: "pronto", nome: "Marcar pronto", permissao: "cozinha:marcar-pronto" };
+    case "pronto":
+      return { acao: "entregue", nome: "Entregue", permissao: "cozinha:marcar-entregue" };
+    default:
+      return null;
+  }
+}
+
+/** One step back asks for the permission of the step it undoes. */
+export function voltar(etapa: Etapa | null): Passo | null {
+  const permissao = {
+    "em-preparo": "cozinha:marcar-preparo",
+    pronto: "cozinha:marcar-pronto",
+    entregue: "cozinha:marcar-entregue",
+  }[etapa as string];
+  return permissao ? { acao: "voltar", nome: "Voltar", permissao } : null;
+}
+
+/** Minutes since the order was sent, by the server's clock (`agora` already carries the measured difference). */
+export const minutosDeEspera = (pedido: PedidoDePreparo, agora: number) =>
+  Math.max(0, Math.floor((agora - Date.parse(pedido.enviadoEm)) / 60_000));
+
+/** Past the target time and still not ready. */
+export function atrasado(pedido: PedidoDePreparo, agora: number, tempoAlvo: number): boolean {
+  const etapa = etapaDoPedido(pedido);
+  return (etapa === "novo" || etapa === "em-preparo") && (agora - Date.parse(pedido.enviadoEm)) / 60_000 > tempoAlvo;
+}
+
+/** "Nº 12 · Mesa 4": the number, then the table, and the name only when it says something else. */
+export function nomeDaComanda(pedido: PedidoDePreparo): string {
+  const nome = pedido.comandaIdentificacao;
+  const mesa = pedido.mesa && !nome.includes(pedido.mesa) ? [pedido.mesa] : [];
+  return [`Nº ${num(pedido.comandaNumero)}`, nome, ...mesa].join(" · ");
+}

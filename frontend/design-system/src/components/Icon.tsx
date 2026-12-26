@@ -52,7 +52,8 @@ export type IconName =
   | "menu-relatorios"
   | "menu-importacao"
   | "menu-equipe"
-  | "menu-pracas";
+  | "menu-pracas"
+  | "menu-cozinha";
 
 /** A dot of radius `r` as a path, for the icons drawn filled. */
 const ponto = (x: number, y: number, r: number) =>
@@ -163,6 +164,7 @@ const PATHS: Record<IconName, string[]> = {
     "M5.5 2.5v2",
     "M8.5 2.5v2",
   ],
+  "menu-cozinha": ["M4.5 9.3A2.8 2.8 0 0 1 4.7 3.8a3.6 3.6 0 0 1 6.6 0 2.8 2.8 0 0 1 .2 5.5v4.2h-7z", "M4.5 11.3h7"],
 };
 
 const WEB: ReadonlySet<IconName> = new Set<IconName>([
@@ -192,6 +194,7 @@ const WEB: ReadonlySet<IconName> = new Set<IconName>([
   "menu-importacao",
   "menu-equipe",
   "menu-pracas",
+  "menu-cozinha",
 ]);
 
 const CHEIOS: ReadonlySet<IconName> = new Set<IconName>(["dot", "more", "kebab"]);
