@@ -102,7 +102,7 @@ public sealed partial class ComandasEndpointsTests
         using var client = api.CreateClient();
         var (p, pedido, rodada) = await PedidoDeDoisPratosAsync(api, client);
         var (primeiro, segundo) = (rodada.Itens[0].Id, rodada.Itens[1].Id);
-        Task<HttpResponseMessage> CienteAsync(string? token, Guid item) => SendAsync(client, HttpMethod.Post, $"/cozinha/itens/{item:D}/ciente", token);
+        async Task<HttpResponseMessage> CienteAsync(string? token, Guid item) => await SendAsync(client, HttpMethod.Post, $"/cozinha/itens/{item:D}/ciente", token);
 
         // Not cancelled: there is nothing to have seen.
         using (var cedo = await CienteAsync(p.T.Dono, primeiro))
@@ -154,7 +154,7 @@ public sealed partial class ComandasEndpointsTests
         _ = await RodadaAsync(client, p.T.Garcom, outra.Id, outra.Versao, p.Prato.Id);
         await EntregarParaACozinhaAsync(api);
         var segundo = (await FilaAsync(client, p.T.Dono)).Pedidos[1];
-        Task<HttpResponseMessage> ReenviarAsync(string token, Guid pedido, Guid acaoId) => SendAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido:D}/reenviar", token, new { acaoId });
+        async Task<HttpResponseMessage> ReenviarAsync(string token, Guid pedido, Guid acaoId) => await SendAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido:D}/reenviar", token, new { acaoId });
 
         using (var semPermissao = await ReenviarAsync(p.T.Mudo, segundo.Id, Guid.CreateVersion7()))
         {

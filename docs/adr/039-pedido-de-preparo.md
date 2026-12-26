@@ -25,3 +25,12 @@ A cozinha e o bar precisam de uma fila com o que preparar, por praça, sem valor
 - Um consumidor por evento aplicando só a sua diferença: depende da ordem, e a transferência antes da leitura perderia o item.
 - Consultar as tabelas da comanda direto na tela: a etapa do preparo não é dado da comanda, e a cozinha passaria a ler tabela de outro módulo.
 - Hora da mudança em vez de versão no fluxo: exige janela de folga e reenvio, como em `/comandas/fluxo`.
+
+## Amendment (F4-0331, 2026-12-26): impressão do pedido
+- **O papel nasce com o pedido**, na mesma transação da reconciliação (`ImpressaoDePreparo.AoNascerAsync`), só para item novo e só no modo `automatica`. Entrega repetida, transferência e mudança de item não imprimem de novo. No modo `manual` o papel nasce quando alguém pede.
+- **O navegador é a impressora**: uma estação (`/gestao/cozinha/estacao`) fica aberta no aparelho ligado à impressora, recebe os trabalhos por SSE e imprime. A porta `IImpressoraDePreparo` é o ponto de troca: impressora de rede ou de nuvem é outro adaptador, com ADR próprio.
+- **Estados**: `pendente`, `entregue`, `confirmado`, `falhou`. Um trabalho é entregue a uma estação só; a mesma estação pode retirá-lo de novo, outra recebe 409. Confirmar é idempotente e aceito mesmo depois do prazo.
+- **Nada reimprime sozinho.** Só uma pessoa pede de novo; a `tentativa` sobe e o papel sai com "2ª VIA", porque o primeiro pode ter saído.
+- **A estação anota o papel antes de imprimir e depois.** O que foi e não foi confirmado só confirma; o que a página fechou no meio não imprime nem confirma: vence o prazo e uma pessoa decide.
+- **Papel não confirmado no prazo** (`cozinha.confirmacao-impressao-segundos`) vira alerta na tela da cozinha e uma Ação por impressora parada, não uma por pedido. Ela se resolve quando a impressora confirma ou é desligada.
+- **Limite conhecido**: o navegador só diz que terminou de imprimir. Falta de papel, atolamento ou "cancelar" na janela de impressão contam como impresso. Fechar esse buraco pede outro adaptador.

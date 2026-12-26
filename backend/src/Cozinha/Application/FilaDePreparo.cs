@@ -88,7 +88,7 @@ public interface IFilaDePreparoStore
 /// The kitchen queue of a unit (ADR 039). Every comanda event leads to the same operation, <see cref="ReconciliarAsync"/>: read the comanda as it is now and bring the kitchen up to it. Nothing depends on
 /// which event came, in which order or how many times, so late, repeated and reordered deliveries are all harmless.
 /// </summary>
-public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, IPracasStore pracas, ICardapioStore cardapio, AvisosDaCozinha avisos, ISettings settings, IClock clock)
+public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, IPracasStore pracas, ICardapioStore cardapio, AvisosDaCozinha avisos, ImpressaoDePreparo impressao, ISettings settings, IClock clock)
 {
     public const int LimiteDePedidos = 300;
 
@@ -132,6 +132,7 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
         var antes = await PedidosDosItensAsync(organizationId, unitId, saem, cancellationToken);
 
         await LevarAsync(organizationId, unitId, comanda, naCozinha, levados, versao, cancellationToken);
+        await impressao.AoCancelarAsync(organizationId, unitId, comanda, [.. decisoes.Where(d => d.Acao is AcaoNoItem.Cancelar or AcaoNoItem.Retirar).Select(d => d.Item.Id)], cancellationToken);
         var destinos = decisoes.Exists(d => d.Acao == AcaoNoItem.Criar) ? await DestinosAsync(organizationId, unitId, [.. decisoes.Where(d => d.Acao == AcaoNoItem.Criar).Select(d => d.Item.ProdutoId).Distinct()], cancellationToken) : [];
         foreach (var (item, acao) in decisoes)
         {
@@ -164,6 +165,7 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
             await avisos.AtualizarAsync(organization, [.. antes.Values], [.. depois.Values], cancellationToken);
         }
 
+        await impressao.AoNascerAsync(organizationId, unitId, comanda, [.. decisoes.Where(d => d.Acao == AcaoNoItem.Criar).Select(d => d.Item.Id)], cancellationToken);
         var tocados = mudouDeLugar ? await store.TocarAsync(organizationId, comandaId, versao, cancellationToken) : 0;
         if (decisoes.Count > 0 || levados.Count > 0 || tocados > 0)
         {

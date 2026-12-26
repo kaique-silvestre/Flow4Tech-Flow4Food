@@ -216,6 +216,8 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
                 "identidade_localizar_por_email",
                 "identidade_localizar_por_usuario",
                 "identidade_registrar_email",
+                "impressao_registrar_unidade",
+                "impressao_unidades_com_impressora",
                 "operacao_registrar_organizacao",
                 "outbox_encerrar_pendencia",
                 "outbox_organizacoes_pendentes",
@@ -246,7 +248,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
             Assert.Contains("search_path=pg_catalog, pg_temp", f.Config ?? [], StringComparer.Ordinal);
             Assert.False(f.PublicExecute, $"{f.Name} is executable by PUBLIC");
             // The outbox trigger function (ticket 07) fires with the owner's rights on insert into outbox_eventos; nobody calls it, so the application role has no EXECUTE.
-            Assert.Equal(f.Name != TriggerFunction && f.Name != "calendario_ical_registrar" && f.Name != "estoque_registrar_organizacao_com_alerta" && f.Name != "resumo_do_dia_registrar_unidade" && f.Name != "operacao_registrar_organizacao" && !f.Name.StartsWith("plataforma_", StringComparison.Ordinal), f.AppExecute);
+            Assert.Equal(f.Name != TriggerFunction && f.Name != "calendario_ical_registrar" && f.Name != "estoque_registrar_organizacao_com_alerta" && f.Name != "resumo_do_dia_registrar_unidade" && f.Name != "impressao_registrar_unidade" && f.Name != "operacao_registrar_organizacao" && !f.Name.StartsWith("plataforma_", StringComparison.Ordinal), f.AppExecute);
             Assert.False(f.OwnerSuper, $"{f.Name} is owned by a superuser");
             Assert.False(f.OwnerBypass, $"{f.Name} is owned by a role that bypasses RLS");
         }

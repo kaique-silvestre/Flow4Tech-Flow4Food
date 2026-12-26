@@ -135,6 +135,8 @@ export function stubRede(informadas: Record<string, Resposta>) {
       prontos: 0,
       comandas: [],
     }),
+    // Nothing is printed in the kitchen unless a test says otherwise (F4-0331).
+    "GET /cozinha/impressao": json({ modo: "nao", impressoras: [], falhas: [], pracasSemImpressora: [] }),
     // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
     "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),
     "GET /comunicados": json([]),

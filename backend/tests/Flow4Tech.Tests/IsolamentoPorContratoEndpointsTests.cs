@@ -1006,6 +1006,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
             ("ate", _) => hoje.AddDays(7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             (_, "date") => hoje.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             ("relatorio", _) => "vendas-do-dia",
+            (_, "uuid") => Guid.CreateVersion7().ToString("D"),
             _ when e?["type"]?.ToString().Contains("integer", StringComparison.Ordinal) == true => "1",
             _ => marcador + "-x",
         };

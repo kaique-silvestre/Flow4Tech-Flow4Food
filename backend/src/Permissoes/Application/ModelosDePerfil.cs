@@ -73,7 +73,7 @@ public static class ModelosDePerfil
         "promocao:ver", "promocao:gerenciar",
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular", "cliente:importar",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
-        "cozinha:configurar-pracas", "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cozinha:reenviar-pedido",
+        "cozinha:configurar-pracas", "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "impressora:gerenciar",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver",

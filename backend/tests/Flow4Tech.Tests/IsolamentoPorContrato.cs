@@ -88,6 +88,8 @@ internal static class Recursos
         ["area"] = "area",
         ["praca"] = "praca",
         ["pracaPadrao"] = "praca",
+        ["impressora"] = "impressora",
+        ["trabalho"] = "trabalho-de-impressao",
         ["pedido"] = "pedido-de-preparo",
         ["reserva"] = "reserva",
         ["metodo"] = "metodo",
@@ -194,6 +196,8 @@ internal static class Recursos
         "ids", "rodadaId", "voucherId", "divisaoId", "importacaoId", "pagamentoId", "recebimentoId", "chave", "organizacaoDoLogin", "administrador",
         // F4-0283/F4-0284: the organizations and unit a platform administrator aims an act at (routes of the realm control, declared global above): objects of the act, never the context of a request.
         "organizacaoAlvo", "unidadeAlvo", "organizacoes",
+        // F4-0331: the printing station is a device that names itself; the paper it took keeps that name.
+        "estacaoId",
         // F4-0285: the plan a platform administrator assigns to an organization. The plan is a GLOBAL record of the platform (plataforma_planos, no organizacao_id): there is no organization of another tenant to leak, and the route is declared global above.
         "planoId",
         // F4-0287: the plan a feature rule aims at (a GLOBAL record of the platform, like planoId above).
@@ -573,6 +577,8 @@ internal static class IsolamentoRegistro
     /// <summary>A client-chosen id whose replay is not run on a route, with the true reason. The idempotency keys of one table are replayed on ONE route per table (the first to write B's key in A uses it up for the others, and the table check is the same code); a split or a voucher inside a payment line is a reference to an existing record, not an id the client invents.</summary>
     public static readonly IReadOnlyDictionary<string, string> ReplayDeclarado = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["retirarTrabalhoDeImpressao:estacaoId"] = "O aparelho da estacao se da um nome proprio e ele so e comparado com o nome guardado no proprio trabalho, da propria unidade: nenhuma tabela e procurada por ele. Prova: ComandasEndpointsTests (ImpressaoEndpointsTests).",
+        ["confirmarTrabalhoDeImpressao:estacaoId"] = "Idem retirarTrabalhoDeImpressao: com outro nome a estacao nao confirma o trabalho, de qualquer organizacao.",
         ["transferirEstoque:chave"] = "Mesma tabela de movimentos de darEntradaDeEstoque: a chave de B repetida la ja gravou uma linha de A com ela, entao repetir aqui bateria na linha de A (legitimo). A busca por chave e o mesmo codigo; a prova da tabela e a de darEntradaDeEstoque.",
         ["estornarMovimentoDeEstoque:chave"] = "Mesma tabela de movimentos de darEntradaDeEstoque (ver acima); alem disso o estorno so acontece uma vez por movimento, entao uma segunda chamada nova ja nao chega ao insert.",
         ["registrarConsumoInterno:chave"] = "Mesma tabela de baixas de registrarPerda: a chave de B repetida la ja gravou uma linha de A com ela. A prova da tabela e a de registrarPerda.",
@@ -602,6 +608,7 @@ internal static class IsolamentoRegistro
         ["alterarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-propria", ["categoria"] = "categoria-despesa" },
         ["ratearContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-rateio" },
         ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
+        ["confirmarTrabalhoDeImpressao"] = new Dictionary<string, string> { ["trabalho-de-impressao"] = "trabalho-retirado" },
         ["definirAvisoNoCalendario"] = new Dictionary<string, string> { ["tipo-de-importacao"] = "tipo-de-aviso" },
         ["excluirPerfil"] = new Dictionary<string, string> { ["perfil"] = "perfil-livre" },
         ["getDivisaoDaComanda"] = new Dictionary<string, string> { ["comanda"] = "comanda-dividida" },

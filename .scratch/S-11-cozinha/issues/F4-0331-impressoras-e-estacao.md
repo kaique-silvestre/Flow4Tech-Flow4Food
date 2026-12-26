@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0780..0789
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Texto do papel por regra pura (FsCheck: nenhuma linha passa de 32/48 colunas, nenhum item omitido)
-- [ ] Estação reconectando não duplica trabalho; confirmar duas vezes não reimprime
-- [ ] Estação só recebe trabalhos da sua unidade e organização
-- [ ] Permitido, negado, outra organização; RLS nas tabelas novas
+- [x] Texto do papel por regra pura (FsCheck: nenhuma linha passa de 32/48 colunas, nenhum item omitido)
+- [x] Estação reconectando não duplica trabalho; confirmar duas vezes não reimprime
+- [x] Estação só recebe trabalhos da sua unidade e organização
+- [x] Permitido, negado, outra organização; RLS nas tabelas novas

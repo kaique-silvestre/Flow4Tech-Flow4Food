@@ -18,7 +18,8 @@ import { useOnline, useTelaQuePodeDesatualizar } from "../fila/conexao";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
-import { CONFIGURAR_PRACAS } from "./dados";
+import { AlertaDeImpressao } from "./AlertaDeImpressao";
+import { CONFIGURAR_PRACAS, useImpressao } from "./dados";
 import { useFilaDePreparo, useMudarEtapa, VER_FILA } from "./fila";
 import { useMonitor } from "./monitor";
 import { NoCelular } from "./NoCelular";
@@ -60,6 +61,7 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
   const mudar = useMudarEtapa(celular);
   // On the phone the touches wait in the queue of the app, and its banner is the one that speaks of the connection.
   useTelaQuePodeDesatualizar(celular ? "Pedidos novos só aparecem quando a conexão voltar." : null);
+  const impressao = useImpressao().data;
   const relogio = useAgora(10_000);
   const [praca, definirPraca] = usePreferencia("f4t-cozinha-praca", lerPraca);
   const [visao, definirVisao] = usePreferencia("f4t-cozinha-visao", lerVisao);
@@ -81,6 +83,13 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
       title="Cozinha e bar"
       subtitle={celular ? undefined : "Pedidos de preparo da unidade, do mais antigo para o mais novo."}
       reservaDeFoco
+      actions={
+        impressao && impressao.modo !== "nao" && impressao.impressoras.length > 0 ? (
+          <Link to="/gestao/cozinha/estacao" className="f4-btn fp-estacao" data-variant="secondary" data-size="sm">
+            Estação de impressão
+          </Link>
+        ) : undefined
+      }
     />
   );
 
@@ -201,6 +210,7 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
       )}
       {fila.temMais ? <Notice tone="info">Há pedidos demais na fila: aqui estão os mais antigos.</Notice> : null}
       {erro ? <Notice tone="error">{erro}</Notice> : null}
+      <AlertaDeImpressao />
       {celular ? (
         <NoCelular
           pracas={opcoesDePraca}

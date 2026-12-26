@@ -12,8 +12,14 @@
 
 **Migrações reservadas:** 0790..0799
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cancelamento pelo outbox marca o item; só some depois do Ciente
-- [ ] Reenvio gera exatamente um trabalho marcado REENVIO por pedido de reenvio
-- [ ] Permitido, negado, outra organização; auditoria na mesma unidade de trabalho
+- [x] Cancelamento pelo outbox marca o item; só some depois do Ciente
+- [x] Reenvio gera exatamente um trabalho marcado REENVIO por pedido de reenvio
+- [x] Permitido, negado, outra organização; auditoria na mesma unidade de trabalho
+
+## Fechamento (2026-12-26)
+- Ciente e Reenviar no quadro, na lista por comanda e no celular; migração 0790 (`reenviado_em` e `reenvios_de_preparo`, append-only).
+- Papel no modo manual: "REENVIO" e "CANCELADO" só saem na impressora que já recebeu o pedido. No automático saem em toda impressora da praça.
+- "REENVIO" não repete item pronto ou entregue. Rodada desfeita antes de começar some da tela, mas quem usa papel recebe "CANCELADO".
+- Garçom e Caixa têm `cozinha:reenviar-pedido`; o botão fica na tela da cozinha, que pede `cozinha:ver-fila` (o Caixa modelo não tem). Botão na comanda fica para outro ticket, se fizer falta.

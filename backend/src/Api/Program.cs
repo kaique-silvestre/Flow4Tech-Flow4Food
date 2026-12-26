@@ -200,6 +200,13 @@ builder.Services.AddClientes();
 builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();
 builder.Services.AddComandas();
 builder.Services.AddCozinha();
+// Kitchen papers nobody confirmed (F4-0331): the round runs every Flow4Tech:Cozinha:ImpressaoSegundos seconds (default 15; 0 turns it off).
+builder.Services.AddRodadaDeImpressao(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Cozinha:ImpressaoSegundos", 15);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 builder.Services.AddSingleton<IPermissaoDoOperador, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeCaixa, DecisaoDeCaixaDoOperador>();
 builder.Services.AddSingleton<IDecisaoDePreco, DecisaoDePrecoDoCardapio>();
@@ -454,6 +461,7 @@ app.MapCalendario();
 app.MapCozinha();
 app.MapFilaDePreparo();
 app.MapResumoDaCozinha();
+app.MapImpressaoDaCozinha();
 app.MapAvisos();
 app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();

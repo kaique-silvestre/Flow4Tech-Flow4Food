@@ -63,7 +63,8 @@ export function esperaDoBackoff(tentativa: number): number {
 /** A stream that stayed up this long counts as healthy even if it ended. */
 const ESTAVEL_MS = 5000;
 
-const dormir = (ms: number, sinal: AbortSignal) =>
+/** Waits, or ends at once when `sinal` is aborted. */
+export const dormir = (ms: number, sinal: AbortSignal) =>
   new Promise<void>((resolver) => {
     const timer = setTimeout(resolver, ms);
     sinal.addEventListener(

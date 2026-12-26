@@ -11,6 +11,10 @@
   list-style: none;
 }
 
+.fp-estacao {
+  text-decoration: none;
+}
+
 .fp-barra {
   display: flex;
   flex-wrap: wrap;

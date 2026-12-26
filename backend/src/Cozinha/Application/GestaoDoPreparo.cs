@@ -37,7 +37,7 @@ public sealed record TransicaoDePreparo(Guid AcaoId, AcaoDePreparo Acao, Guid Al
 /// The steps people give to what is on the queue. An order moves the items that are at its step (the furthest behind); one item can also move alone. Every change takes the lock of the unit's queue, so of two
 /// simultaneous touches one wins and the other learns the step it is at now. Only one item at a time is refused.
 /// </summary>
-public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, AvisosDaCozinha avisos, GestaoDoCardapio cardapio, IPermissaoDaCozinha permissoes, ISettings settings, IAuditLog audit, IClock clock)
+public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, AvisosDaCozinha avisos, ImpressaoDePreparo impressao, GestaoDoCardapio cardapio, IPermissaoDaCozinha permissoes, ISettings settings, IAuditLog audit, IClock clock)
 {
     public Task<MudancaDeEtapa> DoPedidoAsync(IRequestContext request, Guid pedidoId, PedidoDeEtapa pedido, CancellationToken cancellationToken = default) => MudarAsync(request, pedidoId, null, pedido, cancellationToken);
 
@@ -121,6 +121,11 @@ public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore 
                 }
 
                 await store.ReenviarAsync(org, unit, pedidoId, acaoId, request.UserId, clock.UtcNow, versao, ct);
+                if (await comandas.IdentificarAsync(org, unit, [atual.ComandaId], ct) is [var comanda])
+                {
+                    await impressao.AoReenviarAsync(org, unit, comanda, [.. atual.Itens.Where(i => i.Etapa is EtapaDoItem.Novo or EtapaDoItem.EmPreparo).Select(i => i.ItemId)], ct);
+                }
+
                 await store.GravarVersaoAsync(org, unit, versao, ct);
                 await audit.RecordAsync(
                     request,

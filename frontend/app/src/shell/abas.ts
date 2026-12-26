@@ -108,6 +108,7 @@ export const abas: readonly TabItem[] = [
     grupo: "Administração",
     permissao: "cozinha:configurar-pracas",
     funcionalidade: "cozinha",
+    ouPermissoes: ["impressora:gerenciar"],
     semCelular: true,
   },
 ];

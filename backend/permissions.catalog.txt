@@ -123,6 +123,7 @@ importacao:desfazer
 importacao:executar
 importacao:modelos-baixar
 importacao:ver-historico
+impressora:gerenciar
 insumo:criar
 insumo:desativar
 insumo:editar
