@@ -31,6 +31,7 @@ assinatura:prorrogar-teste
 assinatura:reativar
 assinatura:registrar-pagamento
 assinatura:suspender
+auditoria:copiar-frio
 autenticacao:bloquear
 autenticacao:falhar
 caixa:abrir

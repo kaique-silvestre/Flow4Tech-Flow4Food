@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="../../Kernel/Flow4Tech.Kernel.csproj" />
     <ProjectReference Include="../Data/Flow4Tech.Infrastructure.Data.csproj" />
+    <ProjectReference Include="../ColdStorage/Flow4Tech.Infrastructure.ColdStorage.csproj" />
     <ProjectReference Include="../Outbox/Flow4Tech.Infrastructure.Outbox.csproj" />
   </ItemGroup>
 

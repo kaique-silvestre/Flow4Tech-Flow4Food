@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cópia de um mês conhecido confere com a âncora; adulteração detectada
 - [ ] Nada é apagado do banco

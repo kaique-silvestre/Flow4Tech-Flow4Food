@@ -17,4 +17,12 @@ public static class AuditoriaServices
         services.AddSingleton<ITechnicalLog, TechnicalLog>();
         return services;
     }
+
+    /// <summary>Registers the monthly cold copy (F4-0320). Needs <c>AddAuditoria</c> and <c>AddArmazenamentoFrio</c>. NOT called by the host: the job stays off until the owner approves.</summary>
+    public static IServiceCollection AddCopiaFriaDaAuditoria(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddSingleton<AuditColdCopy>();
+        return services;
+    }
 }
