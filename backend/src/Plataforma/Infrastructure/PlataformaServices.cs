@@ -30,6 +30,7 @@ public static class PlataformaServices
         services.AddSingleton<ICatalogoDePlanos, PostgresCatalogoDePlanos>();
         services.AddSingleton<PlanosDaPlataforma>();
         services.AddSingleton<IRetencaoDosPlanos, PostgresRetencaoDosPlanos>();
+        services.AddSingleton<PrazosQuentesDasOrganizacoes>();
         services.AddSingleton<RetencaoDaPlataforma>();
         services.AddSingleton<OrganizacoesDaPlataforma>();
         services.AddSingleton<IAssinaturasDaOrganizacao, PostgresAssinaturasDaOrganizacao>();
@@ -43,6 +44,7 @@ public static class PlataformaServices
         services.AddSingleton<IUsuariosDaOrganizacao, PostgresUsuariosDaOrganizacao>();
         services.AddSingleton<Flow4Tech.Permissoes.Application.PerfisPelaPlataforma>();
         services.AddSingleton<UsuariosDasOrganizacoes>();
+        services.AddSingleton<RestauracoesDasOrganizacoes>();
         services.AddSingleton<ILeituraAgregada, LeituraAgregada>();
         services.AddSingleton<IChavesGlobais, PostgresChavesGlobais>();
         services.AddSingleton<IPoliticasDeImpersonacao, PostgresPoliticasDeImpersonacao>();

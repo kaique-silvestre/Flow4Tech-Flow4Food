@@ -18,6 +18,7 @@ const ACOES: Record<string, string> = {
   "organizacao:definir-limite-de-unidades": "Alterou o limite de unidades",
   "organizacao:criar-unidade": "Criou uma unidade em nome da organização",
   "organizacao:trocar-plano": "Trocou o plano",
+  "arquivo:restauracao-pedir": "Pediu a restauração de um mês arquivado",
   "usuario-organizacao:criar": "Criou um usuário",
   "usuario-organizacao:renomear": "Mudou o nome de um usuário",
   "usuario-organizacao:redefinir-acesso": "Redefiniu o acesso de um usuário",
@@ -101,6 +102,8 @@ export function mensagemDaRecusa(codigo: string, usadas?: number | null, limite?
       return "Este plano foi arquivado e não é mais oferecido.";
     case "nome-em-uso":
       return "Já existe um item com este nome.";
+    case "mes-nao-arquivado":
+      return "Este mês não está arquivado: não há o que restaurar.";
     case "organizacao-encerrada":
       return "A organização está encerrada: este ato não vale mais para ela.";
     case "acima-do-limite":

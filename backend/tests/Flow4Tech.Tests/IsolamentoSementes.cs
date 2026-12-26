@@ -150,6 +150,7 @@ internal static class IsolamentoRegistroCorpos
                 : new { divisaoId = Id("chave:divisaoId"), versao = 1, pedido = new { modo = "item", grupos = (object?)new[] { new[] { Id("item") }, new[] { Id("item2") } }, gorjetaCentavos = 100 } },
             "cancelarItem" or "cancelarComanda" => new { versao = 1, motivo = "erro-de-lancamento" },
             "editarCliente" => new { nome = "B-Cliente", telefone = Telefone("11987654321", marcador) },
+            "pedirRestauracaoDeArquivo" => new { meses = new[] { "2020-01" } },
             "salvarAgendaSemana" => new { semana = Enumerable.Range(0, 7).Select(_ => new { abre = "06:00", fecha = "06:00" }).ToArray(), motivo = "B-agenda" },
             "salvarAgendaExcecoes" => new { excecoes = new[] { new { dia = DateTime.UtcNow.Date.AddDays(3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), janela = new { abre = "12:00", fecha = "20:00" } } }, motivo = "B-excecao" },
             "estenderAgendaHoje" => new { fecha = "23:59", motivo = "B-evento" },

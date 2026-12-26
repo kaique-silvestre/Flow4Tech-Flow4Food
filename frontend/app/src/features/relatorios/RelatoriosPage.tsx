@@ -39,6 +39,7 @@ import { AbaPeriodoLongo } from "./AbaPeriodoLongo";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
 import { AbaUnidades } from "./AbaUnidades";
+import { AbaArquivo, OfertaDeRestauracao } from "./ArquivoDosMeses";
 import {
   DRE_PADRAO,
   type OpcoesDoDre,
@@ -56,6 +57,7 @@ import {
   useVendasPorGarcom,
   useVendasPorProduto,
 } from "./dados";
+import { PERMISSAO_DE_RESTAURAR } from "./dadosDoArquivo";
 import { ExportarVendasDoPeriodo } from "./ExportarVendasDoPeriodo";
 import {
   buscaDeRelatorios,
@@ -93,7 +95,8 @@ type Aba =
   | "dre"
   | "cardapio"
   | "periodo"
-  | "unidades";
+  | "unidades"
+  | "arquivo";
 
 type Vendas = components["schemas"]["VendasDoDiaDto"];
 type Comanda = components["schemas"]["ComandaDoHistoricoDto"];
@@ -111,6 +114,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   cardapio: "Engenharia de cardápio",
   periodo: "Período longo",
   unidades: "Comparativo de unidades",
+  arquivo: "Meses arquivados",
 };
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
@@ -312,6 +316,7 @@ export function RelatoriosPage() {
       podeVer && podeCustos && "cardapio",
       podeVer && "periodo",
       permissoes.pode("relatorio:ver-todas-unidades") && "unidades",
+      permissoes.pode(PERMISSAO_DE_RESTAURAR) && "arquivo",
     ] as const
   ).filter((a): a is Aba => a !== false);
   const [abaEscolhida, setAbaEscolhida] = useState<Aba>(pedido || mes ? "periodo" : "vendas");
@@ -428,6 +433,7 @@ export function RelatoriosPage() {
             cardapio: "Engenharia de cardápio",
             periodo: "Período longo",
             unidades: "Comparativo de unidades",
+            arquivo: "Meses arquivados",
           }[aba],
         );
   const barraDeVendas = (relatorio: "vendas-por-garcom" | "vendas-por-produto" | "pico-de-vendas") => (
@@ -509,6 +515,10 @@ export function RelatoriosPage() {
           <AbaUnidades />
         </TabPanel>
 
+        <TabPanel value="arquivo" className="relatorios-painel">
+          <AbaArquivo />
+        </TabPanel>
+
         <TabPanel value="vendas" className="relatorios-painel">
           {vendas.error instanceof Recusado || historico.error instanceof Recusado ? (
             <Notice tone="info">{SEM_PERMISSAO}</Notice>
@@ -536,6 +546,8 @@ export function RelatoriosPage() {
               {podeExportar ? <ExportarVendasDoPeriodo key={dia ?? "hoje"} dia={dia} /> : null}
 
               {aviso ? <Notice tone="info">{aviso}</Notice> : null}
+
+              {vendas.data ? <OfertaDeRestauracao de={vendas.data.dia} ate={vendas.data.dia} /> : null}
 
               {esperando ? <EsqueletoDoRelatorio /> : null}
 

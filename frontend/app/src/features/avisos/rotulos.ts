@@ -50,6 +50,7 @@ const TIPOS: Readonly<Record<string, string>> = {
   "pacote-contador-pronto": "Pacote do contador pronto",
   "importacao-concluida": "Importação terminou",
   "arquivamento-proximo": "Mês será arquivado em breve",
+  "restauracao-de-arquivo-pronta": "Mês arquivado restaurado",
   "exportacao-volume-incomum": "Exportação em volume incomum",
   "calendario-lembrete": "Lembrete do calendário",
 };

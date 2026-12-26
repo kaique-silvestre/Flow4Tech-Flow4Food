@@ -15,6 +15,10 @@ area:alterar
 area:criar
 arquivamento:mes-apagado
 arquivamento:mes-exportado
+arquivamento:mes-restaurado
+arquivamento:restauracao-falhou
+arquivamento:restauracao-pedida
+arquivo:restauracao-pedir
 assinatura:agendar
 assinatura:aplicar-agendamento
 assinatura:bloquear

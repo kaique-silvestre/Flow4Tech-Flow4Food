@@ -3732,6 +3732,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dados/arquivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listarMesesArquivados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dados/arquivos/restauracoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pedirRestauracaoDeArquivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control/api/organizacoes/{id}/arquivos/restauracoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["controlPedirRestauracaoDeArquivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/importacao/modelo": {
         parameters: {
             query?: never;
@@ -9064,11 +9112,24 @@ export interface components {
             /** Format: date-time */
             reservadaPara?: null | string;
         };
+        MesArquivadoResponse: {
+            mes: string;
+            situacao: string;
+            /** Format: date-time */
+            pedidaEm: null | string;
+            /** Format: date-time */
+            restauradaEm: null | string;
+            /** Format: date-time */
+            expiraEm: null | string;
+        };
         MesDoResumo: {
             /** Format: int32 */
             mes: number | string;
             /** Format: int64 */
             liquidoCentavos: number | string;
+        };
+        MesesArquivadosResponse: {
+            itens: components["schemas"]["MesArquivadoResponse"][];
         };
         MetodoAgregado: {
             metodo: string;
@@ -9674,6 +9735,10 @@ export interface components {
             /** Format: int64 */
             gorjetaCentavos: null | number | string;
         };
+        PedidoDeMesResponse: {
+            mes: string;
+            resultado: string;
+        };
         PedidoDeRelatorio: {
             /** Format: uuid */
             id: string;
@@ -9698,6 +9763,9 @@ export interface components {
             expiraEm: null | string;
             resultado: null | components["schemas"]["PeriodoLongo"];
         };
+        PedidosDeRestauracaoResponse: {
+            pedidos: components["schemas"]["PedidoDeMesResponse"][];
+        };
         PedirImpersonacaoRequest: {
             /** Format: uuid */
             contaId: null | string;
@@ -9716,6 +9784,13 @@ export interface components {
             de: string;
             /** Format: date */
             ate: string;
+        };
+        PedirRestauracaoNoControlRequest: {
+            mes: null | string;
+            motivo: null | string;
+        };
+        PedirRestauracaoRequest: {
+            meses: null | string[];
         };
         Pendencia: {
             tipo: string;
@@ -10464,6 +10539,9 @@ export interface components {
             comandaId: null | string;
         };
         ReservaErro: {
+            codigo: string;
+        };
+        RestauracaoErro: {
             codigo: string;
         };
         RestaurarConfiguracaoRequest: {
@@ -25427,6 +25505,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvisosErro"];
+                };
+            };
+        };
+    };
+    listarMesesArquivados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MesesArquivadosResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pedirRestauracaoDeArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirRestauracaoRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidosDeRestauracaoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestauracaoErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestauracaoErro"];
+                };
+            };
+        };
+    };
+    controlPedirRestauracaoDeArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedirRestauracaoNoControlRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlRecusaResponse"];
                 };
             };
         };
