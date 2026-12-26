@@ -41,7 +41,7 @@ Leia o arquivo ANTES de mexer na área. Detalhe novo vai para o arquivo do tema,
 - **Contexto da requisição e a ordem dos middlewares** (`RequestContextMiddleware`, rota de ponta a ponta): `docs/agents/contexto-e-rota.md`
 - **Configurações em camadas** (`[SettingsCatalog]`, `ISettings`): `docs/agents/configuracoes.md`
 - **Control Tower, administradores da plataforma, `/control`** (módulo `Plataforma`, papel `flow4tech_plataforma`, trilha própria, assinatura, cobrança, impersonação): `docs/agents/plataforma.md`
-- **Salão** (comandas, caixa, cardápio, mesas, pagamentos, front `/salao`): `docs/agents/salao.md`
+- **Salão** (comandas, caixa, cardápio, mesas, pagamentos): `docs/agents/salao.md`; **cozinha**: `docs/agents/cozinha.md`
 - **Financeiro, avisos, relatórios longos, pacote do contador**: `docs/agents/financeiro.md`
 - **CI e testes** (cada job, FsCheck, Stryker, axe, orçamento de bundle, cobertura): `docs/agents/ci-gates.md`
 - Comandos do dia a dia, seed e2e: `docs/agents/project.md`; tracker: `docs/agents/issue-tracker.md`.

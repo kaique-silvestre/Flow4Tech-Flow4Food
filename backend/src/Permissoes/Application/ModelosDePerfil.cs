@@ -36,6 +36,16 @@ public static class ModelosDePerfil
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "calendario:ver", "calendario:concluir-tarefa",
         "comissao:ver-proprias",
+        "cozinha:ver-fila",
+    ];
+
+    // Kitchen and bar (F4-0325, column K of the matrix 02d): the queue, the stock it touches and its own calendar and commissions. No comanda, no price, no cash.
+    private static readonly string[] Cozinha =
+    [
+        "cozinha:ver-fila", "produto:ver", "mesa:ver",
+        "estoque:ver", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:inventario-contar", "estoque:alerta-receber",
+        "calendario:ver", "calendario:concluir-tarefa",
+        "comissao:ver-proprias",
     ];
 
     private static readonly string[] Caixa =
@@ -62,7 +72,7 @@ public static class ModelosDePerfil
         "promocao:ver", "promocao:gerenciar",
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular", "cliente:importar",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
-        "cozinha:configurar-pracas",
+        "cozinha:configurar-pracas", "cozinha:ver-fila",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver",
@@ -108,6 +118,7 @@ public static class ModelosDePerfil
         new("gerente", "Gerente", Gerente, LimitesDoGerente),
         new("estoquista", "Estoquista", Estoquista, []),
         new("financeiro", "Financeiro", Financeiro, []),
+        new("cozinha", "Cozinha e bar", Cozinha, []),
     ];
 
     /// <summary>The rules a model becomes: its limited rule where it has one, a plain allow otherwise. Permissions the catalog does not know are the caller's to skip.</summary>

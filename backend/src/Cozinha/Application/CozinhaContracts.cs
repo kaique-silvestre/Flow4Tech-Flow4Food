@@ -1,4 +1,5 @@
 using Flow4Tech.Cozinha.Domain;
+using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Kernel.Settings;
@@ -10,6 +11,15 @@ public static class CozinhaPermissions
 {
     /// <summary>Register the stations, choose the ones the unit works with and say where each product is prepared.</summary>
     public const string ConfigurarPracas = "cozinha:configurar-pracas";
+
+    /// <summary>See what there is to prepare. It shows no money.</summary>
+    public const string VerFila = "cozinha:ver-fila";
+}
+
+/// <summary>Port: asks the one authorization engine for the caller (adapted in Api), for a stream that has to keep checking after its route let it in.</summary>
+public interface IPermissaoDaCozinha
+{
+    Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken);
 }
 
 [AuditCatalog]

@@ -91,7 +91,7 @@ internal static class SeedMain
 
         await LinkAsync(ownerSource, OrgA, UnitA2, gerente);
 
-        var perfilGarcom = await perfis.CriarAsync(requestA, "Garçom", Rules("comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver", "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias"));
+        var perfilGarcom = await perfis.CriarAsync(requestA, "Garçom", Rules("comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver", "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias", "cozinha:ver-fila"));
         var perfilCaixa = await perfis.CriarAsync(
             requestA,
             "Caixa",

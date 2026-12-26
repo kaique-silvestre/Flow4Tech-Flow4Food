@@ -233,6 +233,14 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         // A commission rate BEFORE the salão flow, so the comanda it closes books a commission entry for its waiter (the founder).
         await Ok(HttpMethod.Put, "/equipe/comissao", new { camada = "organizacao", percentual = 7.5 });
 
+        // The kitchen BEFORE the salão flow, so the rounds of the flow become its orders.
+        if (await Criar(HttpMethod.Post, "/cozinha/pracas", new { nome = "B-Cozinha" }) is { } praca)
+        {
+            _ids["praca"] = praca.ToString("D");
+        }
+
+        await Ok(HttpMethod.Put, "/configuracoes/cozinha.fila-de-preparo", new { camada = "organizacao", valor = "true" });
+
         // The salão flow: shift, category, product, option group, comanda with a round, payment, closing; then a discount comanda and a split comanda.
         var salao = await DoisTenantsEndpointsTests.RunSalaoAsync(client, tenant);
         _ = await DoisTenantsEndpointsTests.RunDescontoAsync(client, salao);
@@ -246,11 +254,6 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             _ids["area"] = areaCriada.ToString("D");
             _ids["mesa"] = mesaCriada.ToString("D");
-        }
-
-        if (await Criar(HttpMethod.Post, "/cozinha/pracas", new { nome = "B-Cozinha" }) is { } praca)
-        {
-            _ids["praca"] = praca.ToString("D");
         }
 
         // A table and an area of their own for definirAreaDaMesa: the generated calls of the other table and area routes deactivate or move the default ones.

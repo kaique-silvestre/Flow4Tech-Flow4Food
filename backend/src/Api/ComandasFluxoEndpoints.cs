@@ -30,6 +30,70 @@ internal static class Sse
 
     public static string Evento(ResyncDoFluxo r) =>
         Evento("resync", new ResyncDoFluxoDto(r.Motivo, [.. r.Comandas.Select(c => new VersaoDaComandaDto(c.ComandaId, c.Versao))]));
+
+    /// <summary>
+    /// Keeps a stream open: writes what <paramref name="abrir"/> gives, then what <paramref name="ler"/> gives each interval (empty: nothing new), with a comment now and then to keep the connection alive. A
+    /// revoked session, another active unit or a lost permission ends it, as does its maximum life; the client reconnects and goes through the gates of the route again.
+    /// </summary>
+    public static async Task<IResult> TransmitirAsync(
+        HttpContext http,
+        RequestContextAccessor request,
+        FluxoOptions options,
+        ISessionSource sessions,
+        Func<CancellationToken, Task<bool>> aindaPode,
+        Func<CancellationToken, Task<string>> abrir,
+        Func<CancellationToken, Task<string>> ler,
+        CancellationToken cancellationToken)
+    {
+        http.Response.ContentType = ContentType;
+        http.Response.Headers.CacheControl = "no-cache";
+        http.Response.Headers["X-Accel-Buffering"] = "no";
+        http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(options.DuracaoMaxima);
+        try
+        {
+            await EscreverAsync(http, Comentario("aberto") + await abrir(limite.Token), limite.Token);
+            var ultimaEscrita = DateTimeOffset.UtcNow;
+            var ultimaChecagem = ultimaEscrita;
+            while (true)
+            {
+                await Task.Delay(options.Intervalo, limite.Token);
+                if (DateTimeOffset.UtcNow - ultimaChecagem >= options.Revalidacao)
+                {
+                    if (await sessions.ReadAsync(http, limite.Token) is not { } atual
+                        || atual.SessionId != request.SessionId
+                        || atual.ActiveUnitId != request.Organization.UnitId
+                        || !await aindaPode(limite.Token))
+                    {
+                        break;
+                    }
+
+                    ultimaChecagem = DateTimeOffset.UtcNow;
+                }
+
+                var novidades = await ler(limite.Token);
+                if (novidades.Length > 0 || DateTimeOffset.UtcNow - ultimaEscrita >= options.Batimento)
+                {
+                    await EscreverAsync(http, novidades.Length > 0 ? novidades : Comentario("batimento"), limite.Token);
+                    ultimaEscrita = DateTimeOffset.UtcNow;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The client left or the stream reached its maximum life: an ordinary end, the client reconnects.
+        }
+
+        return Results.Empty;
+    }
+
+    private static async Task EscreverAsync(HttpContext http, string texto, CancellationToken cancellationToken)
+    {
+        await http.Response.WriteAsync(texto, cancellationToken);
+        await http.Response.Body.FlushAsync(cancellationToken);
+    }
 }
 
 internal static class ComandasFluxoEndpoints
@@ -42,55 +106,20 @@ internal static class ComandasFluxoEndpoints
         app.MapGet("/comandas/fluxo", async (HttpContext http, RequestContextAccessor request, FluxoDeComandas fluxo, FluxoOptions options, ISessionSource sessions, IPermissaoDaComanda permissoes, CancellationToken cancellationToken) =>
             {
                 var reconectou = !string.IsNullOrWhiteSpace(http.Request.Headers["Last-Event-ID"].ToString());
-                http.Response.ContentType = Sse.ContentType;
-                http.Response.Headers.CacheControl = "no-cache";
-                http.Response.Headers["X-Accel-Buffering"] = "no";
-                http.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
-
-                using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                limite.CancelAfter(options.DuracaoMaxima);
-                try
-                {
-                    var (assinatura, resync) = await fluxo.AbrirAsync(request, reconectou, limite.Token);
-                    await Escrever(http, Sse.Comentario("aberto") + Sse.Evento(resync), limite.Token);
-                    var ultimaEscrita = DateTimeOffset.UtcNow;
-                    var ultimaChecagem = ultimaEscrita;
-                    while (true)
+                AssinaturaDoFluxo assinatura = null!;
+                return await Sse.TransmitirAsync(
+                    http,
+                    request,
+                    options,
+                    sessions,
+                    ct => permissoes.PodeAsync(request, ComandaPermissions.Ver, ct),
+                    async ct =>
                     {
-                        await Task.Delay(options.Intervalo, limite.Token);
-                        if (DateTimeOffset.UtcNow - ultimaChecagem >= options.Revalidacao)
-                        {
-                            // Same checks as the route's gates: a revoked session or a lost permission ends the stream (the client reconnects and is refused).
-                            if (await sessions.ReadAsync(http, limite.Token) is not { } atual
-                                || atual.SessionId != request.SessionId
-                                || atual.ActiveUnitId != request.Organization.UnitId
-                                || !await permissoes.PodeAsync(request, ComandaPermissions.Ver, limite.Token))
-                            {
-                                break;
-                            }
-
-                            ultimaChecagem = DateTimeOffset.UtcNow;
-                        }
-
-                        var eventos = await fluxo.LerAsync(request, assinatura, limite.Token);
-                        if (eventos.Count > 0)
-                        {
-                            await Escrever(http, string.Concat(eventos.Select(Sse.Evento)), limite.Token);
-                            ultimaEscrita = DateTimeOffset.UtcNow;
-                        }
-                        else if (DateTimeOffset.UtcNow - ultimaEscrita >= options.Batimento)
-                        {
-                            await Escrever(http, Sse.Comentario("batimento"), limite.Token);
-                            ultimaEscrita = DateTimeOffset.UtcNow;
-                        }
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    // The client left or the stream reached its maximum life: an ordinary end, the client reconnects.
-                }
-
-                return Results.Empty;
+                        (assinatura, var resync) = await fluxo.AbrirAsync(request, reconectou, ct);
+                        return Sse.Evento(resync);
+                    },
+                    async ct => string.Concat((await fluxo.LerAsync(request, assinatura, ct)).Select(Sse.Evento)),
+                    cancellationToken);
             })
             .WithName("streamComandas")
             .RequireSession()
@@ -98,11 +127,5 @@ internal static class ComandasFluxoEndpoints
             .Produces<string>(StatusCodes.Status200OK, Sse.ContentType)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
-    }
-
-    private static async Task Escrever(HttpContext http, string texto, CancellationToken cancellationToken)
-    {
-        await http.Response.WriteAsync(texto, cancellationToken);
-        await http.Response.Body.FlushAsync(cancellationToken);
     }
 }

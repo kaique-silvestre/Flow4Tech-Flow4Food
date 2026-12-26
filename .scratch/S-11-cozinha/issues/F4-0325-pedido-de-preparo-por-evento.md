@@ -12,11 +12,11 @@
 
 **Migrações reservadas:** 0720..0729
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Caminho real do outbox: rodada com itens de cozinha e bar vira dois pedidos; reentrega duplicada não duplica
-- [ ] Reconciliação pelo id do item: eventos fora de ordem, transferência e junção antes da leitura não perdem nem duplicam item; mudança só na observação aparece
-- [ ] Tabelas sem FK para `comandas`, `rodadas` e `itens_comanda` (arquivamento mensal)
-- [ ] Desfazer, alterar, cancelar e transferir atualizam o pedido como na spec
-- [ ] Fluxo: resync na conexão, evento por pedido alterado, sessão revogada encerra
-- [ ] Leitura sem valores; permitido, negado, outra organização; RLS nas tabelas novas
+- [x] Caminho real do outbox: rodada com itens de cozinha e bar vira dois pedidos; reentrega duplicada não duplica
+- [x] Reconciliação pelo id do item: eventos fora de ordem, transferência e junção antes da leitura não perdem nem duplicam item; mudança só na observação aparece
+- [x] Tabelas sem FK para `comandas`, `rodadas` e `itens_comanda` (arquivamento mensal)
+- [x] Desfazer, alterar, cancelar e transferir atualizam o pedido como na spec
+- [x] Fluxo: resync na conexão, evento por pedido alterado, sessão revogada encerra
+- [x] Leitura sem valores; permitido, negado, outra organização; RLS nas tabelas novas

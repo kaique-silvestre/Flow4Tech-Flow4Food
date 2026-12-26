@@ -24,7 +24,7 @@ internal sealed class SemeadorDaCasa(BancoDeCarga banco, string senha) : IAsyncD
     [
         "comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear",
         "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver",
-        "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias",
+        "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias", "cozinha:ver-fila",
     ];
 
     private static readonly string[] PermissoesDoCaixa =

@@ -159,7 +159,7 @@ export function PessoasPage() {
       {podeCriarModelos ? (
         <SectionCard
           title="Ainda não há perfis"
-          description="Crie os modelos Garçom, Caixa, Gerente, Estoquista e Financeiro com um toque."
+          description="Crie os modelos Garçom, Caixa, Gerente, Estoquista, Financeiro e Cozinha e bar com um toque."
         >
           <Button loading={criando} error={erroModelos ?? undefined} onClick={() => void criarModelos()}>
             Criar perfis modelo
