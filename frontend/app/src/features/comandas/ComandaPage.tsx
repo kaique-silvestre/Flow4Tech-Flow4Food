@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useOnline } from "../fila/conexao";
-import { type EdicaoDaFila, enfileirarEdicao, useFila } from "../fila/fila";
+import { type EdicaoDaFila, enfileirarEdicao, temAcaoViva, useFila } from "../fila/fila";
 import { usePermissoes } from "../sessao/permissoes";
 import { ReciboDaComanda } from "./ComprovanteView";
 import { type Produto, useCategorias, useFavoritos, useFrequentes, useProdutos } from "./cardapio";
@@ -207,7 +207,7 @@ function TelaDaComanda({ comandaId }: { comandaId: string }) {
   const acoesDoMenu = acoesDoMenuDaComanda(permissoes.pode, comandaAberta, estado.desconto.temDesconto);
   const ultima = ultimaRodada(itens.data);
   const previa = previaDaRepeticao(ultima ?? [], produtos.data ?? []);
-  const filaDaComanda = filaAgora.some((a) => a.comandaId === comandaId && a.estado !== "falhou");
+  const filaDaComanda = filaAgora.length > 0 && temAcaoViva(comandaId);
   const faltaUnidades = unidades(emPreparo);
   // Transfer, separate, merge and split need the server now (never queued): no signal, or an earlier action of this comanda still waiting in the queue, blocks them.
   const bloqueioDoMovimento = (oQue: string) => bloqueioDaOperacao(navigator.onLine, filaDaComanda, oQue);

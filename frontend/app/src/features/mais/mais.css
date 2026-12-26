@@ -40,6 +40,16 @@
   outline-offset: 2px;
 }
 
+.mais-conta {
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: var(--f4-warning-soft);
+  color: var(--f4-warning-ink);
+  font-size: var(--f4-text-label);
+  text-align: center;
+}
+
 /* The left arrow of the set, turned: this row leads somewhere. */
 .mais-seta {
   display: inline-flex;

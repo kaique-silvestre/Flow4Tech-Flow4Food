@@ -15,6 +15,7 @@ import {
   avancar,
   avancarComanda,
   colunaDoPedido,
+  comToques,
   etapaDoPedido,
   type ItemDePreparo,
   nomeDaComanda,
@@ -468,7 +469,127 @@ describe("the screen of the wall", () => {
   });
 });
 
+describe("the queue on the phone", () => {
+  const larguraDaJanela = (px: number) =>
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: px });
+  beforeEach(() => larguraDaJanela(390));
+  afterEach(() => larguraDaJanela(1024));
+
+  it("has a chip per station and a tab per step, with the counts, and the orders of one step at a time", async () => {
+    window.localStorage.setItem("f4t-cozinha-visao", '"comandas"');
+    window.localStorage.setItem("f4t-cozinha-monitor", "true");
+    rede({
+      "GET /cozinha/fila": json(
+        fila([
+          pedido("1", [item("a")], { enviadoEm: haMinutos(20.5) }),
+          pedido("2", [item("b", "em-preparo")], { pracaId: "bar" }),
+        ]),
+      ),
+    });
+    await renderEm("/gestao/cozinha");
+
+    expect(await screen.findByRole("tab", { name: "Novos 1" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Nº 12 · Mesa 1" })).toBeVisible();
+    expect(screen.getByText("Atrasado")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Nº 12 · Mesa 2" })).toBeNull();
+    // The screen of the wall and the list by comanda are not for the phone, whatever this device remembers.
+    expect(screen.queryByRole("button", { name: /tela cheia|Por comanda/i })).toBeNull();
+    expect(screen.getByRole("link", { name: "Mais" })).toHaveAttribute("aria-current", "page");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Em preparo 1" }));
+    expect(screen.getByRole("button", { name: "Marcar pronto: Nº 12 · Mesa 2" })).toBeVisible();
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Praça" })).getByRole("button", { name: "Cozinha 1" }),
+    );
+    expect(screen.getByRole("tab", { name: "Em preparo 0" })).toBeVisible();
+    expect(screen.getByText("Nada em preparo")).toBeVisible();
+  });
+
+  it("keeps the touches of a lost connection, shows them done and sends each one once, in order", async () => {
+    let semRede = true;
+    let servidor = pedido("1", [item("a")]);
+    const aplicados = new Set<string>();
+    const responder =
+      (etapa: string) =>
+      ({ body }: Chamada) => {
+        const { acaoId } = body as { acaoId: string };
+        // The first touch arrives and only its answer is lost.
+        if (!aplicados.has(acaoId)) {
+          aplicados.add(acaoId);
+          servidor = pedido("1", [item("a", etapa)]);
+        }
+
+        if (semRede) {
+          throw new TypeError("rede");
+        }
+
+        return Response.json(servidor);
+      };
+    const chamadas = rede({
+      "GET /cozinha/fila": () => Response.json(fila([servidor])),
+      "POST /cozinha/pedidos/1/comecar": responder("em-preparo"),
+      "POST /cozinha/pedidos/1/pronto": responder("pronto"),
+    });
+    await renderEm("/gestao/cozinha");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Começar: Nº 12 · Mesa 1" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Em preparo 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Marcar pronto: Nº 12 · Mesa 1" }));
+    expect(await screen.findByRole("tab", { name: "Prontos 1" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /2 ações pendentes/ }));
+    expect(screen.getByText("Começar · Nº 12 · Mesa 1")).toBeVisible();
+    expect(screen.queryByText(/Sem conexão. Toque de novo/)).toBeNull();
+
+    semRede = false;
+    await userEvent.click(screen.getAllByRole("button", { name: /Tentar/ })[0] as HTMLElement);
+    await waitFor(() => expect(screen.queryByText(/pendente/)).toBeNull());
+    expect(screen.getByRole("tab", { name: "Prontos 1" })).toBeVisible();
+    const enviados = toques(chamadas);
+    const ids = (rota: string) =>
+      new Set(enviados.filter(([c]) => c.endsWith(rota)).map(([, b]) => (b as { acaoId: string }).acaoId));
+    expect(ids("/comecar").size).toBe(1);
+    expect(ids("/pronto").size).toBe(1);
+    expect(enviados.at(-1)?.[0]).toBe("/cozinha/pedidos/1/pronto");
+  });
+
+  it("is reached from Mais, which counts the orders still to make ready", async () => {
+    rede({
+      "GET /cozinha/fila": json(
+        fila([pedido("1", [item("a")]), pedido("2", [item("b", "em-preparo")]), pedido("3", [item("c", "pronto")])]),
+      ),
+    });
+    const { router } = await renderEm("/salao/mais");
+    await userEvent.click(await screen.findByRole("link", { name: "Cozinha e bar 2 pedidos na fila" }));
+    expect(router.state.location.pathname).toBe("/gestao/cozinha");
+  });
+});
+
 describe("rules of the board", () => {
+  it("draws the queue as the waiting touches will leave it, and only from the step they were given", () => {
+    const dois = pedido("1", [item("a"), item("b", "em-preparo")]);
+    const etapas = (toques: Parameters<typeof comToques>[1], curta = false, de = dois) =>
+      comToques([de], toques, curta)[0]?.itens.map((i) => i.etapa);
+    expect(etapas([{ pedidoId: "1", acao: "comecar", de: "novo" }])).toEqual(["em-preparo", "em-preparo"]);
+    expect(
+      etapas([
+        { pedidoId: "1", acao: "comecar", de: "novo" },
+        { pedidoId: "1", acao: "pronto", de: "em-preparo" },
+      ]),
+    ).toEqual(["pronto", "pronto"]);
+    expect(etapas([{ pedidoId: "1", itemId: "b", acao: "pronto", de: "em-preparo" }])).toEqual(["novo", "pronto"]);
+    // Already past that step, or of another order: nothing moves.
+    expect(etapas([{ pedidoId: "1", acao: "pronto", de: "em-preparo" }])).toEqual(["novo", "em-preparo"]);
+    expect(etapas([{ pedidoId: "2", acao: "comecar", de: "novo" }])).toEqual(["novo", "em-preparo"]);
+    const pronto = pedido("1", [item("a", "pronto")]);
+    expect(etapas([{ pedidoId: "1", acao: "voltar", de: "pronto" }], false, pronto)).toEqual(["em-preparo"]);
+    expect(etapas([{ pedidoId: "1", acao: "voltar", de: "pronto" }], true, pronto)).toEqual(["novo"]);
+    // Delivered leaves the queue, unless a cancellation still waits to be seen.
+    const entregar = { pedidoId: "1", acao: "entregue", de: "pronto" } as const;
+    expect(etapas([entregar], false, pronto)).toBeUndefined();
+    const comCancelado = pedido("1", [item("a", "pronto"), item("b", "cancelado", { ciente: false })]);
+    expect(etapas([entregar], false, comCancelado)).toEqual(["entregue", "cancelado"]);
+  });
+
   it("knows the step, the column and the next step of an order", () => {
     const de = (...etapas: string[]) =>
       pedido(

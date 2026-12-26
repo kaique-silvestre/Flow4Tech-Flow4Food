@@ -62,15 +62,7 @@ export const abas: readonly TabItem[] = [
   { ...telasDoMais.aoVivo, grupo: "Operação" },
   comandas,
   mesas,
-  {
-    to: "/gestao/cozinha",
-    label: "Cozinha e bar",
-    icone: "menu-cozinha",
-    grupo: "Operação",
-    permissao: "cozinha:ver-fila",
-    funcionalidade: "cozinha",
-    semCelular: true,
-  },
+  { ...telasDoMais.cozinha, grupo: "Operação" },
   { ...telasDoMais.cardapio, grupo: "Operação" },
   { ...telasDoMais.clientes, grupo: "Operação" },
   {
