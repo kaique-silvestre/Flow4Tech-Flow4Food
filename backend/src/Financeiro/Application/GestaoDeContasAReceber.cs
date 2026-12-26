@@ -161,9 +161,7 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                 await contas.LancarAsync(org.OrganizationId, new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, valorCentavos, data, data, avulsa.CategoriaId, org.UnitId, RegrasDeContaAReceber.OrigemLancamento, avulsa.Id, null, $"conta-receber:{recebimento:N}", avulsa.Descricao, request.UserId, agora), ct);
                 if (depois.Situacao == RegrasDeRepasse.Baixada && avulsa.CriadaPor is { } quem && quem != request.UserId)
                 {
-                    var fato = $"conta-recebida:{avulsa.Id:D}";
-                    await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaRecebida, fato, org.UnitId, "Conta a receber recebida", $"{avulsa.Descricao} foi recebida por completo.", AvisosDeVencimento.LinkDoRepasse, quem), ct);
-                    await avisos.ResolverAsync(org, fato, ct);
+                    await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaRecebida, $"conta-recebida:{avulsa.Id:D}", org.UnitId, "Conta a receber recebida", $"{avulsa.Descricao} foi recebida por completo.", AvisosDeVencimento.LinkDoReceber, quem), ct);
                 }
 
                 await audit.RecordAsync(

@@ -69,6 +69,9 @@ public interface IAvisos
 
     /// <summary>The fact is settled (the bill was paid or cancelled): every open Action about it is resolved for everybody. <paramref name="manterTipo"/> keeps the Action of that kind open (the stage that just superseded the others).</summary>
     Task ResolverAsync(OrganizationContext organization, string fato, CancellationToken cancellationToken, string? manterTipo = null);
+
+    /// <summary>For a round that knows every fact of a kind still standing in the unit: the open Actions of <paramref name="tipo"/> there about any other fact are resolved for everybody.</summary>
+    Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the people who may be told about something in a unit. The host adapts the authorization engine (who may do <paramref name="permissaoParaAgir"/> there). Runs inside the unit of work in progress.</summary>
@@ -89,6 +92,9 @@ public interface IAvisoStore
     Task<bool> InserirAsync(Guid organizationId, Aviso aviso, CancellationToken cancellationToken);
 
     Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Resolves the open Actions of the kind in the unit whose key is not in <paramref name="chavesDePe"/>.</summary>
+    Task<int> ResolverAusentesAsync(Guid organizationId, Guid unidadeId, string tipo, IReadOnlyCollection<string> chavesDePe, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken);
 
@@ -155,6 +161,13 @@ public sealed class CentralDeAvisos(
     {
         ArgumentNullException.ThrowIfNull(organization);
         return store.ResolverAsync(organization.OrganizationId, fato, manterTipo, clock.UtcNow, cancellationToken);
+    }
+
+    public Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentNullException.ThrowIfNull(fatosDePe);
+        return store.ResolverAusentesAsync(organization.OrganizationId, organization.UnitId, tipo, [.. fatosDePe.Select(f => ChaveDoAviso(f, tipo))], clock.UtcNow, cancellationToken);
     }
 
     /// <summary>The bell of the caller: the counters and the notices of one tab (acoes, avisos; anything else = both), newest first, open Actions before resolved ones.</summary>

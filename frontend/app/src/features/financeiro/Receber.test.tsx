@@ -105,6 +105,15 @@ function rede(permissoes: string[]) {
 }
 
 describe("A receber", () => {
+  it("opens on the tab the notice names and leaves it", async () => {
+    rede(["conta-pagar:ver", "conta-receber:ver"]);
+    const { unmount } = await renderEm("/gestao/financeiro?aba=receber");
+    expect(await screen.findByRole("tab", { name: "A receber", selected: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Contas a pagar" }));
+    expect(await screen.findByRole("tab", { name: "Contas a pagar", selected: true })).toBeVisible();
+    unmount();
+  });
+
   it("groups by operator and date and settles with the difference as an adjustment", async () => {
     const chamadas = rede(["conta-pagar:ver", "conta-receber:ver", "conta-receber:baixar", "conta-financeira:ver"]);
     await renderEm("/gestao/financeiro");

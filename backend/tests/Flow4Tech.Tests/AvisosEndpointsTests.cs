@@ -122,9 +122,40 @@ public sealed partial class InsumosEndpointsTests
             Assert.Equal(HttpStatusCode.OK, paga.StatusCode);
         }
 
-        var recado = Assert.Single((await AvisosDeAsync(client, p.Editor)).Itens, i => i.Tipo == "conta-paga");
-        Assert.True(recado.Resolvida);
+        // It informs, so it is an unread Notice that counts in the bell, not an Action.
+        var doEditor = await AvisosDeAsync(client, p.Editor, "?aba=avisos");
+        Assert.Equal(new AvContadores(0, 1), doEditor.Contadores);
+        var recado = Assert.Single(doEditor.Itens);
+        Assert.Equal(("conta-paga", "aviso", false), (recado.Tipo, recado.Natureza, recado.Resolvida));
         Assert.DoesNotContain((await AvisosDeAsync(client, p.Leitor)).Itens, i => i.Tipo == "conta-paga");
+    }
+
+    [Fact]
+    public async Task The_round_resolves_the_payout_action_that_no_longer_stands_and_leaves_the_others_and_the_other_unit_alone()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var p = await PessoasAsync(api);
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        foreach (var id in ids)
+        {
+            await AsOwnerAsync(OrgA, UnitA, tx => Exec(
+                tx,
+                "INSERT INTO contas_receber (id, organizacao_id, unidade_id, origem, operadora, metodo_nome, bruto_centavos, taxa_bp, taxa_fixa_centavos, taxa_centavos, liquido_centavos, prazo_dias, prazo_util, previsto_em, situacao, criada_em, atualizada_em) VALUES (@i, @o, @u, 'repasse', 'Stone', 'credito', 1000, 0, 0, 0, 1000, 30, false, '2020-02-01', 'aberta', now(), now())",
+                ("i", id), ("o", OrgA), ("u", UnitA)));
+        }
+
+        await RodarVencimentosAsync(api);
+        Assert.Equal(2, (await AvisosDeAsync(client, p.Dono)).Contadores.Acoes);
+
+        // Same kind in another unit, outside this round.
+        await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "UPDATE avisos SET unidade_id = @x, chave = 'repasse:outra|repasse-atrasado' WHERE chave = @c", ("x", Guid.NewGuid()), ("c", $"repasse:{ids[0]:D}|repasse-atrasado")));
+        await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "UPDATE contas_receber SET previsto_em = '2999-01-01' WHERE id = @i", ("i", ids[1])));
+        await RodarVencimentosAsync(api);
+
+        var itens = (await AvisosDeAsync(client, p.Dono)).Itens;
+        Assert.Equal(2, itens.Count(i => !i.Resolvida));
+        Assert.Equal(1, itens.Count(i => i.Resolvida));
     }
 
     [Fact]
@@ -147,7 +178,8 @@ public sealed partial class InsumosEndpointsTests
             Assert.Equal(HttpStatusCode.Created, recebida.StatusCode);
         }
 
-        Assert.True(Assert.Single((await AvisosDeAsync(client, criador)).Itens, i => i.Tipo == "conta-recebida").Resolvida);
+        var recado = Assert.Single((await AvisosDeAsync(client, criador, "?aba=avisos")).Itens, i => i.Tipo == "conta-recebida");
+        Assert.Equal(("aviso", false), (recado.Natureza, recado.Resolvida));
         Assert.DoesNotContain((await AvisosDeAsync(client, p.Dono)).Itens, i => i.Tipo == "conta-recebida");
 
         // Whoever registered and received it already knows: no notice.

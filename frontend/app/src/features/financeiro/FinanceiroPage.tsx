@@ -17,7 +17,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
@@ -237,10 +237,18 @@ export function FinanceiroPage() {
   const gerenciaCategorias = permissoes.pode("financeiro:categoria-gerenciar");
   const podeCriar = permissoes.pode("conta-pagar:criar");
   const podeImportar = permissoes.pode("conta-pagar:importar");
-  const [aba, setAba] = useState("contas");
+  // A notice opens the screen on "A receber" (?aba=receber), also when the screen is already open on another tab.
+  const { aba: abaDaUrl } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [abaLocal, setAbaLocal] = useState("contas");
   const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
   const veReceber = permissoes.pode("conta-receber:ver");
+  const aba = abaDaUrl === "receber" && veReceber ? "receber" : abaLocal;
+  const setAba = (nova: string) => {
+    setAbaLocal(nova === "receber" ? "contas" : nova);
+    void navigate({ to: "/gestao/financeiro", search: nova === "receber" ? { aba: nova } : {}, replace: true });
+  };
   const gerenciaMetodos = permissoes.pode("metodo-pagamento:gerenciar");
   const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");
   const [aviso, setAviso] = useState<string>();

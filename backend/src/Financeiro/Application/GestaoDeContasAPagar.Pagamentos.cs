@@ -70,9 +70,7 @@ public sealed partial class GestaoDeContasAPagar
                         await avisos.ResolverAsync(org, AvisosDeVencimento.FatoDaConta(id), ct);
                         if (antes.CriadaPor != request.UserId)
                         {
-                            var fatoPaga = $"conta-paga:{id:D}";
-                            await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaPaga, fatoPaga, org.UnitId, "Conta a pagar paga", $"{antes.Descricao} foi paga por completo.", AvisosDeVencimento.Link, antes.CriadaPor), ct);
-                            await avisos.ResolverAsync(org, fatoPaga, ct);
+                            await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaPaga, $"conta-paga:{id:D}", org.UnitId, "Conta a pagar paga", $"{antes.Descricao} foi paga por completo.", AvisosDeVencimento.Link, antes.CriadaPor), ct);
                         }
                     }
 
