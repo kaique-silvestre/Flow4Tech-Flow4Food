@@ -350,6 +350,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0337 | Checagens do front reprovadas pela S-10 na integração em `dev-v2`: rotas de exportação e importação fora do proxy, token de espaçamento inexistente e exports sem uso | governanca | - | - | `dev-v2` | - | done |
 | F4-0338 | Calendário e outras listas com filtro não carregavam no servidor local: o proxy do Vite ignorava endereços da API com `?`; faltava também `/impersonacao` | governanca | - | - | `claude/project-thread-0f022l` | - | done |
 | F4-0339 | Menu lateral com um ícone por tela, nome ao passar o mouse no menu recolhido e perfil na barra superior | governanca | - | - | `dev-v2` | - | done |
+| F4-0340 | Teste das camadas do calendário com datas relativas (o vencimento fixo em 22/12/2026 passou e reprovava o CI) | governanca | - | - | `dev-v2` | - | done |
 | F4-0341 | Limite de tamanho do app para as telas da S-10 (entrada 170 kB, total 475 kB) | governanca | - | - | `dev-v2` | - | done |
 | F4-0342 | Teste da migração do plano de contas aplica só a 0411, não as que vieram depois | governanca | - | - | `dev-v2` | - | done |
 | F4-0343 | Função de apagar do arquivamento mensal registrada na lista de funções SECURITY DEFINER | governanca | - | - | `dev-v2` | - | done |
