@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using Flow4Tech.Comandas.Application;
+using Flow4Tech.Comandas.Infrastructure;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Authorization;
 using Flow4Tech.Organizacao.Application;
@@ -424,6 +426,69 @@ public sealed partial class ComandasEndpointsTests
         using var ____ = ry;
         Assert.All(new[] { rx.StatusCode, ry.StatusCode }, s => Assert.True(s is HttpStatusCode.Created or HttpStatusCode.OK, s.ToString()));
         Assert.Equal((2L, v2 + 1), (await CountAsync($"pagamentos WHERE comanda_id = '{c2:D}'"), await VersionOfAsync(c2)));
+    }
+
+    [Theory]
+    [InlineData("conta-inteira", "sem-saldo")]
+    [InlineData("parte-da-divisao", "excede-parte")]
+    [InlineData("quase-tudo-no-pix", "excede-saldo")]
+    public async Task A_repeat_whose_first_copy_commits_after_the_check_gets_the_stored_receipt_and_another_receipt_is_still_refused(string caso, string recusa)
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        Action<Func<Task>>? pausar = null;
+        await using var apiComPausa = new Api(_appConnection, configure: services =>
+        {
+            services.Remove(services.Single(d => d.ServiceType == typeof(IRodadasStore)));
+            services.AddSingleton(p =>
+            {
+                var (store, antes) = RodadasComPausa.Criar(ActivatorUtilities.CreateInstance<PostgresRodadasStore>(p));
+                pausar = antes;
+                return store;
+            });
+        });
+        using var clientComPausa = apiComPausa.CreateClient();
+        _ = apiComPausa.Services.GetRequiredService<IRodadasStore>();
+        var t = await SeedAsync(api);
+        await OpenShiftAsync(client, t.Dono, 0);
+        var pix = MetodoId(await MethodsAsync(client, t.Dono), "pix");
+
+        // The same receipt twice (same ids), then a different one in the same race: the first is a repeat, the second is a real refusal.
+        foreach (var mesmoRecibo in new[] { true, false })
+        {
+            var c = await Bill3Async(client, t, mesmoRecibo ? "REPETE" : "OUTRO");
+            var versao = c.Versao;
+            var divisao = Guid.CreateVersion7();
+            if (caso == "parte-da-divisao")
+            {
+                Assert.Equal(HttpStatusCode.Created, (await SplitAsync(client, t.Dono, c.ComandaId, divisao, versao++, Equal(3))).StatusCode);
+            }
+
+            object NovaLinha() => caso switch
+            {
+                "parte-da-divisao" => Linha(pix, 1100, divisao: divisao, parte: 1),
+                "quase-tudo-no-pix" => Linha(pix, 3000),
+                _ => Linha(pix, 3300),
+            };
+
+            var primeira = NovaLinha();
+            RecebimentoBody? gravado = null;
+            pausar!(async () => gravado = await ReceiveOkAsync(client, t.Dono, c.ComandaId, versao, primeira));
+            using var segunda = await ReceiveAsync(clientComPausa, t.Dono, c.ComandaId, versao, mesmoRecibo ? primeira : NovaLinha());
+
+            Assert.NotNull(gravado);
+            if (mesmoRecibo)
+            {
+                Assert.True(segunda.StatusCode == HttpStatusCode.OK, $"{(int)segunda.StatusCode} {await segunda.Content.ReadAsStringAsync()}");
+                Assert.Equal(gravado.Pagamentos, (await segunda.Content.ReadFromJsonAsync<RecebimentoBody>())!.Pagamentos);
+            }
+            else
+            {
+                await AssertErrorAsync(segunda, HttpStatusCode.Conflict, recusa);
+            }
+
+            Assert.Equal((1L, versao + 1), (await CountAsync($"pagamentos WHERE comanda_id = '{c.ComandaId:D}'"), await VersionOfAsync(c.ComandaId)));
+        }
     }
 
     [Fact]
