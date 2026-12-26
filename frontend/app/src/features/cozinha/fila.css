@@ -420,5 +420,5 @@ button.fp-item:focus-visible {
 
 .fr-parte h3 {
   margin: 0;
-  font-size: var(--f4-font-size-md);
+  font-size: var(--f4-text-row);
 }
