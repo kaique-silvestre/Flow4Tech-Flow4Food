@@ -335,13 +335,23 @@ export async function exportarVendasDoPeriodo(de: string, ate: string): Promise<
   }
 }
 
-/** The DRE of the period against the one before it. Cost fields are absent without the right to see costs (or with incomplete cost). */
-export function useDre(i: Intervalo, enabled: boolean) {
+export type OpcoesDoDre = { regime: "competencia" | "caixa"; unidades: string[] };
+export const DRE_PADRAO: OpcoesDoDre = { regime: "competencia", unidades: [] };
+
+const opcoesDoDre = (o: OpcoesDoDre) => ({
+  regime: o.regime,
+  ...(o.unidades.length > 0 ? { unidades: o.unidades } : {}),
+});
+
+/** The DRE of the period against the one before it and the same period a year ago, in the chosen regime and units. Cost fields are absent without the right to see costs (or with incomplete cost). */
+export function useDre(i: Intervalo, o: OpcoesDoDre, enabled: boolean) {
   return useQuery({
-    queryKey: ["relatorios", "dre", i.de ?? "hoje", i.ate ?? "hoje"],
+    queryKey: ["relatorios", "dre", i.de ?? "hoje", i.ate ?? "hoje", o.regime, o.unidades],
     enabled,
     queryFn: async () => {
-      const { data, response } = await api.GET("/relatorios/dre", { params: { query: consulta(i) } });
+      const { data, response } = await api.GET("/relatorios/dre", {
+        params: { query: { ...consulta(i), ...opcoesDoDre(o) } },
+      });
       if (response.status === 403) {
         throw new Recusado();
       }
@@ -352,6 +362,33 @@ export function useDre(i: Intervalo, enabled: boolean) {
 
       return data;
     },
+  });
+}
+
+/** What makes up one line of the DRE (an expense group, the operator fees, the CMV). */
+export function useComposicaoDoDre(i: Intervalo, o: OpcoesDoDre, linha: string | null) {
+  return useQuery({
+    queryKey: ["relatorios", "dre", "composicao", linha, i.de ?? "hoje", i.ate ?? "hoje", o.regime, o.unidades],
+    enabled: linha !== null,
+    queryFn: async () => {
+      const { data } = await api.GET("/relatorios/dre/composicao", {
+        params: { query: { ...consulta(i), ...opcoesDoDre(o), linha: linha ?? "" } },
+      });
+      if (!data) {
+        throw new Error("composicao");
+      }
+
+      return data;
+    },
+  });
+}
+
+/** The units the caller can put side by side in the DRE. */
+export function useUnidadesDoDre(enabled: boolean) {
+  return useQuery({
+    queryKey: ["relatorios", "dre", "unidades"],
+    enabled,
+    queryFn: async () => (await api.GET("/unidades")).data ?? [],
   });
 }
 

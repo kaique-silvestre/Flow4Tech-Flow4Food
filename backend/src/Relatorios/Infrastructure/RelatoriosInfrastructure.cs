@@ -159,6 +159,8 @@ internal sealed class LinhaDeReceita
     public int Comandas { get; set; }
 
     public long Estornos { get; set; }
+
+    public long Descontos { get; set; }
 }
 
 internal sealed class LinhaDeProdutoVendido
@@ -444,9 +446,10 @@ public sealed class PostgresRelatoriosStore : IRelatoriosStore
             $"""
             SELECT (SELECT COALESCE(SUM(total_centavos), 0) FROM relatorio_comandas WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND estado = 'fechada')::bigint AS "Bruta",
                    (SELECT COUNT(*) FROM relatorio_comandas WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND estado = 'fechada')::int AS "Comandas",
+                   (SELECT COALESCE(SUM(desconto_centavos), 0) FROM relatorio_comandas WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate} AND estado = 'fechada')::bigint AS "Descontos",
                    (SELECT COALESCE(SUM(estornado_centavos), 0) FROM relatorio_vendas_dia WHERE unidade_id = {unidade} AND dia BETWEEN {de} AND {ate})::bigint AS "Estornos"
             """).SingleAsync(cancellationToken);
-        return new ReceitaDoPeriodo(linha.Bruta, linha.Comandas, linha.Estornos);
+        return new ReceitaDoPeriodo(linha.Bruta, linha.Comandas, linha.Estornos, linha.Descontos);
     }
 
     private static async Task<RelatoriosDbContext> SomenteLeituraAsync(Guid organizationId, CancellationToken cancellationToken)
@@ -529,9 +532,10 @@ internal sealed class ProjetorDeRelatorios(IDiaDoRelatorio dias, IHoraLocalDaUni
                     var hora = (short)(await horas.LocalAsync(new OrganizationContext(org, e.UnidadeId), quando, cancellationToken)).Hour;
                     _ = await context.Database.ExecuteSqlAsync(
                         $"""
-                        INSERT INTO relatorio_comandas (organizacao_id, comanda_id, unidade_id, numero, estado, dia, encerrada_por, total_centavos, encerrada_em, hora_local)
-                        VALUES ({org}, {e.ComandaId}, {e.UnidadeId}, {e.Numero}, 'fechada', {dia}, {e.FechadaPor}, {e.TotalCentavos}, {quando}, {hora})
-                        ON CONFLICT (organizacao_id, comanda_id) DO UPDATE SET estado = 'fechada', dia = EXCLUDED.dia, encerrada_por = EXCLUDED.encerrada_por, total_centavos = EXCLUDED.total_centavos, encerrada_em = EXCLUDED.encerrada_em, hora_local = EXCLUDED.hora_local
+                        INSERT INTO relatorio_comandas (organizacao_id, comanda_id, unidade_id, numero, estado, dia, encerrada_por, total_centavos, encerrada_em, hora_local, desconto_centavos, taxa_servico_centavos)
+                        VALUES ({org}, {e.ComandaId}, {e.UnidadeId}, {e.Numero}, 'fechada', {dia}, {e.FechadaPor}, {e.TotalCentavos}, {quando}, {hora}, {e.DescontoCentavos}, {e.TaxaServicoCentavos})
+                        ON CONFLICT (organizacao_id, comanda_id) DO UPDATE SET estado = 'fechada', dia = EXCLUDED.dia, encerrada_por = EXCLUDED.encerrada_por, total_centavos = EXCLUDED.total_centavos, encerrada_em = EXCLUDED.encerrada_em, hora_local = EXCLUDED.hora_local,
+                                                                             desconto_centavos = EXCLUDED.desconto_centavos, taxa_servico_centavos = EXCLUDED.taxa_servico_centavos
                         """,
                         cancellationToken);
                     break;

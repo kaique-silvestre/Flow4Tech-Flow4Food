@@ -124,10 +124,17 @@ internal sealed record PeriodoDoDreDto(
     long DespesasCentavos,
     List<DespesaDoDreDto> Despesas,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ResultadoCentavos,
-    OrigemDoPeriodoDto Origem);
+    OrigemDoPeriodoDto Origem,
+    PlanoDoDre Plano);
 
-/// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c>, <c>RegimeDasDespesas</c> is <c>caixa</c>; the screen must say so. <c>Anterior</c> is the period of the same length right before <c>Atual</c>.</summary>
-internal sealed record DreDto(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDreDto Atual, PeriodoDoDreDto Anterior);
+/// <summary>One unit of a multi-unit DRE.</summary>
+internal sealed record UnidadeNoDreDto(Guid UnidadeId, string Nome, PeriodoDoDreDto Atual);
+
+/// <summary>
+/// The DRE. <c>Atual</c> consolidates <c>Unidades</c>; <c>PorUnidade</c> is filled only for more than one unit. <c>RegimeDaReceita</c> is <c>competencia</c>; <c>RegimeDasDespesas</c> is <c>caixa</c> (default) or <c>competencia</c>: the screen must say so.
+/// <c>Anterior</c> is the period of the same length right before <c>Atual</c>, <c>AnoAnterior</c> the same dates a year before. <c>Plano</c> of each period is the same figures by the chart of accounts.
+/// </summary>
+internal sealed record DreDto(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDreDto Atual, PeriodoDoDreDto Anterior, PeriodoDoDreDto AnoAnterior, List<Guid> Unidades, List<UnidadeNoDreDto> PorUnidade);
 
 /// <summary>Code: <c>invalido</c> (400: a method, a state, a period of more than 366 days or an offset that is not valid).</summary>
 internal sealed record RelatorioErro(string Codigo);
@@ -425,12 +432,13 @@ internal static class RelatoriosEndpoints
             .Produces<RelatorioErro>(StatusCodes.Status422UnprocessableEntity);
 
 
-        app.MapGet("/relatorios/dre", async (DateOnly? de, DateOnly? ate, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+        app.MapGet("/relatorios/dre", async (DateOnly? de, DateOnly? ate, string? regime, Guid[]? unidades, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
             {
-                var r = await gestao.DreAsync(request, de, ate, cancellationToken);
+                var r = await gestao.DreAsync(request, de, ate, new ConsultaDoDre(regime, unidades), cancellationToken);
                 return r.Resultado switch
                 {
                     ResultadoDoRelatorio.Ok => Results.Ok(Dto(r.Dre!)),
+                    ResultadoDoRelatorio.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
                     _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
                 };
             })
@@ -438,6 +446,25 @@ internal static class RelatoriosEndpoints
             .RequireSession()
             .RequirePermission(FinanceiroPermissions.VerDre)
             .Produces<DreDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        // What a line of the DRE is made of: the items add up to the value of the line.
+        app.MapGet("/relatorios/dre/composicao", async (DateOnly? de, DateOnly? ate, string? regime, Guid[]? unidades, string? linha, RequestContextAccessor request, GestaoDeRelatorios gestao, CancellationToken cancellationToken) =>
+            {
+                var r = await gestao.ComposicaoDoDreAsync(request, de, ate, new ConsultaDoDre(regime, unidades), linha, cancellationToken);
+                return r.Resultado switch
+                {
+                    ResultadoDoRelatorio.Ok => Results.Ok(r.Composicao),
+                    ResultadoDoRelatorio.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+                    _ => Results.Json(new RelatorioErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
+                };
+            })
+            .WithName("getComposicaoDoDre")
+            .RequireSession()
+            .RequirePermission(FinanceiroPermissions.VerDre)
+            .Produces<ComposicaoDaLinha>()
             .Produces<RelatorioErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
@@ -497,10 +524,10 @@ internal static class RelatoriosEndpoints
             [.. p.Perdas.Select(l => new PerdaDto(l.MovimentoId, l.Dia, l.InsumoId, l.InsumoNome, l.UnidadeBase, l.Quantidade, l.ValorCentavos, l.Motivo, l.ResponsavelId))],
             Dto(p.Origem));
 
-    private static DreDto Dto(DreGerencial d) => new(d.UnidadeId, d.RegimeDaReceita, d.RegimeDasDespesas, Dto(d.Atual), Dto(d.Anterior));
+    private static DreDto Dto(DreGerencial d) => new(d.UnidadeId, d.RegimeDaReceita, d.RegimeDasDespesas, Dto(d.Atual), Dto(d.Anterior), Dto(d.AnoAnterior), [.. d.Unidades], [.. d.PorUnidade.Select(u => new UnidadeNoDreDto(u.UnidadeId, u.Nome, Dto(u.Atual)))]);
 
     private static PeriodoDoDreDto Dto(PeriodoDoDre p) =>
-        new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos, Dto(p.Origem));
+        new(p.De, p.Ate, p.ReceitaBrutaCentavos, p.EstornosCentavos, p.ReceitaLiquidaCentavos, p.ComandasFechadas, p.CmvCentavos, p.CustoCompleto, p.LucroBrutoCentavos, p.DespesasCentavos, [.. p.Despesas.Select(x => new DespesaDoDreDto(x.CategoriaId, x.Categoria, x.TotalCentavos, x.Pagamentos))], p.ResultadoCentavos, Dto(p.Origem), p.Plano);
 
     private static EngenhariaDeCardapioDto Dto(EngenhariaDeCardapioDoPeriodo e) =>
         new(e.De, e.Ate, e.UnidadeId, e.Matriz.MargemMediaUnitariaCentavos, [.. e.Matriz.Produtos.Select(p => new ProdutoDaMatrizDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos, p.CustoCentavos, p.MargemCentavos, p.MargemUnitariaCentavos, p.ParticipacaoPontosBase, NomeDoQuadrante(p.Quadrante), p.Acao))], [.. e.Matriz.SemFicha.Select(p => new ProdutoSemFichaDto(p.ProdutoId, p.ProdutoNome, p.Quantidade, p.ReceitaCentavos))], Dto(e.Origem));
