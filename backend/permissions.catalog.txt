@@ -75,6 +75,7 @@ conta-receber:criar
 conta-receber:ver
 conta:gerir-google
 convite:aceitar
+dados:restaurar-arquivo
 dashboard:configurar
 dashboard:ver
 equipe:gerenciar

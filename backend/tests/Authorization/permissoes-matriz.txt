@@ -170,3 +170,4 @@ usuario:convidar                      -                  -                  -   
 usuario:redefinir-acesso              -                  -                  -                  -                  -                  A                  -
 voucher:emitir                        -                  -                  A                  -                  -                  A                  -
 voucher:ver                           -                  A                  A                  -                  -                  A                  -
+dados:restaurar-arquivo              -                  -                  -                  -                  -                  A                  -

@@ -196,6 +196,10 @@ export const encerrar = (id: string, motivo: string, confirmacao: string) =>
 export const criarUnidade = (id: string, nome: string, motivo: string) =>
   executar<{ unidadeId: string; usadas: number; limite: number }>("POST", `${BASE}/${id}/unidades`, { nome, motivo });
 
+/** The support asks an archived month back (`AAAA-MM`, F4-0319). 204 both for a new request and for one already asked or done; there is no read of the state. */
+export const pedirRestauracao = (id: string, mes: string, motivo: string) =>
+  executar<void>("POST", `${BASE}/${id}/arquivos/restauracoes`, { mes, motivo });
+
 /** `limite` null: back to the default of the platform. */
 export const definirLimite = (id: string, limite: number | null, motivo: string) =>
   executar<Resumo>("PUT", `${BASE}/${id}/limite-de-unidades`, { limite, motivo });

@@ -12,6 +12,7 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useState } from "react";
+import { OfertaDeRestauracao } from "./ArquivoDosMeses";
 import { emAndamento, type Pedido, type Periodo, usePedido, usePedirPeriodo } from "./dadosLongos";
 import { dataCurta, rotuloDoMetodo } from "./logica";
 
@@ -95,7 +96,6 @@ function DoPedido({ pedido }: { pedido: Pedido }) {
   return pedido.resultado ? <Resultado p={pedido.resultado} /> : null;
 }
 
-/** Long report: a period up to five years. Short ones answer at once; longer ones are prepared by the server and followed here. */
 /** `AAAA-MM` as its first and last day. */
 function limitesDoMes(mes: string | undefined): [string, string] {
   if (!mes) {
@@ -107,6 +107,7 @@ function limitesDoMes(mes: string | undefined): [string, string] {
   return [`${mes}-01`, `${mes}-${String(ultimo).padStart(2, "0")}`];
 }
 
+/** Long report: a period up to five years. Short ones answer at once; longer ones are prepared by the server and followed here. */
 export function AbaPeriodoLongo({
   pedidoInicial,
   mesInicial,
@@ -122,6 +123,8 @@ export function AbaPeriodoLongo({
   const pedir = usePedirPeriodo();
   const pedido = usePedido(pedidoId);
   const valido = de !== "" && ate !== "" && de <= ate;
+  // The period on screen: the report that answered, or the one being prepared.
+  const mostrado = direto ?? pedido.data;
 
   async function gerar() {
     setDireto(null);
@@ -151,6 +154,7 @@ export function AbaPeriodoLongo({
         </Button>
       </form>
       {recusado ? <Notice tone="error">Não foi possível pedir este período (no máximo 5 anos).</Notice> : null}
+      {mostrado ? <OfertaDeRestauracao de={mostrado.de} ate={mostrado.ate} /> : null}
       {direto ? <Resultado p={direto} /> : null}
       {pedidoId && pedido.isPending ? <Skeleton /> : null}
       {pedidoId && pedido.isError ? <Notice tone="error">Não foi possível carregar o relatório.</Notice> : null}

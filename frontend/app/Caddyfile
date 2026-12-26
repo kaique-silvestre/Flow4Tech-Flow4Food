@@ -24,7 +24,7 @@
 	}
 
 	# Keep in sync with the rewrites of vercel.json (src/vercel.test.ts guards both files).
-	@api path_regexp ^/(login|refresh|logout|version|health|unidades|sessao|sessoes|agenda|caixa|cardapio|comandas|mesas|configuracoes|conta|contas|convites|recuperacao|perfis|pagamentos|clientes|reservas|promocoes|estoque|compras|equipe|relatorios|financeiro|calendario|funcionalidades|comunicados|assinatura|impersonacao|avisos)(/|$)
+	@api path_regexp ^/(login|refresh|logout|version|health|unidades|sessao|sessoes|agenda|caixa|cardapio|comandas|mesas|configuracoes|conta|contas|convites|recuperacao|perfis|pagamentos|clientes|reservas|promocoes|estoque|compras|equipe|relatorios|financeiro|calendario|funcionalidades|comunicados|assinatura|impersonacao|avisos|importacao|exportacoes|dados)(/|$)
 	handle @api {
 		# The API reads the LAST X-Forwarded-For entry (Flow4Tech:Rede:ProxyConfiavel, ForwardLimit 1): send exactly one, the client address resolved above,
 		# never the list a client built. X-Forwarded-Proto stays Caddy's default (kept from a trusted proxy, otherwise this connection's own scheme).

@@ -14657,6 +14657,154 @@
         "x-permission": "notificacao:destinatarios-definir"
       }
     },
+    "/dados/arquivos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listarMesesArquivados",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MesesArquivadosResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "dados:restaurar-arquivo"
+      }
+    },
+    "/dados/arquivos/restauracoes": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "pedirRestauracaoDeArquivo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedirRestauracaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidosDeRestauracaoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestauracaoErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestauracaoErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "dados:restaurar-arquivo"
+      }
+    },
+    "/control/api/organizacoes/{id}/arquivos/restauracoes": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "controlPedirRestauracaoDeArquivo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedirRestauracaoNoControlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlRecusaResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "exportacao_dados:cliente"
+      }
+    },
     "/estoque/importacao/modelo": {
       "get": {
         "tags": [
@@ -36421,6 +36569,45 @@
           }
         }
       },
+      "MesArquivadoResponse": {
+        "required": [
+          "mes",
+          "situacao",
+          "pedidaEm",
+          "restauradaEm",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "pedidaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "restauradaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expiraEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "MesDoResumo": {
         "required": [
           "mes",
@@ -36443,6 +36630,20 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "MesesArquivadosResponse": {
+        "required": [
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MesArquivadoResponse"
+            }
           }
         }
       },
@@ -38908,6 +39109,21 @@
           }
         }
       },
+      "PedidoDeMesResponse": {
+        "required": [
+          "mes",
+          "resultado"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string"
+          }
+        }
+      },
       "PedidoDeRelatorio": {
         "required": [
           "id",
@@ -38993,6 +39209,20 @@
           }
         }
       },
+      "PedidosDeRestauracaoResponse": {
+        "required": [
+          "pedidos"
+        ],
+        "type": "object",
+        "properties": {
+          "pedidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoDeMesResponse"
+            }
+          }
+        }
+      },
       "PedirImpersonacaoRequest": {
         "required": [
           "contaId",
@@ -39046,6 +39276,44 @@
           "ate": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "PedirRestauracaoNoControlRequest": {
+        "required": [
+          "mes",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PedirRestauracaoRequest": {
+        "required": [
+          "meses"
+        ],
+        "type": "object",
+        "properties": {
+          "meses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -41981,6 +42249,17 @@
         }
       },
       "ReservaErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
+      "RestauracaoErro": {
         "required": [
           "codigo"
         ],

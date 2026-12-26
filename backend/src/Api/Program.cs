@@ -263,10 +263,23 @@ builder.Services.AddAvisoDeArquivamento(provider =>
 // Monthly archiving (F4-0318, ADR-036): exists only when the cold layer is configured (COLD_STORAGE_MASTER_KEY). The routine is OFF unless Flow4Tech:Arquivamento:Ligado is true, and it only DELETES when
 // Flow4Tech:Arquivamento:Apagar is true AND the cold layer is S3 (disk is dev only): the first real run needs a manual pg_dump and the owner's OK (docs/agents/dados-e-tenant.md). QuenteMeses (default 24) is the hot period;
 // the window (JanelaInicioUtc..JanelaFimUtc, default 06..09 UTC) keeps it out of the peak.
+// The request of a restoration (F4-0319) never reads the cold layer, so it is always there; the restoring routine below needs the layer. The Control Tower asks through the same register.
+builder.Services.AddPedidosDeRestauracao();
+builder.Services.AddSingleton<Flow4Tech.Plataforma.Application.IPedidoDeRestauracaoDeArquivo, PedidoDeRestauracaoDoControl>();
 if (!string.IsNullOrWhiteSpace(builder.Configuration["COLD_STORAGE_MASTER_KEY"]) && !operatorConsole)
 {
     builder.Services.AddArmazenamentoFrio(builder.Configuration);
     builder.Services.AddSingleton<IGarantidorDeAgregadosDoMes, GarantidorDeAgregadosDoMes>();
+    // Restoration of archived months (F4-0319): the routine runs every Flow4Tech:Arquivamento:RestauracaoSegundos (default 15; 0 off) and keeps the month RestauracaoDias days (default 30) before the archiving takes it again.
+    builder.Services.AddSingleton<IAvisoDeRestauracao, AvisoDeRestauracaoNoCentro>();
+    builder.Services.AddRestauracaoDeArquivo(
+        provider => TimeSpan.FromDays(provider.GetRequiredService<IConfiguration>().GetValue("Flow4Tech:Arquivamento:RestauracaoDias", 30)),
+        provider =>
+        {
+            var configuration = provider.GetRequiredService<IConfiguration>();
+            var seconds = configuration.GetValue("Flow4Tech:Arquivamento:RestauracaoSegundos", 15);
+            return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+        });
     builder.Services.AddArquivamentoMensal(
         provider =>
         {
@@ -416,6 +429,7 @@ app.MapContasFinanceiras();
 app.MapContasAReceber();
 app.MapCalendario();
 app.MapAvisos();
+app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();
 app.MapImportacaoDeCadastros();
 app.MapImportacaoEmMassa();

@@ -39,6 +39,8 @@ public static class TiposDoAviso
     public const string ImportacaoConcluida = TiposDeAviso.ImportacaoConcluida;
 
     public const string ArquivamentoProximo = TiposDeAviso.ArquivamentoProximo;
+
+    public const string RestauracaoPronta = TiposDeAviso.RestauracaoPronta;
 }
 
 /// <summary>A notice of one person as the bell shows it. <c>Natureza</c>: acao or aviso.</summary>

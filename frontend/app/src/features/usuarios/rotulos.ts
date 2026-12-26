@@ -65,6 +65,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "conta-receber:criar": "Lançar e cancelar conta a receber avulsa",
   "conta-receber:ver": "Ver contas a receber e repasses",
   "convite:aceitar": "Aceitar convite",
+  "dados:restaurar-arquivo": "Restaurar meses arquivados",
   "dashboard:configurar": "Configurar os widgets do dashboard",
   "dashboard:ver": "Ver o dashboard",
   "equipe:gerenciar": "Criar e editar colaboradores",
@@ -166,7 +167,7 @@ export const AREAS: readonly (readonly [string, readonly string[]])[] = [
   ["Avisos", ["notificacao"]],
   ["Reservas", ["reserva"]],
   ["Promoções", ["promocao"]],
-  ["Organização", ["organizacao", "sistema"]],
+  ["Organização", ["organizacao", "sistema", "dados"]],
   ["Pessoas e acesso", ["perfil", "permissao", "usuario", "convite", "recuperacao"]],
   ["Sessão e conta", ["sessao", "conta"]],
 ];
