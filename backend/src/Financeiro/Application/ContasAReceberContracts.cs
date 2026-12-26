@@ -12,6 +12,12 @@ public interface IContaReceberStore
     /// <summary>The unit's receivables, by expected date then creation. Every filter is optional.</summary>
     Task<IReadOnlyList<ContaReceber>> ListarAsync(Guid organizationId, Guid unitId, string? situacao, string? operadora, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken);
 
+    /// <summary>The settled and cancelled receivables of the unit, latest due date first, at most <paramref name="limite"/>. Every filter is optional.</summary>
+    Task<IReadOnlyList<ContaReceber>> ListarEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, int limite, CancellationToken cancellationToken);
+
+    /// <summary>Count and value of the settled and of the cancelled receivables, by stored situation, summed by the database (a large house has hundreds of thousands of them).</summary>
+    Task<IReadOnlyList<TotalPorSituacao>> TotaisEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken);
+
     /// <summary>The open receivables of the unit grouped by operator and expected date.</summary>
     Task<IReadOnlyList<RepasseAgrupado>> AgruparAsync(Guid organizationId, Guid unitId, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken);
 
@@ -65,4 +71,4 @@ public sealed record RespostaDasContasAReceber(IReadOnlyList<ContaReceber> Conta
 public sealed record RespostaDaAvulsa(ResultadoDaContaAReceber Resultado, ContaReceber? Conta = null, ContaFinanceira? ContaFinanceira = null);
 
 /// <summary>The unified list of receivables of the unit with the totals of the same set.</summary>
-public sealed record ListaDeContasAReceber(IReadOnlyList<ItemAReceber> Itens, IReadOnlyList<TotalPorSituacao> Totais);
+public sealed record ListaDeContasAReceber(IReadOnlyList<ItemAReceber> Itens, IReadOnlyList<TotalPorSituacao> Totais, bool ItensCortados);

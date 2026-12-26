@@ -72,7 +72,8 @@ const detalhe = (anexos: Esquemas["AnexoDaContaDto"][] = []) =>
 const todas = (itens: Esquemas["ItemAReceberDto"][] = []) =>
   jsonDoContrato("get", "/financeiro/contas-a-receber/todas", 200, {
     itens,
-    totais: [{ situacao: "aberta", quantidade: itens.length, valorCentavos: 0, saldoCentavos: 0 }],
+    totais: [{ situacao: "prevista", quantidade: itens.length, valorCentavos: 0, saldoCentavos: 0 }],
+    itensCortados: false,
   });
 
 function rede(permissoes: string[], extra: Rotas = {}) {
@@ -304,6 +305,35 @@ describe("Contas a receber avulsas", () => {
     });
   });
 
+  it("asks the API for the situations it knows and says when the list was cut", async () => {
+    rede(["conta-receber:ver"], {
+      "GET /financeiro/contas-a-receber/todas": jsonDoContrato("get", "/financeiro/contas-a-receber/todas", 200, {
+        itens: [],
+        totais: [
+          { situacao: "prevista", quantidade: 7, valorCentavos: 700, saldoCentavos: 700 },
+          { situacao: "recebida", quantidade: 900, valorCentavos: 90000, saldoCentavos: 0 },
+        ],
+        itensCortados: true,
+      }),
+    });
+    const pessoa = await abrirAba("A receber");
+    const secao = within(await screen.findByRole("region", { name: "Contas a receber" }));
+    expect(await secao.findByText(/A lista mostra só parte das contas/)).toBeTruthy();
+    expect(secao.getByRole("button", { name: /A vencer/ }).textContent).toContain("7");
+    expect(secao.getByRole("button", { name: /Recebidas/ }).textContent).toContain("900");
+    const pedida = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([r]) => new URL((r as Request).url))
+        .filter((u) => u.pathname === "/financeiro/contas-a-receber/todas")
+        .at(-1)
+        ?.searchParams.get("situacao");
+    await pessoa.click(secao.getByRole("button", { name: /A vencer/ }));
+    await vi.waitFor(() => expect(pedida()).toBe("prevista"));
+    await pessoa.click(await secao.findByRole("button", { name: /Recebidas/ }));
+    await vi.waitFor(() => expect(pedida()).toBe("recebida"));
+  });
+
   it("offers a retry when the list does not load", async () => {
     let falha = true;
     rede(["conta-receber:ver"], {
@@ -327,7 +357,7 @@ describe("Contas a receber avulsas", () => {
           valorCentavos: 50000,
           recebidoCentavos: 0,
           saldoCentavos: 50000,
-          situacao: "aberta",
+          situacao: "prevista",
           diasDeAtraso: 0,
           clienteId: null,
           clienteNome: null,

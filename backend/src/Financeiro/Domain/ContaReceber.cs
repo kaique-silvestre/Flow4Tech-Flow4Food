@@ -75,6 +75,14 @@ public static class RegrasDeContaAReceber
 
     public static int DiasDeAtraso(string situacao, DateOnly venceEm, DateOnly hoje) => situacao == Atrasada ? hoje.DayNumber - venceEm.DayNumber : 0;
 
+    /// <summary>Adds the totals of the settled and cancelled receivables, by stored situation, to those of the list.</summary>
+    public static IReadOnlyList<TotalPorSituacao> Somar(IReadOnlyList<TotalPorSituacao> totais, IReadOnlyList<TotalPorSituacao> encerradas)
+    {
+        ArgumentNullException.ThrowIfNull(totais);
+        ArgumentNullException.ThrowIfNull(encerradas);
+        return [.. totais.Select(t => encerradas.Where(e => Situacao(e.Situacao, 0, default, default) == t.Situacao).Aggregate(t, (a, e) => a with { Quantidade = a.Quantidade + e.Quantidade, ValorCentavos = a.ValorCentavos + e.ValorCentavos }))];
+    }
+
     /// <summary>The count and the sums of each situation (the four of them, always, in a fixed order).</summary>
     public static IReadOnlyList<TotalPorSituacao> Totais(IEnumerable<ItemAReceber> itens)
     {

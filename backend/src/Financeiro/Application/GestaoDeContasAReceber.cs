@@ -16,6 +16,9 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
 {
     public const int MaximoPorBaixa = 200;
 
+    /// <summary>Longest list of receivables the screen gets; the totals always cover everything.</summary>
+    public const int MaximoDeItens = 500;
+
     public Task<IReadOnlyList<ContaReceber>> ListarAsync(IRequestContext request, string? situacao, string? operadora, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -24,8 +27,9 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
     }
 
     /// <summary>
-    /// Every receivable of the unit in one list: operator payouts, hand-entered receivables and credit sales (read from Pagamentos by its contract). Each filter is optional; the totals are those of the filtered set.
-    /// A credit sale is received through the customer's settlement (<c>fiado:receber</c>), never here.
+    /// Every receivable of the unit in one list: operator payouts, hand-entered receivables and credit sales (read from Pagamentos by its contract). Each filter is optional; the totals are those of the whole filtered set.
+    /// The list is cut at <see cref="MaximoDeItens"/>: what is still to come in goes first, then the settled and cancelled ones from the latest due date back. The database sums the settled ones, since a large house has
+    /// hundreds of thousands of them. A credit sale is received through the customer's settlement (<c>fiado:receber</c>), never here.
     /// </summary>
     public Task<ListaDeContasAReceber> ListarTodasAsync(IRequestContext request, string? situacao, string? origem, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken = default)
     {
@@ -36,33 +40,41 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
             request,
             async ct =>
             {
-                var itens = await ItensAsync(org, hoje, ct);
-                var filtrados = itens
-                    .Where(i => (situacao is null || i.Situacao == situacao) && (origem is null || i.Origem == origem) && (de is null || i.VenceEm >= de) && (ate is null || i.VenceEm <= ate))
+                bool Serve(ItemAReceber i) => (situacao is null || i.Situacao == situacao) && (origem is null || i.Origem == origem) && (de is null || i.VenceEm >= de) && (ate is null || i.VenceEm <= ate);
+
+                var vivas = (await AbertasEFiadoAsync(org, hoje, ate, ct)).Where(Serve).ToList();
+                IReadOnlyList<ContaReceber> encerradas = [];
+                IReadOnlyList<TotalPorSituacao> totaisEncerradas = [];
+                if (situacao is null or RegrasDeContaAReceber.Recebida or RegrasDeContaAReceber.CanceladaNaLista)
+                {
+                    var gravada = situacao switch { RegrasDeContaAReceber.Recebida => RegrasDeRepasse.Baixada, RegrasDeContaAReceber.CanceladaNaLista => RegrasDeRepasse.Cancelada, _ => null };
+                    totaisEncerradas = await store.TotaisEncerradasAsync(org.OrganizationId, org.UnitId, gravada, origem, de, ate, ct);
+                    encerradas = await store.ListarEncerradasAsync(org.OrganizationId, org.UnitId, gravada, origem, de, ate, MaximoDeItens, ct);
+                }
+
+                var totais = RegrasDeContaAReceber.Somar(RegrasDeContaAReceber.Totais(vivas), totaisEncerradas);
+                var itens = vivas
+                    .OrderBy(i => i.SaldoCentavos > 0 ? 0 : 1)
+                    .ThenBy(i => i.VenceEm)
+                    .Concat(encerradas.Select(c => Item(c, hoje)))
+                    .Take(MaximoDeItens)
                     .OrderBy(i => i.VenceEm)
                     .ThenBy(i => i.Origem, StringComparer.Ordinal)
                     .ThenBy(i => i.Id)
                     .ToList();
-                return new ListaDeContasAReceber(filtrados, RegrasDeContaAReceber.Totais(filtrados));
+                return new ListaDeContasAReceber(itens, totais, totais.Sum(t => t.Quantidade) > itens.Count);
             },
             cancellationToken);
     }
 
-    /// <summary>Every receivable of the unit as list items (operator payouts, hand-entered, credit sales), unfiltered. Runs inside the caller's unit of work.</summary>
-    public async Task<List<ItemAReceber>> ItensAsync(OrganizationContext org, DateOnly hoje, CancellationToken ct)
+    /// <summary>
+    /// What the unit may still receive as list items: the open receivables (operator payouts and hand-entered) due up to <paramref name="ate"/> and the credit sales, the settled ones among these included. Runs inside the
+    /// caller's unit of work.
+    /// </summary>
+    public async Task<List<ItemAReceber>> AbertasEFiadoAsync(OrganizationContext org, DateOnly hoje, DateOnly? ate, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(org);
-        var itens = new List<ItemAReceber>();
-        foreach (var c in await store.ListarAsync(org.OrganizationId, org.UnitId, null, null, null, null, ct))
-        {
-            var saldo = c.Situacao == RegrasDeRepasse.Aberta ? (c.Origem == RegrasDeContaAReceber.Avulsa ? RegrasDeContaAReceber.Saldo(c.BrutoCentavos, c.RecebidoCentavos) : c.LiquidoCentavos) : 0;
-            var valor = c.Origem == RegrasDeContaAReceber.Avulsa ? c.BrutoCentavos : c.LiquidoCentavos;
-            var recebido = c.Origem == RegrasDeContaAReceber.Avulsa ? c.RecebidoCentavos : (c.Situacao == RegrasDeRepasse.Baixada ? c.LiquidoCentavos : 0);
-            var s = RegrasDeContaAReceber.Situacao(c.Situacao, saldo, c.PrevistoEm, hoje);
-            var descricao = c.Origem == RegrasDeContaAReceber.Avulsa ? c.Descricao ?? "" : $"Repasse {c.Operadora ?? c.MetodoNome}".Trim();
-            itens.Add(new ItemAReceber(c.Origem, c.Id, descricao, c.PrevistoEm, valor, recebido, saldo, s, RegrasDeContaAReceber.DiasDeAtraso(s, c.PrevistoEm, hoje), null, null));
-        }
-
+        var itens = (await store.ListarAsync(org.OrganizationId, org.UnitId, RegrasDeRepasse.Aberta, null, null, ate, ct)).Select(c => Item(c, hoje)).ToList();
         foreach (var f in await fiado.ListarAsync(org, ct))
         {
             var s = RegrasDeContaAReceber.Situacao(RegrasDeRepasse.Aberta, f.EmAbertoCentavos, f.VencimentoEm, hoje);
@@ -70,6 +82,17 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
         }
 
         return itens;
+    }
+
+    private static ItemAReceber Item(ContaReceber c, DateOnly hoje)
+    {
+        var avulsa = c.Origem == RegrasDeContaAReceber.Avulsa;
+        var saldo = c.Situacao == RegrasDeRepasse.Aberta ? (avulsa ? RegrasDeContaAReceber.Saldo(c.BrutoCentavos, c.RecebidoCentavos) : c.LiquidoCentavos) : 0;
+        var valor = avulsa ? c.BrutoCentavos : c.LiquidoCentavos;
+        var recebido = avulsa ? c.RecebidoCentavos : (c.Situacao == RegrasDeRepasse.Baixada ? c.LiquidoCentavos : 0);
+        var s = RegrasDeContaAReceber.Situacao(c.Situacao, saldo, c.PrevistoEm, hoje);
+        var descricao = avulsa ? c.Descricao ?? "" : $"Repasse {c.Operadora ?? c.MetodoNome}".Trim();
+        return new ItemAReceber(c.Origem, c.Id, descricao, c.PrevistoEm, valor, recebido, saldo, s, RegrasDeContaAReceber.DiasDeAtraso(s, c.PrevistoEm, hoje), null, null);
     }
 
     /// <summary>Enters a receivable by hand: an amount, a due date, a description and a revenue category of the chart. Nothing is posted to an account until money comes in.</summary>

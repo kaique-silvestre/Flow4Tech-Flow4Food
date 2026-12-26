@@ -106,6 +106,42 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
         return [.. linhas.Select(Mapa)];
     }
 
+    public async Task<IReadOnlyList<ContaReceber>> ListarEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, int limite, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.SqlQuery<ContaReceberRow>(
+            $"""
+            SELECT id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
+                   abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo" FROM contas_receber
+             WHERE unidade_id = {unitId}
+               AND situacao IN ('baixada', 'cancelada')
+               AND ({situacao}::text IS NULL OR situacao = {situacao}::text)
+               AND ({origem}::text IS NULL OR origem = {origem}::text)
+               AND ({de}::date IS NULL OR previsto_em >= {de}::date)
+               AND ({ate}::date IS NULL OR previsto_em <= {ate}::date)
+             ORDER BY previsto_em DESC, id DESC
+             LIMIT {limite}
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(Mapa)];
+    }
+
+    public async Task<IReadOnlyList<TotalPorSituacao>> TotaisEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Database.SqlQuery<TotalPorSituacao>(
+            $"""
+            SELECT situacao AS "Situacao", COUNT(*)::int AS "Quantidade", SUM(CASE WHEN origem = 'avulsa' THEN bruto_centavos ELSE liquido_centavos END)::bigint AS "ValorCentavos", 0::bigint AS "SaldoCentavos" FROM contas_receber
+             WHERE unidade_id = {unitId}
+               AND situacao IN ('baixada', 'cancelada')
+               AND ({situacao}::text IS NULL OR situacao = {situacao}::text)
+               AND ({origem}::text IS NULL OR origem = {origem}::text)
+               AND ({de}::date IS NULL OR previsto_em >= {de}::date)
+               AND ({ate}::date IS NULL OR previsto_em <= {ate}::date)
+             GROUP BY situacao
+            """).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<RepasseAgrupado>> AgruparAsync(Guid organizationId, Guid unitId, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));

@@ -21,9 +21,9 @@ import { dia, hojeIso } from "./logica";
 type Item = components["schemas"]["ItemAReceberDto"];
 
 const SITUACOES = [
-  ["aberta", "Abertas"],
+  ["prevista", "A vencer"],
   ["atrasada", "Atrasadas"],
-  ["paga", "Pagas"],
+  ["recebida", "Recebidas"],
   ["cancelada", "Canceladas"],
 ] as const;
 const ORIGENS: Record<string, string> = { repasse: "Repasse", avulsa: "Avulsa", fiado: "Fiado" };
@@ -298,13 +298,19 @@ export function ReceberTodas({ podeCriar, podeReceber }: { podeCriar: boolean; p
               .map(([chave, nome]) => `${nome} ${formatBRL(Number(totais.get(chave)?.saldoCentavos ?? 0))}`)
               .join(" · ") || "Sem totais"}
           </p>
+          {consulta.data.itensCortados ? (
+            <Notice tone="info">
+              A lista mostra só parte das contas, começando pelas que faltam receber. Os totais contam todas. Use os
+              filtros para achar as outras.
+            </Notice>
+          ) : null}
           {consulta.data.itens.length === 0 ? (
             <EmptyState title="Nenhuma conta a receber">Nada encontrado com estes filtros.</EmptyState>
           ) : (
             <ul className="cdp-lista" aria-label="Todas as contas a receber">
               {consulta.data.itens.map((i) => {
                 const atraso = Number(i.diasDeAtraso);
-                const avulsaAberta = i.origem === "avulsa" && (i.situacao === "aberta" || i.situacao === "atrasada");
+                const avulsaAberta = i.origem === "avulsa" && (i.situacao === "prevista" || i.situacao === "atrasada");
                 return (
                   <li key={`${i.origem}|${i.id}`} className="cdp-linha">
                     <div className="cdp-topo fin-conta">

@@ -19,7 +19,7 @@ public sealed record FluxoDeCaixaCompleto(FluxoDeCaixa Fluxo, IReadOnlyList<Movi
 public sealed record RespostaDoFluxo(ResultadoDoFluxo Resultado, FluxoDeCaixaCompleto? Fluxo = null);
 
 /// <summary>
-/// Cash flow of the active unit (F4-0303, ADR-035): realized from the ledger of the accounts the unit sees (its own and the organization's), projected from the open bills and receivables by due date (late ones count today).
+/// Cash flow of the active unit (F4-0303, ADR-038): realized from the ledger of the accounts the unit sees (its own and the organization's), projected from the open bills and receivables by due date (late ones count today).
 /// Read only, 15 s. The projection has no account (a bill is paid from whichever account is chosen later), so it is left out when one account is asked for. The route has already asked for <c>financeiro:ver</c>.
 /// </summary>
 public sealed class GestaoDoFluxoDeCaixa(IUnitOfWork unitOfWork, IContaFinanceiraStore contas, IContaPagarStore pagar, GestaoDeContasAReceber receber, IClock clock)
@@ -86,7 +86,7 @@ public sealed class GestaoDoFluxoDeCaixa(IUnitOfWork unitOfWork, IContaFinanceir
                         }
                     }
 
-                    foreach (var i in await receber.ItensAsync(org, hoje, ct))
+                    foreach (var i in await receber.AbertasEFiadoAsync(org, hoje, fim, ct))
                     {
                         if (i.SaldoCentavos > 0 && i.Situacao is "prevista" or "atrasada" && i.VenceEm <= fim)
                         {

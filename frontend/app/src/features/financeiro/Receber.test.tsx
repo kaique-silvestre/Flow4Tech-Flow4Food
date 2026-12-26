@@ -95,6 +95,7 @@ function rede(permissoes: string[]) {
         },
       ],
       totais: [{ situacao: "atrasada", quantidade: 1, valorCentavos: 50000, saldoCentavos: 40000 }],
+      itensCortados: false,
     }),
     "POST /financeiro/contas-a-receber/avulsas/a1/recebimentos": json({}, { status: 201 }),
     "POST /financeiro/contas-a-receber/avulsas/a1/cancelamento": json({}, { status: 200 }),

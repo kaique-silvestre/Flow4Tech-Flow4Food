@@ -36793,7 +36793,8 @@
       "ListaDeContasAReceberDto": {
         "required": [
           "itens",
-          "totais"
+          "totais",
+          "itensCortados"
         ],
         "type": "object",
         "properties": {
@@ -36808,6 +36809,9 @@
             "items": {
               "$ref": "#/components/schemas/TotalPorSituacaoDto"
             }
+          },
+          "itensCortados": {
+            "type": "boolean"
           }
         }
       },

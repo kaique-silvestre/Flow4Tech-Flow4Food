@@ -18,7 +18,7 @@ public sealed partial class ComandasEndpointsTests
 
     private sealed record FvTotal(string Situacao, int Quantidade, long ValorCentavos, long SaldoCentavos);
 
-    private sealed record FvLista(List<FvItem> Itens, List<FvTotal> Totais);
+    private sealed record FvLista(List<FvItem> Itens, List<FvTotal> Totais, bool ItensCortados);
 
     private sealed record FvAvulsa(Guid Id, string Descricao, Guid CategoriaDeReceitaId, DateOnly VenceEm, long ValorCentavos, long RecebidoCentavos, long SaldoCentavos, string Situacao, string? CanceladaMotivo);
 
@@ -166,5 +166,37 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal((2L, 2L, 1L), (await CountAsync("auditoria_registros WHERE acao = 'conta-receber:criar'"), await CountAsync("auditoria_registros WHERE acao = 'conta-receber:receber'"), await CountAsync("auditoria_registros WHERE acao = 'conta-receber:cancelar'")));
         Assert.Empty(await RpListAsync(client, t.Dono));
         Assert.Empty(await QueryAsync(OrgB, UnitB, "SELECT 1 FROM contas_receber", r => r.GetInt32(0)));
+    }
+
+    [Fact]
+    public async Task A_house_with_thousands_of_receivables_gets_a_short_list_with_complete_totals()
+    {
+        // 600 settled payouts, 3 still to come, 2 overdue and 1 cancelled: the list stops at 500 with everything still to receive in it, and the totals count all of them.
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await FvOwnerAsync($"""
+            ALTER TABLE contas_receber NO FORCE ROW LEVEL SECURITY;
+            INSERT INTO contas_receber (id, organizacao_id, unidade_id, origem, pagamento_id, operadora, metodo_nome, bruto_centavos, taxa_bp, taxa_fixa_centavos, taxa_centavos, liquido_centavos, prazo_dias, prazo_util, previsto_em, situacao, criada_em, atualizada_em)
+            SELECT gen_random_uuid(), '{OrgA}', '{UnitA}', 'repasse', gen_random_uuid(), 'Stone', 'Crédito', 1000, 100, 0, 10, 990, 30, false,
+                   CURRENT_DATE + CASE WHEN n <= 600 THEN -40 - n % 30 WHEN n <= 603 THEN 10 WHEN n <= 605 THEN -3 ELSE -100 END,
+                   CASE WHEN n <= 600 THEN 'baixada' WHEN n <= 605 THEN 'aberta' ELSE 'cancelada' END, now(), now()
+              FROM generate_series(1, 606) n;
+            ALTER TABLE contas_receber FORCE ROW LEVEL SECURITY
+            """);
+
+        var lista = await FvListaAsync(client, t.Dono);
+        Assert.True(lista.ItensCortados);
+        Assert.Equal(500, lista.Itens.Count);
+        Assert.Equal((3, 2), (lista.Itens.Count(i => i.Situacao == "prevista"), lista.Itens.Count(i => i.Situacao == "atrasada")));
+        Assert.Equal(lista.Itens.OrderBy(i => i.VenceEm).Select(i => i.VenceEm), lista.Itens.Select(i => i.VenceEm));
+        Assert.Equal([("prevista", 3, 2_970L, 2_970L), ("atrasada", 2, 1_980L, 1_980L), ("recebida", 600, 594_000L, 0L), ("cancelada", 1, 990L, 0L)], lista.Totais.Select(x => (x.Situacao, x.Quantidade, x.ValorCentavos, x.SaldoCentavos)));
+
+        // A filter narrows the list and its totals together.
+        var canceladas = await FvListaAsync(client, t.Dono, "?situacao=cancelada");
+        Assert.False(canceladas.ItensCortados);
+        Assert.Equal("cancelada", Assert.Single(canceladas.Itens).Situacao);
+        Assert.Equal(1, canceladas.Totais.Sum(x => x.Quantidade));
+        Assert.Equal((0, 600), ((await FvListaAsync(client, t.Dono, "?origem=fiado")).Itens.Count, (await FvListaAsync(client, t.Dono, "?situacao=recebida")).Totais.Sum(x => x.Quantidade)));
     }
 }

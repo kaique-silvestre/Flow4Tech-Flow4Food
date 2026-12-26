@@ -31,7 +31,8 @@ internal sealed record ItemAReceberDto(string Origem, Guid Id, string Descricao,
 /// <summary>Count and sums (value and balance) of one situation in the filtered list.</summary>
 internal sealed record TotalPorSituacaoDto(string Situacao, int Quantidade, long ValorCentavos, long SaldoCentavos);
 
-internal sealed record ListaDeContasAReceberDto(List<ItemAReceberDto> Itens, List<TotalPorSituacaoDto> Totais);
+/// <summary>The receivables and their totals. The totals cover every receivable of the filter; the list stops at 500 and <c>ItensCortados</c> says so (open ones go first, then the latest settled).</summary>
+internal sealed record ListaDeContasAReceberDto(List<ItemAReceberDto> Itens, List<TotalPorSituacaoDto> Totais, bool ItensCortados);
 
 /// <summary>A hand-entered receivable: <c>ValorCentavos</c> from one cent, <c>VenceEm</c> its due date, <c>CategoriaDeReceitaId</c> a revenue category of the chart.</summary>
 internal sealed record CriarContaAReceberAvulsaRequest([property: JsonRequired] long ValorCentavos, [property: JsonRequired] DateOnly VenceEm, [property: JsonRequired] string Descricao, [property: JsonRequired] Guid CategoriaDeReceitaId);
@@ -76,7 +77,8 @@ internal static class FinanceiroContasAReceberEndpoints
                 var r = await contas.ListarTodasAsync(request, situacao, origem, de, ate, cancellationToken);
                 return Results.Ok(new ListaDeContasAReceberDto(
                     [.. r.Itens.Select(i => new ItemAReceberDto(i.Origem, i.Id, i.Descricao, i.VenceEm, i.ValorCentavos, i.RecebidoCentavos, i.SaldoCentavos, i.Situacao, i.DiasDeAtraso, i.ClienteId, i.ClienteNome))],
-                    [.. r.Totais.Select(t => new TotalPorSituacaoDto(t.Situacao, t.Quantidade, t.ValorCentavos, t.SaldoCentavos))]));
+                    [.. r.Totais.Select(t => new TotalPorSituacaoDto(t.Situacao, t.Quantidade, t.ValorCentavos, t.SaldoCentavos))],
+                    r.ItensCortados));
             })
             .WithName("listTodasContasAReceber")
             .RequireSession()

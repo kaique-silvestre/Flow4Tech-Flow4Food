@@ -8936,6 +8936,7 @@ export interface components {
         ListaDeContasAReceberDto: {
             itens: components["schemas"]["ItemAReceberDto"][];
             totais: components["schemas"]["TotalPorSituacaoDto"][];
+            itensCortados: boolean;
         };
         LoginRequest: {
             /** Format: uuid */
