@@ -138,7 +138,7 @@ public sealed partial class ComandasEndpointsTests
         await using var api = new Api(_appConnection);
         using var client = api.CreateClient();
         var (p, pedido, rodada) = await PedidoDeDoisPratosAsync(api, client);
-        var semCardapio = await GivePermissionsAsync(api, Supervisor, "So prepara", [.. new[] { "cozinha:ver-fila", "cozinha:marcar-pronto", "produto:ver" }.Select(x => new RegraDeAcesso(RuleEffect.Allow, x))]);
+        var semCardapio = await GivePermissionsAsync(api, Supervisor, "So prepara", [new(RuleEffect.Allow, "cozinha:ver-fila"), new(RuleEffect.Allow, "cozinha:marcar-pronto"), new(RuleEffect.Allow, "produto:ver")]);
 
         await BodyAsync<PedidoDaFilaBody>(await RecusarAsync(client, semCardapio, rodada.Itens[0].Id, "novo", "acabou"), HttpStatusCode.OK);
         Assert.False(await AcabouAsync(client, p.T.Dono, p.Prato.Id));
