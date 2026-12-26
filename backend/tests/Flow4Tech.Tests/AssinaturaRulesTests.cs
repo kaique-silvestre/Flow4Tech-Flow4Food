@@ -197,4 +197,55 @@ public sealed class AssinaturaRulesTests
         Assert.Null(l.DiasDoLimite(PermissoesDaPlataforma.AssinaturaProrrogarTeste, PerfisDaPlataforma.Super));
         Assert.Equal(0, l.DiasDoLimite(PermissoesDaPlataforma.AssinaturaProrrogarTeste, PerfisDaPlataforma.Leitura));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(MaquinaDaAssinatura.MaximoDeDias + 1)]
+    public void Extending_a_trial_or_giving_a_courtesy_needs_a_length_in_range_and_the_right_state(int dias)
+    {
+        Assert.Equal(RecusasDaAssinatura.DuracaoInvalida, MaquinaDaAssinatura.ProrrogarTeste(Em(EstadosDaAssinatura.EmTeste), Inicio, dias).Recusa);
+        Assert.Equal(RecusasDaAssinatura.DuracaoInvalida, MaquinaDaAssinatura.Cortesia(Em(EstadosDaAssinatura.Ativa), Inicio, dias).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.ProrrogarTeste(Em(EstadosDaAssinatura.Ativa), Inicio, 10).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.Cortesia(Em(EstadosDaAssinatura.Suspensa), Inicio, 10).Recusa);
+    }
+
+    [Fact]
+    public void Extra_days_count_from_the_later_of_now_and_the_current_date()
+    {
+        var teste = Em(EstadosDaAssinatura.EmTeste);
+        Assert.Equal(Inicio.AddDays(10), MaquinaDaAssinatura.ProrrogarTeste(teste with { TesteFim = Inicio.AddDays(-3) }, Inicio, 10).Nova!.TesteFim);
+        Assert.Equal(Inicio.AddDays(13), MaquinaDaAssinatura.ProrrogarTeste(teste with { TesteFim = Inicio.AddDays(3) }, Inicio, 10).Nova!.TesteFim);
+        var ativa = Em(EstadosDaAssinatura.Ativa);
+        Assert.Equal(Inicio.AddDays(10), MaquinaDaAssinatura.Cortesia(ativa, Inicio, 10).Nova!.PeriodoPagoAte);
+        Assert.Equal(Inicio.AddDays(13), MaquinaDaAssinatura.Cortesia(ativa with { PeriodoPagoAte = Inicio.AddDays(3) }, Inicio, 10).Nova!.PeriodoPagoAte);
+    }
+
+    [Fact]
+    public void A_manual_exception_is_only_for_an_active_subscription_and_a_near_future_date()
+    {
+        var ativa = Em(EstadosDaAssinatura.Ativa);
+        Assert.Equal(RecusasDaAssinatura.DataInvalida, MaquinaDaAssinatura.ExcecaoManual(ativa, Inicio, Inicio).Recusa);
+        Assert.Equal(RecusasDaAssinatura.DataInvalida, MaquinaDaAssinatura.ExcecaoManual(ativa, Inicio, Inicio.AddDays(MaquinaDaAssinatura.MaximoDeDias + 1)).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.ExcecaoManual(Em(EstadosDaAssinatura.Suspensa), Inicio, Inicio.AddDays(1)).Recusa);
+        Assert.Equal(Inicio.AddDays(1), MaquinaDaAssinatura.ExcecaoManual(ativa, Inicio, Inicio.AddDays(1)).Nova!.ExcecaoAte);
+    }
+
+    [Fact]
+    public void A_scheduled_change_follows_the_rules_of_the_button_and_the_routines_only_act_on_their_date()
+    {
+        var ativa = Em(EstadosDaAssinatura.Ativa);
+        Assert.Equal(EstadosDaAssinatura.Suspensa, MaquinaDaAssinatura.Aplicar(ativa, EstadosDaAssinatura.Suspensa, ModosDaSuspensao.Leitura, Inicio, "m", Padrao).Nova!.Estado);
+        Assert.Equal(EstadosDaAssinatura.Bloqueada, MaquinaDaAssinatura.Aplicar(ativa, EstadosDaAssinatura.Bloqueada, null, Inicio, "m", Padrao).Nova!.Estado);
+        Assert.Equal(Inicio.AddDays(90), MaquinaDaAssinatura.Aplicar(ativa, EstadosDaAssinatura.Encerrada, null, Inicio, "m", Padrao).Nova!.LeituraAte);
+        Assert.Null(MaquinaDaAssinatura.Encerrar(ativa, Inicio, "m", new ParametrosDeAssinatura { JanelaDeLeituraDias = 0 }).Nova!.LeituraAte);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.Aplicar(ativa, EstadosDaAssinatura.Ativa, null, Inicio, "m", Padrao).Recusa);
+        Assert.Equal(RecusasDaAssinatura.ModoInvalido, MaquinaDaAssinatura.Aplicar(ativa, EstadosDaAssinatura.Suspensa, "outro", Inicio, "m", Padrao).Recusa);
+
+        var encerrada = Em(EstadosDaAssinatura.Encerrada) with { LeituraAte = Inicio };
+        Assert.Null(MaquinaDaAssinatura.FimDaJanela(encerrada, Inicio).Nova!.LeituraAte);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.FimDaJanela(encerrada, Inicio.AddSeconds(-1)).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.FimDaJanela(encerrada with { LeituraAte = null }, Inicio).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.FimDoTeste(Em(EstadosDaAssinatura.EmTeste), Inicio, Padrao).Recusa);
+        Assert.Equal(RecusasDaAssinatura.TransicaoInvalida, MaquinaDaAssinatura.FimDaTolerancia(ativa, Inicio, Padrao).Recusa);
+    }
 }

@@ -105,6 +105,25 @@ public sealed class PlataformaParametrosRulesTests
     }
 
     [Fact]
+    public void Texts_sent_as_null_are_refused_as_missing_and_never_break_the_rules()
+    {
+        var semTextos = ComIps("203.0.113.7") with
+        {
+            Assinaturas = new ParametrosDeAssinatura { FimDoTeste = null!, AcessoDaSuspensa = null! },
+            Plataforma = new ParametrosDaPlataformaGeral { ContatoEmail = null!, ContatoTelefone = null!, TextoSuspensa = null!, TextoBloqueada = null!, TextoEncerrada = null! },
+        };
+        Assert.Equal(
+            [("assinaturas.fimDoTeste", "invalido"), ("assinaturas.acessoDaSuspensa", "invalido"), ("plataforma.contatoEmail", "invalido"), ("plataforma.textoSuspensa", "obrigatorio"), ("plataforma.textoBloqueada", "obrigatorio"), ("plataforma.textoEncerrada", "obrigatorio")],
+            RegrasDeParametros.Validar(semTextos, Eu).Select(x => (x.Campo, x.Codigo)));
+        var normal = RegrasDeParametros.Normalizar(semTextos).Plataforma;
+        Assert.All(new[] { normal.ContatoEmail, normal.ContatoTelefone, normal.TextoSuspensa, normal.TextoBloqueada, normal.TextoEncerrada }, t => Assert.Equal("", t));
+
+        var ips = new ParametrosDaPlataforma { Acesso = new ParametrosDeAcesso { Ips = [new IpPermitido { Endereco = null!, Descricao = null! }, new IpPermitido { Endereco = "203.0.113.7", Descricao = new string('d', 121) }] } };
+        Assert.Equal([("acesso.ips[0].endereco", "invalido"), ("acesso.ips[1].descricao", "tamanho")], RegrasDeParametros.Validar(ips, Eu).Select(x => (x.Campo, x.Codigo)));
+        Assert.Equal(new IpPermitido(), RegrasDeParametros.Normalizar(ips).Acesso.Ips[0]);
+    }
+
+    [Fact]
     public void The_differences_name_the_fields_that_changed()
     {
         var a = ParametrosDaPlataforma.Padrao(["203.0.113.7"]);

@@ -358,5 +358,6 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0345 | Testes da agenda iCal e da exportação de planilha que falhavam ao acaso | governanca | - | - | `dev-v2` | - | done |
 | F4-0346 | Nova conta a receber lista as categorias de receita, DRE carrega sem salto, e testes das telas de financeiro | governanca | - | - | `dev-v2` | - | done |
 | F4-0347 | A rotina de arquivamento mensal derrubava o servidor quando o banco estava fora do ar ao listar as organizações | governanca | - | [F4-0347](../.scratch/governanca/issues/F4-0347-arquivamento-queda-do-banco.md) | `claude/project-thread-no3qk0` | - | done |
+| F4-0348 | Testes da rodada do arquivamento mensal, testes da camada fria no CI e cobertura do backend de volta ao piso | governanca | - | - | `dev-v2` | - | done |
 | F4-0350 | Lista de contas a receber leve em casa grande (500 itens, totais completos) e filtros A vencer e Recebidas que funcionam | governanca | - | - | `dev-v2` | - | done |
 | F4-0351 | O arquivamento mensal respeita o prazo definido por plano e nos parâmetros globais da Control Tower | governanca | - | - | `dev-v2` | - | done |
