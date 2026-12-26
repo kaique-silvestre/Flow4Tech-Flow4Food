@@ -10,9 +10,9 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Restaurar devolve cada linha idêntica (mesmo id e conteúdo); repetir não duplica
-- [ ] Arquivo adulterado recusado sem inserir nada
-- [ ] Restaurar só a própria organização; suporte só com permissão e escopo
-- [ ] Rearquivar após o prazo não gera arquivo novo quando nada mudou
+- [x] Restaurar devolve cada linha idêntica (mesmo id e conteúdo); repetir não duplica
+- [x] Arquivo adulterado recusado sem inserir nada
+- [x] Restaurar só a própria organização; suporte só com permissão e escopo
+- [x] Rearquivar após o prazo não gera arquivo novo quando nada mudou

@@ -41,6 +41,8 @@ public static class TiposDeAviso
 
     public const string RestauracaoPronta = "restauracao-de-arquivo-pronta";
 
+    public const string PacoteDoContadorPronto = "pacote-contador-pronto";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
@@ -49,6 +51,7 @@ public static class TiposDeAviso
         new(RelatorioPronto, "relatorios", GravidadeDoAviso.Info, "relatorio:ver-vendas", false, "Seu relatório está pronto"),
         new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
         new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),
+        new(PacoteDoContadorPronto, "financeiro", GravidadeDoAviso.Info, "financeiro:exportar", false, "O pacote do contador está pronto"),
         new(ArquivamentoProximo, "dados", GravidadeDoAviso.Atencao, "notificacao:destinatarios-definir", true, "Um mês de dados será arquivado em breve"),
         new(RestauracaoPronta, "dados", GravidadeDoAviso.Info, "dados:restaurar-arquivo", true, "Um mês arquivado foi restaurado"),
     ];

@@ -1,4 +1,4 @@
-import { Button, Notice, TextField } from "@flow4tech/design-system";
+import { Button, Icon, Notice, TextField } from "@flow4tech/design-system";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -78,11 +78,14 @@ export function TrocarSenhaPage() {
   }
 
   return (
-    <form className="entry-card" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
-      <EntryHeader title="Escolha sua senha" />
+    <form className="entry-form" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
+      <EntryHeader title="Escolha sua senha">
+        Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.
+      </EntryHeader>
       {aviso ? <Notice tone="error">{aviso}</Notice> : null}
       <TextField
         label="Senha provisória"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="current-password"
         error={form.formState.errors.senhaAtual?.message}
@@ -90,6 +93,7 @@ export function TrocarSenhaPage() {
       />
       <TextField
         label="Nova senha"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="new-password"
         hint={`Pelo menos ${SENHA_MINIMO} caracteres. Pode ser uma frase.`}
@@ -98,6 +102,7 @@ export function TrocarSenhaPage() {
       />
       <TextField
         label="Repita a nova senha"
+        leading={<Icon name="lock" />}
         type="password"
         autoComplete="new-password"
         error={form.formState.errors.confirmacao?.message}
@@ -107,7 +112,6 @@ export function TrocarSenhaPage() {
         Salvar senha
       </Button>
       <SairDaEntrada onClick={() => void sair().then(() => navigate({ to: "/salao/entrar" }))} />
-      <p className="entry-hint">Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.</p>
     </form>
   );
 }

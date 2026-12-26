@@ -530,6 +530,11 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             await store.RemoverExcecoesAsync(org, novo.Id, orfas, ct);
         }
 
+        // Who stays keeps their answer (the store does the same), so the reply shows it instead of an empty list.
+        novo = novo with
+        {
+            Confirmacoes = [.. novo.Responsaveis.Select(r => atual.Item.Confirmacoes?.FirstOrDefault(c => c.UsuarioId == r) ?? new ConfirmacaoDoResponsavel(r, RegrasDoCalendario.SemResposta))],
+        };
         await RegistrarAsync(request, CalendarioAuditActions.Alterar, novo.Id, Retrato(atual.Item), Escopo(Retrato(novo), "todas", null), ct);
         return new RespostaDoItem(ResultadoDoCalendario.Ok, novo);
     }

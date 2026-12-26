@@ -3,6 +3,8 @@ import { useId } from "react";
 import { describedBy, Field, type FieldProps } from "./Field";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id">, FieldProps {
+  /** A decorative icon at the start of the field; the label still names it. */
+  leading?: ReactNode;
   /** An action inside the field (show password); it keeps a touch target. */
   trailing?: ReactNode;
   /** A request that uses this field is in flight. */
@@ -15,6 +17,7 @@ export function TextField({
   label,
   hint,
   error,
+  leading,
   trailing,
   loading = false,
   className,
@@ -25,6 +28,7 @@ export function TextField({
   const id = useId();
   return (
     <Field id={id} label={label} hint={hint} error={error} loading={loading} className={className}>
+      {leading ? <span className="f4-field-leading">{leading}</span> : null}
       <input
         {...rest}
         ref={ref}

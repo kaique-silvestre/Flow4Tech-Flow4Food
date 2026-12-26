@@ -28,6 +28,9 @@ public static class FinanceiroPermissions
     /// <summary>See the management income statement (DRE) of a period and unit. The cost lines of it ask for <c>relatorio:ver-custos</c> besides (F4-0230).</summary>
     public const string VerDre = "financeiro:ver-dre";
 
+    /// <summary>Ask for and download the monthly accountant package (F4-0316): sales, receipts, bills, statements, DRE, CMV and the purchase notes of the month. Sensitive on purpose: given to nobody but the owner until the owner hands it out.</summary>
+    public const string Exportar = "financeiro:exportar";
+
     /// <summary>See the cash flow: realized by the ledger, projected by the open bills and receivables, with the opening and closing balance (F4-0303).</summary>
     public const string VerFluxoDeCaixa = "financeiro:ver";
 

@@ -1,109 +1,241 @@
-/* Sign-in, password change, unit choice: one card (prototype `.en__lc`). Same measures at every width; they are all 44px or more. */
+/* Sign-in, password change, unit choice (F4-0336): a laid table seen from above beside the form. Under 1000px the table is a band on top.
+   The tablecloth is one blue in both themes; the form follows the theme. */
 .entry-shell {
-  max-width: 520px;
+  --entry-cloth: oklch(0.39 0.15 263);
+  --entry-check: oklch(1 0 0 / 0.045);
+
+  display: grid;
+  grid-template-rows: auto 1fr;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: calc(40px + env(safe-area-inset-top)) 28px calc(48px + env(safe-area-inset-bottom));
-}
-
-.entry-card {
-  padding: 26px;
-  border: 1px solid var(--f4-border-strong);
-  border-radius: var(--f4-radius-lg);
   background: var(--f4-surface);
-  box-shadow: 0 8px 28px oklch(0.208 0.04 266 / 0.08);
 }
 
-.entry-head {
+.entry-panel {
+  height: calc(176px + env(safe-area-inset-top));
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, var(--entry-check) 0 36px, transparent 36px 72px),
+    repeating-linear-gradient(var(--entry-check) 0 36px, transparent 36px 72px), var(--entry-cloth);
+}
+
+.entry-table {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+}
+
+.entry-pitch {
+  display: none;
+}
+
+.entry-main {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 28px 24px calc(40px + env(safe-area-inset-bottom));
+}
+
+.entry-brand,
+.entry-form {
+  width: min(384px, 100%);
+}
+
+.entry-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 22px;
+  gap: 10px;
+  margin-bottom: 28px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: var(--f4-track-name);
 }
 
 .entry-mark {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--f4-accent);
-  color: var(--f4-accent-ink);
-  font-size: 1.125rem;
-  font-weight: 700;
+  width: 36px;
+  height: 36px;
+}
+
+.entry-mark rect {
+  fill: var(--f4-accent);
+}
+
+.entry-mark path {
+  fill: var(--f4-accent-ink);
+}
+
+/* A phone lying down keeps the height for the form. */
+@media (max-height: 480px) and (max-width: 999.98px) {
+  .entry-panel {
+    height: 64px;
+  }
+}
+
+@media (min-width: 500px) and (max-width: 999.98px) and (min-height: 480.02px) {
+  .entry-panel {
+    height: 380px;
+  }
+
+  .entry-table {
+    object-position: 50% 55%;
+  }
+
+  .entry-main {
+    padding-top: 56px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .entry-shell {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .entry-panel {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100dvh;
+    padding-bottom: 48px;
+  }
+
+  .entry-table {
+    flex: 1;
+    min-height: 0;
+    height: 0;
+    object-position: 50% 100%;
+  }
+
+  .entry-pitch {
+    display: block;
+    max-width: 20ch;
+    margin: 24px 48px 0;
+    color: oklch(1 0 0);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: var(--f4-track-title);
+    text-wrap: balance;
+  }
+
+  .entry-main {
+    align-content: center;
+    padding: 48px;
+  }
+
+  .entry-brand {
+    margin-bottom: 40px;
+  }
+}
+
+.entry-head {
+  margin-bottom: 28px;
 }
 
 .entry-head h1,
 .entry-head p {
   margin: 0;
-  line-height: 1.3;
 }
 
 .entry-head h1 {
-  font-size: 1.0625rem;
+  font-size: 1.75rem;
   font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--f4-track-title);
 }
 
-.entry-head p,
-.entry-lead {
+.entry-head p {
+  margin-top: 8px;
   color: var(--f4-ink-muted);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: balance;
 }
 
-.entry-lead {
-  margin: 0 0 14px;
-}
-
-.entry-card .f4-field {
+.entry-form .f4-field {
   margin: 0;
-  padding-top: 12px;
+  padding-top: 0;
 }
 
-.entry-card .f4-field + .f4-field {
-  padding-top: 18px;
+.entry-form .f4-field + .f4-field {
+  padding-top: 20px;
 }
 
-.entry-card .f4-field-label {
+.entry-form .f4-field-label {
   margin-bottom: 8px;
   color: var(--f4-ink);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.entry-card .f4-input {
-  min-height: 46px;
+.entry-form .f4-input {
+  min-height: 50px;
   padding: 0 14px;
-  border-width: 2px;
-  border-color: var(--f4-border-strong);
+  border-color: var(--f4-ink-faint);
   border-radius: var(--f4-radius-sm);
-  background: var(--f4-bg);
+  background: var(--f4-surface);
   font-size: var(--f4-field-fs);
   font-weight: 500;
 }
 
 /* 15px with a mouse; a touch screen keeps 16px so the browser does not zoom into the field. */
 @media (min-width: 500px) and (pointer: fine) {
-  .entry-card .f4-input {
+  .entry-form .f4-input {
     font-size: 0.9375rem;
   }
 }
 
-.entry-card .f4-input:focus-visible {
+/* The leading icon and the eye sit in the field: the text starts and ends clear of them. */
+.entry-form .f4-field-leading {
+  left: 14px;
+}
+
+.entry-form .f4-field-control:has(.f4-field-leading) .f4-input {
+  padding-left: 46px;
+}
+
+.entry-form .f4-field-control:has(.f4-field-trailing) .f4-input {
+  padding-right: 52px;
+}
+
+.entry-form .f4-field-trailing button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  color: var(--f4-ink-muted);
+}
+
+@media (hover: hover) {
+  .entry-form .f4-field-trailing button:hover {
+    color: var(--f4-ink);
+  }
+}
+
+.entry-form .f4-field-control:focus-within .f4-field-leading {
+  color: var(--f4-accent);
+}
+
+.entry-form .f4-input:focus-visible {
   border-color: var(--f4-accent);
 }
 
-.entry-card .f4-field[data-state="error"] .f4-input {
+.entry-form .f4-field[data-state="error"] .f4-input {
   border-color: var(--f4-error);
 }
 
 /* The two classes beat the heights of the button of the design system in both densities. */
-.entry-card .entry-go {
+.entry-form .entry-go {
   width: 100%;
   min-height: 50px;
-  margin-top: 22px;
+  margin-top: 28px;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* The quiet way out ("Sair"): underlined text, centered. */
@@ -119,15 +251,6 @@
   text-decoration: underline;
 }
 
-.entry-hint {
-  margin: var(--f4-space-4) 0 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--f4-bg);
-  color: var(--f4-ink-muted);
-  font-size: var(--f4-text-label);
-}
-
 /* Unit choice: the options of the prototype (`.opt`). */
 .unit-list {
   display: grid;
@@ -137,7 +260,7 @@
   list-style: none;
 }
 
-.entry-card .unit-option {
+.entry-form .unit-option {
   width: 100%;
   justify-content: flex-start;
   min-height: 52px;
@@ -150,12 +273,12 @@
 }
 
 @media (hover: hover) {
-  .entry-card .unit-option:hover:not(:disabled) {
+  .entry-form .unit-option:hover:not(:disabled) {
     background: var(--f4-hover);
   }
 }
 
-.entry-card .unit-option[aria-busy="true"] {
+.entry-form .unit-option[aria-busy="true"] {
   border-color: var(--f4-ink);
   background: var(--f4-surface);
   box-shadow: inset 0 0 0 1px var(--f4-ink);
@@ -163,6 +286,6 @@
   opacity: 1;
 }
 
-.entry-card .f4-skeleton {
+.entry-form .f4-skeleton {
   height: 52px;
 }

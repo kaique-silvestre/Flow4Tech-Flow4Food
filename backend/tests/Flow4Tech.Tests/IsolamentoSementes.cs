@@ -10,6 +10,9 @@ internal static class IsolamentoRegistroCorpos
 {
     private static string Hoje => DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>The first day of the month before: started everywhere, also while the first hours of a month in UTC are still the last day of the previous one on the clock of the unit.</summary>
+    internal static string MesPassado => DateTime.UtcNow.AddMonths(-1).ToString("yyyy-MM-01", System.Globalization.CultureInfo.InvariantCulture);
+
     private static object Importacao(string operationId, Func<string, string?> s, string marcador)
     {
         var caminho = operationId switch
@@ -122,6 +125,7 @@ internal static class IsolamentoRegistroCorpos
             "lancarNaContaFinanceira" => new { sentido = "entrada", valorCentavos = 100L, categoriaId = Id("categoria"), motivo = "B-Lancamento" },
             "transferirEntreContasFinanceiras" => new { contaDeOrigemId = Id("conta-financeira"), contaDeDestinoId = Id("conta-financeira2"), valorCentavos = 100L, motivo = "B-Transferencia" },
             "atualizarCategoriaDeDespesa" => new { nome = "B-Renomeada" },
+            "pedirPacoteDoContador" => new { mes = MesPassado, unidadeIds = new[] { Id("unidade") } },
             "ratearContaAPagar" => new { partilhas = new[] { new { unidadeDoRateioId = Id("unidade"), percentualBp = 10_000 } } },
             "anexarArquivoNaConta" => new { nome = "B-boleto.pdf", conteudoBase64 = Pdf },
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
@@ -358,6 +362,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
 
         await Ok(HttpMethod.Put, $"/relatorios/resumo-do-dia/destinatarios/{tenant.Operational.Id}", new { secoes = Vendas, porEmail = false });
         await Ok(HttpMethod.Post, "/relatorios/periodo", new { de = "2025-01-01", ate = "2025-12-31" });
+        await Ok(HttpMethod.Post, "/financeiro/pacotes-contador", new { mes = IsolamentoRegistroCorpos.MesPassado });
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
@@ -680,6 +685,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("pagamento", "SELECT id FROM pagamentos ORDER BY id LIMIT 1"),
             ("turno", "SELECT id FROM turnos_caixa ORDER BY id LIMIT 1"),
             ("pedido-relatorio", "SELECT id FROM relatorio_pedidos ORDER BY id LIMIT 1"),
+            ("pacote-contador", "SELECT id FROM pacotes_contador ORDER BY id LIMIT 1"),
             ("comissao-aberta", "SELECT id FROM comissoes_lancamentos WHERE situacao = 'aberta' AND tipo = 'venda' AND valor_centavos > 0 ORDER BY id LIMIT 1"),
             ("comissao-2", "SELECT id FROM comissoes_lancamentos WHERE situacao = 'aberta' AND tipo = 'venda' AND valor_centavos > 0 ORDER BY id OFFSET 1 LIMIT 1"),
             ("metodo-dinheiro", "SELECT id FROM metodos_pagamento WHERE tipo = 'dinheiro' AND ativo ORDER BY id LIMIT 1"),

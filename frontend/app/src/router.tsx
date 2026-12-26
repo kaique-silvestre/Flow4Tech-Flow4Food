@@ -13,7 +13,6 @@ import { ErroDeRota } from "./ErroDeRota";
 import { lerFiltros, paraBusca } from "./features/central/filtros";
 import { VoltarNoCelular } from "./features/comandas/comanda/Estados";
 import { SalaoRota } from "./features/comandas/Dividido";
-import { EntryShell } from "./features/entrar/EntryShell";
 import { buscaDeRelatorios } from "./features/relatorios/logica";
 import { buscaDeReservas } from "./features/reservas/dia";
 import { aoEncerrarSessao, destinoDaSessao, lerSessao, restaurar } from "./features/sessao/sessao";
@@ -394,7 +393,11 @@ const avisosDestinatariosRoute = createRoute({
   ),
 });
 
-const entryLayout = createRoute({ getParentRoute: () => rootRoute, id: "entry", component: EntryShell });
+const entryLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "entry",
+  component: lazyRouteComponent(() => import("./features/entrar/EntryShell"), "EntryShell"),
+});
 
 function exigir(destino: "/salao/entrar" | "/salao/trocar-senha" | "/salao/unidade") {
   return () => {

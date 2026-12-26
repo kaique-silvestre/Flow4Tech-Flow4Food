@@ -42,6 +42,18 @@
   padding-right: 88px;
 }
 
+.f4-field-leading {
+  position: absolute;
+  left: var(--f4-field-px);
+  display: flex;
+  color: var(--f4-ink-muted);
+  pointer-events: none;
+}
+
+.f4-field-control:has(.f4-field-leading) .f4-input {
+  padding-left: calc(var(--f4-field-px) + 30px);
+}
+
 .f4-input::placeholder {
   color: var(--f4-ink-muted);
 }

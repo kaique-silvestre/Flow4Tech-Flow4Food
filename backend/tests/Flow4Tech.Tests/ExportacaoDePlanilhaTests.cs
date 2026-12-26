@@ -26,15 +26,50 @@ public sealed class ExportacaoDePlanilhaTests
     [Property(MaxTest = 300)]
     public bool No_text_cell_of_a_file_starts_with_a_formula_character_in_CSV_or_XLSX(string? texto)
     {
-        var tabela = new TabelaExportavel(["Coluna"], [[texto]]);
+        var tabela = new TabelaExportavel(["Coluna", "Outra"], [[texto, texto]]);
         var linhas = new LeitorDePlanilha().Ler(FormatoDePlanilha.Xlsx, EscritorDePlanilha.Xlsx(tabela));
-
-        // The only cell of the CSV is what follows the header; its first character comes after the opening quote, if any. A ";=" inside a quoted cell starts no cell.
-        var celula = Encoding.UTF8.GetString(EscritorDePlanilha.Csv(tabela))["\uFEFFColuna\r\n".Length..];
-        celula = celula.StartsWith('"') ? celula[1..] : celula;
+        var csv = Encoding.UTF8.GetString(EscritorDePlanilha.Csv(tabela));
         return linhas.Erro == ErroDeLeitura.Nenhum
-            && linhas.Linhas.SelectMany(l => l.Celulas).All(c => c.Length == 0 || c[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'))
-            && (celula == "\r\n" || celula[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'));
+            && linhas.Linhas.SelectMany(l => l.Celulas).All(Inofensiva)
+            && CelulasDoCsv(csv.TrimStart('\uFEFF')) is { Count: 4 } celulas
+            && celulas.All(Inofensiva);
+    }
+
+    private static bool Inofensiva(string celula) => celula.Length == 0 || celula[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r');
+
+    /// <summary>The cells as a spreadsheet reads them: a semicolon or a line break inside quotes is text, not a new cell (F4-0345).</summary>
+    private static List<string> CelulasDoCsv(string csv)
+    {
+        var celulas = new List<string>();
+        var atual = new StringBuilder();
+        var entreAspas = false;
+        for (var i = 0; i < csv.Length; i++)
+        {
+            if (csv[i] == '"')
+            {
+                if (entreAspas && i + 1 < csv.Length && csv[i + 1] == '"')
+                {
+                    _ = atual.Append('"');
+                    i++;
+                }
+                else
+                {
+                    entreAspas = !entreAspas;
+                }
+            }
+            else if (!entreAspas && (csv[i] == ';' || (csv[i] == '\r' && i + 1 < csv.Length && csv[i + 1] == '\n')))
+            {
+                celulas.Add(atual.ToString());
+                _ = atual.Clear();
+                i += csv[i] == '\r' ? 1 : 0;
+            }
+            else
+            {
+                _ = atual.Append(csv[i]);
+            }
+        }
+
+        return celulas;
     }
 
     [Fact]

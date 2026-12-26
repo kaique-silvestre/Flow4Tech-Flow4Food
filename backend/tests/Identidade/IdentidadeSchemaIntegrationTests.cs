@@ -208,6 +208,7 @@ public sealed class IdentidadeSchemaIntegrationTests(PostgresFixture postgres)
         Assert.Equal(
             [
                 "app_plano_da_organizacao",
+                "arquivamento_apagar",
                 "calendario_ical_localizar",
                 "calendario_ical_registrar",
                 "estoque_organizacoes_com_alerta",

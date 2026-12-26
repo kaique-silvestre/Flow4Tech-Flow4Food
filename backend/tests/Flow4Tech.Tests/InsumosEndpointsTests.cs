@@ -462,7 +462,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
         public OrganizationContext Organization => organization;
     }
 
-    private sealed class Api(string connection, string? intervalo = "0") : WebApplicationFactory<Program>
+    private sealed class Api(string connection, string? intervalo = "0", bool frio = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -475,6 +475,13 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
                     ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
                     ["Flow4Tech:Outbox:IntervaloSegundos"] = intervalo,
                 }));
+            if (frio)
+            {
+                // A host setting, not app configuration: Program.cs decides on the cold layer while it registers the services. The background round is off, so only the test prepares the packages.
+                builder.UseSetting("COLD_STORAGE_MASTER_KEY", Convert.ToBase64String(new byte[32]));
+                builder.UseSetting("COLD_STORAGE_DIR", Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")));
+                builder.UseSetting("Flow4Tech:Relatorios:PacoteDoContadorSegundos", "0");
+            }
         }
     }
 }

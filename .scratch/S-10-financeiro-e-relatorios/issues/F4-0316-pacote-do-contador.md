@@ -10,9 +10,9 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Mês conhecido: lista de arquivos, totais de cada CSV iguais aos relatórios do período, XMLs e hashes do índice conferidos
-- [ ] Escolher unidades limita o conteúdo
-- [ ] Link expira; download auditado; outra organização recusada
-- [ ] Acento e centavos certos ao abrir como CSV brasileiro
+- [x] Mês conhecido: lista de arquivos, totais de cada CSV iguais aos relatórios do período, XMLs e hashes do índice conferidos
+- [x] Escolher unidades limita o conteúdo
+- [x] Link expira; download auditado; outra organização recusada
+- [x] Acento e centavos certos ao abrir como CSV brasileiro
