@@ -14,6 +14,7 @@ A fatia S-10 precisa avisar pessoas de fatos do financeiro (conta vencendo, atra
 - **Vencimentos**: rodada em segundo plano (`Flow4Tech:Financeiro:VencimentosSegundos`, padrão 600, 0 desliga) por unidade que já vendeu; pagar ou cancelar a conta resolve a Ação para todos.
 - **Repasse e fiado (F4-0306)**: a mesma rodada avisa repasse previsto e não baixado e fiado vencido, e resolve a Ação do que deixou de estar atrasado (`ResolverAusentesAsync`, por tipo e unidade); a baixa, o estorno total e a quitação (`fiado.quitado`) resolvem sem esperar a rodada. Fiado quitado em outra unidade resolve na rodada seguinte.
 - **Tipo que só informa** (`SoInforma`: conta paga, conta recebida): todos os destinatários recebem o Aviso, nunca a Ação, e por isso sem e-mail; vai só a quem registrou a conta, e não quando foi a própria pessoa que pagou ou recebeu.
+- **Avisos da operação** (F4-0329: pedido pronto, item recusado): `AssuntoDoEmail` nulo no catálogo = o tipo nunca manda e-mail, porque o fato vale por minutos. Quando o fato acaba (entregue, desfeito, cancelado), quem publicou chama `IAvisos.EncerrarAsync(tipo, fato)`: a Ação fica resolvida e o Aviso sai da lista e do contador. `PedidoDeAviso.PodeRepetir` deixa o mesmo fato avisar de novo depois de encerrado (pronto, voltou, pronto); sem ele vale o padrão, um aviso por fato.
 - Toda pessoa tem `notificacao:ver-proprios` (perfil de fábrica `conta`); `notificacao:destinatarios-definir` é só do dono até o dono distribuir.
 
 ## Consequences

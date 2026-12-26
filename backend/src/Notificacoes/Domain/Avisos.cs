@@ -20,9 +20,9 @@ public static class NaturezaDoAviso
 
 /// <summary>
 /// A kind of notice. <paramref name="PermissaoParaAgir"/> is the permission that makes a person a recipient of the Action. <paramref name="Obrigatorio"/>: the owner's adjustment per profile cannot
-/// turn it off. <paramref name="AssuntoDoEmail"/> is the whole e-mail: generic on purpose (no amount, no customer name, no description). <paramref name="SoInforma"/>: the kind asks nothing, so everybody it reaches gets the Notice, never the Action.
+/// turn it off. <paramref name="AssuntoDoEmail"/> is the whole e-mail: generic on purpose (no amount, no customer name, no description); null for a kind that is over before an e-mail would be read. <paramref name="SoInforma"/>: the kind asks nothing, so everybody it reaches gets the Notice, never the Action.
 /// </summary>
-public sealed record TipoDeAviso(string Chave, string Area, string Gravidade, string PermissaoParaAgir, bool Obrigatorio, string AssuntoDoEmail, bool SoInforma = false);
+public sealed record TipoDeAviso(string Chave, string Area, string Gravidade, string PermissaoParaAgir, bool Obrigatorio, string? AssuntoDoEmail, bool SoInforma = false);
 
 public static class TiposDeAviso
 {
@@ -53,6 +53,10 @@ public static class TiposDeAviso
 
     public const string PacoteDoContadorPronto = "pacote-contador-pronto";
 
+    public const string PedidoPronto = "cozinha.pedido-pronto";
+
+    public const string ItemRecusado = "cozinha.item-recusado";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
@@ -69,6 +73,8 @@ public static class TiposDeAviso
         new(ArquivamentoProximo, "dados", GravidadeDoAviso.Atencao, "notificacao:destinatarios-definir", true, "Um mês de dados será arquivado em breve"),
         new(RestauracaoPronta, "dados", GravidadeDoAviso.Info, "dados:restaurar-arquivo", true, "Um mês arquivado foi restaurado"),
         new(LembreteDoCalendario, "calendario", GravidadeDoAviso.Info, "calendario:ver", false, "Você tem um lembrete no calendário"),
+        new(PedidoPronto, "salao", GravidadeDoAviso.Info, "comanda:ver", false, null, SoInforma: true),
+        new(ItemRecusado, "salao", GravidadeDoAviso.Atencao, "comanda:ver", false, null),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));

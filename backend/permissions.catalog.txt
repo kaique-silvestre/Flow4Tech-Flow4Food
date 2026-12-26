@@ -23,6 +23,7 @@ cardapio:ficha-editar
 cardapio:ficha-importar
 cardapio:ficha-ver
 cardapio:importar
+cardapio:marcar-indisponivel
 cardapio:preco-alterar
 cliente:anonimizar
 cliente:cadastrar

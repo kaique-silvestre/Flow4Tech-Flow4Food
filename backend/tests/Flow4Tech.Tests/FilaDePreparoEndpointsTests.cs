@@ -14,7 +14,7 @@ namespace Flow4Tech.Tests;
 /// </summary>
 public sealed partial class ComandasEndpointsTests
 {
-    private sealed record ItemDaFilaBody(Guid Id, string ProdutoNome, int Quantidade, List<string> Opcoes, string? Observacao, int? Assento, string Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente);
+    private sealed record ItemDaFilaBody(Guid Id, string ProdutoNome, int Quantidade, List<string> Opcoes, string? Observacao, int? Assento, string Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente, string? MotivoDaRecusa = null, string? TextoDaRecusa = null);
 
     private sealed record PedidoDaFilaBody(Guid Id, long Versao, Guid? PracaId, Guid ComandaId, int ComandaNumero, string ComandaIdentificacao, string? Mesa, Guid GarcomId, string GarcomNome, DateTimeOffset EnviadoEm, List<ItemDaFilaBody> Itens);
 

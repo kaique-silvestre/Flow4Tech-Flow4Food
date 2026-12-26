@@ -73,11 +73,16 @@ export function useMudarEtapa() {
     const acaoId = semResposta.current.get(chave) ?? uuidv7();
     semResposta.current.set(chave, acaoId);
     const body = { acaoId, de: toque.de };
-    const { acao, itemId, pedidoId } = toque;
+    const { acao, itemId, pedidoId, recusa } = toque;
     try {
-      const { data, error, response } = await (itemId
-        ? api.POST(`/cozinha/itens/{itemId}/${acao}`, { params: { path: { itemId } }, body })
-        : api.POST(`/cozinha/pedidos/{pedidoId}/${acao}`, { params: { path: { pedidoId } }, body }));
+      const { data, error, response } = await (acao === "recusar"
+        ? api.POST("/cozinha/itens/{itemId}/recusar", {
+            params: { path: { itemId: itemId ?? "" } },
+            body: { ...body, motivo: recusa?.motivo ?? null, texto: recusa?.texto ?? null },
+          })
+        : itemId
+          ? api.POST(`/cozinha/itens/{itemId}/${acao}`, { params: { path: { itemId } }, body })
+          : api.POST(`/cozinha/pedidos/{pedidoId}/${acao}`, { params: { path: { pedidoId } }, body }));
       if (response.status < 500) {
         semResposta.current.delete(chave);
       }
@@ -95,7 +100,7 @@ export function useMudarEtapa() {
   };
 }
 
-/** The answer already has the order as it is: shown at once, without waiting for the stream. A delivered order leaves; one taken back returns to its place. */
+/** The answer already has the order as it is: shown at once, without waiting for the stream. A delivered order with nothing left to sort out leaves; one taken back returns to its place. */
 function guardar(cliente: QueryClient, pedido: PedidoDePreparo) {
   cliente.setQueryData<FilaDePreparo>(CHAVE, (fila) => {
     if (!fila) {
@@ -104,7 +109,8 @@ function guardar(cliente: QueryClient, pedido: PedidoDePreparo) {
 
     const outros = fila.pedidos.filter((p) => p.id !== pedido.id);
     const fica =
-      etapaDoPedido(pedido) !== "entregue" || pedido.itens.some((i) => i.etapa === "cancelado" && i.ciente === false);
+      etapaDoPedido(pedido) !== "entregue" ||
+      pedido.itens.some((i) => i.etapa === "recusado" || (i.etapa === "cancelado" && i.ciente === false));
     return {
       ...fila,
       pedidos: (fica ? [...outros, pedido] : outros).sort(

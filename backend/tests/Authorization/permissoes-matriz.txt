@@ -34,6 +34,7 @@ cardapio:ficha-editar                 -                  -                  A   
 cardapio:ficha-importar               -                  -                  A                  -                  -                  -                  A                  -
 cardapio:ficha-ver                    -                  -                  A                  A                  -                  -                  A                  -
 cardapio:importar                     -                  -                  A                  -                  -                  -                  A                  -
+cardapio:marcar-indisponivel          A                  A                  A                  A                  -                  A                  A                  -
 cardapio:preco-alterar                -                  -                  -                  -                  -                  -                  A                  -
 cliente:anonimizar                    -                  -                  A                  -                  -                  -                  A                  -
 cliente:cadastrar                     A                  A                  A                  -                  -                  -                  A                  -

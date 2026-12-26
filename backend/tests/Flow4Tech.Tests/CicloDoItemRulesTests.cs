@@ -37,11 +37,26 @@ public sealed class CicloDoItemRulesTests
         return (curta && de == EtapaDoItem.EmPreparo) || Proxima(de, frente, curta) is not { } para || Proxima(para, AcaoDePreparo.Voltar, curta) == de;
     }
 
+    [Fact]
+    public void A_cancelled_item_takes_no_step_and_a_refused_one_only_comes_back()
+    {
+        Assert.All(Enum.GetValues<AcaoDePreparo>(), a => Assert.Null(Proxima(EtapaDoItem.Cancelado, a)));
+        Assert.All(Enum.GetValues<AcaoDePreparo>(), a => Assert.Equal(a == AcaoDePreparo.Voltar ? EtapaDoItem.Novo : (EtapaDoItem?)null, Proxima(EtapaDoItem.Recusado, a)));
+    }
+
+    [Fact]
+    public void Only_what_is_still_to_be_made_can_be_refused() =>
+        Assert.Equal([EtapaDoItem.Recusado, EtapaDoItem.Recusado, null, null], DoCaminho.Select(e => Proxima(e, AcaoDePreparo.Recusar)));
+
     [Theory]
-    [InlineData(EtapaDoItem.Cancelado)]
-    [InlineData(EtapaDoItem.Recusado)]
-    public void A_cancelled_or_refused_item_takes_no_step(EtapaDoItem etapa) =>
-        Assert.All(Enum.GetValues<AcaoDePreparo>(), a => Assert.Null(Proxima(etapa, a)));
+    [InlineData("acabou", null, true)]
+    [InlineData("problema", "  ", true)]
+    [InlineData("outro", "queimou", true)]
+    [InlineData("outro", " ", false)]
+    [InlineData("preguica", "x", false)]
+    [InlineData(null, "x", false)]
+    public void A_refusal_has_a_reason_of_the_list_and_says_what_the_other_one_is(string? motivo, string? texto, bool vale) =>
+        Assert.Equal(vale, Recusa.Tentar(motivo, texto) is not null);
 
     [Fact]
     public void Each_step_exists_only_where_it_belongs()

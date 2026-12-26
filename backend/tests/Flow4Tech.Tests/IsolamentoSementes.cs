@@ -113,6 +113,8 @@ internal static class IsolamentoRegistroCorpos
             },
             "comecarPedidoDePreparo" or "marcarProntoPedidoDePreparo" or "marcarEntreguePedidoDePreparo" or "voltarEtapaDoPedidoDePreparo"
                 or "comecarItemDePreparo" or "marcarProntoItemDePreparo" or "marcarEntregueItemDePreparo" or "voltarEtapaDoItemDePreparo" => new { acaoId = Guid.CreateVersion7(), de = "novo" },
+            "recusarItemDePreparo" => new { acaoId = Guid.CreateVersion7(), de = "novo", motivo = "problema" },
+            "marcarAcabouNaUnidade" => new { acabou = true },
             "criarFornecedor" or "alterarFornecedor" => new { nome = "B-Fornecedor", cnpj = NfeDeExemplo.Cnpj, insumoIds = new[] { Id("insumo") }, versao = 1 },
             "registrarCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m, valorTotalCentavos = 1_000L } } },
             "receberCompra" => new { chave = Id("chave:chave"), itens = new[] { new { linha = 1, quantidade = 1.0, valorTotalCentavos = 100L } }, encerrar = false },

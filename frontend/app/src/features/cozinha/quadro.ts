@@ -4,20 +4,29 @@ import { num } from "../dashboard/logica";
 export type PedidoDePreparo = components["schemas"]["PedidoDePreparoDto"];
 export type ItemDePreparo = components["schemas"]["ItemDePreparoDto"];
 export type Etapa = "novo" | "em-preparo" | "pronto" | "entregue";
-export type Acao = "comecar" | "pronto" | "entregue" | "voltar";
+export type Acao = "comecar" | "pronto" | "entregue" | "voltar" | "recusar";
+export type MotivoDaRecusa = "acabou" | "problema" | "outro";
+
+export const MOTIVO_DA_RECUSA: Record<MotivoDaRecusa, string> = {
+  acabou: "Acabou",
+  problema: "Problema no preparo",
+  outro: "Outro motivo",
+};
 
 /** What a person touched: a whole order, or one item of it. `de` is the step on the screen at that moment. */
 export interface Toque {
   pedidoId: string;
   itemId?: string;
   acao: Acao;
-  de: Etapa;
+  de: Etapa | "recusado";
+  /** Only, and always, when refusing an item. */
+  recusa?: { motivo: MotivoDaRecusa; texto: string | null };
 }
 
 /** Sends the touches in order; with `desfazer`, a message offers the way back for a few seconds. */
 export type Tocar = (toques: Toque[], desfazer?: { mensagem: string; toques: Toque[] }) => void;
 
-export const DEPOIS: Record<Exclude<Acao, "voltar">, Etapa> = {
+export const DEPOIS: Record<Exclude<Acao, "voltar" | "recusar">, Etapa> = {
   comecar: "em-preparo",
   pronto: "pronto",
   entregue: "entregue",
@@ -41,13 +50,16 @@ export const COLUNAS = [
 /** The step of an item, or null when it left the way (cancelled or refused). */
 export const etapaDoItem = (item: ItemDePreparo): Etapa | null => CAMINHO.find((e) => e === item.etapa) ?? null;
 
+/** The kitchen refused it and the waiter has not sorted it out yet. */
+export const recusado = (item: ItemDePreparo) => item.etapa === "recusado";
+
 /** The step of the order: the one of its item that is furthest behind, as the server counts it. Null when nothing is left to prepare. */
 export function etapaDoPedido(pedido: PedidoDePreparo): Etapa | null {
   const etapas = pedido.itens.map(etapaDoItem);
   return CAMINHO.find((e) => etapas.includes(e)) ?? null;
 }
 
-/** Where the order is drawn. One that only waits for somebody to see a cancellation stays where it would be seen first. */
+/** Where the order is drawn. One that only waits for somebody to see a cancellation, or for the waiter to sort out a refusal, stays where it would be seen first. */
 export function colunaDoPedido(pedido: PedidoDePreparo): (typeof COLUNAS)[number]["etapa"] {
   const etapa = etapaDoPedido(pedido);
   return etapa === null ? "novo" : etapa === "entregue" ? "pronto" : etapa;
@@ -77,11 +89,12 @@ export function avancar(etapa: Etapa | null, curta: boolean): Passo | null {
 }
 
 /** One step back asks for the permission of the step it undoes. */
-export function voltar(etapa: Etapa | null): Passo | null {
+export function voltar(etapa: Etapa | "recusado" | null): Passo | null {
   const permissao = {
     "em-preparo": "cozinha:marcar-preparo",
     pronto: "cozinha:marcar-pronto",
     entregue: "cozinha:marcar-entregue",
+    recusado: "cozinha:marcar-pronto",
   }[etapa as string];
   return permissao ? { acao: "voltar", nome: "Voltar", permissao } : null;
 }

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Comandas.Application;
 using Flow4Tech.Cozinha.Domain;
 using Flow4Tech.Kernel;
@@ -24,19 +25,19 @@ public enum ResultadoDaEtapa
     NaoPermitida,
 }
 
-/// <summary>One action on a whole order or on one item. <paramref name="AcaoId"/> comes from the client and makes a repeat harmless; <paramref name="De"/> is the step the person was looking at.</summary>
-public sealed record PedidoDeEtapa(Guid AcaoId, AcaoDePreparo Acao, EtapaDoItem De);
+/// <summary>One action on a whole order or on one item. <paramref name="AcaoId"/> comes from the client and makes a repeat harmless; <paramref name="De"/> is the step the person was looking at. <paramref name="Recusa"/>: only, and always, when refusing.</summary>
+public sealed record PedidoDeEtapa(Guid AcaoId, AcaoDePreparo Acao, EtapaDoItem De, Recusa? Recusa = null);
 
 /// <summary>The order after the action, or the step it is at when the action was refused for it.</summary>
 public sealed record MudancaDeEtapa(ResultadoDaEtapa Resultado, PedidoNaFila? Pedido = null, ComandaIdentificada? Comanda = null, EtapaDoItem? EtapaAtual = null);
 
-public sealed record TransicaoDePreparo(Guid AcaoId, AcaoDePreparo Acao, Guid AlvoId, Guid PedidoId, Guid ItemId, EtapaDoItem De, EtapaDoItem Para, Guid UsuarioId, DateTimeOffset Em);
+public sealed record TransicaoDePreparo(Guid AcaoId, AcaoDePreparo Acao, Guid AlvoId, Guid PedidoId, Guid ItemId, EtapaDoItem De, EtapaDoItem Para, Guid UsuarioId, DateTimeOffset Em, Recusa? Recusa = null);
 
 /// <summary>
 /// The steps people give to what is on the queue. An order moves the items that are at its step (the furthest behind); one item can also move alone. Every change takes the lock of the unit's queue, so of two
-/// simultaneous touches one wins and the other learns the step it is at now.
+/// simultaneous touches one wins and the other learns the step it is at now. Only one item at a time is refused.
 /// </summary>
-public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, IPermissaoDaCozinha permissoes, ISettings settings, IAuditLog audit, IClock clock)
+public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, AvisosDaCozinha avisos, GestaoDoCardapio cardapio, IPermissaoDaCozinha permissoes, ISettings settings, IAuditLog audit, IClock clock)
 {
     public Task<MudancaDeEtapa> DoPedidoAsync(IRequestContext request, Guid pedidoId, PedidoDeEtapa pedido, CancellationToken cancellationToken = default) => MudarAsync(request, pedidoId, null, pedido, cancellationToken);
 
@@ -58,7 +59,7 @@ public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore 
             request,
             async ct =>
             {
-                if (pedido.AcaoId == Guid.Empty)
+                if (pedido.AcaoId == Guid.Empty || (pedido.Acao == AcaoDePreparo.Recusar) != (pedido.Recusa is not null && itemId is not null))
                 {
                     return new MudancaDeEtapa(ResultadoDaEtapa.Invalido);
                 }
@@ -94,7 +95,7 @@ public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore 
                     .Where(i => i.Etapa == pedido.De)
                     .Select(i => (Item: i, Para: CicloDoItem.Proxima(i.Etapa, pedido.Acao, curta, i.EtapaEm, agora)))
                     .Where(x => x.Para is not null)
-                    .Select(x => new TransicaoDePreparo(pedido.AcaoId, pedido.Acao, alvo, atual.Id, x.Item.ItemId, x.Item.Etapa, x.Para!.Value, request.UserId, agora))
+                    .Select(x => new TransicaoDePreparo(pedido.AcaoId, pedido.Acao, alvo, atual.Id, x.Item.ItemId, x.Item.Etapa, x.Para!.Value, request.UserId, agora, pedido.Recusa))
                     .ToList();
                 if (transicoes.Count == 0)
                 {
@@ -111,17 +112,36 @@ public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore 
                         ObjectType = "pedido-de-preparo",
                         ObjectId = atual.Id.ToString("D"),
                         Before = new JsonObject { ["etapa"] = EtapaEmTexto.Para(pedido.De) },
-                        After = new JsonObject
-                        {
-                            ["etapa"] = EtapaEmTexto.Para(transicoes[0].Para),
-                            ["comandaId"] = atual.ComandaId.ToString("D"),
-                            ["itens"] = new JsonArray([.. transicoes.Select(t => (JsonNode)t.ItemId.ToString("D"))]),
-                        },
+                        After = Depois(atual, transicoes, pedido.Recusa),
                     },
                     ct);
-                return await ResponderAsync(org, unit, (await store.AcharPedidoAsync(org, unit, atual.Id, null, ct))!, ct);
+                if (pedido.Recusa?.Motivo == Recusa.Acabou && await permissoes.PodeAsync(request, CardapioPermissions.MarcarIndisponivel, ct))
+                {
+                    await cardapio.MarcarAcabouAsync(request, candidatos.Single().ProdutoId, true, ct);
+                }
+
+                var novo = (await store.AcharPedidoAsync(org, unit, atual.Id, null, ct))!;
+                await avisos.AtualizarAsync(request.Organization, [atual], [novo], ct);
+                return await ResponderAsync(org, unit, novo, ct);
             },
             cancellationToken);
+    }
+
+    private static JsonObject Depois(PedidoNaFila pedido, List<TransicaoDePreparo> transicoes, Recusa? recusa)
+    {
+        var depois = new JsonObject
+        {
+            ["etapa"] = EtapaEmTexto.Para(transicoes[0].Para),
+            ["comandaId"] = pedido.ComandaId.ToString("D"),
+            ["itens"] = new JsonArray([.. transicoes.Select(t => (JsonNode)t.ItemId.ToString("D"))]),
+        };
+        if (recusa is not null)
+        {
+            depois["motivo"] = recusa.Motivo;
+            depois["texto"] = recusa.Texto;
+        }
+
+        return depois;
     }
 
     private async Task<MudancaDeEtapa> ResponderAsync(Guid org, Guid unit, PedidoNaFila pedido, CancellationToken ct) =>

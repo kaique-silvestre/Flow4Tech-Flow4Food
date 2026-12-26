@@ -30,6 +30,7 @@ const produto = (id: string, nome: string, extra: Partial<ProdutoGestao> = {}): 
   precoDaUnidadeCentavos: null,
   ativo: true,
   indisponivel: false,
+  acabouNaUnidade: false,
   semEstoque: false,
   versao: 1,
   promocao: null,

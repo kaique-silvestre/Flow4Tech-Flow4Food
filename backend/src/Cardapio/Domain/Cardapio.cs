@@ -10,8 +10,8 @@ public sealed record Categoria(Guid Id, string Nome, bool Ativa, int Versao, Gui
 public sealed record Promocao(long PrecoCentavos, DateTimeOffset Inicio, DateTimeOffset Fim);
 
 /// <summary>
-/// A sellable item. Price is integer cents in <see cref="Moeda"/> (BRL only for now); <see cref="Versao"/> grows on every change. <see cref="Indisponivel"/> is the manual "acabou"; <see cref="SemEstoque"/> is the automatic mark of the unit being read
-/// (its stock does not make one portion), kept apart so that neither undoes the other.
+/// A sellable item. Price is integer cents in <see cref="Moeda"/> (BRL only for now); <see cref="Versao"/> grows on every change. <see cref="Indisponivel"/> is the manual "acabou" of the whole organization and <see cref="AcabouNaUnidade"/> the one of the unit being read; <see cref="SemEstoque"/> is the automatic mark of the unit being read
+/// (its stock does not make one portion), kept apart so that none undoes another.
 /// <see cref="PrecoDaUnidadeCentavos"/> is the override of the unit being read (null when it has none); it is not part of the product row.
 /// </summary>
 public sealed record Produto(
@@ -26,10 +26,11 @@ public sealed record Produto(
     bool Indisponivel = false,
     Promocao? Promocao = null,
     long? PrecoDaUnidadeCentavos = null,
-    bool SemEstoque = false)
+    bool SemEstoque = false,
+    bool AcabouNaUnidade = false)
 {
     /// <summary>Can be launched: on the menu (active), not marked "acabou" and not out of stock.</summary>
-    public bool Lancavel => Ativo && !Indisponivel && !SemEstoque;
+    public bool Lancavel => Ativo && !Indisponivel && !AcabouNaUnidade && !SemEstoque;
 
     /// <summary>The price to charge at <paramref name="agora"/> in the unit this product was read for.</summary>
     public long PrecoEfetivo(DateTimeOffset agora) => RegrasDePreco.Efetivo(PrecoCentavos, Promocao, PrecoDaUnidadeCentavos, agora);

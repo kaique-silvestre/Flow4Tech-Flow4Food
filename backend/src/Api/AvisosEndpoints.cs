@@ -38,13 +38,13 @@ internal sealed record AvisosErro(string Codigo);
 /// <summary>Adapts the one authorization engine to the center: who of the unit may do the permission that settles the notice. Owners and people of the unit only; an inactive account never.</summary>
 internal sealed class CandidatosAoAvisoDaOrganizacao(IUsuariosDaOrganizacao usuarios, IPerfisDoUsuario perfis, IAuthorizationEngine engine) : ICandidatosAoAviso
 {
-    public async Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, Guid? somente, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(organization);
         var lista = new List<CandidatoAoAviso>();
         foreach (var u in await usuarios.ListarAsync(organization.OrganizationId, cancellationToken))
         {
-            if (!u.Ativo || (unidadeId is { } unidade && !u.Dono && !u.Unidades.Any(x => x.Id == unidade)))
+            if (!u.Ativo || (somente is { } pessoa && u.Id != pessoa) || (unidadeId is { } unidade && !u.Dono && !u.Unidades.Any(x => x.Id == unidade)))
             {
                 continue;
             }

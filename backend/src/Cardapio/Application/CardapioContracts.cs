@@ -17,6 +17,9 @@ public static class CardapioPermissions
 
     /// <summary>Change a price (base, promotional or per unit) of an existing product. Limited: the engine decides with the percent the price moves, computed on the server.</summary>
     public const string AlterarPreco = "cardapio:preco-alterar";
+
+    /// <summary>Say that a product ran out in the active unit, or that it is back.</summary>
+    public const string MarcarIndisponivel = "cardapio:marcar-indisponivel";
 }
 
 [AuditCatalog]
@@ -33,6 +36,8 @@ public static class CardapioAuditActions
     public const string PrecoDaUnidadeDefinir = "produto:preco-unidade-definir";
 
     public const string PrecoDaUnidadeRemover = "produto:preco-unidade-remover";
+
+    public const string AcabouNaUnidade = "produto:acabou-na-unidade";
 }
 
 public sealed record ProdutoCriado(Guid EventId, Guid ProdutoId, string Codigo, long PrecoCentavos, int Versao) : IDomainEvent
@@ -141,6 +146,9 @@ public interface ICardapioStore
 
     /// <summary>Removes the unit override; false when there was none.</summary>
     Task<bool> RemoverPrecoDaUnidadeAsync(Guid organizationId, Guid unitId, Guid produtoId, CancellationToken cancellationToken);
+
+    /// <summary>Marks the product as run out in the unit, or takes the mark away; false when it already was so.</summary>
+    Task<bool> MarcarAcabouAsync(Guid organizationId, Guid unitId, Guid produtoId, bool acabou, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: domain events of the menu, written to the outbox on the unit of work in progress.</summary>

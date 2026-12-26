@@ -10,13 +10,17 @@ import {
   etapaDoItem,
   etapaDoPedido,
   type ItemDePreparo,
+  MOTIVO_DA_RECUSA,
+  type MotivoDaRecusa,
   minutosDeEspera,
   NOME_DA_ETAPA,
   nomeDaComanda,
   type PedidoDePreparo,
+  recusado,
   type Tocar,
   voltar,
 } from "./quadro";
+import { paraRecusar } from "./RecusarItem";
 
 export const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
@@ -32,10 +36,12 @@ interface Props {
   /** The order or item whose touch is on its way. */
   ocupado: string | null;
   aoTocar: Tocar;
+  /** Opens the refusal of an item of these orders. */
+  aoRecusar: (nome: string, pedidos: PedidoDePreparo[]) => void;
 }
 
 /** An order of the kitchen: the comanda, how long it waits, its items and the next step. A touch on an item moves that item alone. */
-export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocupado, aoTocar }: Props) {
+export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocupado, aoTocar, aoRecusar }: Props) {
   const etapa = etapaDoPedido(pedido);
   const nome = nomeDaComanda(pedido);
   const seguinte = avancar(etapa, curta);
@@ -43,7 +49,7 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
   const vivos = pedido.itens.filter((i) => etapaDoItem(i) !== null).length;
   const minutos = minutosDeEspera(pedido, agora);
 
-  function tocarItem(item: ItemDePreparo, de: Etapa, acao: Exclude<Acao, "voltar">) {
+  function tocarItem(item: ItemDePreparo, de: Etapa, acao: Exclude<Acao, "voltar" | "recusar">) {
     const toque = { pedidoId: pedido.id, itemId: item.id };
     aoTocar([{ ...toque, acao, de }], {
       mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[acao]].toLowerCase()}`,
@@ -79,10 +85,20 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
                   type="button"
                   className="fp-item"
                   disabled={ocupado !== null}
-                  onClick={() => tocarItem(item, daVez, passo.acao as Exclude<Acao, "voltar">)}
+                  onClick={() => tocarItem(item, daVez, passo.acao as Exclude<Acao, "voltar" | "recusar">)}
                 >
                   {conteudo}
                   <span className="f4-visually-hidden">{`. ${passo.nome} só este item, ${nome}`}</span>
+                </button>
+              ) : recusado(item) && pode("cozinha:marcar-pronto") ? (
+                <button
+                  type="button"
+                  className="fp-item"
+                  disabled={ocupado !== null}
+                  onClick={() => aoTocar([{ pedidoId: pedido.id, itemId: item.id, acao: "voltar", de: "recusado" }])}
+                >
+                  {conteudo}
+                  <span className="f4-visually-hidden">{`. Desfazer a recusa, ${nome}`}</span>
                 </button>
               ) : (
                 <div className="fp-item">{conteudo}</div>
@@ -125,6 +141,16 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
               Voltar
             </Button>
           ) : null}
+          {paraRecusar([pedido]).length > 0 && pode("cozinha:marcar-pronto") ? (
+            <Button
+              variant="ghost"
+              disabled={ocupado !== null}
+              aria-label={`Recusar item: ${nome}`}
+              onClick={() => aoRecusar(nome, [pedido])}
+            >
+              Recusar
+            </Button>
+          ) : null}
         </footer>
       ) : null}
     </li>
@@ -135,6 +161,7 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
 export function Item({ item, etapa }: { item: ItemDePreparo; etapa: Etapa | null }) {
   const fora = etapaDoItem(item) === null;
   const detalhes = [...item.opcoes, ...(item.observacao ? [item.observacao] : [])];
+  const motivo = item.motivoDaRecusa ? MOTIVO_DA_RECUSA[item.motivoDaRecusa as MotivoDaRecusa] : null;
   const nome = (
     <>
       <b className="f4-num">{num(item.quantidade)}×</b> {item.produtoNome}
@@ -145,6 +172,7 @@ export function Item({ item, etapa }: { item: ItemDePreparo; etapa: Etapa | null
       <span className="fp-item-nome">
         {fora ? <s>{nome}</s> : <span>{nome}</span>}
         {detalhes.length > 0 ? <small>{detalhes.join(" · ")}</small> : null}
+        {motivo ? <small>{[motivo, item.textoDaRecusa].filter(Boolean).join(": ")}. Avisamos o garçom.</small> : null}
         {item.assento != null ? <small>Lugar {num(item.assento)}</small> : null}
       </span>
       {fora ? (

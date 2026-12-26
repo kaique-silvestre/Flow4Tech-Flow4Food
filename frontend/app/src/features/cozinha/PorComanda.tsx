@@ -15,9 +15,11 @@ import {
   NOME_DA_ETAPA,
   type PedidoDePreparo,
   porComanda,
+  recusado,
   type Tocar,
   voltar,
 } from "./quadro";
+import { paraRecusar } from "./RecusarItem";
 
 interface Props {
   pedidos: PedidoDePreparo[];
@@ -29,6 +31,8 @@ interface Props {
   pode: (permissao: string) => boolean;
   ocupado: string | null;
   aoTocar: Tocar;
+  /** Opens the refusal of an item of these orders. */
+  aoRecusar: (nome: string, pedidos: PedidoDePreparo[]) => void;
 }
 
 /**
@@ -138,7 +142,11 @@ function Resumo({ item }: { item: ItemDePreparo }) {
   return (
     <span>
       {etapa === null ? <s>{texto}</s> : texto}
-      {etapa === "pronto" ? <small> (pronto)</small> : etapa === null ? <small> (cancelado)</small> : null}
+      {etapa === "pronto" ? (
+        <small> (pronto)</small>
+      ) : etapa === null ? (
+        <small>{recusado(item) ? " (recusado)" : " (cancelado)"}</small>
+      ) : null}
       {item.observacao ? <small> {item.observacao}</small> : null}
     </span>
   );
@@ -151,8 +159,9 @@ function Acoes({
   pode,
   ocupado,
   aoTocar,
+  aoRecusar,
   pequeno = false,
-}: Pick<DaComanda, "comanda" | "curta" | "pode" | "ocupado" | "aoTocar"> & { pequeno?: boolean }) {
+}: Pick<DaComanda, "comanda" | "curta" | "pode" | "ocupado" | "aoTocar" | "aoRecusar"> & { pequeno?: boolean }) {
   const passo = avancarComanda(comanda, curta);
   // The row only takes back what is ready; the items, where a comanda is worked on, also what was begun by mistake.
   const { etapa } = comanda;
@@ -199,12 +208,22 @@ function Acoes({
           Voltar
         </Button>
       ) : null}
+      {!pequeno && paraRecusar(comanda.pedidos).length > 0 && pode("cozinha:marcar-pronto") ? (
+        <Button
+          variant="ghost"
+          disabled={ocupado !== null}
+          aria-label={`Recusar item: ${comanda.nome}`}
+          onClick={() => aoRecusar(comanda.nome, comanda.pedidos)}
+        >
+          Recusar item
+        </Button>
+      ) : null}
     </span>
   );
 }
 
 /** The items by station: a touch moves one alone, and one already ready goes back. */
-function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar }: DaComanda) {
+function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar, aoRecusar }: DaComanda) {
   return (
     <div className="fc-itens">
       {comanda.pedidos.map((p) => (
@@ -216,20 +235,21 @@ function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar }: DaCom
           <ul className="fp-itens">
             {p.itens.map((item) => {
               const etapa = etapaDoItem(item);
-              const passo = etapa === "pronto" ? voltar(etapa) : avancar(etapa, curta);
+              const de = recusado(item) ? "recusado" : etapa;
+              const passo = de === "pronto" || de === "recusado" ? voltar(de) : avancar(de, curta);
               const conteudo = <Item item={item} etapa={etapa} />;
               const toque = { pedidoId: p.id, itemId: item.id };
               return (
                 <li key={item.id}>
-                  {etapa && passo && pode(passo.permissao) ? (
+                  {de && passo && pode(passo.permissao) ? (
                     <button
                       type="button"
                       className="fp-item"
                       disabled={ocupado !== null}
                       onClick={() =>
                         aoTocar(
-                          [{ ...toque, acao: passo.acao, de: etapa }],
-                          passo.acao === "voltar"
+                          [{ ...toque, acao: passo.acao, de }],
+                          passo.acao === "voltar" || passo.acao === "recusar"
                             ? undefined
                             : {
                                 mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[passo.acao]].toLowerCase()}`,
@@ -250,7 +270,7 @@ function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar }: DaCom
           </ul>
         </section>
       ))}
-      <Acoes comanda={comanda} curta={curta} pode={pode} ocupado={ocupado} aoTocar={aoTocar} />
+      <Acoes comanda={comanda} curta={curta} pode={pode} ocupado={ocupado} aoTocar={aoTocar} aoRecusar={aoRecusar} />
     </div>
   );
 }

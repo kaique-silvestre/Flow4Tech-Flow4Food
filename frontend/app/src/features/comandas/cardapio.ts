@@ -25,7 +25,7 @@ export function paraProduto(p: Record<string, unknown>): Produto {
     codigo: String(p["codigo"]),
     nome: String(p["nome"]),
     precoCentavos: Number(p["precoEfetivoCentavos"] ?? p["precoCentavos"]),
-    indisponivel: p["indisponivel"] === true || p["semEstoque"] === true,
+    indisponivel: p["indisponivel"] === true || p["acabouNaUnidade"] === true || p["semEstoque"] === true,
   };
 }
 

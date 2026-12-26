@@ -589,6 +589,7 @@ internal static class IsolamentoRegistro
         ["marcarEntregueItemDePreparo:acaoId"] = AcaoDePreparo,
         ["voltarEtapaDoPedidoDePreparo:acaoId"] = AcaoDePreparo,
         ["voltarEtapaDoItemDePreparo:acaoId"] = AcaoDePreparo,
+        ["recusarItemDePreparo:acaoId"] = AcaoDePreparo,
     };
 
     /// <summary>Seeds the seeder could not create (listed by the kind or the route it reports). Empty is the goal; an entry is a declared hole, never a silent one.</summary>

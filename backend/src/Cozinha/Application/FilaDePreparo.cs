@@ -9,8 +9,8 @@ namespace Flow4Tech.Cozinha.Application;
 /// <summary>An item to store in the kitchen. <c>PracaId</c> null with <c>Passa</c>: the unit has no station, and the order shows without one.</summary>
 public sealed record NovoItemDePreparo(ItemParaPreparo Item, bool Passa, Guid? PracaId);
 
-/// <summary>An item on the queue. <c>Ciente</c> is only set for a cancelled one.</summary>
-public sealed record ItemNaFila(Guid ItemId, Guid PedidoId, string ProdutoNome, int Quantidade, IReadOnlyList<string> Opcoes, string? Observacao, int? Assento, EtapaDoItem Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente);
+/// <summary>An item on the queue. <c>Ciente</c> is only set for a cancelled one, <c>Recusa</c> for a refused one.</summary>
+public sealed record ItemNaFila(Guid ItemId, Guid PedidoId, Guid ProdutoId, string ProdutoNome, int Quantidade, IReadOnlyList<string> Opcoes, string? Observacao, int? Assento, EtapaDoItem Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente, Recusa? Recusa);
 
 /// <summary>An order: the items of one round for one station. <c>Versao</c> is the queue version of its last change.</summary>
 public sealed record PedidoNaFila(Guid Id, long Versao, Guid ComandaId, Guid RodadaId, Guid? PracaId, DateTimeOffset EnviadoEm, IReadOnlyList<ItemNaFila> Itens);
@@ -43,7 +43,7 @@ public interface IFilaDePreparoStore
 
     Task AlterarConteudoAsync(Guid organizationId, Guid itemId, int quantidade, string? observacao, long versao, CancellationToken cancellationToken);
 
-    /// <summary>Marks the item cancelled; one already delivered, or that does not pass by a station, asks nobody to acknowledge it.</summary>
+    /// <summary>Marks the item cancelled; one already delivered or refused, or that does not pass by a station, asks nobody to acknowledge it.</summary>
     Task CancelarAsync(Guid organizationId, Guid itemId, DateTimeOffset now, long versao, CancellationToken cancellationToken);
 
     Task RetirarAsync(Guid organizationId, Guid itemId, long versao, CancellationToken cancellationToken);
@@ -76,7 +76,7 @@ public interface IFilaDePreparoStore
 /// The kitchen queue of a unit (ADR 039). Every comanda event leads to the same operation, <see cref="ReconciliarAsync"/>: read the comanda as it is now and bring the kitchen up to it. Nothing depends on
 /// which event came, in which order or how many times, so late, repeated and reordered deliveries are all harmless.
 /// </summary>
-public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, IPracasStore pracas, ICardapioStore cardapio, ISettings settings, IClock clock)
+public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore store, ILeituraParaPreparo comandas, IPracasStore pracas, ICardapioStore cardapio, AvisosDaCozinha avisos, ISettings settings, IClock clock)
 {
     public const int LimiteDePedidos = 300;
 
@@ -84,8 +84,10 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
     /// Brings the kitchen up to date with a comanda, inside the caller's transaction. <paramref name="mudouDeLugar"/>: its table changed, which its items do not show. An item is prepared when the unit used
     /// the queue AT THE MOMENT it was sent, so turning the queue on never brings old rounds in, and nothing is written for a unit that never used it.
     /// </summary>
-    public async Task ReconciliarAsync(Guid organizationId, Guid unitId, Guid comandaId, bool mudouDeLugar, CancellationToken cancellationToken)
+    public async Task ReconciliarAsync(OrganizationContext organization, Guid comandaId, bool mudouDeLugar, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(organization);
+        var (organizationId, unitId) = (organization.OrganizationId, organization.UnitId);
         if (await comandas.DaComandaAsync(organizationId, unitId, comandaId, cancellationToken) is not { } vista)
         {
             return;
@@ -113,6 +115,10 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
             .Where(x => x.Acao != AcaoNoItem.Nada && (x.Acao != AcaoNoItem.Criar || (usava.TryGetValue(x.Item.EnviadaEm, out var usa) && usa)))
             .ToList();
 
+        // Only an item that leaves its order (cancelled, undone or moved) can settle or raise a notice here.
+        Guid[] saem = [.. decisoes.Where(d => d.Acao is AcaoNoItem.Cancelar or AcaoNoItem.Retirar).Select(d => d.Item.Id), .. levados.Select(l => l.Pedido.Id)];
+        var antes = await PedidosDosItensAsync(organizationId, unitId, saem, cancellationToken);
+
         await LevarAsync(organizationId, unitId, comanda, naCozinha, levados, versao, cancellationToken);
         var destinos = decisoes.Exists(d => d.Acao == AcaoNoItem.Criar) ? await DestinosAsync(organizationId, unitId, [.. decisoes.Where(d => d.Acao == AcaoNoItem.Criar).Select(d => d.Item.ProdutoId).Distinct()], cancellationToken) : [];
         foreach (var (item, acao) in decisoes)
@@ -133,6 +139,17 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
                     await store.RetirarAsync(organizationId, item.Id, versao, cancellationToken);
                     break;
             }
+        }
+
+        if (saem.Length > 0)
+        {
+            var depois = await PedidosDosItensAsync(organizationId, unitId, saem, cancellationToken);
+            foreach (var id in antes.Keys.Where(id => !depois.ContainsKey(id)))
+            {
+                depois[id] = (await store.AcharPedidoAsync(organizationId, unitId, id, null, cancellationToken))!;
+            }
+
+            await avisos.AtualizarAsync(organization, [.. antes.Values], [.. depois.Values], cancellationToken);
         }
 
         var tocados = mudouDeLugar ? await store.TocarAsync(organizationId, comandaId, versao, cancellationToken) : 0;
@@ -206,6 +223,20 @@ public sealed class FilaDePreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore st
                 await store.LevarItemAsync(org, unit, item, grupo.Key.Para, comanda.Id, versao, ct);
             }
         }
+    }
+
+    private async Task<Dictionary<Guid, PedidoNaFila>> PedidosDosItensAsync(Guid org, Guid unit, IReadOnlyList<Guid> itens, CancellationToken ct)
+    {
+        var pedidos = new Dictionary<Guid, PedidoNaFila>();
+        foreach (var item in itens)
+        {
+            if (!pedidos.Values.Any(p => p.Itens.Any(i => i.ItemId == item)) && await store.AcharPedidoAsync(org, unit, null, item, ct) is { } pedido)
+            {
+                pedidos[pedido.Id] = pedido;
+            }
+        }
+
+        return pedidos;
     }
 
     private async Task<bool> UsaFilaAsync(Guid org, Guid unit, DateTimeOffset quando, CancellationToken ct) => (await settings.ResolveAsync(CozinhaSettings.FilaDePreparo, org, unit, quando, ct)).AsBoolean();

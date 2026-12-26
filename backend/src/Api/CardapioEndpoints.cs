@@ -9,7 +9,7 @@ internal sealed record CategoriaDto(Guid Id, string Nome, bool Ativa, int Versao
 /// <summary>A promotional price valid from <c>Inicio</c> (inclusive) to <c>Fim</c> (exclusive), UTC.</summary>
 internal sealed record PromocaoDto(long PrecoCentavos, DateTimeOffset Inicio, DateTimeOffset Fim);
 
-/// <summary><c>PrecoEfetivoCentavos</c> is what a launch charges now in the session's unit (unit override, else promotion while valid, else base); <c>PrecoDaUnidadeCentavos</c> is the override of that unit, if any.</summary>
+/// <summary><c>PrecoEfetivoCentavos</c> is what a launch charges now in the session's unit (unit override, else promotion while valid, else base); <c>PrecoDaUnidadeCentavos</c> is the override of that unit, if any. <c>Indisponivel</c> is the "acabou" of the whole organization, <c>AcabouNaUnidade</c> the one of the unit.</summary>
 internal sealed record ProdutoDto(
     Guid Id,
     Guid CategoriaId,
@@ -23,7 +23,8 @@ internal sealed record ProdutoDto(
     PromocaoDto? Promocao,
     long? PrecoDaUnidadeCentavos,
     long PrecoEfetivoCentavos,
-    bool SemEstoque);
+    bool SemEstoque,
+    bool AcabouNaUnidade);
 
 internal sealed record CriarCategoriaRequest(string? Nome, Guid? CategoriaPaiId = null);
 
@@ -34,6 +35,8 @@ internal sealed record CriarProdutoRequest(string? Codigo, string? Nome, long Pr
 internal sealed record AlterarProdutoRequest(string? Codigo, string? Nome, long PrecoCentavos, Guid CategoriaId, bool Ativo, int Versao, bool Indisponivel = false, PromocaoDto? Promocao = null);
 
 internal sealed record DefinirPrecoDaUnidadeRequest(long PrecoCentavos);
+
+internal sealed record MarcarAcabouRequest(bool Acabou);
 
 internal sealed record CardapioErro(string Codigo);
 
@@ -218,6 +221,21 @@ internal static class CardapioEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<CardapioErro>(StatusCodes.Status404NotFound);
 
+        // "Acabou" / "Voltou" in the session's active unit; the other units keep selling it.
+        app.MapPut("/cardapio/produtos/{id:guid}/acabou", async (Guid id, MarcarAcabouRequest body, RequestContextAccessor request, GestaoDoCardapio cardapio, IClock clock, CancellationToken cancellationToken) =>
+            {
+                var r = await cardapio.MarcarAcabouAsync(request, id, body.Acabou, cancellationToken);
+                return r.Resultado == ResultadoDoCardapio.Ok ? Results.Ok(Dto(r.Produto!, clock.UtcNow)) : Erro(r.Resultado);
+            })
+            .WithName("marcarAcabouNaUnidade")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CardapioPermissions.MarcarIndisponivel)
+            .Produces<ProdutoDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CardapioErro>(StatusCodes.Status404NotFound);
+
         app.MapGet("/cardapio/grupos-opcao", async (RequestContextAccessor request, GestaoDeOpcoes opcoes, CancellationToken cancellationToken) =>
                 Results.Ok((await opcoes.ListarGruposAsync(request, cancellationToken)).Select(Dto).ToList()))
             .WithName("listGruposDeOpcao")
@@ -326,7 +344,8 @@ internal static class CardapioEndpoints
         p.Promocao is { } promocao ? new PromocaoDto(promocao.PrecoCentavos, promocao.Inicio, promocao.Fim) : null,
         p.PrecoDaUnidadeCentavos,
         p.PrecoEfetivo(agora),
-        p.SemEstoque);
+        p.SemEstoque,
+        p.AcabouNaUnidade);
 
     private static Promocao? Domain(PromocaoDto? dto) => dto is null ? null : new Promocao(dto.PrecoCentavos, dto.Inicio.ToUniversalTime(), dto.Fim.ToUniversalTime());
 

@@ -54,6 +54,10 @@ public static class TiposDoAviso
 
     public const string LembreteDoCalendario = TiposDeAviso.LembreteDoCalendario;
 
+    public const string PedidoPronto = TiposDeAviso.PedidoPronto;
+
+    public const string ItemRecusado = TiposDeAviso.ItemRecusado;
+
     /// <summary>The kinds as other modules may list them (key and area).</summary>
     public static IReadOnlyList<TipoPublico> Catalogo { get; } = [.. TiposDeAviso.Todos.Select(t => new TipoPublico(t.Chave, t.Area))];
 
@@ -69,8 +73,8 @@ public sealed record ContadoresDeAvisos(int Acoes, int Avisos);
 
 public sealed record ListaDeAvisos(ContadoresDeAvisos Contadores, IReadOnlyList<Aviso> Itens);
 
-/// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once. <paramref name="SomenteUsuario"/> narrows the notice to ONE person (the one who asked for something); it never widens who may receive it.</summary>
-public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link, Guid? SomenteUsuario = null, DateOnly? Data = null);
+/// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once. <paramref name="SomenteUsuario"/> narrows the notice to ONE person (the one who asked for something); it never widens who may receive it. <paramref name="PodeRepetir"/>: the fact can happen again after it was settled (an order that goes back and is ready once more), and then the person is told again.</summary>
+public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link, Guid? SomenteUsuario = null, DateOnly? Data = null, bool PodeRepetir = false);
 
 /// <summary>
 /// The door other modules use (ADR of the center). Both calls join the unit of work in progress of <paramref name="organization"/>: they never open one. Publishing is idempotent per person, fact and kind
@@ -83,14 +87,17 @@ public interface IAvisos
     /// <summary>The fact is settled (the bill was paid or cancelled): every open Action about it is resolved for everybody. <paramref name="manterTipo"/> keeps the Action of that kind open (the stage that just superseded the others).</summary>
     Task ResolverAsync(OrganizationContext organization, string fato, CancellationToken cancellationToken, string? manterTipo = null);
 
+    /// <summary>The fact is settled and nobody needs to hear of it any more: its notice of that kind leaves the center, an Action or a Notice.</summary>
+    Task EncerrarAsync(OrganizationContext organization, string tipo, string fato, CancellationToken cancellationToken);
+
     /// <summary>For a round that knows every fact of a kind still standing in the unit: the open Actions of <paramref name="tipo"/> there about any other fact are resolved for everybody.</summary>
     Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken);
 }
 
-/// <summary>Port: the people who may be told about something in a unit. The host adapts the authorization engine (who may do <paramref name="permissaoParaAgir"/> there). Runs inside the unit of work in progress.</summary>
+/// <summary>Port: the people who may be told about something in a unit. The host adapts the authorization engine (who may do <paramref name="permissaoParaAgir"/> there). With <c>somente</c>, only that person is looked at. Runs inside the unit of work in progress.</summary>
 public interface ICandidatosAoAviso
 {
-    Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, Guid? somente, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the e-mail channel. Best effort: false when the person has no usable address or the provider failed. The subject and body are built by the center and carry no sensitive data.</summary>
@@ -101,8 +108,11 @@ public interface IEmailDeAviso
 
 public interface IAvisoStore
 {
-    /// <summary>False when the person already has this notice (same key).</summary>
-    Task<bool> InserirAsync(Guid organizationId, Aviso aviso, CancellationToken cancellationToken);
+    /// <summary>False when the person already has this notice (same key). With <paramref name="podeRepetir"/>, one already resolved comes back as new.</summary>
+    Task<bool> InserirAsync(Guid organizationId, Aviso aviso, bool podeRepetir, CancellationToken cancellationToken);
+
+    /// <summary>Resolves the notice with that key for everybody, whatever its nature.</summary>
+    Task<int> EncerrarAsync(Guid organizationId, string chave, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -160,15 +170,15 @@ public sealed class CentralDeAvisos(
         ArgumentNullException.ThrowIfNull(organization);
         ArgumentNullException.ThrowIfNull(pedido);
         var tipo = TiposDeAviso.Achar(pedido.Tipo) ?? throw new ArgumentException("Unknown notice kind.", nameof(pedido));
-        var quem = await candidatos.ListarAsync(organization, pedido.UnidadeId, tipo.PermissaoParaAgir, cancellationToken);
+        var quem = await candidatos.ListarAsync(organization, pedido.UnidadeId, tipo.PermissaoParaAgir, pedido.SomenteUsuario, cancellationToken);
         var ajustes = await store.AjustesAsync(organization.OrganizationId, tipo.Chave, cancellationToken);
         var agora = clock.UtcNow;
         foreach (var destino in RegrasDeDestinatarios.Resolver(tipo, quem, ajustes).Where(d => pedido.SomenteUsuario is null || d.UsuarioId == pedido.SomenteUsuario))
         {
             var aviso = new Aviso(EntityId.New().Value, destino.UsuarioId, pedido.UnidadeId, tipo.Chave, tipo.Area, tipo.Gravidade, destino.Natureza, ChaveDoAviso(pedido.Fato, tipo.Chave), pedido.Titulo, pedido.Texto, pedido.Link, agora, null, null, pedido.Data);
-            if (await store.InserirAsync(organization.OrganizationId, aviso, cancellationToken) && destino.Natureza == NaturezaDoAviso.Acao)
+            if (await store.InserirAsync(organization.OrganizationId, aviso, pedido.PodeRepetir, cancellationToken) && destino.Natureza == NaturezaDoAviso.Acao && tipo.AssuntoDoEmail is { } assunto)
             {
-                _ = await email.EnviarAsync(organization, destino.UsuarioId, tipo.AssuntoDoEmail, TextoDoEmail, cancellationToken);
+                _ = await email.EnviarAsync(organization, destino.UsuarioId, assunto, TextoDoEmail, cancellationToken);
             }
         }
     }
@@ -177,6 +187,12 @@ public sealed class CentralDeAvisos(
     {
         ArgumentNullException.ThrowIfNull(organization);
         return store.ResolverAsync(organization.OrganizationId, fato, manterTipo, clock.UtcNow, cancellationToken);
+    }
+
+    public Task EncerrarAsync(OrganizationContext organization, string tipo, string fato, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return store.EncerrarAsync(organization.OrganizationId, ChaveDoAviso(fato, tipo), clock.UtcNow, cancellationToken);
     }
 
     public Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken)

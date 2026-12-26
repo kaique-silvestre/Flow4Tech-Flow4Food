@@ -200,6 +200,12 @@ button.fp-item:focus-visible {
 .fp-pedido > footer > .f4-btn:not([data-variant="ghost"]) {
   flex: 1;
   min-height: 44px;
+  white-space: nowrap;
+}
+
+/* Three buttons in the width of a phone: the quiet ones give up their side padding. */
+.fp-pedido > footer > .f4-btn[data-variant="ghost"] {
+  padding-inline: var(--f4-space-2);
 }
 
 @media (min-width: 760px) {
@@ -386,4 +392,14 @@ button.fp-item:focus-visible {
   .fc-resumo {
     order: 0;
   }
+}
+
+.fr-parte {
+  display: grid;
+  gap: var(--f4-space-2);
+}
+
+.fr-parte h3 {
+  margin: 0;
+  font-size: var(--f4-font-size-md);
 }

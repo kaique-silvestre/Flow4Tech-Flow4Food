@@ -58,7 +58,7 @@ internal sealed class LinhaDeAjuste
 /// <summary>The notices and the recipient adjustments (tables of migration 0430). Joins the caller's unit of work; RLS filters by organization, the code never does.</summary>
 public sealed class PostgresAvisoStore : IAvisoStore
 {
-    public async Task<bool> InserirAsync(Guid organizationId, Aviso aviso, CancellationToken cancellationToken)
+    public async Task<bool> InserirAsync(Guid organizationId, Aviso aviso, bool podeRepetir, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(aviso);
         await using var context = Contexto(organizationId);
@@ -66,9 +66,17 @@ public sealed class PostgresAvisoStore : IAvisoStore
             $"""
             INSERT INTO avisos (id, organizacao_id, usuario_id, unidade_id, tipo, area, gravidade, natureza, chave, titulo, texto, link, criado_em, data_marcador)
             VALUES ({aviso.Id}, {organizationId}, {aviso.UsuarioId}, {aviso.UnidadeId}, {aviso.Tipo}, {aviso.Area}, {aviso.Gravidade}, {aviso.Natureza}, {aviso.Chave}, {aviso.Titulo}, {aviso.Texto}, {aviso.Link}, {aviso.CriadoEm}, {aviso.Data})
-            ON CONFLICT (organizacao_id, usuario_id, chave) DO NOTHING
+            ON CONFLICT (organizacao_id, usuario_id, chave) DO UPDATE
+              SET gravidade = EXCLUDED.gravidade, natureza = EXCLUDED.natureza, titulo = EXCLUDED.titulo, texto = EXCLUDED.texto, link = EXCLUDED.link, criado_em = EXCLUDED.criado_em, lida_em = NULL, resolvida_em = NULL
+              WHERE {podeRepetir} AND avisos.resolvida_em IS NOT NULL
             """,
             cancellationToken) > 0;
+    }
+
+    public async Task<int> EncerrarAsync(Guid organizationId, string chave, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        return await context.Database.ExecuteSqlAsync($"UPDATE avisos SET resolvida_em = {now} WHERE chave = {chave} AND resolvida_em IS NULL", cancellationToken);
     }
 
     public async Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken)
@@ -98,7 +106,7 @@ public sealed class PostgresAvisoStore : IAvisoStore
             SELECT id AS "Id", usuario_id AS "UsuarioId", unidade_id AS "UnidadeId", tipo AS "Tipo", area AS "Area", gravidade AS "Gravidade", natureza AS "Natureza", chave AS "Chave",
                    titulo AS "Titulo", texto AS "Texto", link AS "Link", criado_em AS "CriadoEm", lida_em AS "LidaEm", resolvida_em AS "ResolvidaEm", data_marcador AS "Data"
               FROM avisos
-             WHERE usuario_id = {usuarioId} AND ({natureza}::text IS NULL OR natureza = {natureza})
+             WHERE usuario_id = {usuarioId} AND ({natureza}::text IS NULL OR natureza = {natureza}) AND (natureza = 'acao' OR resolvida_em IS NULL)
              ORDER BY (resolvida_em IS NOT NULL), criado_em DESC, id DESC
              LIMIT {limite}
             """).ToListAsync(cancellationToken);
@@ -127,7 +135,7 @@ public sealed class PostgresAvisoStore : IAvisoStore
         var linha = (await context.Database.SqlQuery<LinhaDeContadores>(
             $"""
             SELECT count(*) FILTER (WHERE natureza = 'acao' AND resolvida_em IS NULL)::int AS "Acoes",
-                   count(*) FILTER (WHERE natureza = 'aviso' AND lida_em IS NULL)::int AS "Avisos"
+                   count(*) FILTER (WHERE natureza = 'aviso' AND lida_em IS NULL AND resolvida_em IS NULL)::int AS "Avisos"
               FROM avisos WHERE usuario_id = {usuarioId}
             """).ToListAsync(cancellationToken)).Single();
         return new ContadoresDeAvisos(linha.Acoes, linha.Avisos);

@@ -26,6 +26,8 @@ const item = (produtoNome: string, quantidade: number, etapa: string, extra: Par
   etapaEm: haMinutos(1),
   alterado: false,
   ciente: null,
+  motivoDaRecusa: null,
+  textoDaRecusa: null,
   ...extra,
 });
 const pedido = (
@@ -99,6 +101,7 @@ for (const [aparelho, viewport] of [
         "cozinha:marcar-pronto",
         "cozinha:marcar-entregue",
         "cozinha:configurar-pracas",
+        "cardapio:marcar-indisponivel",
       ]);
       await page.route(
         (url) => url.pathname === "/cozinha/fluxo",
@@ -135,6 +138,22 @@ for (const [aparelho, viewport] of [
       await page.getByRole("button", { name: "Tela cheia" }).click();
       await conferir("tela-cheia", "F4-0327");
       await page.getByRole("button", { name: "Sair da tela cheia" }).click();
+
+      // F4-0329: refusing an item, and how a refused one looks.
+      await page.getByRole("button", { name: "Recusar item: Nº 34 · Mesa 12" }).click();
+      const janela = page.getByRole("dialog");
+      await janela.getByRole("radio", { name: /Acabou/ }).check();
+      await conferir("recusar", "F4-0329");
+      await page.keyboard.press("Escape");
+      corpo = fila([
+        pedido(35, "Ana Paula", "Rafael", "bar", 4, [
+          item("Caipirinha de limão", 2, "recusado", { motivoDaRecusa: "acabou", textoDaRecusa: "sem limão" }),
+          item("Chopp 300ml", 4, "novo"),
+        ]),
+      ]);
+      await page.reload();
+      await expect(page.getByText("Acabou: sem limão. Avisamos o garçom.")).toBeVisible();
+      await conferir("recusado", "F4-0329");
 
       corpo = fila([], { usaFila: false });
       await page.reload();
@@ -187,8 +206,15 @@ test("a round the waiter sends shows up in the kitchen and goes all the way to t
   await expect(coluna("Em preparo").first()).toBeVisible();
   await cozinha.getByRole("button", { name: new RegExp(`^Marcar pronto: .*${nome}`) }).click();
   await expect(coluna("Prontos para servir").first()).toBeVisible();
+  // The waiter hears of it without reloading, and no longer once it is delivered.
+  const pronto = garcom.getByRole("region", { name: "Central de avisos" }).getByText(nome);
+  await garcom.goto("/salao");
+  await garcom.getByRole("button", { name: /^Avisos/ }).click();
+  await garcom.getByRole("tab", { name: /^Avisos/ }).click();
+  await expect(pronto).toBeVisible();
   await cozinha.getByRole("button", { name: new RegExp(`^Entregue: .*${nome}`) }).click();
   await expect(coluna("Prontos para servir")).toHaveCount(0);
+  await expect(pronto).toHaveCount(0);
   await cozinha.reload();
   await expect(cozinha.getByRole("heading", { name: "Novos" })).toBeVisible();
   await expect(cozinha.getByRole("listitem").filter({ hasText: nome })).toHaveCount(0);

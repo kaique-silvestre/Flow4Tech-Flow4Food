@@ -309,6 +309,33 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
         }
     }
 
+    /// <summary>Says that the product ran out, or is back, in the ACTIVE unit of the session. Joins the caller's unit of work when there is one. The caller has already asked for <c>cardapio:marcar-indisponivel</c>.</summary>
+    public Task<ResultadoProduto> MarcarAcabouAsync(IRequestContext request, Guid produtoId, bool acabou, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var (org, unidade) = (request.Organization.OrganizationId, request.Organization.UnitId);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (await store.AcharProdutoAsync(org, unidade, produtoId, ct) is not { } antes)
+                {
+                    return new ResultadoProduto(ResultadoDoCardapio.NaoEncontrado);
+                }
+
+                if (await store.MarcarAcabouAsync(org, unidade, produtoId, acabou, clock.UtcNow, ct))
+                {
+                    await audit.RecordAsync(
+                        request,
+                        new AuditEntry { Action = CardapioAuditActions.AcabouNaUnidade, ObjectType = "produto", ObjectId = produtoId.ToString("D"), Before = new JsonObject { ["acabouNaUnidade"] = !acabou }, After = new JsonObject { ["acabouNaUnidade"] = acabou } },
+                        ct);
+                }
+
+                return new ResultadoProduto(ResultadoDoCardapio.Ok, antes with { AcabouNaUnidade = acabou });
+            },
+            cancellationToken);
+    }
+
     /// <summary>Sets the price of a product in the ACTIVE unit of the session (never a unit from the client). Needs <c>cardapio:preco-alterar</c> for the percent it moves from the price in force there.</summary>
     public Task<ResultadoProduto> DefinirPrecoDaUnidadeAsync(IRequestContext request, Guid produtoId, long precoCentavos, CancellationToken cancellationToken = default)
     {

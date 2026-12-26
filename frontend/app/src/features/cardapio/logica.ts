@@ -21,7 +21,10 @@ export interface ProdutoGestao {
   precoEfetivoCentavos: number;
   precoDaUnidadeCentavos: number | null;
   ativo: boolean;
+  /** Somebody marked "acabou", for the whole organization. */
   indisponivel: boolean;
+  /** Somebody marked "acabou" in this unit (the kitchen, when it refuses an item). */
+  acabouNaUnidade: boolean;
   /** Set by the stock, not by a person; the "acabou" switch never touches it. */
   semEstoque: boolean;
   versao: number;
@@ -48,6 +51,7 @@ export function paraProdutoGestao(dto: ProdutoDto): ProdutoGestao {
     precoDaUnidadeCentavos: dto.precoDaUnidadeCentavos === null ? null : Number(dto.precoDaUnidadeCentavos),
     ativo: dto.ativo,
     indisponivel: dto.indisponivel,
+    acabouNaUnidade: dto.acabouNaUnidade,
     semEstoque: dto.semEstoque,
     versao: Number(dto.versao),
     promocao: dto.promocao
@@ -118,13 +122,16 @@ export function filtrar(produtos: readonly ProdutoGestao[], busca: string): Prod
 export type Situacao = "disponivel" | "acabou" | "sem-estoque" | "inativo";
 export type Ordem = "nome" | "codigo" | "preco";
 
+/** Marked by a person, here or in the whole organization. */
+export const acabou = (p: ProdutoGestao) => p.indisponivel || p.acabouNaUnidade;
+
 /** Inactive wins over "acabou": a product off the menu is not "out of stock" on it. */
 export function situacaoDe(p: ProdutoGestao): Situacao {
   if (!p.ativo) {
     return "inativo";
   }
 
-  if (p.indisponivel) {
+  if (acabou(p)) {
     return "acabou";
   }
 
@@ -147,7 +154,7 @@ export function resumir(produtos: readonly ProdutoGestao[], agora: number) {
   return {
     ativos: ativos.length,
     inativos: produtos.length - ativos.length,
-    acabou: ativos.filter((p) => p.indisponivel || p.semEstoque).length,
+    acabou: ativos.filter((p) => acabou(p) || p.semEstoque).length,
     emPromocao: ativos.filter((p) => promocaoEmVigor(p, agora)).length,
   };
 }

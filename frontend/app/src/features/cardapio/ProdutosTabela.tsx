@@ -26,6 +26,7 @@ import {
   SemResultado,
 } from "./comum";
 import {
+  acabou,
   type CategoriaGestao,
   daCategoria,
   nomesDaCategoria,
@@ -156,7 +157,7 @@ export function ProdutosTabela({
         <>
           <SeloDeSituacao situacao={situacaoDe(p)} />
           {/* Inactive says so above; "acabou" stays visible too, since the button beside it undoes it. */}
-          {!p.ativo && p.indisponivel ? <small className="cdp-nota">Acabou</small> : null}
+          {!p.ativo && acabou(p) ? <small className="cdp-nota">Acabou</small> : null}
           {p.semEstoque && situacaoDe(p) !== "sem-estoque" ? <small className="cdp-nota">Sem estoque</small> : null}
           {erros[p.id] ? (
             <p role="alert" className="f4-field-error">
@@ -172,16 +173,16 @@ export function ProdutosTabela({
       header: <span className="f4-visually-hidden">Ações</span>,
       align: "end",
       cell: (p) => {
-        const acao = p.indisponivel ? "Voltou" : "Acabou";
+        const acao = acabou(p) ? "Voltou" : "Acabou";
         const qual = emCurso?.id === p.id ? emCurso.qual : null;
         return (
           <Button
-            variant={p.indisponivel ? "secondary" : "ghost"}
+            variant={acabou(p) ? "secondary" : "ghost"}
             size="sm"
             aria-label={`${acao}: ${p.nome}`}
             loading={qual === "acabou"}
             disabled={qual !== null}
-            onClick={() => onAlterar(p, { indisponivel: !p.indisponivel })}
+            onClick={() => onAlterar(p, { indisponivel: !acabou(p) })}
           >
             {acao}
           </Button>

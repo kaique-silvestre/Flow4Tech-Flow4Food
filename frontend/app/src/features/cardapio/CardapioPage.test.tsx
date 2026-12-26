@@ -37,6 +37,7 @@ const produto = (id: string, nome: string, categoriaId: string, extra: Record<st
   ativo: true,
   versao: 3,
   indisponivel: false,
+  acabouNaUnidade: false,
   semEstoque: false,
   promocao: null,
   precoDaUnidadeCentavos: null,
@@ -486,6 +487,22 @@ describe("menu management screen from 500px: indicators, table and product windo
       "Você não tem permissão para isso.",
     );
     expect(screen.getByRole("button", { name: "Voltou: Água" })).toBeEnabled();
+  });
+
+  it("brings back a product the kitchen marked as run out in this unit, without touching the rest of it", async () => {
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/produtos/gestao": json([produto("agua", "Água", "bebidas", { acabouNaUnidade: true })]),
+        "PUT /cardapio/produtos/:id/acabou": json(produto("agua", "Água", "bebidas")),
+      }),
+    );
+    await renderEm("/salao/cardapio");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Voltou: Água" }));
+    expect(await screen.findByRole("button", { name: "Acabou: Água" })).toBeVisible();
+    expect(chamadas.filter((c) => c.method === "PUT").map((c) => [c.path, c.body])).toEqual([
+      ["/cardapio/produtos/agua/acabou", { acabou: false }],
+    ]);
   });
 
   it("opens the product window from the row, deactivates it there and saves the price with the new version", async () => {

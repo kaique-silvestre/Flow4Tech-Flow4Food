@@ -105,11 +105,21 @@ export function CardapioPage() {
     );
   };
 
+  /** "Voltou" takes the mark of the unit away, and the one of the organization when it has both. */
+  async function voltou(produto: ProdutoGestao) {
+    const naUnidade = await aplicar(() =>
+      api.PUT("/cardapio/produtos/{id}/acabou", { params: { path: { id: produto.id } }, body: { acabou: false } }),
+    );
+    return naUnidade.ok && produto.indisponivel ? gravar(produto, { indisponivel: false }) : naUnidade;
+  }
+
   async function alternar(produto: ProdutoGestao, mudanca: Mudanca) {
     const qual = mudanca.ativo !== undefined ? "ativo" : "acabou";
     setErros(({ [produto.id]: _, ...resto }) => resto);
     setEmCurso({ id: produto.id, qual });
-    const r = await gravar(produto, mudanca);
+    const r = await (mudanca.indisponivel === false && produto.acabouNaUnidade
+      ? voltou(produto)
+      : gravar(produto, mudanca));
     setEmCurso(null);
     if (!r.ok) {
       setErros((atual) => ({ ...atual, [produto.id]: r.mensagem }));

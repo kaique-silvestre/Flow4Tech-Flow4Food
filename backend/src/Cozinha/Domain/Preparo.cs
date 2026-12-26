@@ -40,7 +40,7 @@ public static class EtapaEmTexto
 public static class AcaoEmTexto
 {
     private static readonly (AcaoDePreparo Acao, string Texto)[] Todas =
-        [(AcaoDePreparo.Comecar, "comecar"), (AcaoDePreparo.Pronto, "pronto"), (AcaoDePreparo.Entregue, "entregue"), (AcaoDePreparo.Voltar, "voltar")];
+        [(AcaoDePreparo.Comecar, "comecar"), (AcaoDePreparo.Pronto, "pronto"), (AcaoDePreparo.Entregue, "entregue"), (AcaoDePreparo.Voltar, "voltar"), (AcaoDePreparo.Recusar, "recusar")];
 
     public static string Para(AcaoDePreparo acao) => Todas.Single(a => a.Acao == acao).Texto;
 

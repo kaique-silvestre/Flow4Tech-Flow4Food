@@ -16,7 +16,7 @@ public sealed record ModeloDePerfil(string Chave, string Nome, IReadOnlyList<str
 public static class ModelosDePerfil
 {
     // Stock keeper (F4-0197, 02d column E): the stock items, with cost. Later stock tickets add their permissions here.
-    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe"];
+    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:marcar-indisponivel", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe"];
 
     // Finance (F4-0232, decision of the agent, owner has not confirmed): payables, categories, suppliers' prices, sales and cash reports, the dashboard and commission payout. No salão operation.
     private static readonly string[] Financeiro =
@@ -36,13 +36,13 @@ public static class ModelosDePerfil
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "calendario:ver", "calendario:concluir-tarefa",
         "comissao:ver-proprias",
-        "cozinha:ver-fila", "cozinha:marcar-entregue",
+        "cozinha:ver-fila", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
     ];
 
     // Kitchen and bar (F4-0325, column K of the matrix 02d): the queue, the stock it touches and its own calendar and commissions. No comanda, no price, no cash.
     private static readonly string[] Cozinha =
     [
-        "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "produto:ver", "mesa:ver",
+        "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel", "produto:ver", "mesa:ver",
         "estoque:ver", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:inventario-contar", "estoque:alerta-receber",
         "calendario:ver", "calendario:concluir-tarefa",
         "comissao:ver-proprias",
@@ -54,7 +54,7 @@ public static class ModelosDePerfil
         "pagamento:registrar", "pagamento:ver", "pagamento:dividir", "pagamento:registrar-gorjeta", "caixa:ver", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria", "caixa:fechar-cego", "produto:ver", "mesa:ver", "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:vincular", "reserva:ver",
         "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver",
         "calendario:ver", "calendario:concluir-tarefa",
-        "cozinha:marcar-entregue",
+        "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
     ];
 
     // Store credit and vouchers (F4-0149, assumption to be confirmed by the owner): the cashier and the manager sell on credit, settle debts and see both; only the manager sets a customer's limit and issues
@@ -69,7 +69,7 @@ public static class ModelosDePerfil
         "comanda:receber-pagamento", "comanda:fechar", "comanda:remover-taxa-servico", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados",
         "comanda:trocar-garcom", "comanda:cancelar", "comanda:ver-historico", "comanda:transferir-item", "comanda:juntar", "comanda:dividir", "pagamento:registrar", "pagamento:ver",
         "pagamento:dividir", "pagamento:registrar-gorjeta", "pagamento:estornar", "metodo-pagamento:gerenciar", "caixa:ver", "caixa:ver-todos", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria", "caixa:fechar-cego", "caixa:aprovar-diferenca", "mesa:ver", "mesa:gerenciar", "produto:ver", "produto:gerenciar",
-        "comanda:desconto", "comanda:cortesia", "comanda:brinde", "comanda:reimprimir", "cardapio:importar",
+        "comanda:desconto", "comanda:cortesia", "comanda:brinde", "comanda:reimprimir", "cardapio:importar", "cardapio:marcar-indisponivel",
         "promocao:ver", "promocao:gerenciar",
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular", "cliente:importar",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",

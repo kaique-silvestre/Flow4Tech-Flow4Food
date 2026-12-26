@@ -13,7 +13,8 @@ import { useFilaDePreparo, useMudarEtapa, VER_FILA } from "./fila";
 import { useMonitor } from "./monitor";
 import { PedidoNoQuadro } from "./PedidoNoQuadro";
 import { PorComanda } from "./PorComanda";
-import { atrasado, COLUNAS, colunaDoPedido, type Tocar, type Toque } from "./quadro";
+import { atrasado, COLUNAS, colunaDoPedido, type PedidoDePreparo, type Tocar, type Toque } from "./quadro";
+import { paraRecusar, RecusarItem } from "./RecusarItem";
 import { useSomDePedidoNovo } from "./som";
 import "./fila.css";
 
@@ -55,6 +56,7 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
   );
   const [ocupado, definirOcupado] = useState<string | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
+  const [recusando, definirRecusando] = useState<{ nome: string; itens: ReturnType<typeof paraRecusar> } | null>(null);
   const [desfazer, definirDesfazer] = useState<{ mensagem: string; toques: Toque[]; em: number } | null>(null);
   const titulo = monitor.ligado ? (
     <h1 id="fila-titulo">{unidade ? `${unidade} · Cozinha e bar` : "Cozinha e bar"}</h1>
@@ -136,6 +138,8 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
     definirDesfazer(falha === null && volta ? { ...volta, em: Date.now() } : null);
   };
 
+  const recusar = (nome: string, pedidos: PedidoDePreparo[]) => definirRecusando({ nome, itens: paraRecusar(pedidos) });
+
   return (
     <section ref={monitor.ref} className="fp" data-monitor={monitor.ligado || undefined} aria-labelledby="fila-titulo">
       {titulo}
@@ -190,6 +194,7 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
           pode={pode}
           ocupado={ocupado}
           aoTocar={tocar}
+          aoRecusar={recusar}
         />
       ) : (
         <div className="fp-quadro" data-colunas={colunas.length}>
@@ -214,6 +219,7 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
                       pode={pode}
                       ocupado={ocupado}
                       aoTocar={tocar}
+                      aoRecusar={recusar}
                     />
                   ))}
                 </ul>
@@ -222,6 +228,14 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
           ))}
         </div>
       )}
+      {recusando ? (
+        <RecusarItem
+          {...recusando}
+          tiraDoCardapio={pode("cardapio:marcar-indisponivel")}
+          onFechar={() => definirRecusando(null)}
+          aoTocar={tocar}
+        />
+      ) : null}
       {desfazer ? (
         <UndoToast
           key={desfazer.em}

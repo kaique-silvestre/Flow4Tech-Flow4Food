@@ -90,9 +90,18 @@ internal sealed class ProdutoFrequenciaRow
     public long Lancamentos { get; set; }
 }
 
-internal sealed record ProdutoComPrecoDaUnidade(ProdutoRow Row, long? Unidade, bool SemEstoque);
+internal sealed record ProdutoComPrecoDaUnidade(ProdutoRow Row, long? Unidade, bool SemEstoque, bool Acabou);
 
 internal sealed class SemEstoqueRow
+{
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid UnidadeId { get; set; }
+
+    public Guid ProdutoId { get; set; }
+}
+
+internal sealed class AcabouRow
 {
     public Guid OrganizacaoId { get; set; }
 
@@ -218,6 +227,8 @@ internal sealed class CardapioDbContext(TenantTransaction transaction) : TenantD
 
     public DbSet<SemEstoqueRow> SemEstoque => Set<SemEstoqueRow>();
 
+    public DbSet<AcabouRow> Acabou => Set<AcabouRow>();
+
     public DbSet<GrupoOpcaoRow> Grupos => Set<GrupoOpcaoRow>();
 
     public DbSet<OpcaoRow> Opcoes => Set<OpcaoRow>();
@@ -270,6 +281,14 @@ internal sealed class CardapioDbContext(TenantTransaction transaction) : TenantD
         modelBuilder.Entity<SemEstoqueRow>(e =>
         {
             e.ToTable("produtos_sem_estoque");
+            e.HasKey(x => new { x.OrganizacaoId, x.UnidadeId, x.ProdutoId });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.ProdutoId).HasColumnName("produto_id");
+        });
+        modelBuilder.Entity<AcabouRow>(e =>
+        {
+            e.ToTable("produtos_acabou_na_unidade");
             e.HasKey(x => new { x.OrganizacaoId, x.UnidadeId, x.ProdutoId });
             e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
             e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
@@ -421,56 +440,66 @@ public sealed class PostgresCardapioStore : ICardapioStore
     public async Task<IReadOnlyList<Produto>> ListarProdutosAsync(Guid organizationId, Guid unitId, bool incluirInativos, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.Produtos.AsNoTracking().Where(p => incluirInativos || p.Ativo).OrderBy(p => p.Nome).ThenBy(p => p.Codigo).Select(p => new { Row = p, Unidade = context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == p.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(), SemEstoque = context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == p.Id) }).ToListAsync(cancellationToken);
-        return [.. rows.Select(x => Mapa(x.Row, x.Unidade, x.SemEstoque))];
+        var rows = await DaUnidade(context, unitId, context.Produtos.AsNoTracking().Where(p => incluirInativos || p.Ativo).OrderBy(p => p.Nome).ThenBy(p => p.Codigo)).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
     }
 
     public async Task<IReadOnlyList<Produto>> BuscarProdutosAsync(Guid organizationId, Guid unitId, string termoNormalizado, string codigo, int limite, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
         var rows = await Busca(context, unitId, termoNormalizado, codigo, limite).ToListAsync(cancellationToken);
-        return [.. rows.Select(x => Mapa(x.Row, x.Unidade, x.SemEstoque))];
+        return [.. rows.Select(Mapa)];
     }
 
     /// <summary>The search query (one statement, unit price as a subselect), exposed so a test can assert its SQL text.</summary>
     internal static IQueryable<ProdutoComPrecoDaUnidade> Busca(CardapioDbContext context, Guid unitId, string termoNormalizado, string codigo, int limite) =>
-        context.Produtos.AsNoTracking()
-            .Where(p => p.Ativo && (p.Codigo == codigo || p.NomeBusca.Contains(termoNormalizado)))
-            .OrderBy(p => p.Codigo == codigo ? 0 : p.NomeBusca.StartsWith(termoNormalizado) ? 1 : 2).ThenBy(p => p.Nome).ThenBy(p => p.Codigo)
-            .Take(limite)
-            .Select(p => new ProdutoComPrecoDaUnidade(p, context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == p.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(), context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == p.Id)));
+        DaUnidade(
+            context,
+            unitId,
+            context.Produtos.AsNoTracking()
+                .Where(p => p.Ativo && (p.Codigo == codigo || p.NomeBusca.Contains(termoNormalizado)))
+                .OrderBy(p => p.Codigo == codigo ? 0 : p.NomeBusca.StartsWith(termoNormalizado) ? 1 : 2).ThenBy(p => p.Nome).ThenBy(p => p.Codigo)
+                .Take(limite));
+
+    /// <summary>The products as the unit has them: its price, and whether it ran out there.</summary>
+    private static IQueryable<ProdutoComPrecoDaUnidade> DaUnidade(CardapioDbContext context, Guid unitId, IQueryable<ProdutoRow> produtos) =>
+        produtos.Select(p => new ProdutoComPrecoDaUnidade(
+            p,
+            context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == p.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(),
+            context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == p.Id),
+            context.Acabou.Any(a => a.UnidadeId == unitId && a.ProdutoId == p.Id)));
 
     public async Task<IReadOnlyList<Produto>> FavoritosAsync(Guid organizationId, Guid unitId, Guid garcomId, int limite, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.FrequenciaDoGarcom.AsNoTracking()
+        var produtos = context.FrequenciaDoGarcom.AsNoTracking()
             .Where(f => f.UnidadeId == unitId && f.GarcomId == garcomId && f.Lancamentos > 0)
             .Join(context.Produtos.AsNoTracking().Where(p => p.Ativo), f => f.ProdutoId, p => p.Id, (f, p) => new { f.Lancamentos, Produto = p })
             .OrderByDescending(x => x.Lancamentos).ThenBy(x => x.Produto.Nome).ThenBy(x => x.Produto.Id)
             .Take(limite)
-            .Select(x => new { Row = x.Produto, Unidade = context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == x.Produto.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(), SemEstoque = context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == x.Produto.Id) })
-            .ToListAsync(cancellationToken);
-        return [.. rows.Select(x => Mapa(x.Row, x.Unidade, x.SemEstoque))];
+            .Select(x => x.Produto);
+        var rows = await DaUnidade(context, unitId, produtos).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
     }
 
     public async Task<IReadOnlyList<Produto>> FrequentesAsync(Guid organizationId, Guid unitId, int limite, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.Frequencia.AsNoTracking()
+        var produtos = context.Frequencia.AsNoTracking()
             .Where(f => f.UnidadeId == unitId && f.Lancamentos > 0)
             .Join(context.Produtos.AsNoTracking().Where(p => p.Ativo), f => f.ProdutoId, p => p.Id, (f, p) => new { f.Lancamentos, Produto = p })
             .OrderByDescending(x => x.Lancamentos).ThenBy(x => x.Produto.Nome)
             .Take(limite)
-            .Select(x => new { Row = x.Produto, Unidade = context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == x.Produto.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(), SemEstoque = context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == x.Produto.Id) })
-            .ToListAsync(cancellationToken);
-        return [.. rows.Select(x => Mapa(x.Row, x.Unidade, x.SemEstoque))];
+            .Select(x => x.Produto);
+        var rows = await DaUnidade(context, unitId, produtos).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
     }
 
     public async Task<Produto?> AcharProdutoAsync(Guid organizationId, Guid unitId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
-        var found = await context.Produtos.AsNoTracking().Where(p => p.Id == id).Select(p => new { Row = p, Unidade = context.PrecosDaUnidade.Where(u => u.UnidadeId == unitId && u.ProdutoId == p.Id).Select(u => (long?)u.PrecoCentavos).FirstOrDefault(), SemEstoque = context.SemEstoque.Any(s => s.UnidadeId == unitId && s.ProdutoId == p.Id) }).FirstOrDefaultAsync(cancellationToken);
-        return found is null ? null : Mapa(found.Row, found.Unidade, found.SemEstoque);
+        var found = await DaUnidade(context, unitId, context.Produtos.AsNoTracking().Where(p => p.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        return found is null ? null : Mapa(found);
     }
 
     public async Task<bool> CodigoEmUsoAsync(Guid organizationId, string codigo, Guid? exceto, CancellationToken cancellationToken)
@@ -537,19 +566,28 @@ public sealed class PostgresCardapioStore : ICardapioStore
         return await context.PrecosDaUnidade.Where(x => x.UnidadeId == unitId && x.ProdutoId == produtoId).ExecuteDeleteAsync(cancellationToken) == 1;
     }
 
-    private static Produto Mapa(ProdutoRow p, long? unidade, bool semEstoque) => new(
-        p.Id,
-        p.CategoriaId,
-        p.Codigo,
-        p.Nome,
-        p.PrecoCentavos,
-        p.Moeda,
-        p.Ativo,
-        p.Versao,
-        p.Indisponivel,
-        p.PrecoPromocionalCentavos is { } preco && p.PromocaoInicio is { } inicio && p.PromocaoFim is { } fim ? new Promocao(preco, inicio, fim) : null,
-        unidade,
-        semEstoque);
+    public async Task<bool> MarcarAcabouAsync(Guid organizationId, Guid unitId, Guid produtoId, bool acabou, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        return (acabou
+            ? await context.Database.ExecuteSqlAsync($"INSERT INTO produtos_acabou_na_unidade (organizacao_id, unidade_id, produto_id, desde) VALUES ({organizationId}, {unitId}, {produtoId}, {now}) ON CONFLICT DO NOTHING", cancellationToken)
+            : await context.Database.ExecuteSqlAsync($"DELETE FROM produtos_acabou_na_unidade WHERE unidade_id = {unitId} AND produto_id = {produtoId}", cancellationToken)) == 1;
+    }
+
+    private static Produto Mapa(ProdutoComPrecoDaUnidade x) => new(
+        x.Row.Id,
+        x.Row.CategoriaId,
+        x.Row.Codigo,
+        x.Row.Nome,
+        x.Row.PrecoCentavos,
+        x.Row.Moeda,
+        x.Row.Ativo,
+        x.Row.Versao,
+        x.Row.Indisponivel,
+        x.Row.PrecoPromocionalCentavos is { } preco && x.Row.PromocaoInicio is { } inicio && x.Row.PromocaoFim is { } fim ? new Promocao(preco, inicio, fim) : null,
+        x.Unidade,
+        x.SemEstoque,
+        x.Acabou);
 }
 
 /// <summary>The automatic mark on PostgreSQL. Joins the caller's unit of work.</summary>

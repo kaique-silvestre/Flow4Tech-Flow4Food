@@ -94,6 +94,19 @@ public sealed class AvisosRulesTests
         Assert.DoesNotContain("R$", tudo, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_kind_without_a_subject_never_sends_an_email()
+    {
+        var email = new EmailGravador();
+        var garcom = Guid.NewGuid();
+        var central = new CentralDeAvisos(null!, new LojaEmMemoria(), new CandidatosFixos([new CandidatoAoAviso(garcom, true, [])]), email, null!, new RelogioFixo());
+        var org = new OrganizationContext(Guid.NewGuid(), Guid.NewGuid());
+
+        await central.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ItemRecusado, "item:1", org.UnitId, "Item recusado", "Picanha", null, garcom), CancellationToken.None);
+
+        Assert.Empty(email.Enviados);
+    }
+
     private sealed class EmailGravador : IEmailDeAviso
     {
         public List<(Guid Usuario, string Assunto, string Texto)> Enviados { get; } = [];
@@ -107,7 +120,7 @@ public sealed class AvisosRulesTests
 
     private sealed class CandidatosFixos(IReadOnlyList<CandidatoAoAviso> lista) : ICandidatosAoAviso
     {
-        public Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, CancellationToken cancellationToken) => Task.FromResult(lista);
+        public Task<IReadOnlyList<CandidatoAoAviso>> ListarAsync(OrganizationContext organization, Guid? unidadeId, string permissaoParaAgir, Guid? somente, CancellationToken cancellationToken) => Task.FromResult(lista);
     }
 
     private sealed class RelogioFixo : IClock
@@ -119,9 +132,11 @@ public sealed class AvisosRulesTests
     {
         private readonly HashSet<(Guid, string)> _chaves = [];
 
-        public Task<bool> InserirAsync(Guid organizationId, Aviso aviso, CancellationToken cancellationToken) => Task.FromResult(_chaves.Add((aviso.UsuarioId, aviso.Chave)));
+        public Task<bool> InserirAsync(Guid organizationId, Aviso aviso, bool podeRepetir, CancellationToken cancellationToken) => Task.FromResult(_chaves.Add((aviso.UsuarioId, aviso.Chave)));
 
         public Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<int> EncerrarAsync(Guid organizationId, string chave, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
 
         public Task<int> ResolverAusentesAsync(Guid organizationId, Guid unidadeId, string tipo, IReadOnlyCollection<string> chavesDePe, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
 

@@ -265,6 +265,7 @@ praca:criar
 praca:destino-definir
 praca:unidade-definir
 preparo:etapa-mudar
+produto:acabou-na-unidade
 produto:alterar
 produto:criar
 produto:grupos-opcao-definir

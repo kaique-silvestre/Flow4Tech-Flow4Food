@@ -67,6 +67,8 @@ internal sealed class ItemNaFilaRow
 
     public Guid PedidoId { get; set; }
 
+    public Guid ProdutoId { get; set; }
+
     public string ProdutoNome { get; set; } = "";
 
     public int Quantidade { get; set; }
@@ -84,6 +86,10 @@ internal sealed class ItemNaFilaRow
     public bool Alterado { get; set; }
 
     public bool? Ciente { get; set; }
+
+    public string? Motivo { get; set; }
+
+    public string? Texto { get; set; }
 }
 
 /// <summary>The kitchen queue on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>
@@ -188,7 +194,7 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
     public async Task CancelarAsync(Guid organizationId, Guid itemId, DateTimeOffset now, long versao, CancellationToken cancellationToken)
     {
         await using var context = Contexto(organizationId);
-        await context.Database.ExecuteSqlAsync($"UPDATE itens_de_preparo SET ciente = (pedido_id IS NULL OR etapa = 'entregue'), etapa = 'cancelado', etapa_em = {now} WHERE item_id = {itemId}", cancellationToken);
+        await context.Database.ExecuteSqlAsync($"UPDATE itens_de_preparo SET ciente = (pedido_id IS NULL OR etapa IN ('entregue', 'recusado')), etapa = 'cancelado', etapa_em = {now} WHERE item_id = {itemId}", cancellationToken);
         await TocarPedidoDoItemAsync(context, itemId, versao, cancellationToken);
     }
 
@@ -247,10 +253,11 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
         foreach (var t in transicoes)
         {
             var (acao, de, para) = (AcaoEmTexto.Para(t.Acao), EtapaEmTexto.Para(t.De), EtapaEmTexto.Para(t.Para));
+            var (motivo, texto) = (t.Recusa?.Motivo, t.Recusa?.Texto);
             await context.Database.ExecuteSqlAsync(
                 $"""
-                INSERT INTO transicoes_de_preparo (id, organizacao_id, unidade_id, acao_id, acao, alvo_id, pedido_id, item_id, de, para, usuario_id, em)
-                VALUES ({EntityId.New().Value}, {organizationId}, {unitId}, {t.AcaoId}, {acao}, {t.AlvoId}, {t.PedidoId}, {t.ItemId}, {de}, {para}, {t.UsuarioId}, {t.Em})
+                INSERT INTO transicoes_de_preparo (id, organizacao_id, unidade_id, acao_id, acao, alvo_id, pedido_id, item_id, de, para, usuario_id, em, motivo, texto)
+                VALUES ({EntityId.New().Value}, {organizationId}, {unitId}, {t.AcaoId}, {acao}, {t.AlvoId}, {t.PedidoId}, {t.ItemId}, {de}, {para}, {t.UsuarioId}, {t.Em}, {motivo}::text, {texto}::text)
                 """,
                 cancellationToken);
 
@@ -291,9 +298,11 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
         var ids = pedidos.Select(p => p.Id).ToArray();
         var itens = (await context.Database.SqlQuery<ItemNaFilaRow>(
             $"""
-            SELECT item_id AS "ItemId", pedido_id AS "PedidoId", produto_nome AS "ProdutoNome", quantidade AS "Quantidade", opcoes AS "Opcoes", observacao AS "Observacao", assento AS "Assento",
-                   etapa AS "Etapa", etapa_em AS "EtapaEm", alterado AS "Alterado", ciente AS "Ciente"
-            FROM itens_de_preparo WHERE pedido_id = ANY({ids}) ORDER BY posicao, item_id
+            SELECT i.item_id AS "ItemId", i.pedido_id AS "PedidoId", produto_id AS "ProdutoId", produto_nome AS "ProdutoNome", quantidade AS "Quantidade", opcoes AS "Opcoes", observacao AS "Observacao", assento AS "Assento",
+                   etapa AS "Etapa", etapa_em AS "EtapaEm", alterado AS "Alterado", ciente AS "Ciente", recusa.motivo AS "Motivo", recusa.texto AS "Texto"
+            FROM itens_de_preparo i
+            LEFT JOIN LATERAL (SELECT motivo, texto FROM transicoes_de_preparo t WHERE i.etapa = 'recusado' AND t.item_id = i.item_id AND t.acao = 'recusar' ORDER BY t.em DESC, t.id DESC LIMIT 1) recusa ON true
+            WHERE i.pedido_id = ANY({ids}) ORDER BY posicao, i.item_id
             """).ToListAsync(cancellationToken)).ToLookup(i => i.PedidoId);
         return [.. pedidos.Select(p => new PedidoNaFila(
             p.Id,
@@ -302,7 +311,7 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
             p.RodadaId,
             p.PracaId,
             p.EnviadoEm,
-            [.. itens[p.Id].Select(i => new ItemNaFila(i.ItemId, i.PedidoId, i.ProdutoNome, i.Quantidade, i.Opcoes, i.Observacao, i.Assento, EtapaEmTexto.De(i.Etapa), i.EtapaEm, i.Alterado, i.Ciente))]))];
+            [.. itens[p.Id].Select(i => new ItemNaFila(i.ItemId, i.PedidoId, i.ProdutoId, i.ProdutoNome, i.Quantidade, i.Opcoes, i.Observacao, i.Assento, EtapaEmTexto.De(i.Etapa), i.EtapaEm, i.Alterado, i.Ciente, i.Motivo is null ? null : new Recusa(i.Motivo, i.Texto)))]))];
     }
 
     private static IQueryable<PedidoRow> PedidosNaFila(CozinhaDbContext context, Guid unitId, Guid? pracaId, int limite) => context.Database.SqlQuery<PedidoRow>(
@@ -336,7 +345,7 @@ internal sealed class ConsumidorDaCozinha(string eventType, FilaDePreparo fila) 
         using var unidadeDeTrabalho = TenantUnitOfWork.Adopt(transaction, org);
 
         // Items that changed comanda are looked for where they are now; a comanda that changed table has the same items somewhere else.
-        await fila.ReconciliarAsync(org, alvo.UnidadeId, alvo.DestinoId ?? alvo.ComandaId!.Value, alvo.MesaParaId is not null, cancellationToken);
+        await fila.ReconciliarAsync(message.Organization with { UnitId = alvo.UnidadeId }, alvo.DestinoId ?? alvo.ComandaId!.Value, alvo.MesaParaId is not null, cancellationToken);
     }
 
     /// <summary>The fields these events share. The events of a transfer and of a merge name <c>DestinoId</c>, the others <c>ComandaId</c>; only a table move has <c>MesaParaId</c>.</summary>
@@ -352,6 +361,7 @@ internal static class PreparoServices
     {
         services.AddSingleton<IFilaDePreparoStore, PostgresFilaDePreparoStore>();
         services.AddSingleton<FilaDePreparo>();
+        services.AddSingleton<AvisosDaCozinha>();
         services.AddSingleton<GestaoDoPreparo>();
         foreach (var evento in Eventos)
         {

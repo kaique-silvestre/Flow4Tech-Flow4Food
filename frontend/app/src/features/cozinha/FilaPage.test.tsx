@@ -41,6 +41,8 @@ const item = (id: string, etapa = "novo", extra: Partial<ItemDePreparo> = {}): I
   etapaEm: haMinutos(1),
   alterado: false,
   ciente: null,
+  motivoDaRecusa: null,
+  textoDaRecusa: null,
   ...extra,
 });
 const pedido = (id: string, itens: ItemDePreparo[], extra: Partial<PedidoDePreparo> = {}): PedidoDePreparo => ({
@@ -189,6 +191,41 @@ describe("the board of the kitchen", () => {
     expect(screen.getByText(/Prato a: em preparo/)).toBeVisible();
     expect(toques(chamadas)).toEqual([["/cozinha/itens/a/comecar", { acaoId: expect.any(String), de: "novo" }]]);
     expect(screen.queryByRole("button", { name: /Prato c.*só este item/ })).toBeNull();
+  });
+
+  it("refuses an item with a reason, tells what the waiter was told and takes it back", async () => {
+    const recusadoAgora = pedido("1", [
+      item("a", "recusado", { motivoDaRecusa: "outro", textoDaRecusa: "queimou" }),
+      item("b"),
+    ]);
+    const chamadas = rede(
+      {
+        "GET /cozinha/fila": json(fila([pedido("1", [item("a"), item("b")])])),
+        "POST /cozinha/itens/a/recusar": json(recusadoAgora),
+        "POST /cozinha/itens/a/voltar": json(pedido("1", [item("a"), item("b")])),
+      },
+      [...COZINHA, "cardapio:marcar-indisponivel"],
+    );
+    await renderEm("/gestao/cozinha");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Recusar item: Nº 12 · Mesa 1" }));
+    const janela = within(await screen.findByRole("dialog", { name: "Recusar item" }));
+    const recusar = janela.getByRole("button", { name: "Recusar item" });
+    await userEvent.click(janela.getByRole("radio", { name: /Prato a/ }));
+    expect(janela.getByText(/sai do cardápio desta unidade/)).toBeVisible();
+    await userEvent.click(janela.getByRole("radio", { name: /Outro motivo/ }));
+    expect(recusar).toBeDisabled();
+    await userEvent.type(janela.getByLabelText("Recado para o garçom"), "queimou");
+    await userEvent.click(recusar);
+
+    expect(await screen.findByText("Outro motivo: queimou. Avisamos o garçom.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Prato a.*Desfazer a recusa/ }));
+    await waitFor(() => expect(screen.queryByText(/Avisamos o garçom/)).toBeNull());
+    expect(toques(chamadas)).toEqual([
+      ["/cozinha/itens/a/recusar", { acaoId: expect.any(String), de: "novo", motivo: "outro", texto: "queimou" }],
+      ["/cozinha/itens/a/voltar", { acaoId: expect.any(String), de: "recusado" }],
+    ]);
   });
 
   it("repeats the same touch after a lost connection, and says in words when a colleague was faster", async () => {

@@ -1,6 +1,6 @@
 import { Button, formatBRL, SearchField, Switch, ToneBadge } from "@flow4tech/design-system";
 import { ChipsDeSituacao, type PropsDosProdutos, peloFiltro, SEM_FILTRO, SeloDeSituacao, SemResultado } from "./comum";
-import { agrupar, type CategoriaGestao, type ProdutoGestao, situacaoDe } from "./logica";
+import { acabou, agrupar, type CategoriaGestao, type ProdutoGestao, situacaoDe } from "./logica";
 
 type Linha = Pick<PropsDosProdutos, "emCurso" | "erros" | "onAlterar" | "onAbrir"> & {
   produto: ProdutoGestao;
@@ -24,7 +24,7 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar,
       </div>
       {temSelo ? (
         <div>
-          {produto.indisponivel ? <SeloDeSituacao situacao="acabou" /> : null}
+          {acabou(produto) ? <SeloDeSituacao situacao="acabou" /> : null}
           {produto.semEstoque ? <SeloDeSituacao situacao="sem-estoque" /> : null}
           {!produto.ativo ? <SeloDeSituacao situacao="inativo" /> : null}
           {produto.promocao ? <ToneBadge tone="success">Promoção</ToneBadge> : null}
@@ -35,7 +35,7 @@ function LinhaDoProduto({ produto, emCurso, erros, onAlterar, onAbrir, onEditar,
         <Switch
           label="Acabou"
           aria-label={`Acabou: ${produto.nome}`}
-          checked={produto.indisponivel}
+          checked={acabou(produto)}
           loading={qual === "acabou"}
           disabled={qual !== null}
           error={erro !== undefined}

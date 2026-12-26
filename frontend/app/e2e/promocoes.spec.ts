@@ -44,6 +44,7 @@ const produto = (id: string, nome: string, precoCentavos: number): Produto => ({
   ativo: true,
   versao: 1,
   indisponivel: false,
+  acabouNaUnidade: false,
   semEstoque: false,
   promocao: null,
   precoDaUnidadeCentavos: null,
