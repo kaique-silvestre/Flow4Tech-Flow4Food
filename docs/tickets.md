@@ -357,3 +357,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0344 | Editar um evento do calendário devolve as confirmações dos convidados; testes de permissões e de reconstrução alinhados à S-10 | governanca | - | - | `dev-v2` | - | done |
 | F4-0345 | Testes da agenda iCal e da exportação de planilha que falhavam ao acaso | governanca | - | - | `dev-v2` | - | done |
 | F4-0346 | Nova conta a receber lista as categorias de receita, DRE carrega sem salto, e testes das telas de financeiro | governanca | - | - | `dev-v2` | - | done |
+| F4-0347 | A rotina de arquivamento mensal derrubava o servidor quando o banco estava fora do ar ao listar as organizações | governanca | - | [F4-0347](../.scratch/governanca/issues/F4-0347-arquivamento-queda-do-banco.md) | `claude/project-thread-no3qk0` | - | done |
