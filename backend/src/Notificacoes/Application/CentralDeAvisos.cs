@@ -33,6 +33,14 @@ public static class TiposDoAviso
 
     public const string ContaAtrasada = TiposDeAviso.ContaAtrasada;
 
+    public const string RepasseAtrasado = TiposDeAviso.RepasseAtrasado;
+
+    public const string FiadoVencido = TiposDeAviso.FiadoVencido;
+
+    public const string ContaPaga = TiposDeAviso.ContaPaga;
+
+    public const string ContaRecebida = TiposDeAviso.ContaRecebida;
+
     public const string RelatorioPronto = TiposDeAviso.RelatorioPronto;
 
     public const string ExportacaoIncomum = TiposDeAviso.ExportacaoIncomum;
@@ -41,17 +49,26 @@ public static class TiposDoAviso
     public const string PacoteDoContadorPronto = TiposDeAviso.PacoteDoContadorPronto;
 
     public const string ArquivamentoProximo = TiposDeAviso.ArquivamentoProximo;
+
+    public const string LembreteDoCalendario = TiposDeAviso.LembreteDoCalendario;
+
+    /// <summary>The kinds as other modules may list them (key and area).</summary>
+    public static IReadOnlyList<TipoPublico> Catalogo { get; } = [.. TiposDeAviso.Todos.Select(t => new TipoPublico(t.Chave, t.Area))];
+
+    public static bool Existe(string? chave) => TiposDeAviso.Achar(chave) is not null;
 }
 
+public sealed record TipoPublico(string Chave, string Area);
+
 /// <summary>A notice of one person as the bell shows it. <c>Natureza</c>: acao or aviso.</summary>
-public sealed record Aviso(Guid Id, Guid UsuarioId, Guid? UnidadeId, string Tipo, string Area, string Gravidade, string Natureza, string Chave, string Titulo, string Texto, string? Link, DateTimeOffset CriadoEm, DateTimeOffset? LidaEm, DateTimeOffset? ResolvidaEm);
+public sealed record Aviso(Guid Id, Guid UsuarioId, Guid? UnidadeId, string Tipo, string Area, string Gravidade, string Natureza, string Chave, string Titulo, string Texto, string? Link, DateTimeOffset CriadoEm, DateTimeOffset? LidaEm, DateTimeOffset? ResolvidaEm, DateOnly? Data = null);
 
 public sealed record ContadoresDeAvisos(int Acoes, int Avisos);
 
 public sealed record ListaDeAvisos(ContadoresDeAvisos Contadores, IReadOnlyList<Aviso> Itens);
 
 /// <summary>What another module asks the center to raise. <paramref name="Fato"/> names the thing that happened (it is how a later <see cref="IAvisos.ResolverAsync"/> finds the Action); the same fact and kind notify a person once. <paramref name="SomenteUsuario"/> narrows the notice to ONE person (the one who asked for something); it never widens who may receive it.</summary>
-public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link, Guid? SomenteUsuario = null);
+public sealed record PedidoDeAviso(string Tipo, string Fato, Guid? UnidadeId, string Titulo, string Texto, string? Link, Guid? SomenteUsuario = null, DateOnly? Data = null);
 
 /// <summary>
 /// The door other modules use (ADR of the center). Both calls join the unit of work in progress of <paramref name="organization"/>: they never open one. Publishing is idempotent per person, fact and kind
@@ -63,6 +80,9 @@ public interface IAvisos
 
     /// <summary>The fact is settled (the bill was paid or cancelled): every open Action about it is resolved for everybody. <paramref name="manterTipo"/> keeps the Action of that kind open (the stage that just superseded the others).</summary>
     Task ResolverAsync(OrganizationContext organization, string fato, CancellationToken cancellationToken, string? manterTipo = null);
+
+    /// <summary>For a round that knows every fact of a kind still standing in the unit: the open Actions of <paramref name="tipo"/> there about any other fact are resolved for everybody.</summary>
+    Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: the people who may be told about something in a unit. The host adapts the authorization engine (who may do <paramref name="permissaoParaAgir"/> there). Runs inside the unit of work in progress.</summary>
@@ -84,7 +104,13 @@ public interface IAvisoStore
 
     Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Resolves the open Actions of the kind in the unit whose key is not in <paramref name="chavesDePe"/>.</summary>
+    Task<int> ResolverAusentesAsync(Guid organizationId, Guid unidadeId, string tipo, IReadOnlyCollection<string> chavesDePe, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken);
+
+    /// <summary>The person's notices of the given kinds whose date falls in [<paramref name="de"/>, <paramref name="ate"/>]; a notice without a date, or already resolved, never comes.</summary>
+    Task<IReadOnlyList<Aviso>> MarcadoresAsync(Guid organizationId, Guid usuarioId, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken);
 
     Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken);
 
@@ -137,7 +163,7 @@ public sealed class CentralDeAvisos(
         var agora = clock.UtcNow;
         foreach (var destino in RegrasDeDestinatarios.Resolver(tipo, quem, ajustes).Where(d => pedido.SomenteUsuario is null || d.UsuarioId == pedido.SomenteUsuario))
         {
-            var aviso = new Aviso(EntityId.New().Value, destino.UsuarioId, pedido.UnidadeId, tipo.Chave, tipo.Area, tipo.Gravidade, destino.Natureza, ChaveDoAviso(pedido.Fato, tipo.Chave), pedido.Titulo, pedido.Texto, pedido.Link, agora, null, null);
+            var aviso = new Aviso(EntityId.New().Value, destino.UsuarioId, pedido.UnidadeId, tipo.Chave, tipo.Area, tipo.Gravidade, destino.Natureza, ChaveDoAviso(pedido.Fato, tipo.Chave), pedido.Titulo, pedido.Texto, pedido.Link, agora, null, null, pedido.Data);
             if (await store.InserirAsync(organization.OrganizationId, aviso, cancellationToken) && destino.Natureza == NaturezaDoAviso.Acao)
             {
                 _ = await email.EnviarAsync(organization, destino.UsuarioId, tipo.AssuntoDoEmail, TextoDoEmail, cancellationToken);
@@ -149,6 +175,13 @@ public sealed class CentralDeAvisos(
     {
         ArgumentNullException.ThrowIfNull(organization);
         return store.ResolverAsync(organization.OrganizationId, fato, manterTipo, clock.UtcNow, cancellationToken);
+    }
+
+    public Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        ArgumentNullException.ThrowIfNull(fatosDePe);
+        return store.ResolverAusentesAsync(organization.OrganizationId, organization.UnitId, tipo, [.. fatosDePe.Select(f => ChaveDoAviso(f, tipo))], clock.UtcNow, cancellationToken);
     }
 
     /// <summary>The bell of the caller: the counters and the notices of one tab (acoes, avisos; anything else = both), newest first, open Actions before resolved ones.</summary>
@@ -166,6 +199,16 @@ public sealed class CentralDeAvisos(
             request,
             async ct => new ListaDeAvisos(await store.ContarAsync(org, request.UserId, ct), await store.ListarAsync(org, request.UserId, natureza, LimiteDaLista, ct)),
             cancellationToken);
+    }
+
+    /// <summary>The caller's own dated notices of the kinds the organization marked to show on the calendar, inside the window (the "avisos" layer).</summary>
+    public Task<IReadOnlyList<Aviso>> MarcadoresAsync(IRequestContext request, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(tipos);
+        return tipos.Count == 0
+            ? Task.FromResult<IReadOnlyList<Aviso>>([])
+            : unitOfWork.ExecuteAsync(request, ct => store.MarcadoresAsync(request.Organization.OrganizationId, request.UserId, de, ate, tipos, ct), cancellationToken);
     }
 
     public Task<ContadoresDeAvisos> ContarAsync(IRequestContext request, CancellationToken cancellationToken)

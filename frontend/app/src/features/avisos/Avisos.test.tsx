@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
-import { ajustesDe, nomeDoSino, recebimentoDe } from "./rotulos";
+import { ajustesDe, destinoDoAviso, nomeDoSino, recebimentoDe } from "./rotulos";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,6 +37,12 @@ describe("regras", () => {
     expect(nomeDoSino(2, 5)).toBe("Avisos: 2 ações pendentes");
     expect(nomeDoSino(0, 1)).toBe("Avisos: 1 aviso novo");
     expect(nomeDoSino(0, 0)).toBe("Avisos");
+  });
+
+  it("sends the finance links to the screen that exists", () => {
+    expect(destinoDoAviso("/financeiro?aba=receber")).toBe("/gestao/financeiro?aba=receber");
+    expect(destinoDoAviso("/financeiro?aba=pagar")).toBe("/gestao/financeiro?aba=pagar");
+    expect(destinoDoAviso("/gestao/financeiro")).toBe("/gestao/financeiro");
   });
 
   it("sends only the profiles that left the default", () => {

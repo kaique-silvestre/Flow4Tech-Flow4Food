@@ -17,7 +17,7 @@ import {
   useFaixa,
 } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
@@ -240,13 +240,19 @@ export function FinanceiroPage() {
   const podeCriar = permissoes.pode("conta-pagar:criar");
   const podeImportar = permissoes.pode("conta-pagar:importar");
   const podeExportarPacote = permissoes.pode("financeiro:exportar");
-  // The "package ready" notice opens the screen with ?pacote=, straight on its tab.
-  const { pacote } = useSearch({ strict: false }) as { pacote?: string };
-  const [aba, setAba] = useState(pacote ? "pacote" : "contas");
+  // A notice opens the screen on its tab (?aba=receber, ?pacote=), also when the screen is already open on another one.
+  const { aba: abaDaUrl, pacote } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [abaLocal, setAbaLocal] = useState("contas");
   const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
   const veReceber = permissoes.pode("conta-receber:ver");
   const veFluxo = permissoes.pode("financeiro:ver");
+  const aba = abaDaUrl === "receber" && veReceber ? "receber" : pacote && podeExportarPacote ? "pacote" : abaLocal;
+  const setAba = (nova: string) => {
+    setAbaLocal(nova === "receber" ? "contas" : nova);
+    void navigate({ to: "/gestao/financeiro", search: nova === "receber" ? { aba: nova } : {}, replace: true });
+  };
   const gerenciaMetodos = permissoes.pode("metodo-pagamento:gerenciar");
   const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");
   const [aviso, setAviso] = useState<string>();

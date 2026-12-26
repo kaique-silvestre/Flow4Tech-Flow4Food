@@ -1,5 +1,14 @@
 import { Icon } from "@flow4tech/design-system";
-import { DIAS_DA_SEMANA, diaPorExtenso, diasDaJanela, type Entrada, type Janela, porDia, rotuloDoTipo } from "./logica";
+import {
+  DIAS_DA_SEMANA,
+  diaPorExtenso,
+  diasDaJanela,
+  type Entrada,
+  iconeDoTipo,
+  type Janela,
+  porDia,
+  rotuloDoTipo,
+} from "./logica";
 
 interface Props {
   janela: Janela;
@@ -62,7 +71,7 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia, 
                   {itens.slice(0, 4).map((o) => (
                     <i
                       key={chave(o)}
-                      data-forma={o.tipo === "pagamento" ? "quadrado" : o.tipo === "entrega" ? "losango" : "circulo"}
+                      data-forma={o.tipo === "pagamento" ? "quadrado" : o.sistema ? "losango" : "circulo"}
                       style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties}
                     />
                   ))}
@@ -85,7 +94,7 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia, 
                     >
                       {o.sistema ? (
                         <span className="cal-chip-icone" aria-hidden="true">
-                          <Icon name={o.tipo === "pagamento" ? "wallet" : "menu-compras"} />
+                          <Icon name={iconeDoTipo(o)} />
                         </span>
                       ) : null}
                       {o.horaInicio ? <span className="cal-chip-hora f4-num">{o.horaInicio}</span> : null}

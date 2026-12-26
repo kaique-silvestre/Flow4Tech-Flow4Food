@@ -1,9 +1,13 @@
+using System.Diagnostics.CodeAnalysis;
 using Flow4Tech.Calendario.Application;
 using Flow4Tech.Calendario.Domain;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Flow4Tech.Calendario.Infrastructure;
 
@@ -312,6 +316,36 @@ public sealed class PostgresCalendarioStore : ICalendarioStore
         return await context.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM contas WHERE id = ANY({ids})").SingleAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ChaveDoCalendario>> LerChavesAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.SqlQuery<ChaveRow>($"SELECT grupo AS \"Grupo\", chave AS \"Chave\", mostrar AS \"Mostrar\" FROM calendario_chaves").ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new ChaveDoCalendario(l.Grupo, l.Chave, l.Mostrar))];
+    }
+
+    public async Task<bool?> GravarChaveAsync(Guid organizationId, string grupo, string chave, bool mostrar, Guid por, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        var antes = await context.Database.SqlQuery<bool>($"SELECT mostrar AS \"Value\" FROM calendario_chaves WHERE grupo = {grupo} AND chave = {chave}").ToListAsync(cancellationToken);
+        _ = await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO calendario_chaves (organizacao_id, grupo, chave, mostrar, atualizado_por, atualizado_em)
+            VALUES ({organizationId}, {grupo}, {chave}, {mostrar}, {por}, {now})
+            ON CONFLICT (organizacao_id, grupo, chave) DO UPDATE SET mostrar = EXCLUDED.mostrar, atualizado_por = EXCLUDED.atualizado_por, atualizado_em = EXCLUDED.atualizado_em
+            """,
+            cancellationToken);
+        return antes.Count == 0 ? null : antes[0];
+    }
+
+    private sealed class ChaveRow
+    {
+        public string Grupo { get; set; } = "";
+
+        public string Chave { get; set; } = "";
+
+        public bool Mostrar { get; set; }
+    }
+
     private static async Task<IReadOnlyList<ItemComExcecoes>> CarregarAsync(CalendarioDbContext context, List<ItemRow> rows, CancellationToken cancellationToken)
     {
         var ids = rows.Select(r => r.Id).ToArray();
@@ -409,8 +443,88 @@ internal sealed class PostgresAssinaturasIcal(IcalSubscriptionsDatabase pre) : I
     }
 }
 
+/// <summary>The units that ever sold (registry of migration 0260): the round visits each one under its own context.</summary>
+internal sealed class UnidadesDosLembretes(SalesUnitsDatabase unidades) : IUnidadesDosLembretes
+{
+    public Task<IReadOnlyList<OrganizationContext>> ListarAsync(CancellationToken cancellationToken) => unidades.ListAsync(cancellationToken);
+}
+
+/// <summary>Runs the reminder round inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one.</summary>
+internal sealed class RodadaDeLembretes(Func<LembretesEntregues> lembretes, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+{
+    private readonly CancellationTokenSource _parando = new();
+    private Timer? _relogio;
+    private Task _rodada = Task.CompletedTask;
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (intervalo() is { } cada)
+        {
+            _relogio = new Timer(_ => Rodar(), null, cada, cada);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (_relogio is not null)
+        {
+            await _relogio.DisposeAsync();
+        }
+
+        if (!_rodada.IsCompleted)
+        {
+            await _parando.CancelAsync();
+            await _rodada;
+        }
+    }
+
+    public void Dispose()
+    {
+        _relogio?.Dispose();
+        _parando.Dispose();
+    }
+
+    private void Rodar()
+    {
+        if (_rodada.IsCompleted && !_parando.IsCancellationRequested)
+        {
+            _rodada = RodarAsync(_parando.Token);
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed round (database away) is logged and the next one tries again.")]
+    private async Task RodarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await lembretes().RodarAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The host is stopping.
+        }
+        catch (Exception ex)
+        {
+            log.Write(LogSeverity.Error, "calendario.lembretes.rodada-falhou", new Dictionary<string, object?>(StringComparer.Ordinal) { ["Erro"] = ex.GetType().Name });
+        }
+    }
+}
+
 public static class CalendarioServiceCollectionExtensions
 {
+    /// <summary>The reminders pushed to the center. The round runs every <paramref name="intervalo"/> (null = off; the host reads <c>Flow4Tech:Calendario:LembretesSegundos</c>).</summary>
+    public static IServiceCollection AddLembretesDoCalendario(this IServiceCollection services, Func<IServiceProvider, TimeSpan?> intervalo)
+    {
+        ArgumentNullException.ThrowIfNull(intervalo);
+        services.TryAddSingleton<SalesUnitsDatabase>();
+        services.AddSingleton<IUnidadesDosLembretes, UnidadesDosLembretes>();
+        services.AddSingleton<LembretesEntregues>();
+        services.AddHostedService(provider => new RodadaDeLembretes(provider.GetRequiredService<LembretesEntregues>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider)));
+        return services;
+    }
+
     public static IServiceCollection AddCalendario(this IServiceCollection services)
     {
         services.AddSingleton<ICalendarioStore, PostgresCalendarioStore>();

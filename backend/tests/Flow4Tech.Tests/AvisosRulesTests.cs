@@ -43,6 +43,18 @@ public sealed class AvisosRulesTests
         Assert.Equal([(ator.UsuarioId, NaturezaDoAviso.Acao)], r.Select(d => (d.UsuarioId, d.Natureza)));
     }
 
+    [Fact]
+    public void A_kind_that_only_informs_hands_out_the_notice_even_to_who_may_act()
+    {
+        var ator = new CandidatoAoAviso(Guid.NewGuid(), true, [PerfilA]);
+        var calado = new CandidatoAoAviso(Guid.NewGuid(), true, [PerfilB]);
+        foreach (var chave in new[] { TiposDeAviso.ContaPaga, TiposDeAviso.ContaRecebida })
+        {
+            var r = RegrasDeDestinatarios.Resolver(TiposDeAviso.Achar(chave)!, [ator, calado], [new AjusteDeDestinatario(PerfilB, false)]);
+            Assert.Equal([(ator.UsuarioId, NaturezaDoAviso.Aviso)], r.Select(d => (d.UsuarioId, d.Natureza)));
+        }
+    }
+
     [Property]
     public Property Nobody_who_may_not_act_ever_gets_an_action(bool[] podeAgir, bool[] recebe)
     {
@@ -111,7 +123,11 @@ public sealed class AvisosRulesTests
 
         public Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
 
+        public Task<int> ResolverAusentesAsync(Guid organizationId, Guid unidadeId, string tipo, IReadOnlyCollection<string> chavesDePe, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);
+
         public Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Aviso>>([]);
+
+        public Task<IReadOnlyList<Aviso>> MarcadoresAsync(Guid organizationId, Guid usuarioId, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Aviso>>([]);
 
         public Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken) => Task.FromResult(new ContadoresDeAvisos(0, 0));
 

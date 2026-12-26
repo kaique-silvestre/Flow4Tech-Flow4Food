@@ -7,14 +7,14 @@ interface Props {
   onFechar: () => void;
 }
 
-/** A thing the system put on the calendar (a bill due, a delivery expected): read only, with the way to the screen where it is changed. */
+/** A thing the system put on the calendar (a bill due, a delivery expected, a notice...): read only, with the way to the screen where it is changed, when there is one. */
 export function DetalheDoSistema({ entrada: o, onFechar }: Props) {
   const sistema = o.sistema;
   if (!sistema) {
     return null;
   }
 
-  const origem = sistema.origem === "compra" ? ORIGENS.compra : ORIGENS["conta-pagar"];
+  const origem = ORIGENS[sistema.origem];
   const valor = sistema.valorCentavos === null ? null : Number(sistema.valorCentavos);
   const pago = sistema.pagoCentavos === null ? null : Number(sistema.pagoCentavos);
   return (
@@ -34,9 +34,11 @@ export function DetalheDoSistema({ entrada: o, onFechar }: Props) {
           <Button variant="secondary" onClick={onFechar}>
             Fechar
           </Button>
-          <Link to={origem.rota} className="f4-btn" data-variant="primary">
-            {origem.acao}
-          </Link>
+          {origem ? (
+            <Link to={origem.rota} className="f4-btn" data-variant="primary">
+              {origem.acao}
+            </Link>
+          ) : null}
         </>
       }
     >
@@ -64,7 +66,8 @@ export function DetalheDoSistema({ entrada: o, onFechar }: Props) {
           )}
         </dl>
         <Notice tone="info">
-          Este item vem do sistema e só aparece aqui para consulta. Para mudar, use {origem.acao.replace("Abrir ", "")}.
+          Este item vem do sistema e só aparece aqui para consulta.
+          {origem ? ` Para mudar, use ${origem.acao.replace("Abrir ", "")}.` : ""}
         </Notice>
       </div>
     </BottomSheet>

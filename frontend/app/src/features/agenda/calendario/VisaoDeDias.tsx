@@ -4,6 +4,7 @@ import {
   diasDaJanela,
   type Entrada,
   horario,
+  iconeDoTipo,
   type Janela,
   NOME_DA_SITUACAO,
   porDia,
@@ -83,7 +84,7 @@ export function VisaoDeDias({
                           <strong>
                             {o.sistema ? (
                               <span className="cal-chip-icone" aria-hidden="true">
-                                <Icon name={o.tipo === "pagamento" ? "wallet" : "menu-compras"} />
+                                <Icon name={iconeDoTipo(o)} />
                               </span>
                             ) : null}
                             {o.titulo}

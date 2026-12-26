@@ -10,9 +10,9 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lembrete entregue uma vez por ocorrência e pessoa, mesmo sem tela aberta
-- [ ] Cada camada só sai com a sua permissão
-- [ ] Aviso com data marcado vira marcador; sem data não aparece
-- [ ] Sem ciclo de módulos
+- [x] Lembrete entregue uma vez por ocorrência e pessoa, mesmo sem tela aberta
+- [x] Cada camada só sai com a sua permissão
+- [x] Aviso com data marcado vira marcador; sem data não aparece
+- [x] Sem ciclo de módulos

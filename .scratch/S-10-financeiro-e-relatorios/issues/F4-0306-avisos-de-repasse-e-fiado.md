@@ -10,8 +10,8 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cada aviso dispara uma vez na transição e some quando resolvido
-- [ ] Destinatários pela permissão (`conta-receber:baixar`, `fiado:receber`)
-- [ ] Rotina idempotente (rodar duas vezes não duplica)
+- [x] Cada aviso dispara uma vez na transição e some quando resolvido
+- [x] Destinatários pela permissão (`conta-receber:baixar`, `fiado:receber`)
+- [x] Rotina idempotente (rodar duas vezes não duplica)

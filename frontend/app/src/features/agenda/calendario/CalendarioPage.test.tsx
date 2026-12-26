@@ -607,4 +607,125 @@ describe("calendário", () => {
     await screen.findByRole("heading", { name: "Novembro de 2026" });
     expect(screen.queryByRole("button", { name: "Assinar" })).toBeNull();
   });
+
+  const config = (ligados: { avisos?: string[]; camadasFora?: string[] } = {}) => ({
+    camadas: ["pagamentos", "entregas", "recebiveis", "promocoes", "caixa", "assinatura", "avisos"].map((camada) => ({
+      camada,
+      mostrar: !ligados.camadasFora?.includes(camada),
+    })),
+    avisos: ["conta-pagar-atrasada", "calendario-lembrete"].map((tipo) => ({
+      tipo,
+      area: tipo === "calendario-lembrete" ? "calendario" : "financeiro",
+      mostrar: ligados.avisos?.includes(tipo) ?? false,
+    })),
+  });
+  const comConfig = (...args: Parameters<typeof config>) =>
+    jsonDoContrato("get", "/calendario/configuracao", 200, config(...args));
+  const NOVAS = [
+    ...GERENCIAR,
+    "calendario:ver-recebiveis",
+    "calendario:ver-promocoes",
+    "calendario:ver-caixa",
+    "calendario:ver-assinatura",
+  ];
+
+  it("offers each new layer to who holds its right, leaving out what the organization turned off", async () => {
+    stubRede(base({ "GET /calendario/configuracao": comConfig({ camadasFora: ["promocoes"] }) }, NOVAS));
+    await renderEm("/gestao/calendario");
+    const camadas = await screen.findByRole("group", { name: "Camadas do sistema" });
+    for (const nome of ["Recebíveis", "Caixa", "Assinatura"]) {
+      expect(within(camadas).getByRole("button", { name: nome, pressed: true })).toBeVisible();
+    }
+
+    for (const nome of ["Promoções", "Pagamentos", "Avisos"]) {
+      await waitFor(() => expect(within(camadas).queryByRole("button", { name: nome })).toBeNull());
+    }
+  });
+
+  it("shows the notices layer once a kind of notice is marked, and a marker opens read only", async () => {
+    const marcador: components["schemas"]["ItemDoSistemaDto"] = {
+      ...conta,
+      camada: "avisos",
+      origem: "aviso",
+      origemId: "a1",
+      titulo: "Lembrete: Dedetização",
+      situacao: "nao-lido",
+      valorCentavos: null,
+      pagoCentavos: null,
+    };
+    stubRede(
+      base({
+        "GET /calendario/configuracao": comConfig({ avisos: ["calendario-lembrete"] }),
+        "GET /calendario/sistema": jsonDoContrato("get", "/calendario/sistema", 200, [marcador]),
+      }),
+    );
+    await renderEm("/gestao/calendario");
+    const camadas = await screen.findByRole("group", { name: "Camadas do sistema" });
+    expect(within(camadas).getByRole("button", { name: "Avisos", pressed: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Lista" }));
+    await userEvent.click(await abrir("Dedetização"));
+    const detalhe = await screen.findByRole("dialog", { name: "Lembrete: Dedetização" });
+    expect(within(detalhe).getByText("Não lido")).toBeVisible();
+    expect(within(detalhe).queryByRole("link")).toBeNull();
+  });
+
+  it("turns a layer off and marks a kind of notice, each section by its own right", async () => {
+    const chamadas = stubRede(
+      base(
+        {
+          "GET /calendario/configuracao": comConfig(),
+          "PUT /calendario/configuracao/camadas/:camada": jsonDoContrato(
+            "put",
+            "/calendario/configuracao/camadas/{camada}",
+            200,
+            config({ camadasFora: ["caixa"] }),
+          ),
+          "PUT /calendario/configuracao/avisos/:tipo": jsonDoContrato(
+            "put",
+            "/calendario/configuracao/avisos/{tipo}",
+            200,
+            config({ camadasFora: ["caixa"], avisos: ["calendario-lembrete"] }),
+          ),
+        },
+        [...GERENCIAR, "calendario:configurar-camadas", "calendario:configurar-notificacoes"],
+      ),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await screen.findByRole("button", { name: "Camadas e avisos" }));
+    const folha = await screen.findByRole("dialog", { name: "Camadas e avisos no calendário" });
+    await userEvent.click(await within(folha).findByRole("switch", { name: "Caixa" }));
+    expect(await within(folha).findByRole("switch", { name: "Caixa", checked: false })).toBeVisible();
+    await userEvent.click(within(folha).getByRole("switch", { name: "Lembrete do calendário" }));
+    expect(await within(folha).findByRole("switch", { name: "Lembrete do calendário", checked: true })).toBeVisible();
+    expect(chamadas.filter((c) => c.method === "PUT").map((c) => [c.path, c.body])).toEqual([
+      ["/calendario/configuracao/camadas/caixa", { mostrar: false }],
+      ["/calendario/configuracao/avisos/calendario-lembrete", { mostrar: true }],
+    ]);
+  });
+
+  it("shows only the notices to who may only choose them, and says a refused change", async () => {
+    stubRede(
+      base(
+        {
+          "GET /calendario/configuracao": comConfig(),
+          "PUT /calendario/configuracao/avisos/:tipo": json({}, { status: 403 }),
+        },
+        [...GERENCIAR, "calendario:configurar-notificacoes"],
+      ),
+    );
+    await renderEm("/gestao/calendario");
+    await userEvent.click(await screen.findByRole("button", { name: "Camadas e avisos" }));
+    const folha = await screen.findByRole("dialog", { name: "Camadas e avisos no calendário" });
+    const chave = await within(folha).findByRole("switch", { name: "Lembrete do calendário" });
+    expect(within(folha).queryByRole("switch", { name: "Caixa" })).toBeNull();
+    await userEvent.click(chave);
+    expect(await within(folha).findByText("Não foi possível salvar. Tente de novo.")).toBeVisible();
+  });
+
+  it("offers no settings without either right", async () => {
+    stubRede(base());
+    await renderEm("/gestao/calendario");
+    await abrir("Reunião de equipe");
+    expect(screen.queryByRole("button", { name: "Camadas e avisos" })).toBeNull();
+  });
 });

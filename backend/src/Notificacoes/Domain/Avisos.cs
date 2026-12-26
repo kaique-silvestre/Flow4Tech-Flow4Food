@@ -20,9 +20,9 @@ public static class NaturezaDoAviso
 
 /// <summary>
 /// A kind of notice. <paramref name="PermissaoParaAgir"/> is the permission that makes a person a recipient of the Action. <paramref name="Obrigatorio"/>: the owner's adjustment per profile cannot
-/// turn it off. <paramref name="AssuntoDoEmail"/> is the whole e-mail: generic on purpose (no amount, no customer name, no description).
+/// turn it off. <paramref name="AssuntoDoEmail"/> is the whole e-mail: generic on purpose (no amount, no customer name, no description). <paramref name="SoInforma"/>: the kind asks nothing, so everybody it reaches gets the Notice, never the Action.
 /// </summary>
-public sealed record TipoDeAviso(string Chave, string Area, string Gravidade, string PermissaoParaAgir, bool Obrigatorio, string AssuntoDoEmail);
+public sealed record TipoDeAviso(string Chave, string Area, string Gravidade, string PermissaoParaAgir, bool Obrigatorio, string AssuntoDoEmail, bool SoInforma = false);
 
 public static class TiposDeAviso
 {
@@ -32,12 +32,22 @@ public static class TiposDeAviso
 
     public const string ContaAtrasada = "conta-pagar-atrasada";
 
+    public const string RepasseAtrasado = "repasse-atrasado";
+
+    public const string FiadoVencido = "fiado-vencido";
+
+    public const string ContaPaga = "conta-paga";
+
+    public const string ContaRecebida = "conta-recebida";
+
     public const string RelatorioPronto = "relatorio-longo-pronto";
 
     public const string ExportacaoIncomum = "exportacao-volume-incomum";
     public const string ImportacaoConcluida = "importacao-concluida";
 
     public const string ArquivamentoProximo = "arquivamento-proximo";
+
+    public const string LembreteDoCalendario = "calendario-lembrete";
 
     public const string PacoteDoContadorPronto = "pacote-contador-pronto";
 
@@ -46,11 +56,16 @@ public static class TiposDeAviso
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
         new(ContaVenceHoje, "financeiro", GravidadeDoAviso.Atencao, "conta-pagar:pagar", false, "Há uma conta a pagar que vence hoje"),
         new(ContaAtrasada, "financeiro", GravidadeDoAviso.Critico, "conta-pagar:pagar", true, "Há uma conta a pagar atrasada"),
+        new(RepasseAtrasado, "financeiro", GravidadeDoAviso.Atencao, "conta-receber:baixar", true, "Há um repasse de operadora atrasado"),
+        new(FiadoVencido, "financeiro", GravidadeDoAviso.Atencao, "fiado:receber", true, "Há um fiado vencido"),
+        new(ContaPaga, "financeiro", GravidadeDoAviso.Info, "conta-pagar:ver", false, "Uma conta que você registrou foi paga", SoInforma: true),
+        new(ContaRecebida, "financeiro", GravidadeDoAviso.Info, "conta-receber:ver", false, "Uma conta que você registrou foi recebida", SoInforma: true),
         new(RelatorioPronto, "relatorios", GravidadeDoAviso.Info, "relatorio:ver-vendas", false, "Seu relatório está pronto"),
         new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
         new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),
         new(PacoteDoContadorPronto, "financeiro", GravidadeDoAviso.Info, "financeiro:exportar", false, "O pacote do contador está pronto"),
         new(ArquivamentoProximo, "dados", GravidadeDoAviso.Atencao, "notificacao:destinatarios-definir", true, "Um mês de dados será arquivado em breve"),
+        new(LembreteDoCalendario, "calendario", GravidadeDoAviso.Info, "calendario:ver", false, "Você tem um lembrete no calendário"),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));
@@ -69,6 +84,7 @@ public static class RegrasDeDestinatarios
     /// <summary>
     /// Who gets what. Whoever may act gets the Action; whoever may not gets nothing, unless a profile of theirs was set to receive, and then only the Notice (never the Action). A profile set NOT to receive
     /// removes the person (an explicit "receive" of another profile of the same person wins over it). A mandatory kind ignores every adjustment: whoever may act gets the Action, nobody else gets anything.
+    /// A kind that only informs follows the same rules, but what it hands out is always the Notice.
     /// </summary>
     public static IReadOnlyList<DestinoDoAviso> Resolver(TipoDeAviso tipo, IReadOnlyList<CandidatoAoAviso> candidatos, IReadOnlyList<AjusteDeDestinatario> ajustes)
     {
@@ -83,7 +99,7 @@ public static class RegrasDeDestinatarios
             var querSilencio = meus.Exists(a => !a.Recebe);
             if (c.PodeAgir && (querReceber || !querSilencio))
             {
-                saida.Add(new DestinoDoAviso(c.UsuarioId, NaturezaDoAviso.Acao));
+                saida.Add(new DestinoDoAviso(c.UsuarioId, tipo.SoInforma ? NaturezaDoAviso.Aviso : NaturezaDoAviso.Acao));
             }
             else if (!c.PodeAgir && querReceber)
             {
