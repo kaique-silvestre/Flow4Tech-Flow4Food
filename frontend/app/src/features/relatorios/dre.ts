@@ -19,6 +19,8 @@ export type LinhaDoDre = {
   custo: boolean;
   atual: number | Ausencia;
   anterior: number | Ausencia;
+  /** The same period a year ago; absent when the server did not send it. */
+  anoAnterior: number | Ausencia;
   /** The CMV of an incomplete period is shown, but said to be partial. */
   parcial: boolean;
 };
@@ -77,6 +79,7 @@ export function linhasDoDre(d: Dre): LinhaDoDre[] {
     rotulo,
     atual,
     anterior,
+    anoAnterior: "sem-permissao",
     total: opcoes.total ?? false,
     recuo: opcoes.recuo ?? false,
     custo: opcoes.custo ?? false,
@@ -99,7 +102,7 @@ export function linhasDoDre(d: Dre): LinhaDoDre[] {
     .sort(([, x], [, y]) => y.atual - x.atual || y.anterior - x.anterior || x.nome.localeCompare(y.nome, "pt-BR"))
     .map(([id, c]) => linha(`despesa-${id}`, c.nome, c.atual, c.anterior, { recuo: true, custo: true }));
 
-  return [
+  const linhas = [
     linha("bruta", "Receita bruta", numero(a.receitaBrutaCentavos), numero(b.receitaBrutaCentavos)),
     linha("estornos", "(−) Estornos", numero(a.estornosCentavos), numero(b.estornosCentavos), {
       recuo: true,
@@ -151,8 +154,32 @@ export function linhasDoDre(d: Dre): LinhaDoDre[] {
         ]
       : []),
   ];
+  return linhas.map((l) => ({ ...l, anoAnterior: anoAnteriorDaLinha(l, d.anoAnterior) }));
 }
 
+/** The same line a year ago, from the same period fields; "—" (shown as hidden/absent) when the server sent none. */
+function anoAnteriorDaLinha(l: LinhaDoDre, p: PeriodoDoDre | undefined): number | Ausencia {
+  if (!p) {
+    return "sem-permissao";
+  }
+
+  const mapa: Record<string, number | string | null | undefined> = {
+    bruta: p.receitaBrutaCentavos,
+    estornos: p.estornosCentavos,
+    liquida: p.receitaLiquidaCentavos,
+    cmv: p.cmvCentavos,
+    lucro: p.lucroBrutoCentavos,
+    despesas: p.despesasCentavos,
+    resultado: p.resultadoCentavos,
+  };
+  if (l.chave.startsWith("despesa-")) {
+    const x = p.despesas.find((e) => `despesa-${e.categoriaId}` === l.chave);
+    return x ? numero(x.totalCentavos) : 0;
+  }
+
+  const v = mapa[l.chave];
+  return v == null ? valorOuAusencia(null, p) : numero(v);
+}
 const ausencia = (v: number | Ausencia): v is Ausencia => typeof v === "string";
 
 export type Variacao = { texto: string; sentido: "melhor" | "pior" | "igual" | null };

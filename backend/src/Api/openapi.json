@@ -11283,6 +11283,24 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "regime",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unidades",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
           }
         ],
         "responses": {
@@ -11292,6 +11310,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DreDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "financeiro:ver-dre"
+      }
+    },
+    "/relatorios/dre/composicao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getComposicaoDoDre",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "regime",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unidades",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "linha",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComposicaoDaLinha"
                 }
               }
             }
@@ -26838,6 +26936,33 @@
           }
         }
       },
+      "ComposicaoDaLinha": {
+        "required": [
+          "linha",
+          "totalCentavos",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "linha": {
+            "type": "string"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaComposicao"
+            }
+          }
+        }
+      },
       "CompraAgendada": {
         "required": [
           "compraId",
@@ -31066,6 +31191,40 @@
           }
         }
       },
+      "DespesaDoDre": {
+        "required": [
+          "categoriaId",
+          "categoria",
+          "totalCentavos",
+          "pagamentos"
+        ],
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagamentos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DespesaDoDreDto": {
         "required": [
           "categoriaId",
@@ -31421,7 +31580,10 @@
           "regimeDaReceita",
           "regimeDasDespesas",
           "atual",
-          "anterior"
+          "anterior",
+          "anoAnterior",
+          "unidades",
+          "porUnidade"
         ],
         "type": "object",
         "properties": {
@@ -31440,6 +31602,22 @@
           },
           "anterior": {
             "$ref": "#/components/schemas/PeriodoDoDreDto"
+          },
+          "anoAnterior": {
+            "$ref": "#/components/schemas/PeriodoDoDreDto"
+          },
+          "unidades": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "porUnidade": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnidadeNoDreDto"
+            }
           }
         }
       },
@@ -33196,6 +33374,33 @@
           }
         }
       },
+      "GrupoDeDespesaDoDre": {
+        "required": [
+          "grupo",
+          "totalCentavos",
+          "categorias"
+        ],
+        "type": "object",
+        "properties": {
+          "grupo": {
+            "type": "string"
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DespesaDoDre"
+            }
+          }
+        }
+      },
       "GrupoDeOpcaoDto": {
         "required": [
           "id",
@@ -34421,6 +34626,46 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ItemDaComposicao": {
+        "required": [
+          "unidadeId",
+          "descricao",
+          "detalhe",
+          "dia",
+          "valorCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "detalhe": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dia": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -39437,7 +39682,8 @@
           "despesasCentavos",
           "despesas",
           "resultadoCentavos",
-          "origem"
+          "origem",
+          "plano"
         ],
         "type": "object",
         "properties": {
@@ -39530,6 +39776,9 @@
           },
           "origem": {
             "$ref": "#/components/schemas/OrigemDoPeriodoDto"
+          },
+          "plano": {
+            "$ref": "#/components/schemas/PlanoDoDre"
           }
         }
       },
@@ -39888,6 +40137,131 @@
           },
           "ativo": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlanoDoDre": {
+        "required": [
+          "receitaBrutaCentavos",
+          "descontosCentavos",
+          "cortesiasCentavos",
+          "estornosCentavos",
+          "taxasDeOperadoraCentavos",
+          "outrasDeducoesCentavos",
+          "deducoesCentavos",
+          "receitaLiquidaCentavos",
+          "cmvCentavos",
+          "margemDeContribuicaoCentavos",
+          "despesasCentavos",
+          "grupos",
+          "resultadoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "receitaBrutaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "descontosCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cortesiasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "estornosCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "taxasDeOperadoraCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "outrasDeducoesCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "deducoesCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "receitaLiquidaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemDeContribuicaoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "despesasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoDeDespesaDoDre"
+            }
+          },
+          "resultadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -44178,6 +44552,26 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "UnidadeNoDreDto": {
+        "required": [
+          "unidadeId",
+          "nome",
+          "atual"
+        ],
+        "type": "object",
+        "properties": {
+          "unidadeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "atual": {
+            "$ref": "#/components/schemas/PeriodoDoDreDto"
           }
         }
       },

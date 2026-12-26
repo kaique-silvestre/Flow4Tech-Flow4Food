@@ -37,6 +37,21 @@ const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) =
   ],
   resultadoCentavos: 2900,
   origem: ORIGEM_NOVA,
+  plano: {
+    receitaBrutaCentavos: 7600,
+    descontosCentavos: 0,
+    cortesiasCentavos: 0,
+    estornosCentavos: 1000,
+    taxasDeOperadoraCentavos: 300,
+    outrasDeducoesCentavos: 0,
+    deducoesCentavos: 1300,
+    receitaLiquidaCentavos: 6300,
+    cmvCentavos: 1000,
+    margemDeContribuicaoCentavos: 5300,
+    despesasCentavos: 2700,
+    grupos: [{ grupo: "Ocupação", totalCentavos: 2700, categorias: [] }],
+    resultadoCentavos: 2600,
+  },
   ...extra,
 });
 
@@ -48,6 +63,9 @@ const dre = (atual: Record<string, unknown> = {}, anterior: Record<string, unkno
     regimeDasDespesas: "caixa",
     atual: periodo("2026-12-09", "2026-12-09", atual),
     anterior: periodo("2026-12-08", "2026-12-08", { receitaLiquidaCentavos: 3000, ...anterior }),
+    anoAnterior: periodo("2025-12-09", "2025-12-09", { receitaLiquidaCentavos: 2000, ...anterior }),
+    unidades: [UNIDADE],
+    porUnidade: [],
   }) as unknown as Dre;
 
 const SEM_CUSTOS = {
@@ -72,6 +90,17 @@ const rede = (permissoes: string[], corpo: Dre | Response) => ({
   "GET /sessao/permissoes": json({ permissoes }),
   "GET /comandas": json([]),
   "GET /contas": json([]),
+  "GET /unidades": json([
+    { id: UNIDADE, nome: "Centro" },
+    { id: "0197e2e0-0000-7000-8000-0000000000a2", nome: "Praia" },
+  ]),
+  "GET /relatorios/dre/composicao": jsonDoContrato("get", "/relatorios/dre/composicao", 200, {
+    linha: "despesas:Ocupação",
+    totalCentavos: 2700,
+    itens: [
+      { unidadeId: UNIDADE, descricao: "Aluguel dezembro", detalhe: null, dia: "2026-12-09", valorCentavos: 2700 },
+    ],
+  }),
   "GET /relatorios/dre": corpo instanceof Response ? corpo : jsonDoContrato("get", "/relatorios/dre", 200, corpo),
 });
 
@@ -156,5 +185,35 @@ describe("DRE tab", () => {
       const pedidos = vi.mocked(fetch).mock.calls.map(([r]) => new URL((r as Request).url));
       expect(pedidos.some((u) => u.pathname === "/relatorios/dre" && u.searchParams.has("de"))).toBe(true);
     });
+  });
+
+  it("writes the regime, shows the year before and the plan, and drills a line down", async () => {
+    stubRede(rede([...DRE, "relatorio:ver-custos"], dre()));
+    await renderEm("/gestao/relatorios");
+    expect(await screen.findByRole("columnheader", { name: "Ano anterior" })).toBeVisible();
+    expect(screen.getByText(/Regime de competência\./)).toBeVisible();
+    await userEvent.setup().click(screen.getAllByRole("button", { name: "Ver detalhe" })[2] as HTMLElement);
+    expect(await screen.findByText("Aluguel dezembro")).toBeVisible();
+  });
+
+  it("changes the regime on the request and offers units only with the all-units right", async () => {
+    stubRede(rede([...DRE, "relatorio:ver-todas-unidades"], dre()));
+    await renderEm("/gestao/relatorios");
+    await screen.findByRole("region", { name: "Resumo do DRE" });
+    expect(await screen.findByRole("checkbox", { name: "Praia" })).toBeVisible();
+    await userEvent.setup().selectOptions(screen.getByLabelText("Regime"), "caixa");
+    await waitFor(() => {
+      const pedidos = vi.mocked(fetch).mock.calls.map(([r]) => new URL((r as Request).url));
+      expect(pedidos.some((u) => u.pathname === "/relatorios/dre" && u.searchParams.get("regime") === "caixa")).toBe(
+        true,
+      );
+    });
+  });
+
+  it("does not offer units without the all-units right", async () => {
+    stubRede(rede(DRE, dre()));
+    await renderEm("/gestao/relatorios");
+    await screen.findByRole("region", { name: "Resumo do DRE" });
+    expect(screen.queryByRole("checkbox", { name: "Praia" })).toBeNull();
   });
 });

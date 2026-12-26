@@ -840,6 +840,119 @@ public sealed class PostgresDespesasPagasStore : IDespesasPagasStore
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(l => new DespesaPaga(l.CategoriaId, l.Categoria, l.Total, l.Pagamentos))];
     }
+
+    public async Task<IReadOnlyList<DespesaAlocada>> LinhasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, bool competencia, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unitIds);
+        var unidades = unitIds.ToArray();
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = competencia
+            ? await context.Database.SqlQuery<LinhaDeDespesaRow>(
+                $"""
+                SELECT c.id AS "ContaId", c.unidade_id AS "Dono", k.id AS "CategoriaId", k.nome AS "Categoria", k.grupo AS "Grupo", c.descricao AS "Descricao",
+                       COALESCE(c.competencia, c.vence_em) AS "Data", c.valor_centavos AS "Valor"
+                FROM contas_pagar c
+                JOIN plano_contas k ON k.organizacao_id = c.organizacao_id AND k.id = c.categoria_id
+                WHERE c.situacao <> 'cancelada' AND COALESCE(c.competencia, c.vence_em) BETWEEN {de} AND {ate}
+                  AND (c.unidade_id = ANY({unidades}) OR EXISTS (SELECT 1 FROM contas_pagar_rateios r WHERE r.organizacao_id = c.organizacao_id AND r.conta_id = c.id AND r.unidade_id = ANY({unidades})))
+                ORDER BY COALESCE(c.competencia, c.vence_em), c.id
+                """).ToListAsync(cancellationToken)
+            : await context.Database.SqlQuery<LinhaDeDespesaRow>(
+                $"""
+                SELECT c.id AS "ContaId", c.unidade_id AS "Dono", k.id AS "CategoriaId", k.nome AS "Categoria", k.grupo AS "Grupo", c.descricao AS "Descricao", p.pago_em AS "Data", p.valor_centavos AS "Valor"
+                FROM contas_pagar_pagamentos p
+                JOIN contas_pagar c ON c.organizacao_id = p.organizacao_id AND c.id = p.conta_id
+                JOIN plano_contas k ON k.organizacao_id = c.organizacao_id AND k.id = c.categoria_id
+                WHERE p.pago_em BETWEEN {de} AND {ate}
+                  AND NOT EXISTS (SELECT 1 FROM contas_pagar_estornos e WHERE e.organizacao_id = p.organizacao_id AND e.pagamento_id = p.id)
+                  AND (c.unidade_id = ANY({unidades}) OR EXISTS (SELECT 1 FROM contas_pagar_rateios r WHERE r.organizacao_id = c.organizacao_id AND r.conta_id = c.id AND r.unidade_id = ANY({unidades})))
+                ORDER BY p.pago_em, p.id
+                """).ToListAsync(cancellationToken);
+        var contas = linhas.Select(l => l.ContaId).Distinct().ToArray();
+        var partilhas = contas.Length == 0
+            ? []
+            : (await context.Database.SqlQuery<PartilhaRow>(
+                $"""SELECT conta_id AS "ContaId", unidade_id AS "Unidade", percentual_bp AS "Bp" FROM contas_pagar_rateios WHERE conta_id = ANY({contas}) ORDER BY conta_id, ordem""").ToListAsync(cancellationToken))
+                .GroupBy(p => p.ContaId).ToDictionary(g => g.Key, g => g.ToList());
+        var saida = new List<DespesaAlocada>();
+        foreach (var l in linhas)
+        {
+            if (!partilhas.TryGetValue(l.ContaId, out var rateio))
+            {
+                saida.Add(new DespesaAlocada(l.Dono, l.ContaId, l.CategoriaId, l.Categoria, l.Grupo, l.Descricao, l.Data, l.Valor));
+                continue;
+            }
+
+            var valores = RateioDeConta.Ratear(l.Valor, [.. rateio.Select(r => r.Bp)])!;
+            for (var i = 0; i < rateio.Count; i++)
+            {
+                if (unidades.Contains(rateio[i].Unidade) && valores[i] > 0)
+                {
+                    saida.Add(new DespesaAlocada(rateio[i].Unidade, l.ContaId, l.CategoriaId, l.Categoria, l.Grupo, l.Descricao, l.Data, valores[i]));
+                }
+            }
+        }
+
+        return [.. saida.Where(x => unidades.Contains(x.UnidadeId))];
+    }
+
+    public async Task<IReadOnlyList<TaxaDeOperadora>> TaxasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unitIds);
+        var unidades = unitIds.ToArray();
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.SqlQuery<TaxaRow>(
+            $"""
+            SELECT unidade_id AS "Unidade", id AS "Id", COALESCE(operadora, '') AS "Operadora", COALESCE(metodo_nome, '') AS "Metodo", (criada_em AT TIME ZONE 'UTC')::date AS "Dia", taxa_centavos AS "Taxa"
+            FROM contas_receber
+            WHERE unidade_id = ANY({unidades}) AND origem = 'repasse' AND situacao <> 'cancelada' AND taxa_centavos > 0 AND (criada_em AT TIME ZONE 'UTC')::date BETWEEN {de} AND {ate}
+            ORDER BY criada_em, id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new TaxaDeOperadora(l.Unidade, l.Id, l.Operadora, l.Metodo, l.Dia, l.Taxa))];
+    }
+}
+
+internal sealed class LinhaDeDespesaRow
+{
+    public Guid ContaId { get; set; }
+
+    public Guid Dono { get; set; }
+
+    public Guid CategoriaId { get; set; }
+
+    public string Categoria { get; set; } = "";
+
+    public string Grupo { get; set; } = "";
+
+    public string Descricao { get; set; } = "";
+
+    public DateOnly Data { get; set; }
+
+    public long Valor { get; set; }
+}
+
+internal sealed class PartilhaRow
+{
+    public Guid ContaId { get; set; }
+
+    public Guid Unidade { get; set; }
+
+    public int Bp { get; set; }
+}
+
+internal sealed class TaxaRow
+{
+    public Guid Unidade { get; set; }
+
+    public Guid Id { get; set; }
+
+    public string Operadora { get; set; } = "";
+
+    public string Metodo { get; set; } = "";
+
+    public DateOnly Dia { get; set; }
+
+    public long Taxa { get; set; }
 }
 
 /// <summary>The financial accounts and their ledger on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>

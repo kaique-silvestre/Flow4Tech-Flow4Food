@@ -190,7 +190,22 @@ public sealed record DespesaPaga(Guid CategoriaId, string Categoria, long TotalC
 public interface IDespesasPagasStore
 {
     Task<IReadOnlyList<DespesaPaga>> PorCategoriaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The expense lines of the DRE by chart-of-accounts category (F4-0304), already split among the units by the bill's split (the remainder, in cents, to the first shares); only the shares of <paramref name="unitIds"/> come back.
+    /// Cash basis (<paramref name="competencia"/> false): one line per payment on the day paid, reversed payments out. Accrual: one line per bill that is not cancelled, on its accrual date (the bill's own, else the due date).
+    /// </summary>
+    Task<IReadOnlyList<DespesaAlocada>> LinhasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, bool competencia, CancellationToken cancellationToken);
+
+    /// <summary>The fees the card operators keep (F4-0301), one line per receivable of the units created in the period, by the day of the sale.</summary>
+    Task<IReadOnlyList<TaxaDeOperadora>> TaxasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
 }
+
+/// <summary>One expense line of the DRE after the split among units. <c>Grupo</c> is the fixed DRE group of the category.</summary>
+public sealed record DespesaAlocada(Guid UnidadeId, Guid ContaId, Guid CategoriaId, string Categoria, string Grupo, string Descricao, DateOnly Data, long ValorCentavos);
+
+/// <summary>The fee an operator kept on one receivable.</summary>
+public sealed record TaxaDeOperadora(Guid UnidadeId, Guid ContaReceberId, string Operadora, string Metodo, DateOnly Dia, long TaxaCentavos);
 
 /// <summary>Port: which bills an import created and their natural key (supplier + document + due date, normalized). Runs inside a unit of work.</summary>
 public interface IContasImportadasStore

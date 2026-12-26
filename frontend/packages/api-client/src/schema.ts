@@ -2852,6 +2852,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/dre/composicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getComposicaoDoDre"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/relatorios/reconstruir": {
         parameters: {
             query?: never;
@@ -6561,6 +6577,12 @@ export interface components {
             /** Format: int64 */
             variacaoDoLiquidoPontosBase: null | number | string;
         };
+        ComposicaoDaLinha: {
+            linha: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            itens: components["schemas"]["ItemDaComposicao"][];
+        };
         CompraAgendada: {
             /** Format: uuid */
             compraId: string;
@@ -7544,6 +7566,15 @@ export interface components {
             /** Format: int32 */
             pagamentos: number | string;
         };
+        DespesaDoDre: {
+            /** Format: uuid */
+            categoriaId: string;
+            categoria: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            /** Format: int32 */
+            pagamentos: number | string;
+        };
         DespesaDoDreDto: {
             /** Format: uuid */
             categoriaId: string;
@@ -7637,6 +7668,9 @@ export interface components {
             regimeDasDespesas: string;
             atual: components["schemas"]["PeriodoDoDreDto"];
             anterior: components["schemas"]["PeriodoDoDreDto"];
+            anoAnterior: components["schemas"]["PeriodoDoDreDto"];
+            unidades: string[];
+            porUnidade: components["schemas"]["UnidadeNoDreDto"][];
         };
         EditarClienteRequest: {
             nome: null | string;
@@ -8059,6 +8093,12 @@ export interface components {
             doDia: components["schemas"]["GarcomDoDashboard"][];
             topDoMes: components["schemas"]["GarcomDoDashboard"][];
         };
+        GrupoDeDespesaDoDre: {
+            grupo: string;
+            /** Format: int64 */
+            totalCentavos: number | string;
+            categorias: components["schemas"]["DespesaDoDre"][];
+        };
         GrupoDeOpcaoDto: {
             /** Format: uuid */
             id: string;
@@ -8360,6 +8400,16 @@ export interface components {
             disponivel: number | string;
             /** Format: double */
             limite: number | string;
+        };
+        ItemDaComposicao: {
+            /** Format: uuid */
+            unidadeId: string;
+            descricao: string;
+            detalhe: null | string;
+            /** Format: date */
+            dia: null | string;
+            /** Format: int64 */
+            valorCentavos: number | string;
         };
         ItemDaCompraDto: {
             /** Format: int32 */
@@ -9594,6 +9644,7 @@ export interface components {
             /** Format: int64 */
             resultadoCentavos: null | number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
+            plano: components["schemas"]["PlanoDoDre"];
         };
         PeriodoLongo: {
             /** Format: date */
@@ -9675,6 +9726,33 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        PlanoDoDre: {
+            /** Format: int64 */
+            receitaBrutaCentavos: number | string;
+            /** Format: int64 */
+            descontosCentavos: number | string;
+            /** Format: int64 */
+            cortesiasCentavos: number | string;
+            /** Format: int64 */
+            estornosCentavos: number | string;
+            /** Format: int64 */
+            taxasDeOperadoraCentavos: number | string;
+            /** Format: int64 */
+            outrasDeducoesCentavos: number | string;
+            /** Format: int64 */
+            deducoesCentavos: number | string;
+            /** Format: int64 */
+            receitaLiquidaCentavos: number | string;
+            /** Format: int64 */
+            cmvCentavos: null | number | string;
+            /** Format: int64 */
+            margemDeContribuicaoCentavos: null | number | string;
+            /** Format: int64 */
+            despesasCentavos: number | string;
+            grupos: components["schemas"]["GrupoDeDespesaDoDre"][];
+            /** Format: int64 */
+            resultadoCentavos: null | number | string;
         };
         PlanoRecusaResponse: {
             codigo: string;
@@ -10695,6 +10773,12 @@ export interface components {
             receitaLiquidaCentavos: number | string;
             /** Format: int64 */
             ticketMedioCentavos: null | number | string;
+        };
+        UnidadeNoDreDto: {
+            /** Format: uuid */
+            unidadeId: string;
+            nome: string;
+            atual: components["schemas"]["PeriodoDoDreDto"];
         };
         UnidadeRecusadaResponse: {
             codigo: string;
@@ -21643,6 +21727,8 @@ export interface operations {
             query?: {
                 de?: string;
                 ate?: string;
+                regime?: string;
+                unidades?: string[];
             };
             header?: never;
             path?: never;
@@ -21657,6 +21743,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DreDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getComposicaoDoDre: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                regime?: string;
+                unidades?: string[];
+                linha?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComposicaoDaLinha"];
                 };
             };
             /** @description Bad Request */

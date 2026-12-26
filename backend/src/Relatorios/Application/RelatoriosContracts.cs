@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
@@ -169,18 +170,58 @@ public sealed record TotaisDeCortesias(int Linhas, long ValorDeTabelaCentavos);
 public sealed record TotaisDePerdas(int Linhas, long ValorCentavos);
 
 /// <summary>Revenue of a period from the read model: <c>BrutaCentavos</c> is the total of the comandas closed on those days (accrual), <c>EstornosCentavos</c> what the refunds that HAPPENED on those days took back.</summary>
-public sealed record ReceitaDoPeriodo(long BrutaCentavos, int ComandasFechadas, long EstornosCentavos);
+public sealed record ReceitaDoPeriodo(long BrutaCentavos, int ComandasFechadas, long EstornosCentavos, long DescontosCentavos = 0);
 
 /// <summary>One category of expense paid. Expenses are on a CASH basis.</summary>
 public sealed record DespesaDoDre(Guid CategoriaId, string Categoria, long TotalCentavos, int Pagamentos);
 
-/// <summary>One period of the DRE. <c>CmvCentavos</c>, <c>LucroBrutoCentavos</c> and <c>ResultadoCentavos</c> are costs-derived and null without <c>relatorio:ver-custos</c>; the last two are also null while the cost is incomplete.</summary>
-public sealed record PeriodoDoDre(DateOnly De, DateOnly Ate, long ReceitaBrutaCentavos, long EstornosCentavos, long ReceitaLiquidaCentavos, int ComandasFechadas, long? CmvCentavos, bool? CustoCompleto, long? LucroBrutoCentavos, long DespesasCentavos, IReadOnlyList<DespesaDoDre> Despesas, long? ResultadoCentavos, OrigemDoPeriodo Origem);
+/// <summary>The expenses of one fixed DRE group of the chart of accounts, with the categories that make it up.</summary>
+public sealed record GrupoDeDespesaDoDre(string Grupo, long TotalCentavos, IReadOnlyList<DespesaDoDre> Categorias);
 
-/// <summary>The DRE of the active unit. <c>RegimeDaReceita</c> is <c>competencia</c> (comandas closed in the period, CMV at the cost frozen at the sale), <c>RegimeDasDespesas</c> is <c>caixa</c> (paid in the period). <c>Anterior</c> is the period of the same length just before.</summary>
-public sealed record DreGerencial(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDre Atual, PeriodoDoDre Anterior);
+/// <summary>
+/// The DRE by the chart of accounts (F4-0304), in cents. <c>ReceitaBrutaCentavos</c> is the sale at table price (what the comandas charged plus the discounts and the courtesies given); the deductions are discounts, courtesies, refunds,
+/// operator fees and the expense group <c>deducoes</c>; <c>ReceitaLiquidaCentavos = ReceitaBrutaCentavos - DeducoesCentavos</c>. The cost lines (<c>CmvCentavos</c>, <c>MargemDeContribuicaoCentavos</c>, <c>ResultadoCentavos</c>) are null without
+/// <c>relatorio:ver-custos</c> and, for the last two, while the cost is incomplete. <c>Grupos</c> are the expense groups other than the frozen cost (<c>cmv</c>) and the deductions; their sum is <c>DespesasCentavos</c>.
+/// </summary>
+public sealed record PlanoDoDre(
+    long ReceitaBrutaCentavos,
+    long DescontosCentavos,
+    long CortesiasCentavos,
+    long EstornosCentavos,
+    long TaxasDeOperadoraCentavos,
+    long OutrasDeducoesCentavos,
+    long DeducoesCentavos,
+    long ReceitaLiquidaCentavos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? CmvCentavos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MargemDeContribuicaoCentavos,
+    long DespesasCentavos,
+    IReadOnlyList<GrupoDeDespesaDoDre> Grupos,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? ResultadoCentavos);
+
+/// <summary>One period of the DRE. <c>CmvCentavos</c>, <c>LucroBrutoCentavos</c> and <c>ResultadoCentavos</c> are costs-derived and null without <c>relatorio:ver-custos</c>; the last two are also null while the cost is incomplete. <c>Plano</c> is the same period by the chart of accounts.</summary>
+public sealed record PeriodoDoDre(DateOnly De, DateOnly Ate, long ReceitaBrutaCentavos, long EstornosCentavos, long ReceitaLiquidaCentavos, int ComandasFechadas, long? CmvCentavos, bool? CustoCompleto, long? LucroBrutoCentavos, long DespesasCentavos, IReadOnlyList<DespesaDoDre> Despesas, long? ResultadoCentavos, OrigemDoPeriodo Origem, PlanoDoDre Plano);
+
+/// <summary>One unit of a multi-unit DRE, side by side.</summary>
+public sealed record UnidadeNoDre(Guid UnidadeId, string Nome, PeriodoDoDre Atual);
+
+/// <summary>What the DRE asks besides the period: the expense regime (<c>caixa</c> by default, or <c>competencia</c>) and the units (none: the session's unit). Anything beyond the session's unit needs <c>relatorio:ver-todas-unidades</c>.</summary>
+public sealed record ConsultaDoDre(string? Regime, IReadOnlyList<Guid>? Unidades);
+
+/// <summary>
+/// The DRE. <c>RegimeDaReceita</c> is <c>competencia</c> (comandas closed in the period, CMV at the cost frozen at the sale); <c>RegimeDasDespesas</c> is <c>caixa</c> (paid in the period) or <c>competencia</c> (the bill's accrual date).
+/// <c>Atual</c> is the consolidation of <c>Unidades</c>; <c>Anterior</c> the period of the same length right before; <c>AnoAnterior</c> the same dates a year before. <c>PorUnidade</c> has one entry per unit when there is more than one.
+/// </summary>
+public sealed record DreGerencial(Guid UnidadeId, string RegimeDaReceita, string RegimeDasDespesas, PeriodoDoDre Atual, PeriodoDoDre Anterior, PeriodoDoDre AnoAnterior, IReadOnlyList<Guid> Unidades, IReadOnlyList<UnidadeNoDre> PorUnidade);
 
 public sealed record RespostaDoDre(ResultadoDoRelatorio Resultado, DreGerencial? Dre = null);
+
+/// <summary>One entry that makes up a DRE line: an expense line, a fee of an operator, a product's cost.</summary>
+public sealed record ItemDaComposicao(Guid UnidadeId, string Descricao, string? Detalhe, DateOnly? Dia, long ValorCentavos);
+
+/// <summary>What a DRE line is made of. <c>Linha</c> is <c>despesas:&lt;grupo&gt;</c>, <c>taxas-de-operadora</c> or <c>cmv</c>; the items add up to <c>TotalCentavos</c>, the value the line shows.</summary>
+public sealed record ComposicaoDaLinha(string Linha, long TotalCentavos, IReadOnlyList<ItemDaComposicao> Itens);
+
+public sealed record RespostaDaComposicao(ResultadoDoRelatorio Resultado, ComposicaoDaLinha? Composicao = null);
 
 /// <summary>Port: the read model of the current organization. Runs inside a unit of work; RLS filters, nothing here names the organization. Reads touch ONLY the read-model tables.</summary>
 public interface IRelatoriosStore

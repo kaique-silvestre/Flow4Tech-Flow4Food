@@ -27,6 +27,9 @@ const dre = (atual = periodo(), anterior = periodo({ receitaLiquidaCentavos: 300
   regimeDasDespesas: "caixa",
   atual,
   anterior,
+  anoAnterior: anterior,
+  unidades: [],
+  porUnidade: [],
 });
 
 /** The server leaves cost fields out for a caller without the right to see costs. */

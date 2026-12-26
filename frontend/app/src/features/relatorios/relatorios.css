@@ -428,3 +428,17 @@
 .relatorios-exportar-vendas .f4-notice {
   flex-basis: 100%;
 }
+
+.relatorios-unidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.relatorios-unidades legend {
+  padding: 0;
+  margin-bottom: var(--f4-space-2);
+}
