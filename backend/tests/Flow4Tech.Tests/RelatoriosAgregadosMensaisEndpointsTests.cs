@@ -74,7 +74,7 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
-    public async Task A_year_through_the_monthly_aggregates_is_the_sum_of_the_days_and_only_who_asked_reads_it()
+    public async Task R10_RelatoriosLongos_A_year_through_the_monthly_aggregates_is_the_sum_of_the_days_and_only_who_asked_reads_it()
     {
         await using var api = new Api(_appConnection, "1");
         using var client = api.CreateClient();

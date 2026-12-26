@@ -33,7 +33,7 @@ Modular monolith. .NET backend, two React front apps (`app`, `control`) plus a s
 - config (variáveis de ambiente), backup (produção NÃO tem backup de banco; faça `pg_dump` manual antes de mudança arriscada) e deploy (Railway/Vercel): `docs/agents/project.md`, seção "Config, backup e deploy".
 
 ## Detalhe sob demanda (docs/agents/)
-Leia o arquivo ANTES de mexer na área; a raiz guarda só o que vale para todo agente. Detalhe novo de módulo ou gate vai para o arquivo do tema (ou um novo em `docs/agents/`), nunca como bloco novo aqui: `ClaudeMdSizeTests` limita esta raiz.
+Leia o arquivo ANTES de mexer na área. Detalhe novo vai para o arquivo do tema, nunca aqui: `ClaudeMdSizeTests` limita esta raiz.
 - **Autorização, permissões de rota, perfis** (`DecidirAsync`, `.RequirePermission`, `GrantGuard`, unidade de trabalho com teto): `docs/agents/autorizacao.md`
 - **Dados e isolamento por organização** (migrações SQL, RLS, `TenantDatabase`, EF Core, outbox): `docs/agents/dados-e-tenant.md`
 - **Auditoria** (`IAuditLog`, cadeia de hash, `SensitiveData`, log técnico): `docs/agents/auditoria.md`
@@ -42,6 +42,7 @@ Leia o arquivo ANTES de mexer na área; a raiz guarda só o que vale para todo a
 - **Configurações em camadas** (`[SettingsCatalog]`, `ISettings`): `docs/agents/configuracoes.md`
 - **Control Tower, administradores da plataforma, `/control`** (módulo `Plataforma`, papel `flow4tech_plataforma`, trilha própria, assinatura, cobrança, impersonação): `docs/agents/plataforma.md`
 - **Salão** (comandas, caixa, cardápio, mesas, pagamentos, front `/salao`): `docs/agents/salao.md`
+- **Financeiro, avisos, relatórios longos, pacote do contador**: `docs/agents/financeiro.md`
 - **CI e testes** (cada job, FsCheck, Stryker, axe, orçamento de bundle, cobertura): `docs/agents/ci-gates.md`
 - Comandos do dia a dia, seed e2e: `docs/agents/project.md`; tracker: `docs/agents/issue-tracker.md`.
 

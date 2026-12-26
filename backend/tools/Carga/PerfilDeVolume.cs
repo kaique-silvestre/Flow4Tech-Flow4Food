@@ -10,7 +10,7 @@ internal sealed record OrganizacaoDeVolume(int Indice, string Nome, int Comandas
 internal sealed record PerfilDeVolume(string Nome, int Semente, DateOnly UltimoDia, int Dias, IReadOnlyList<OrganizacaoDeVolume> Organizacoes)
 {
     /// <summary>Raised when the data changes shape for the same seed: the report records it, so two measurements are only compared when it matches.</summary>
-    public const int VersaoDoGerador = 1;
+    public const int VersaoDoGerador = 2;
 
     public static PerfilDeVolume Completo(DateOnly ultimoDia, int semente = 20260101) => new(
         "completo",

@@ -63,7 +63,7 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
-    public async Task The_package_of_a_known_month_lists_its_files_and_every_total_equals_the_reports_with_the_index_hashes_and_the_original_XML()
+    public async Task R10_PacoteDoContador_The_package_of_a_known_month_lists_its_files_and_every_total_equals_the_reports_with_the_index_hashes_and_the_original_XML()
     {
         await using var api = new Api(_appConnection, "1", frio: true);
         using var client = api.CreateClient();

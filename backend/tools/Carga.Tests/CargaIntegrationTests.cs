@@ -60,7 +60,13 @@ public sealed class CargaIntegrationTests(PostgresFixture postgres) : IDisposabl
         Assert.True(comandasA > 5 * 10);
         Assert.True(comandasB > 0 && comandasB < comandasA);
         Assert.Equal(0, await ContarAsync(db, orgA, "SELECT count(*) FROM outbox_eventos WHERE processado_em IS NULL"));
+        var repassesA = await ContarAsync(db, orgA, "SELECT count(*) FROM contas_receber");
+        var lancamentosA = await ContarAsync(db, orgA, "SELECT count(*) FROM lancamentos_financeiros");
+        Assert.True(repassesA > 0);
+        Assert.Equal(repassesA, await ContarAsync(db, orgA, "SELECT count(*) FROM pagamentos WHERE metodo IN ('credito', 'debito')"));
+        Assert.True(lancamentosA > 0);
         Assert.Equal(0, await CargaMain.ExecutarAsync(Configuracao(db)));
+        Assert.Equal((repassesA, lancamentosA), (await ContarAsync(db, orgA, "SELECT count(*) FROM contas_receber"), await ContarAsync(db, orgA, "SELECT count(*) FROM lancamentos_financeiros")));
         Assert.Equal(comandasA, await ContarAsync(db, orgA, "SELECT count(*) FROM comandas"));
         Assert.Equal(eventosA, await ContarAsync(db, orgA, "SELECT count(*) FROM outbox_eventos"));
         Assert.True(File.Exists(Path.Combine(_saida, "carga-volume.json")));

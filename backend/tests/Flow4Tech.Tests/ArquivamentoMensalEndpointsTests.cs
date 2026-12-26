@@ -114,7 +114,7 @@ public sealed partial class ComandasEndpointsTests
     private static readonly byte[] ChaveMestraDeTeste = [.. Enumerable.Range(1, 32).Select(i => (byte)i)];
 
     [Fact]
-    public async Task Archiving_a_month_removes_only_that_organization_and_month_answers_the_same_refuses_a_tampered_file_and_spares_a_late_sale()
+    public async Task R10_CamadaFria_Archiving_a_month_removes_only_that_organization_and_month_answers_the_same_refuses_a_tampered_file_and_spares_a_late_sale()
     {
         var pasta = Path.Combine(Path.GetTempPath(), "arquivo-" + Guid.NewGuid().ToString("N"));
         try

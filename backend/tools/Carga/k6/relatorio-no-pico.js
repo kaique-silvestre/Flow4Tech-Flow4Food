@@ -16,17 +16,22 @@ const LONGO = `de=${diasAtras(ULTIMO, volume.dias - 1)}&ate=${ULTIMO}`;
 const DIA = `de=${ULTIMO}&ate=${ULTIMO}`;
 
 const RELATORIOS = [
-  ['relatorio-do-dia', `/relatorios/vendas-do-dia?${DIA}`],
+  ['relatorio-do-dia', `/relatorios/vendas-do-dia?dia=${ULTIMO}`],
   ['relatorio-do-dia', `/relatorios/vendas-por-produto?${DIA}&ordem=receita&limite=50`],
   ['relatorio-do-dia', '/relatorios/dashboard'],
-  ['relatorio-longo', `/relatorios/vendas-do-dia?${LONGO}`],
   ['relatorio-longo', `/relatorios/vendas-por-produto?${LONGO}&ordem=quantidade&limite=200`],
   ['relatorio-longo', `/relatorios/vendas-por-garcom?${LONGO}`],
   ['relatorio-longo', `/relatorios/pico-de-vendas?${LONGO}`],
   ['relatorio-longo', `/relatorios/cmv-por-produto?${LONGO}`],
   ['relatorio-longo', `/relatorios/fechamento-de-caixa?${LONGO}`],
   ['relatorio-longo', `/relatorios/dre?${LONGO}`],
-  ['relatorio-longo', `/relatorios/historico-de-comandas?${DIA}`],
+  ['relatorio-do-dia', `/relatorios/historico-de-comandas?${DIA}`],
+  // S-10 exit criterion (F4-0321): the income statement, theoretical cost and cash flow of 12 months and of the day.
+  ['relatorio-do-dia', `/relatorios/dre?${DIA}`],
+  ['relatorio-do-dia', `/financeiro/fluxo-de-caixa?${DIA}`],
+  ['relatorio-longo', `/relatorios/dre?${LONGO}&regime=competencia`],
+  ['relatorio-longo', `/relatorios/engenharia-de-cardapio?${LONGO}`],
+  ['relatorio-longo', `/financeiro/fluxo-de-caixa?${LONGO}&agrupar=mes`],
 ];
 
 export const options = {

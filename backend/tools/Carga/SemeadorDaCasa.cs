@@ -90,7 +90,7 @@ internal sealed class SemeadorDaCasa(BancoDeCarga banco, string senha) : IAsyncD
             [.. Enumerable.Range(0, casa.Caixas).Select(n => Usuario("caixa", n))]);
     }
 
-    private IServiceProvider Servicos(string appUrl) => (_hospede ??= HospedeDaApi.Criar(appUrl)).Servicos;
+    internal IServiceProvider Servicos(string appUrl) => (_hospede ??= HospedeDaApi.Criar(appUrl)).Servicos;
 
     private async Task<Dictionary<string, Guid>> ContasAsync(Guid org, Guid unidade)
     {
@@ -214,7 +214,7 @@ internal sealed class SemeadorDaCasa(BancoDeCarga banco, string senha) : IAsyncD
         _ = dono;
     }
 
-    private sealed class PedidoDeSemente(Guid usuario, OrganizationContext organizacao) : IRequestContext
+    internal sealed class PedidoDeSemente(Guid usuario, OrganizationContext organizacao) : IRequestContext
     {
         public Guid UserId => usuario;
 

@@ -119,3 +119,9 @@ Detalhe de referência, lido sob demanda a partir do índice em `CLAUDE.md`. Spe
 
 ## Critério de saída de R9 (F4-0289)
 Testes cujo nome começa por `R9_` (filtro: `dotnet test --filter "FullyQualifiedName~.R9_"`): `R9_Estado_*` (cada estado bloqueia e libera conforme a tabela: `AssinaturaRulesTests`, `OrganizacoesDoControlAssinaturasEndpointsTests`, `OrganizacoesDoControlCobrancaEndpointsTests`), `R9_Impersonacao_*` (`ImpersonacaoRulesTests`, `ImpersonacaoEndpointsTests`) e `R9_Emergencia_*` (botões da zona de emergência: `PlataformaOperacaoEndpointsTests`, e a chave global em `ImpersonacaoEndpointsTests`). Renomear um deles exige manter o prefixo.
+
+## Prazos de retenção (F4-0317, ADR-036)
+- Prazo quente efetivo de uma organização = o do plano (`plataforma_planos_retencao`, vazio = global) sobre o grupo `retencao.*` dos parâmetros globais. Telas: grupo Retenção na aba Plataforma dos Parâmetros, botão "Quente (meses)" na lista de planos e bloco "Retenção efetiva" na aba Plano da ficha da organização.
+- Rotas: `GET /control/api/planos/{id}/retencao` (`cobranca:ver`), `PUT` na mesma rota (`plano:gerenciar`, com motivo) e `GET /control/api/organizacoes/{id}/retencao` (`plataforma:ver`).
+- O aviso `arquivamento-proximo` sai uma vez por mês a arquivar, 15 dias antes, para quem tem `notificacao:destinatarios-definir`.
+- Exclusão definitiva: `RegrasDeRetencao.ExclusaoDefinitivaLigada = false`, constante, sem parâmetro nem rota. Ligar exige decisão do dono e código novo.

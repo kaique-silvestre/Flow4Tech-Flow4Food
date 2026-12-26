@@ -98,11 +98,22 @@ internal static class CargaMain
             totais.Add(await EsperadoOuEscreverAsync(escritor, contexto, escrever));
         }
 
+        var financeiro = new HistoricoFinanceiro(banco);
+        if (escrever)
+        {
+            foreach (var (casa, _) in casas)
+            {
+                await financeiro.EscreverAsync(perfil, casa, semeador.Servicos(appUrl));
+                Console.WriteLine($"  {casa.Catalogo.Casa.Nome}: financeiro e meses fechados ({relogio.Elapsed.TotalSeconds:F0}s)");
+            }
+        }
+
         var verificador = new Verificador(banco);
         var verificacoes = new List<Verificacao>();
         for (var i = 0; i < casas.Count; i++)
         {
             verificacoes.AddRange(await verificador.VerificarAsync(casas[i].Contexto, totais[i]));
+            verificacoes.AddRange(await financeiro.VerificarAsync(perfil, casas[i].Casa));
             if (api is not null)
             {
                 verificacoes.AddRange(await verificador.ReconstruirEComparar(casas[i].Casa, api, senha));
