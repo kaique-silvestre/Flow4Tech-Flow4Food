@@ -13,6 +13,11 @@ comanda.janela-desfazer-segundos|Inteiro|SomenteSistema|8
 comissao.abater-descontos|Booleano|OrganizacaoEUnidade|true
 comissao.incluir-taxa-servico|Booleano|OrganizacaoEUnidade|false
 comissao.percentual|Numero|OrganizacaoEUnidade|0
+cozinha.confirmacao-impressao-segundos|Inteiro|OrganizacaoEUnidade|60
+cozinha.etapas|Texto|OrganizacaoEUnidade|completa
+cozinha.fila-de-preparo|Booleano|OrganizacaoEUnidade|false
+cozinha.impressao|Texto|OrganizacaoEUnidade|nao
+cozinha.tempo-alvo-minutos|Inteiro|OrganizacaoEUnidade|15
 dia-operacional.estender-hoje|Texto|OrganizacaoEUnidade|-
 dia-operacional.excecoes|Texto|OrganizacaoEUnidade|-
 dia-operacional.fuso|Texto|OrganizacaoEUnidade|America/Sao_Paulo

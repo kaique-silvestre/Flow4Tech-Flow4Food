@@ -13,6 +13,9 @@ internal static class IsolamentoRegistroCorpos
     /// <summary>The first day of the month before: started everywhere, also while the first hours of a month in UTC are still the last day of the previous one on the clock of the unit.</summary>
     internal static string MesPassado => DateTime.UtcNow.AddMonths(-1).ToString("yyyy-MM-01", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>One station, in the list and as the default: the same id in both, also when the seed gives none.</summary>
+    private static object SoEsta(Guid? praca) => new { pracaIds = new[] { praca }, pracaPadraoId = praca };
+
     private static object Importacao(string operationId, Func<string, string?> s, string marcador)
     {
         var caminho = operationId switch
@@ -138,6 +141,9 @@ internal static class IsolamentoRegistroCorpos
                 itens = new[] { new { linha = 1, insumoId = (Guid?)Id("insumo"), quantidade = (decimal?)1m } },
                 compraId = foco == "compra" ? Id("compra") : null,
             },
+            "definirPracasDaUnidade" => SoEsta(Id("praca")),
+            "alterarPraca" => new { nome = "B-Cozinha", ordem = 1, ativa = true },
+            "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
             "criarReserva" => new { nome = "B-Reserva", telefone = Telefone("11999990000", marcador), pessoas = 2, horario = DateTime.UtcNow.AddDays(1).ToString("O", System.Globalization.CultureInfo.InvariantCulture), mesaId = Id("mesa"), observacao = "B-obs" },
             "criarPromocao" => new { nome = "B-Promo", tipo = "percentual", percentual = 10m, todasAsUnidades = true, ativo = true, produtos = new[] { new { produtoId = Id("produto") } } },
             "abrirComanda" => new { id = Id("chave:id"), identificacao = (string?)null, mesaId = Id("mesa"), pessoas = 1 },
@@ -242,6 +248,10 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             _ids["mesa"] = mesaCriada.ToString("D");
         }
 
+        if (await Criar(HttpMethod.Post, "/cozinha/pracas", new { nome = "B-Cozinha" }) is { } praca)
+        {
+            _ids["praca"] = praca.ToString("D");
+        }
 
         // A table and an area of their own for definirAreaDaMesa: the generated calls of the other table and area routes deactivate or move the default ones.
         var areaLivre = await Criar(HttpMethod.Post, "/mesas/areas", new { nome = "B-Salao" });

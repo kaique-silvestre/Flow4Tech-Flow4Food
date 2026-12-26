@@ -61,7 +61,7 @@ export function CardapioPage() {
     if (r.ok) {
       const novo = paraProdutoGestao(r.data);
       await atualizar((d) => ({ ...d, produtos: comItem(d.produtos, novo) }));
-      return { ok: true };
+      return { ok: true, id: novo.id };
     }
 
     if (r.codigo === "em-uso") {

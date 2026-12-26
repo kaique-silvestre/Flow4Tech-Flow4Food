@@ -3668,6 +3668,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cozinha/pracas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPracas"];
+        put?: never;
+        post: operations["criarPraca"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/pracas/{pracaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarPraca"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/pracas-da-unidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirPracasDaUnidade"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/destinos/produtos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDestinoDePreparoDeProduto"];
+        put: operations["definirDestinoDePreparoDeProduto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/destinos/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDestinoDePreparoDeCategoria"];
+        put: operations["definirDestinoDePreparoDeCategoria"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -5911,6 +5991,12 @@ export interface components {
             nome: null | string;
             ativo: boolean;
         };
+        AlterarPracaRequest: {
+            nome: null | string;
+            /** Format: int32 */
+            ordem: number | string;
+            ativa: boolean;
+        };
         AlterarProdutoRequest: {
             codigo: null | string;
             nome: null | string;
@@ -7428,6 +7514,9 @@ export interface components {
             /** Format: int64 */
             valorDasPerdasCentavos: null | number | string;
         };
+        CozinhaErro: {
+            codigo: string;
+        };
         CredencialEmitidaResponse: {
             /** Format: uuid */
             id: null | string;
@@ -7526,6 +7615,9 @@ export interface components {
             primeiraUnidade: null | string;
             donoEmail: null | string;
             donoNome: null | string;
+        };
+        CriarPracaRequest: {
+            nome: null | string;
         };
         CriarProdutoRequest: {
             codigo: null | string;
@@ -7648,6 +7740,11 @@ export interface components {
             tipo: string;
             perfis: components["schemas"]["AjusteDeDestinatarioDto"][];
         };
+        DefinirDestinoRequest: {
+            modo: null | string;
+            /** Format: uuid */
+            pracaId: null | string;
+        };
         DefinirDonoRequest: {
             dono: boolean;
             motivo: null | string;
@@ -7686,6 +7783,11 @@ export interface components {
             /** Format: int32 */
             minutosMaximos: null | number | string;
             motivoObrigatorio: null | boolean;
+        };
+        DefinirPracasDaUnidadeRequest: {
+            pracaIds: null | string[];
+            /** Format: uuid */
+            pracaPadraoId: null | string;
         };
         DefinirPrazoDeFiadoRequest: {
             /** Format: int32 */
@@ -7783,6 +7885,14 @@ export interface components {
         DestinatariosDoResumo: {
             secoes: string[];
             destinatarios: components["schemas"]["DestinatarioComNome"][];
+        };
+        DestinoDePreparoDto: {
+            modo: string;
+            /** Format: uuid */
+            pracaId: null | string;
+            herdadoModo: string;
+            /** Format: uuid */
+            herdadoPracaId: null | string;
         };
         DetalheDaContaAPagarDto: {
             conta: components["schemas"]["ContaAPagarDto"];
@@ -10093,6 +10203,16 @@ export interface components {
             comandas: number | string;
             /** Format: int64 */
             totalCentavos: number | string;
+        };
+        PracaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int32 */
+            ordem: number | string;
+            ativa: boolean;
+            naUnidade: boolean;
+            padrao: boolean;
         };
         PrecoPagoDto: {
             /** Format: int64 */
@@ -25307,6 +25427,423 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    listPracas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracaDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarPraca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarPracaRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    alterarPraca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pracaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlterarPracaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    definirPracasDaUnidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirPracasDaUnidadeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    getDestinoDePreparoDeProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoDePreparoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    definirDestinoDePreparoDeProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirDestinoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoDePreparoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    getDestinoDePreparoDeCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoDePreparoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    definirDestinoDePreparoDeCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirDestinoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinoDePreparoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
                 };
             };
         };

@@ -86,6 +86,8 @@ internal static class Recursos
         ["rodada"] = "rodada",
         ["mesa"] = "mesa",
         ["area"] = "area",
+        ["praca"] = "praca",
+        ["pracaPadrao"] = "praca",
         ["reserva"] = "reserva",
         ["metodo"] = "metodo",
         ["cliente"] = "cliente",
@@ -506,7 +508,7 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, string> SemIdentificador = Agrupar(
         ("Age so sobre a conta (ou a impersonacao) da propria sessao: sem identificador de recurso, nada de B a tentar.", ["trocarSenha", "iniciarVinculoGoogle", "desvincularGoogle", "impersonacaoEncerrar", "gerarAssinaturaIcal", "revogarAssinaturaIcal"]),
         ("Grava a configuracao da organizacao da sessao (agenda ou comissao padrao): o corpo nao nomeia registro existente; o que grava e do chamador e o snapshot de B prova que nada de B muda.", ["salvarAgendaSemana", "salvarAgendaExcecoes", "estenderAgendaHoje", "alterarComissao"]),
-        ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "criarContaFinanceira", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
+        ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "criarContaFinanceira", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarPraca", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
         ("Pede de volta um mes arquivado da organizacao da sessao: o corpo traz so o mes (AAAA-MM), nunca um registro; so vale para mes arquivado da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests (o pedido de outra organizacao recebe 409 mes-nao-arquivado).", ["pedirRestauracaoDeArquivo"]),

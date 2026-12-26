@@ -1,9 +1,12 @@
 using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Comandas.Application;
+using Flow4Tech.Cozinha.Application;
+using Flow4Tech.Cozinha.Domain;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Authorization;
+using Flow4Tech.Organizacao.Application;
 using Flow4Tech.Permissoes.Application;
 using Flow4Tech.Permissoes.Domain;
 using Microsoft.AspNetCore.Hosting;
@@ -115,6 +118,16 @@ internal static class SeedMain
             var produto = await cardapio.CriarProdutoAsync(requestA, new NovoProduto(codigo, nome, preco, categoria, true));
             Expect(produto.Produto is not null, $"product {codigo}");
         }
+
+        // The kitchen of the demo (F4-0324): the queue on, the kitchen as the default station and the drinks at the bar.
+        var pracas = services.GetRequiredService<GestaoDePracas>();
+        var cozinha = await pracas.CriarAsync(requestA, "Cozinha");
+        var bar = await pracas.CriarAsync(requestA, "Bar");
+        Expect(cozinha.Resultado == ResultadoDePraca.Ok && bar.Resultado == ResultadoDePraca.Ok, "stations");
+        var doBar = await pracas.DefinirDestinoAsync(requestA, new AlvoDoDestino(bebidas.Categoria!.Id, true), new DestinoDefinido(bar.Praca!.Praca.Id));
+        Expect(doBar.Resultado == ResultadoDePraca.Ok, "drinks at the bar");
+        var fila = new AlterarConfiguracao(CozinhaSettings.FilaDePreparo.Key, CamadaDeEscrita.Unidade, "true", null, null, null);
+        Expect(await services.GetRequiredService<Configuracoes>().AlterarAsync(requestA, fila) == ResultadoConfiguracao.Ok, "kitchen queue");
 
         // Two areas for the table map (F4-0055): tables 1 to 3 in the "Salão", 4 to 6 in the "Varanda".
         var salao = await areas.CriarAsync(requestA, "Salão");

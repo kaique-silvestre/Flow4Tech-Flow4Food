@@ -8,7 +8,7 @@ export class Recusado extends Error {}
 export const SEM_PERMISSAO = "Você não tem permissão para isso.";
 
 /** The answer of one change: done, or the sentence to show (never a reason for a refusal by right). */
-export type Resultado = { ok: true } | Falha;
+export type Resultado = { ok: true; id: string } | Falha;
 type Falha = { ok: false; mensagem: string; status: number; codigo: string };
 
 /** One write. A refusal comes back with the server's status and code (0 = it never got there) and the general sentence for it. */

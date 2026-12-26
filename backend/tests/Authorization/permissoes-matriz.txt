@@ -96,6 +96,7 @@ conta-receber:criar                   -                  -                  -   
 conta-receber:ver                     -                  -                  A                  -                  A                  A                  -
 conta:gerir-google                    A                  A                  A                  A                  A                  A                  A
 convite:aceitar                       -                  -                  -                  -                  -                  A                  -
+cozinha:configurar-pracas             -                  -                  A                  -                  -                  A                  -
 dashboard:configurar                  -                  -                  -                  -                  -                  A                  -
 dashboard:ver                         -                  -                  A                  -                  A                  A                  -
 equipe:gerenciar                      -                  -                  A                  -                  -                  A                  -

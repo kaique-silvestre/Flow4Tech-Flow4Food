@@ -12,10 +12,10 @@
 
 **Migrações reservadas:** 0710..0719
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Resolução da praça por regra pura (FsCheck: todo produto resolve para uma praça ativa da unidade ou para "não passa")
-- [ ] Rotas de praça e destino: permitido, negado, outra organização; RLS nas tabelas novas
-- [ ] Opções aparecem nas configurações em camadas com trava e histórico
-- [ ] Permissão nova nos catálogos, rótulos, perfis modelo, `PermissoesDoUsuarioEndpoints` e expressão de `PagamentosEndpointsTests`
-- [ ] Prefixo `/cozinha` no proxy (Vite, Vercel, dois Caddyfiles) e rotas no `IsolamentoPorContrato`
+- [x] Resolução da praça por regra pura (FsCheck: todo produto resolve para uma praça ativa da unidade ou para "não passa")
+- [x] Rotas de praça e destino: permitido, negado, outra organização; RLS nas tabelas novas
+- [x] Opções aparecem nas configurações em camadas com trava e histórico
+- [x] Permissão nova nos catálogos, rótulos, perfis modelo, `PermissoesDoUsuarioEndpoints` e expressão de `PagamentosEndpointsTests`
+- [x] Prefixo `/cozinha` no proxy (Vite, Vercel, dois Caddyfiles) e rotas no `IsolamentoPorContrato`

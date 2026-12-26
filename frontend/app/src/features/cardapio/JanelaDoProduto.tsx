@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useState } from "react";
+import { useDestinoDePreparo } from "../cozinha/destino";
 import { FichaDoProduto } from "../estoque/FichaDoProduto";
 import { OpcoesDeCategoria } from "./comum";
 import type { Resultado } from "./dados";
@@ -93,13 +94,32 @@ function Conteudo({
   const [erros, setErros] = useState<Partial<typeof de>>({});
   const [salvando, setSalvando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
-  const preco = usePreco(produto, salvando);
+  /** The product was created and only its station is missing: saving again must not create another. */
+  const [criadoId, setCriadoId] = useState<string | null>(null);
+  const destino = useDestinoDePreparo("produto", produto?.id ?? null, salvando);
+  const preco = usePreco(produto, salvando || criadoId !== null);
   const comPreco = produto === null || podePreco;
   const mudar = (campo: keyof typeof de) => (e: { target: { value: string } }) =>
     setCampos({ ...campos, [campo]: e.target.value });
 
+  async function salvarDestino(id: string) {
+    setSalvando(true);
+    const naoSalvou = await destino.salvar(id);
+    setSalvando(false);
+    if (naoSalvou === null) {
+      onFechar();
+    } else {
+      setFalha(`O produto foi salvo, mas a praça não. ${naoSalvou}`);
+    }
+  }
+
   async function salvar() {
     setFalha(null);
+    if (criadoId !== null) {
+      await salvarDestino(criadoId);
+      return;
+    }
+
     const achados: Partial<typeof de> = {};
     if (!campos.nome.trim()) {
       achados.nome = "Informe o nome do produto.";
@@ -138,7 +158,8 @@ function Conteudo({
         });
     setSalvando(false);
     if (r.ok) {
-      onFechar();
+      setCriadoId(produto ? null : r.id);
+      await salvarDestino(r.id);
     } else if (r.codigo === "em-uso") {
       setErros({ codigo: r.mensagem });
     } else {
@@ -154,7 +175,7 @@ function Conteudo({
       value={campos[campo]}
       onChange={mudar(campo)}
       error={erros[campo]}
-      disabled={salvando}
+      disabled={salvando || criadoId !== null}
     />
   );
 
@@ -188,11 +209,12 @@ function Conteudo({
                   value={campos.categoriaId}
                   onChange={mudar("categoriaId")}
                   error={erros.categoriaId}
-                  disabled={salvando}
+                  disabled={salvando || criadoId !== null}
                 >
                   <option value="">Escolha</option>
                   <OpcoesDeCategoria categorias={categorias} />
                 </Select>
+                {destino.campo}
               </div>
             </SectionCard>
             {comPreco ? (

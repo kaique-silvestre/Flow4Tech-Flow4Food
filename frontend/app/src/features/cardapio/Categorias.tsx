@@ -8,6 +8,9 @@ import {
   ToneBadge,
 } from "@flow4tech/design-system";
 import { useState } from "react";
+import { CONFIGURAR_PRACAS } from "../cozinha/dados";
+import { PracaDaCategoria } from "../cozinha/PracaDaCategoria";
+import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { comItem, enviar, useAtualizarCardapio } from "./dados";
 import {
@@ -54,6 +57,8 @@ export function Categorias({ categorias, produtos, celular, folha, onFolha, onRe
   /** `id` is the row that shows a refusal; null = the sheet. */
   const [erro, setErro] = useState<{ id: string | null; mensagem: string } | null>(null);
   const [nome, setNome] = useState("");
+  const [daPraca, setDaPraca] = useState<CategoriaGestao | null>(null);
+  const podePraca = usePermissoes().pode(CONFIGURAR_PRACAS);
 
   async function gravar(pedido: Parameters<typeof enviar<Parameters<typeof paraCategoriaGestao>[0]>>[0], id: string) {
     setErro(null);
@@ -133,9 +138,9 @@ export function Categorias({ categorias, produtos, celular, folha, onFolha, onRe
   const situacao = (c: CategoriaGestao) => (
     <ToneBadge tone={c.ativa ? "success" : "neutral"}>{c.ativa ? "Ativa" : "Inativa"}</ToneBadge>
   );
-  const botao = (rotulo: string, c: CategoriaGestao, onClick: () => void) => (
+  const botao = (rotulo: string, c: CategoriaGestao, onClick: () => void, visivel = rotulo) => (
     <Button variant="ghost" size="sm" aria-label={`${rotulo} ${c.nome}`} disabled={indo !== null} onClick={onClick}>
-      {rotulo}
+      {visivel}
     </Button>
   );
   const acoes = (c: CategoriaGestao) => (
@@ -151,6 +156,7 @@ export function Categorias({ categorias, produtos, celular, folha, onFolha, onRe
             Nova subcategoria
           </Button>
         )}
+        {podePraca ? botao("Praça de", c, () => setDaPraca(c), "Praça") : null}
         {botao("Renomear", c, () => abrir({ tipo: "renomear", categoria: c }))}
         {c.ativa
           ? botao("Desativar", c, () => abrir({ tipo: "desativar", categoria: c }))
@@ -223,6 +229,7 @@ export function Categorias({ categorias, produtos, celular, folha, onFolha, onRe
           />
         ) : null}
       </BottomSheet>
+      {daPraca ? <PracaDaCategoria categoria={daPraca} onFechar={() => setDaPraca(null)} /> : null}
     </>
   );
 }

@@ -50,6 +50,7 @@ const names: IconName[] = [
   "menu-relatorios",
   "menu-importacao",
   "menu-equipe",
+  "menu-pracas",
 ];
 
 describe("Icon", () => {

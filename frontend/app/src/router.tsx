@@ -166,6 +166,14 @@ const agendaRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
+/** The stations of the kitchen and the bar, and how the unit works with them. */
+const cozinhaEBarRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/cozinha-e-bar",
+  staticData: { titulo: "Cozinha e bar", grupo: "Administração" },
+  component: lazyRouteComponent(() => import("./features/cozinha/CozinhaEBarPage"), "CozinhaEBarPage"),
+});
+
 /** The customers of the organization. The tab and the open record are in the address, the record by its id only (never a name or a contact). */
 const clientesRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -444,6 +452,7 @@ const routeTree = rootRoute.addChildren([
     maisRoute,
     centralRoute,
     agendaRoute,
+    cozinhaEBarRoute,
     clientesRoute,
     estoqueRoute,
     importarEstoqueRoute,

@@ -100,6 +100,14 @@ export const abas: readonly TabItem[] = [
     permissao: "organizacao:configurar",
     semCelular: true,
   },
+  {
+    to: "/gestao/cozinha-e-bar",
+    label: "Cozinha e bar",
+    icone: "menu-pracas",
+    grupo: "Administração",
+    permissao: "cozinha:configurar-pracas",
+    semCelular: true,
+  },
 ];
 
 /** The tabs this caller may see: the engine's answer (`pode`) decides, a tab they lack is absent, never disabled. Same list on every band: the band only changes where it is drawn. */

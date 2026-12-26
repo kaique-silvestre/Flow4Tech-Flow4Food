@@ -1,0 +1,88 @@
+/* Cozinha e bar (/gestao/cozinha-e-bar): two cards of rows (prototype `.cf-card`, `.cf-row`). Fields, switches, buttons, badges and windows are the design system's. */
+.coz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.coz-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coz-praca,
+.coz-opcao {
+  display: grid;
+  gap: var(--f4-space-2) 20px;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.coz-praca {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+
+.coz-praca > .f4-badge {
+  grid-column: 2 / 4;
+}
+
+.coz-opcao {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+}
+
+.coz-praca + .coz-praca,
+.coz-opcao + .coz-opcao {
+  border-top: 1px solid var(--f4-border);
+}
+
+.coz-praca strong {
+  overflow-wrap: anywhere;
+}
+
+.coz-opcao small {
+  display: block;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.coz-valor > span:first-child {
+  display: block;
+  font-weight: 600;
+}
+
+.coz-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.coz-historico {
+  margin: 0 0 var(--f4-space-2);
+  font-size: var(--f4-text-secondary);
+}
+
+@media (max-width: 599px) {
+  .coz-praca {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The name and "Editar" on the first line, the two choices under them. */
+  .coz-praca > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .coz-praca > .f4-badge {
+    grid-column: auto;
+  }
+
+  .coz-opcao {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .coz-opcao > :first-child {
+    grid-column: 1 / -1;
+  }
+}
