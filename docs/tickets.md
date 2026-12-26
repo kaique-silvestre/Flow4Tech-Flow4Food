@@ -352,3 +352,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0339 | Menu lateral com um ícone por tela, nome ao passar o mouse no menu recolhido e perfil na barra superior | governanca | - | - | `dev-v2` | - | done |
 | F4-0341 | Limite de tamanho do app para as telas da S-10 (entrada 170 kB, total 475 kB) | governanca | - | - | `dev-v2` | - | done |
 | F4-0342 | Teste da migração do plano de contas aplica só a 0411, não as que vieram depois | governanca | - | - | `dev-v2` | - | done |
+| F4-0343 | Função de apagar do arquivamento mensal registrada na lista de funções SECURITY DEFINER | governanca | - | - | `dev-v2` | - | done |
