@@ -108,10 +108,10 @@ for (const [aparelho, viewport] of [
         (url) => url.pathname === "/cozinha/fila",
         (route) => route.fulfill({ json: corpo }),
       );
-      const conferir = async (nome: string) => {
+      const conferir = async (nome: string, ticket = "F4-0326") => {
         await semAnimacao(page);
         if (process.env["CAPTURAS"]) {
-          const pasta = join(import.meta.dirname, "..", "..", "..", ".scratch", "S-11-cozinha", "shots", "F4-0326");
+          const pasta = join(import.meta.dirname, "..", "..", "..", ".scratch", "S-11-cozinha", "shots", ticket);
           await page.screenshot({ path: join(pasta, `${nome}-${aparelho}-${tema}.png`) });
         }
 
@@ -123,6 +123,18 @@ for (const [aparelho, viewport] of [
       await expect(page.getByRole("heading", { name: "Nº 31 · Mesa 7" })).toBeVisible();
       await expect(page.getByText("Atrasado", { exact: true })).toHaveCount(1);
       await conferir("quadro");
+
+      // F4-0327: the queue by comanda with one open, then the screen of the wall.
+      await page.getByRole("button", { name: "Por comanda" }).click();
+      await conferir("por-comanda", "F4-0327");
+      await page.getByRole("button", { name: "Nº 31 · Mesa 7", exact: true }).click();
+      await expect(page.getByRole("button", { name: /Arroz carreteiro.*Voltar/ })).toBeVisible();
+      await conferir("itens-da-comanda", "F4-0327");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Quadro", exact: true }).click();
+      await page.getByRole("button", { name: "Tela cheia" }).click();
+      await conferir("tela-cheia", "F4-0327");
+      await page.getByRole("button", { name: "Sair da tela cheia" }).click();
 
       corpo = fila([], { usaFila: false });
       await page.reload();

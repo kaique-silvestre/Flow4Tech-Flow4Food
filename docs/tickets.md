@@ -351,7 +351,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0324 | Praças, destino do produto e configurações da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0324-pracas-destino-e-configuracoes.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0325 | Pedido de preparo por evento e fluxo da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0325-pedido-de-preparo-por-evento.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0326 | Ciclo do item e quadro da cozinha na web | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0326-ciclo-do-item-e-quadro-web.md` | `claude/project-thread-013ij2` | - | done |
-| F4-0327 | Lista por comanda, tela cheia e som de pedido novo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0327-lista-por-comanda-e-tela-cheia.md` | - | - | pendente |
+| F4-0327 | Lista por comanda, tela cheia e som de pedido novo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0327-lista-por-comanda-e-tela-cheia.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0328 | Cozinha e bar no celular | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0328-cozinha-no-celular.md` | - | - | pendente |
 | F4-0329 | Pedido pronto e item recusado avisam o garçom | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0329-avisos-ao-garcom.md` | - | - | pendente |
 | F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | - | - | pendente |

@@ -5,7 +5,7 @@ import { useFluxo } from "../comandas/fluxo";
 import { uuidv7 } from "../comandas/uuid";
 import { num } from "../dashboard/logica";
 import { api } from "../sessao/sessao";
-import { type Acao, type Etapa, etapaDoPedido, NOME_DA_ETAPA, type PedidoDePreparo } from "./quadro";
+import { type Acao, type Etapa, etapaDoPedido, NOME_DA_ETAPA, type PedidoDePreparo, type Toque } from "./quadro";
 
 export const VER_FILA = "cozinha:ver-fila";
 const CHAVE = ["cozinha", "fila"] as const;
@@ -43,14 +43,6 @@ export function useFilaDePreparo(ativo: boolean) {
     queryFn: lerFilaDePreparo,
   });
   return { ...consulta, reconectando };
-}
-
-/** What a person touched: a whole order, or one item of it. `de` is the step on the screen at that moment. */
-export interface Toque {
-  pedidoId: string;
-  itemId?: string;
-  acao: Acao;
-  de: Etapa;
 }
 
 const emPalavras = (codigo: string | undefined, etapa: string | null | undefined, acao: Acao) => {

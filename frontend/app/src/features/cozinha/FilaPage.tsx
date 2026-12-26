@@ -9,12 +9,20 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { CONFIGURAR_PRACAS } from "./dados";
-import { type Toque, useFilaDePreparo, useMudarEtapa, VER_FILA } from "./fila";
+import { useFilaDePreparo, useMudarEtapa, VER_FILA } from "./fila";
+import { useMonitor } from "./monitor";
 import { PedidoNoQuadro } from "./PedidoNoQuadro";
-import { atrasado, COLUNAS, colunaDoPedido, type Etapa } from "./quadro";
+import { PorComanda } from "./PorComanda";
+import { atrasado, COLUNAS, colunaDoPedido, type Tocar, type Toque } from "./quadro";
+import { useSomDePedidoNovo } from "./som";
 import "./fila.css";
 
 const TODAS = "todas";
+const VISOES = [
+  { value: "quadro", label: "Quadro" },
+  { value: "comandas", label: "Por comanda" },
+] as const;
+const lerVisao = (guardado: unknown) => VISOES.find((v) => v.value === guardado)?.value ?? "quadro";
 const lerPraca = (guardado: unknown) => (typeof guardado === "string" ? guardado : TODAS);
 /** How long the way back is offered after a touch that has no "Voltar" on the screen. */
 const DESFAZER_MS = 8000;
@@ -38,10 +46,19 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
   const mudar = useMudarEtapa();
   const relogio = useAgora(10_000);
   const [praca, definirPraca] = usePreferencia("f4t-cozinha-praca", lerPraca);
+  const [visao, definirVisao] = usePreferencia("f4t-cozinha-visao", lerVisao);
+  const monitor = useMonitor();
+  const naPraca = (fila?.pedidos ?? []).filter((p) => !fila?.pracas.some((x) => x.id === praca) || p.pracaId === praca);
+  const som = useSomDePedidoNovo(
+    fila?.pedidos.map((p) => p.id),
+    new Set(naPraca.map((p) => p.id)),
+  );
   const [ocupado, definirOcupado] = useState<string | null>(null);
   const [erro, definirErro] = useState<string | null>(null);
-  const [desfazer, definirDesfazer] = useState<{ mensagem: string; toque: Toque; em: number } | null>(null);
-  const titulo = (
+  const [desfazer, definirDesfazer] = useState<{ mensagem: string; toques: Toque[]; em: number } | null>(null);
+  const titulo = monitor.ligado ? (
+    <h1 id="fila-titulo">{unidade ? `${unidade} · Cozinha e bar` : "Cozinha e bar"}</h1>
+  ) : (
     <TituloDaTela
       titleId="fila-titulo"
       title="Cozinha e bar"
@@ -99,26 +116,28 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
   const curta = fila.etapas === "curta";
   const nomes = new Map(fila.pracas.map((p) => [p.id, p.nome]));
   const escolhida = nomes.has(praca) ? praca : TODAS;
-  const pedidos = fila.pedidos.filter((p) => escolhida === TODAS || p.pracaId === escolhida);
-  const atrasados = pedidos.filter((p) => atrasado(p, agora, alvo)).length;
-  const colunas = COLUNAS.map((c) => ({ ...c, pedidos: pedidos.filter((p) => colunaDoPedido(p) === c.etapa) })).filter(
+  const atrasados = naPraca.filter((p) => atrasado(p, agora, alvo)).length;
+  const colunas = COLUNAS.map((c) => ({ ...c, pedidos: naPraca.filter((p) => colunaDoPedido(p) === c.etapa) })).filter(
     (c) => !curta || c.etapa !== "em-preparo" || c.pedidos.length > 0,
   );
 
-  async function tocar(toque: Toque, para?: { mensagem: string; etapa: Etapa }) {
-    definirOcupado(toque.itemId ?? toque.pedidoId);
-    const falha = await mudar(toque);
+  const tocar: Tocar = async (toques, volta) => {
+    let falha: string | null = null;
+    for (const toque of toques) {
+      definirOcupado(toque.itemId ?? toque.pedidoId);
+      falha = await mudar(toque);
+      if (falha !== null) {
+        break;
+      }
+    }
+
     definirOcupado(null);
     definirErro(falha);
-    definirDesfazer(
-      falha === null && para
-        ? { mensagem: para.mensagem, toque: { ...toque, acao: "voltar", de: para.etapa }, em: Date.now() }
-        : null,
-    );
-  }
+    definirDesfazer(falha === null && volta ? { ...volta, em: Date.now() } : null);
+  };
 
   return (
-    <section className="fp" aria-labelledby="fila-titulo">
+    <section ref={monitor.ref} className="fp" data-monitor={monitor.ligado || undefined} aria-labelledby="fila-titulo">
       {titulo}
       {reconectando ? (
         <Notice tone="warning">Reconectando. A fila pode demorar alguns segundos para atualizar.</Notice>
@@ -145,49 +164,71 @@ function Fila({ pode }: { pode: (permissao: string) => boolean }) {
             ]}
           />
         ) : null}
+        <SegmentedControl label="Visualização" value={visao} onChange={definirVisao} options={VISOES} />
         <p>
           <b className="f4-num">{atrasados}</b> {atrasados === 1 ? "atrasado" : "atrasados"} (mais de {alvo} min)
         </p>
         {pode("cozinha:marcar-preparo") || pode("cozinha:marcar-pronto") ? null : (
           <p>Você acompanha a fila. Quem marca o preparo é a cozinha e o bar.</p>
         )}
+        <span className="fp-opcoes">
+          <Button size="sm" variant="secondary" aria-pressed={som.ligado} onClick={som.alternar}>
+            {som.ligado ? (som.mudo ? "Toque para ouvir o som" : "Som ligado") : "Som desligado"}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={monitor.alternar}>
+            {monitor.ligado ? "Sair da tela cheia" : "Tela cheia"}
+          </Button>
+        </span>
       </div>
-      <div className="fp-quadro" data-colunas={colunas.length}>
-        {colunas.map((c) => (
-          <section key={c.etapa} className="fp-coluna" aria-labelledby={`fila-${c.etapa}`}>
-            <header>
-              <h2 id={`fila-${c.etapa}`}>{c.titulo}</h2>
-              <span className="fp-conta f4-num">{c.pedidos.length}</span>
-            </header>
-            {c.pedidos.length === 0 ? (
-              <p className="fp-vazia">{c.vazia}</p>
-            ) : (
-              <ul>
-                {c.pedidos.map((p) => (
-                  <PedidoNoQuadro
-                    key={p.id}
-                    pedido={p}
-                    praca={p.pracaId ? nomes.get(p.pracaId) : undefined}
-                    agora={agora}
-                    atraso={atrasado(p, agora, alvo) ? <ToneBadge tone="alert">Atrasado</ToneBadge> : null}
-                    curta={curta}
-                    pode={pode}
-                    ocupado={ocupado}
-                    aoTocar={(toque, para) => void tocar(toque, para)}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
+      {visao === "comandas" ? (
+        <PorComanda
+          pedidos={naPraca}
+          nomes={nomes}
+          agora={agora}
+          alvo={alvo}
+          curta={curta}
+          pode={pode}
+          ocupado={ocupado}
+          aoTocar={tocar}
+        />
+      ) : (
+        <div className="fp-quadro" data-colunas={colunas.length}>
+          {colunas.map((c) => (
+            <section key={c.etapa} className="fp-coluna" aria-labelledby={`fila-${c.etapa}`}>
+              <header>
+                <h2 id={`fila-${c.etapa}`}>{c.titulo}</h2>
+                <span className="fp-conta f4-num">{c.pedidos.length}</span>
+              </header>
+              {c.pedidos.length === 0 ? (
+                <p className="fp-vazia">{c.vazia}</p>
+              ) : (
+                <ul>
+                  {c.pedidos.map((p) => (
+                    <PedidoNoQuadro
+                      key={p.id}
+                      pedido={p}
+                      praca={p.pracaId ? nomes.get(p.pracaId) : undefined}
+                      agora={agora}
+                      atraso={atrasado(p, agora, alvo) ? <ToneBadge tone="alert">Atrasado</ToneBadge> : null}
+                      curta={curta}
+                      pode={pode}
+                      ocupado={ocupado}
+                      aoTocar={tocar}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
       {desfazer ? (
         <UndoToast
           key={desfazer.em}
           message={desfazer.mensagem}
           durationMs={DESFAZER_MS}
           loading={ocupado !== null}
-          onUndo={() => void tocar(desfazer.toque)}
+          onUndo={() => void tocar(desfazer.toques)}
           onExpire={() => definirDesfazer(null)}
         />
       ) : null}

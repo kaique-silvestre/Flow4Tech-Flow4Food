@@ -152,6 +152,9 @@
 }
 
 .fp-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: var(--f4-space-1);
@@ -200,11 +203,187 @@ button.fp-item:focus-visible {
 }
 
 @media (min-width: 760px) {
+  .fc-tempo {
+    min-width: 84px;
+  }
+
   .fp-quadro {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .fp-quadro[data-colunas="2"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.fp-opcoes {
+  display: flex;
+  gap: var(--f4-space-2);
+  margin-inline-start: auto;
+}
+
+/* The screen of the wall: over the whole app, in larger letters. */
+.fp[data-monitor] {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  overflow-y: auto;
+  padding: var(--f4-space-4);
+  background: var(--f4-bg);
+  zoom: 1.3;
+}
+
+.fp > h1 {
+  margin: 0;
+  font-size: var(--f4-text-sheet-title);
+}
+
+/* By comanda (prototype cozinha-opcoes.html, option A): the rows and, at their side, the items of the open one. */
+.fc {
+  display: grid;
+  gap: var(--f4-space-4);
+  align-items: start;
+}
+
+.fc-filas {
+  min-width: 0;
+}
+
+.fc-filas > h2 {
+  margin: 18px var(--f4-space-1) var(--f4-space-2);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  font-weight: 600;
+}
+
+.fc-lista {
+  overflow: hidden;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-surface);
+}
+
+.fc-linha {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) 14px;
+  align-items: center;
+  padding: var(--f4-space-3) var(--f4-space-4);
+}
+
+.fc-linha + .fc-linha {
+  border-top: 1px solid var(--f4-border);
+}
+
+.fc-linha[data-atrasado] {
+  box-shadow: inset 4px 0 0 var(--f4-error);
+}
+
+.fc-linha[data-aberta] {
+  box-shadow: inset 0 0 0 2px var(--f4-accent);
+}
+
+.fc-linha[data-atrasado] .fc-tempo > b {
+  color: var(--f4-error);
+}
+
+.fc-tempo b {
+  display: block;
+}
+
+.fc-nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.fc-nome button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fc-nome button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.fc-nome button:focus-visible {
+  outline: none;
+}
+
+.fc-nome button:focus-visible::after {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: -3px;
+}
+
+.fc small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.fc-resumo {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  order: 1;
+  gap: 2px 14px;
+}
+
+.fc-acoes {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.fc-itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.fc-itens section > p {
+  display: flex;
+  gap: var(--f4-space-2);
+  align-items: center;
+  margin: 0 0 var(--f4-space-2);
+}
+
+.fc-itens small {
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.fc-itens > .fc-acoes > .f4-btn:not([data-variant="ghost"]) {
+  flex: 1;
+}
+
+@media (min-width: 1000px) {
+  .fc {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  }
+
+  .fc > :last-child {
+    position: sticky;
+    top: var(--f4-space-4);
+  }
+
+  .fc-linha {
+    display: grid;
+    grid-template-columns: 92px minmax(120px, 170px) minmax(0, 1fr) auto;
+  }
+
+  .fc-resumo {
+    order: 0;
   }
 }

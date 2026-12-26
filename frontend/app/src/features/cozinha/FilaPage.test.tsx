@@ -13,11 +13,13 @@ import {
 import {
   atrasado,
   avancar,
+  avancarComanda,
   colunaDoPedido,
   etapaDoPedido,
   type ItemDePreparo,
   nomeDaComanda,
   type PedidoDePreparo,
+  porComanda,
   voltar,
 } from "./quadro";
 
@@ -290,6 +292,179 @@ describe("the board of the kitchen", () => {
     expect(await screen.findByText(/está desligada nesta unidade/)).toBeVisible();
     expect(screen.getByText(/aqui estão os mais antigos/)).toBeVisible();
     resto.unmount();
+  });
+});
+
+describe("the queue by comanda", () => {
+  const DUAS = [
+    pedido("1", [item("a"), item("b")], { comandaId: "x", comandaIdentificacao: "Mesa 7", enviadoEm: haMinutos(20.5) }),
+    pedido("2", [item("c")], { comandaId: "x", comandaIdentificacao: "Mesa 7", pracaId: "bar" }),
+    pedido("3", [item("d", "pronto")], { comandaIdentificacao: "Mesa 9" }),
+  ];
+  const abrir = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Por comanda" }));
+  };
+
+  it("moves the whole comanda from its row, all its stations, and takes it back", async () => {
+    const chamadas = rede({
+      "GET /cozinha/fila": json(fila(DUAS)),
+      "POST /cozinha/pedidos/1/comecar": json({
+        ...DUAS[0],
+        itens: [item("a", "em-preparo"), item("b", "em-preparo")],
+      }),
+      "POST /cozinha/pedidos/2/comecar": json({ ...DUAS[1], itens: [item("c", "em-preparo")] }),
+      "POST /cozinha/pedidos/1/voltar": json(DUAS[0]),
+      "POST /cozinha/pedidos/2/voltar": json(DUAS[1]),
+    });
+    const { unmount } = await renderEm("/gestao/cozinha");
+    await abrir();
+
+    const linha = within(screen.getByRole("list", { name: "Comandas a preparar" })).getByRole("listitem");
+    expect(linha).toHaveTextContent("20 min");
+    expect(linha).toHaveTextContent("Atrasado");
+    expect(within(screen.getByRole("list", { name: "Prontas, esperando o garçom" })).getByText(/Mesa 9/)).toBeVisible();
+    await userEvent.click(within(linha).getByRole("button", { name: "Começar: Nº 12 · Mesa 7" }));
+    expect(await screen.findByRole("button", { name: "Tudo pronto: Nº 12 · Mesa 7" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByRole("button", { name: "Começar: Nº 12 · Mesa 7" })).toBeVisible();
+    expect(toques(chamadas).map(([caminho]) => caminho)).toEqual([
+      "/cozinha/pedidos/1/comecar",
+      "/cozinha/pedidos/2/comecar",
+      "/cozinha/pedidos/1/voltar",
+      "/cozinha/pedidos/2/voltar",
+    ]);
+    unmount();
+
+    // The choice is of this device.
+    await renderEm("/gestao/cozinha");
+    expect(await screen.findByRole("button", { name: "Por comanda" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("opens the items of a comanda to move one by one, and one already ready goes back", async () => {
+    const mista = pedido("1", [item("a", "pronto"), item("b", "em-preparo"), item("c", "cancelado")]);
+    const chamadas = rede({
+      "GET /cozinha/fila": json(fila([mista])),
+      "POST /cozinha/itens/a/voltar": json({ ...mista, itens: [item("a", "em-preparo"), item("b", "em-preparo")] }),
+      "POST /cozinha/pedidos/1/voltar": json({ ...mista, itens: [item("a"), item("b")] }),
+    });
+    await renderEm("/gestao/cozinha");
+    await abrir();
+    const nome = await screen.findByRole("button", { name: "Nº 12 · Mesa 1" });
+    expect(nome).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(nome);
+    await userEvent.click(await screen.findByRole("button", { name: /Prato a.*Voltar/ }));
+    await waitFor(() =>
+      expect(toques(chamadas)).toEqual([["/cozinha/itens/a/voltar", { acaoId: expect.any(String), de: "pronto" }]]),
+    );
+    expect(await screen.findByRole("button", { name: /Prato a.*Marcar pronto/ })).toBeVisible();
+    // The items also take back a comanda begun by mistake.
+    await userEvent.click(screen.getByRole("button", { name: "Voltar: Nº 12 · Mesa 1" }));
+    expect(await screen.findByRole("button", { name: /Prato a.*Começar/ })).toBeVisible();
+    expect(toques(chamadas).at(-1)).toEqual([
+      "/cozinha/pedidos/1/voltar",
+      { acaoId: expect.any(String), de: "em-preparo" },
+    ]);
+  });
+
+  it("stops at the first refusal and says why", async () => {
+    const chamadas = rede({
+      "GET /cozinha/fila": json(fila(DUAS)),
+      "POST /cozinha/pedidos/1/comecar": json({ codigo: "etapa-mudou", etapaAtual: "pronto" }, { status: 409 }),
+    });
+    await renderEm("/gestao/cozinha");
+    await abrir();
+    await userEvent.click(await screen.findByRole("button", { name: "Começar: Nº 12 · Mesa 7" }));
+    expect(await screen.findByText(/Outra pessoa já mexeu/)).toBeVisible();
+    expect(toques(chamadas)).toHaveLength(1);
+  });
+
+  it("knows the step of the whole comanda", () => {
+    const de = (...pedidos: PedidoDePreparo[]) => porComanda(pedidos.map((p) => ({ ...p, comandaId: "x" })))[0]!;
+    const passos = (c: ReturnType<typeof de>, curta = false) => {
+      const passo = avancarComanda(c, curta);
+      return [passo?.nome, passo?.toques.map((t) => `${t.pedidoId}:${t.acao}:${t.de}`)];
+    };
+    const [novo, meio, pronto] = [
+      pedido("1", [item("a")]),
+      pedido("2", [item("b", "em-preparo")]),
+      pedido("3", [item("c", "pronto")]),
+    ];
+    expect(passos(de(novo, pronto))).toEqual(["Começar", ["1:comecar:novo"]]);
+    expect(passos(de(novo, meio, pronto))).toEqual([
+      "Tudo pronto",
+      ["1:comecar:novo", "1:pronto:em-preparo", "2:pronto:em-preparo"],
+    ]);
+    expect(passos(de(novo), true)).toEqual(["Tudo pronto", ["1:pronto:novo"]]);
+    expect(passos(de(pronto))).toEqual(["Entregue", ["3:entregue:pronto"]]);
+    expect(avancarComanda(de(pedido("4", [item("d", "cancelado")])), false)).toBeNull();
+    expect(avancarComanda(de(novo, meio), false)?.permissoes).toEqual([
+      "cozinha:marcar-pronto",
+      "cozinha:marcar-preparo",
+    ]);
+  });
+});
+
+describe("the screen of the wall", () => {
+  it("covers the app, keeps what is behind out of reach, is remembered and leaves by Esc", async () => {
+    rede({ "GET /cozinha/fila": json(fila([])) });
+    const primeira = await renderEm("/gestao/cozinha");
+    await userEvent.click(await screen.findByRole("button", { name: "Tela cheia" }));
+    expect(
+      within(screen.getByRole("region", { name: /Cozinha e bar/ })).getByRole("heading", { level: 1 }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Comandas" }).closest("[inert]")).not.toBeNull();
+    primeira.unmount();
+
+    await renderEm("/gestao/cozinha");
+    expect(await screen.findByRole("button", { name: "Sair da tela cheia" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("button", { name: "Tela cheia" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Comandas" }).closest("[inert]")).toBeNull();
+  });
+
+  it("sounds once for each new order of the station, never for the ones already there, and can be turned off", async () => {
+    const tons = vi.fn();
+    class Audio extends EventTarget {
+      state = "suspended";
+      currentTime = 0;
+      destination = {};
+      resume() {
+        this.state = "running";
+        this.dispatchEvent(new Event("statechange"));
+        return Promise.resolve();
+      }
+      close = () => Promise.resolve();
+      createOscillator = () => ({ frequency: {}, connect: (x: unknown) => x, start: tons, stop: () => undefined });
+      createGain = () => ({
+        gain: { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined },
+        connect: (x: unknown) => x,
+      });
+    }
+    vi.stubGlobal("AudioContext", Audio);
+    window.localStorage.setItem("f4t-cozinha-praca", '"bar"');
+    const fluxo = fluxoControlavel();
+    let atual = fila([pedido("1", [item("a")], { pracaId: "bar" })]);
+    rede({ "GET /cozinha/fila": () => Response.json(atual), "GET /cozinha/fluxo": fluxo.resposta });
+    await renderEm("/gestao/cozinha");
+    const chegar = async (versao: number, novo: PedidoDePreparo) => {
+      atual = fila([...atual.pedidos, novo], { versao });
+      act(() => fluxo.enviar(`event: pedido\ndata: {"pedidoId":"n","versao":${versao},"comandaId":"c"}\n\n`));
+      await waitFor(() => expect(screen.getByRole("button", { name: `Todas ${atual.pedidos.length}` })).toBeVisible());
+    };
+
+    // The page is silent until its first touch, and says so; that touch does not turn the sound off.
+    await userEvent.click(await screen.findByRole("button", { name: "Toque para ouvir o som" }));
+    expect(await screen.findByRole("button", { name: "Som ligado" })).toBeVisible();
+    expect(tons).not.toHaveBeenCalled();
+    await chegar(2, pedido("2", [item("b")]));
+    expect(tons).not.toHaveBeenCalled();
+    await chegar(3, pedido("3", [item("c")], { pracaId: "bar" }));
+    expect(tons).toHaveBeenCalledTimes(2);
+
+    await userEvent.click(screen.getByRole("button", { name: "Som ligado" }));
+    expect(screen.getByRole("button", { name: "Som desligado" })).toBeVisible();
+    await chegar(4, pedido("4", [item("d")], { pracaId: "bar" }));
+    expect(tons).toHaveBeenCalledTimes(2);
   });
 });
 

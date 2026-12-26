@@ -2,10 +2,10 @@ import { Button, Tag, ToneBadge } from "@flow4tech/design-system";
 import type { ReactNode } from "react";
 import { duracao } from "../comandas/lista";
 import { num } from "../dashboard/logica";
-import type { Toque } from "./fila";
 import {
   type Acao,
   avancar,
+  DEPOIS,
   type Etapa,
   etapaDoItem,
   etapaDoPedido,
@@ -14,15 +14,11 @@ import {
   NOME_DA_ETAPA,
   nomeDaComanda,
   type PedidoDePreparo,
+  type Tocar,
   voltar,
 } from "./quadro";
 
-const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const DEPOIS: Record<Exclude<Acao, "voltar">, Etapa> = {
-  comecar: "em-preparo",
-  pronto: "pronto",
-  entregue: "entregue",
-};
+export const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 interface Props {
   pedido: PedidoDePreparo;
@@ -35,8 +31,7 @@ interface Props {
   pode: (permissao: string) => boolean;
   /** The order or item whose touch is on its way. */
   ocupado: string | null;
-  /** `para`: the step it goes to, when the way back is offered in a message instead of a button. */
-  aoTocar: (toque: Toque, para?: { mensagem: string; etapa: Etapa }) => void;
+  aoTocar: Tocar;
 }
 
 /** An order of the kitchen: the comanda, how long it waits, its items and the next step. A touch on an item moves that item alone. */
@@ -49,10 +44,11 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
   const minutos = minutosDeEspera(pedido, agora);
 
   function tocarItem(item: ItemDePreparo, de: Etapa, acao: Exclude<Acao, "voltar">) {
-    aoTocar(
-      { pedidoId: pedido.id, itemId: item.id, acao, de },
-      { mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[acao]].toLowerCase()}`, etapa: DEPOIS[acao] },
-    );
+    const toque = { pedidoId: pedido.id, itemId: item.id };
+    aoTocar([{ ...toque, acao, de }], {
+      mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[acao]].toLowerCase()}`,
+      toques: [{ ...toque, acao: "voltar", de: DEPOIS[acao] }],
+    });
   }
 
   return (
@@ -105,9 +101,14 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
               aria-label={`${seguinte.nome}: ${nome}`}
               onClick={() =>
                 aoTocar(
-                  { pedidoId: pedido.id, acao: seguinte.acao, de: etapa },
+                  [{ pedidoId: pedido.id, acao: seguinte.acao, de: etapa }],
                   // A delivered order leaves the board, and its "Voltar" with it.
-                  seguinte.acao === "entregue" ? { mensagem: `${nome}: entregue`, etapa: "entregue" } : undefined,
+                  seguinte.acao === "entregue"
+                    ? {
+                        mensagem: `${nome}: entregue`,
+                        toques: [{ pedidoId: pedido.id, acao: "voltar", de: "entregue" }],
+                      }
+                    : undefined,
                 )
               }
             >
@@ -119,7 +120,7 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
               variant="ghost"
               disabled={ocupado !== null}
               aria-label={`Voltar: ${nome}`}
-              onClick={() => aoTocar({ pedidoId: pedido.id, acao: "voltar", de: etapa })}
+              onClick={() => aoTocar([{ pedidoId: pedido.id, acao: "voltar", de: etapa }])}
             >
               Voltar
             </Button>
@@ -130,8 +131,8 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
   );
 }
 
-/** `etapa`: the step of the item when it is ahead of the order's. */
-function Item({ item, etapa }: { item: ItemDePreparo; etapa: Etapa | null }) {
+/** An item in words. `etapa`: its step, when the place it is in does not say it. */
+export function Item({ item, etapa }: { item: ItemDePreparo; etapa: Etapa | null }) {
   const fora = etapaDoItem(item) === null;
   const detalhes = [...item.opcoes, ...(item.observacao ? [item.observacao] : [])];
   const nome = (
@@ -149,7 +150,9 @@ function Item({ item, etapa }: { item: ItemDePreparo; etapa: Etapa | null }) {
       {fora ? (
         <ToneBadge tone="alert">{item.etapa === "recusado" ? "Recusado" : "Cancelado"}</ToneBadge>
       ) : etapa ? (
-        <ToneBadge tone={etapa === "em-preparo" ? "warning" : "success"}>{NOME_DA_ETAPA[etapa]}</ToneBadge>
+        <ToneBadge tone={etapa === "novo" ? "neutral" : etapa === "em-preparo" ? "warning" : "success"}>
+          {NOME_DA_ETAPA[etapa]}
+        </ToneBadge>
       ) : null}
       {item.alterado && !fora ? <ToneBadge tone="warning">Alterado</ToneBadge> : null}
     </>
