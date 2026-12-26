@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Notificacoes.Application;
 
 namespace Flow4Tech.Financeiro.Application;
 
@@ -67,6 +68,12 @@ public sealed partial class GestaoDeContasAPagar
                     if (situacao == ContaAPagar.Paga)
                     {
                         await avisos.ResolverAsync(org, AvisosDeVencimento.FatoDaConta(id), ct);
+                        if (antes.CriadaPor != request.UserId)
+                        {
+                            var fatoPaga = $"conta-paga:{id:D}";
+                            await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaPaga, fatoPaga, org.UnitId, "Conta a pagar paga", $"{antes.Descricao} foi paga por completo.", AvisosDeVencimento.Link, antes.CriadaPor), ct);
+                            await avisos.ResolverAsync(org, fatoPaga, ct);
+                        }
                     }
 
                     await audit.RecordAsync(

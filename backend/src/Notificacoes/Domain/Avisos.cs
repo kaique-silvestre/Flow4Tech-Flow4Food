@@ -32,6 +32,14 @@ public static class TiposDeAviso
 
     public const string ContaAtrasada = "conta-pagar-atrasada";
 
+    public const string RepasseAtrasado = "repasse-atrasado";
+
+    public const string FiadoVencido = "fiado-vencido";
+
+    public const string ContaPaga = "conta-paga";
+
+    public const string ContaRecebida = "conta-recebida";
+
     public const string RelatorioPronto = "relatorio-longo-pronto";
 
     public const string ExportacaoIncomum = "exportacao-volume-incomum";
@@ -44,6 +52,10 @@ public static class TiposDeAviso
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
         new(ContaVenceHoje, "financeiro", GravidadeDoAviso.Atencao, "conta-pagar:pagar", false, "Há uma conta a pagar que vence hoje"),
         new(ContaAtrasada, "financeiro", GravidadeDoAviso.Critico, "conta-pagar:pagar", true, "Há uma conta a pagar atrasada"),
+        new(RepasseAtrasado, "financeiro", GravidadeDoAviso.Atencao, "conta-receber:baixar", true, "Há um repasse de operadora atrasado"),
+        new(FiadoVencido, "financeiro", GravidadeDoAviso.Atencao, "fiado:receber", true, "Há um fiado vencido"),
+        new(ContaPaga, "financeiro", GravidadeDoAviso.Info, "conta-pagar:ver", false, "Uma conta que você registrou foi paga"),
+        new(ContaRecebida, "financeiro", GravidadeDoAviso.Info, "conta-receber:ver", false, "Uma conta que você registrou foi recebida"),
         new(RelatorioPronto, "relatorios", GravidadeDoAviso.Info, "relatorio:ver-vendas", false, "Seu relatório está pronto"),
         new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
         new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),

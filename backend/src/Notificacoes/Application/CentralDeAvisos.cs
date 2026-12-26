@@ -33,6 +33,14 @@ public static class TiposDoAviso
 
     public const string ContaAtrasada = TiposDeAviso.ContaAtrasada;
 
+    public const string RepasseAtrasado = TiposDeAviso.RepasseAtrasado;
+
+    public const string FiadoVencido = TiposDeAviso.FiadoVencido;
+
+    public const string ContaPaga = TiposDeAviso.ContaPaga;
+
+    public const string ContaRecebida = TiposDeAviso.ContaRecebida;
+
     public const string RelatorioPronto = TiposDeAviso.RelatorioPronto;
 
     public const string ExportacaoIncomum = TiposDeAviso.ExportacaoIncomum;

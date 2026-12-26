@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Flow4Tech.Financeiro.Domain;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Notificacoes.Application;
 using Flow4Tech.Pagamentos.Application;
 
 namespace Flow4Tech.Financeiro.Application;
@@ -12,7 +13,7 @@ namespace Flow4Tech.Financeiro.Application;
 /// operator paid and the account that received, and the difference to the expected becomes an adjustment entry in the ledger. The route has already asked for <c>conta-receber:ver</c> or <c>conta-receber:baixar</c>. Lock
 /// order: receivables by id, then the account, then the audit. Each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceberStore store, IContaFinanceiraStore contas, ICategoriaDeDespesaStore categorias, IConsultaDeFiado fiado, IAuditLog audit, IClock clock)
+public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceberStore store, IContaFinanceiraStore contas, ICategoriaDeDespesaStore categorias, IConsultaDeFiado fiado, IAvisos avisos, IAuditLog audit, IClock clock)
 {
     public const int MaximoPorBaixa = 200;
 
@@ -89,7 +90,7 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                     return new RespostaDaAvulsa(ResultadoDaContaAReceber.Invalido);
                 }
 
-                var conta = new ContaReceber(EntityId.New().Value, org.UnitId, RegrasDeContaAReceber.Avulsa, null, null, null, valorCentavos, 0, 0, 0, 0, valorCentavos, 0, false, venceEm, RegrasDeRepasse.Aberta, agora, descricao, categoriaId);
+                var conta = new ContaReceber(EntityId.New().Value, org.UnitId, RegrasDeContaAReceber.Avulsa, null, null, null, valorCentavos, 0, 0, 0, 0, valorCentavos, 0, false, venceEm, RegrasDeRepasse.Aberta, agora, descricao, categoriaId, CriadaPor: request.UserId);
                 await store.InserirAsync(org.OrganizationId, conta, ct);
                 await audit.RecordAsync(
                     request,
@@ -158,6 +159,13 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                 var depois = avulsa with { RecebidoCentavos = recebido, Situacao = recebido == avulsa.BrutoCentavos ? RegrasDeRepasse.Baixada : RegrasDeRepasse.Aberta };
                 await store.ReceberAsync(org.OrganizationId, depois, recebimento, valorCentavos, data, contaFinanceiraId, request.UserId, agora, ct);
                 await contas.LancarAsync(org.OrganizationId, new LancamentoFinanceiro(EntityId.New().Value, contaFinanceiraId, valorCentavos, data, data, avulsa.CategoriaId, org.UnitId, RegrasDeContaAReceber.OrigemLancamento, avulsa.Id, null, $"conta-receber:{recebimento:N}", avulsa.Descricao, request.UserId, agora), ct);
+                if (depois.Situacao == RegrasDeRepasse.Baixada && avulsa.CriadaPor is { } quem && quem != request.UserId)
+                {
+                    var fato = $"conta-recebida:{avulsa.Id:D}";
+                    await avisos.PublicarAsync(org, new PedidoDeAviso(TiposDoAviso.ContaRecebida, fato, org.UnitId, "Conta a receber recebida", $"{avulsa.Descricao} foi recebida por completo.", AvisosDeVencimento.LinkDoRepasse, quem), ct);
+                    await avisos.ResolverAsync(org, fato, ct);
+                }
+
                 await audit.RecordAsync(
                     request,
                     new AuditEntry
@@ -329,6 +337,11 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                     return;
                 }
 
+                if (depois.Situacao == RegrasDeRepasse.Cancelada)
+                {
+                    await avisos.ResolverAsync(organization, AvisosDeVencimento.FatoDoRepasse(antes.Id), ct);
+                }
+
                 await audit.RecordAsync(
                     organization,
                     new AuditEntry
@@ -400,6 +413,7 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                 foreach (var devida in travadas.OrderBy(c => c.Id))
                 {
                     await store.BaixarAsync(org.OrganizationId, devida, lote, data, contaFinanceiraId, request.UserId, agora, ct);
+                    await avisos.ResolverAsync(org, AvisosDeVencimento.FatoDoRepasse(devida.Id), ct);
                 }
 
                 if (previsto > 0)

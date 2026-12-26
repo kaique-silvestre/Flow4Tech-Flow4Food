@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Flow4Tech.Caixa.Application;
+using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Settings;
@@ -502,6 +503,57 @@ public sealed partial class ComandasEndpointsTests
 
     private static Task<HttpResponseMessage> SettleAsync(HttpClient client, string? token, Guid cliente, Guid metodo, long valor, Guid? id = null) =>
         SendAsync(client, HttpMethod.Post, $"/clientes/{cliente:D}/fiado/recebimentos", token, new { recebimentoId = id ?? Guid.CreateVersion7(), metodoId = metodo, valorCentavos = valor });
+
+    private sealed record AvisoDeFiadoBody(string Tipo, string Natureza, string Texto, bool Resolvida);
+
+    private sealed record AvisosDeFiadoBody(List<AvisoDeFiadoBody> Itens);
+
+    private sealed class RelogioAdiante(int dias) : IClock
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow.AddDays(dias);
+    }
+
+    private static async Task<List<AvisoDeFiadoBody>> FiadoVencidoAsync(HttpClient client, string token) =>
+        [.. (await BodyAsync<AvisosDeFiadoBody>(await SendAsync(client, HttpMethod.Get, "/avisos", token), HttpStatusCode.OK)).Itens.Where(a => a.Tipo == "fiado-vencido")];
+
+    [Fact]
+    public async Task An_overdue_credit_sale_raises_one_action_for_who_may_receive_it_and_settling_it_resolves_it_through_the_outbox()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        await OpenShiftAsync(client, t.Dono, 1000);
+        var (comanda, versao, _) = await ComandaWithConsumoAsync(client, t, 1000, 2, "AVF1");
+        var m = await EnableCreditMethodsAsync(client, t.Dono);
+        var cliente = await CustomerWithLimitAsync(client, t.Dono, 1000);
+        _ = await ReceiveOkAsync(client, t.Dono, comanda, versao, CreditLine(m, cliente, 1000));
+        var leitor = await GivePermissionsAsync(api, Supervisor, "Le fiado", Allow("fiado:ver"));
+        var unidade = new OrganizationContext(OrgA, UnitA);
+
+        // Not due yet: today's round says nothing. The same round a year later (only its clock moves) finds the sale overdue, and running it again adds nothing.
+        await api.Services.GetRequiredService<AvisosDeVencimento>().RodarAsync(unidade, CancellationToken.None);
+        Assert.Empty(await FiadoVencidoAsync(client, t.Dono));
+        var depois = ActivatorUtilities.CreateInstance<AvisosDeVencimento>(api.Services, new RelogioAdiante(365));
+        await depois.RodarAsync(unidade, CancellationToken.None);
+        await depois.RodarAsync(unidade, CancellationToken.None);
+
+        var acao = Assert.Single(await FiadoVencidoAsync(client, t.Dono));
+        Assert.Equal(("acao", false), (acao.Natureza, acao.Resolvida));
+        Assert.Contains("Seu Ze", acao.Texto, StringComparison.Ordinal);
+        Assert.Empty(await FiadoVencidoAsync(client, leitor));
+        Assert.Equal(1L, await CountAsync("avisos WHERE tipo = 'fiado-vencido'"));
+
+        // The settlement goes through the real route; only the outbox worker of the host (no round) resolves the Action.
+        _ = await BodyAsync<RecebimentoDeFiadoBody>(await SettleAsync(client, t.Dono, cliente, MetodoId(m, "dinheiro"), 1000), HttpStatusCode.Created);
+        for (var i = 0; i < 60 && !(await FiadoVencidoAsync(client, t.Dono))[0].Resolvida; i++)
+        {
+            await Task.Delay(500);
+        }
+
+        Assert.True(Assert.Single(await FiadoVencidoAsync(client, t.Dono)).Resolvida);
+        await depois.RodarAsync(unidade, CancellationToken.None);
+        Assert.Equal(1L, await CountAsync("avisos WHERE tipo = 'fiado-vencido'"));
+    }
 
     [Fact]
     public async Task Settling_the_debt_writes_an_immutable_entry_moves_the_drawer_and_counts_in_the_shift()
