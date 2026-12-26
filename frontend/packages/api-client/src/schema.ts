@@ -21716,6 +21716,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
         };
     };
     pedirRelatorioDoPeriodo: {

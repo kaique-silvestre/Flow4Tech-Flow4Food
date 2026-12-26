@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Flow4Tech.Infrastructure.Archive</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Kernel/Flow4Tech.Kernel.csproj" />
+    <ProjectReference Include="../Data/Flow4Tech.Infrastructure.Data.csproj" />
+    <ProjectReference Include="../ColdStorage/Flow4Tech.Infrastructure.ColdStorage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

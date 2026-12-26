@@ -776,6 +776,13 @@ internal sealed class ReconstrutorDeRelatorios(ProjetorDeRelatorios projetor, IP
         {
             var chave = ProjetorDeRelatorios.Chave(organization.OrganizationId);
             _ = await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({chave}, 0))", cancellationToken);
+
+            // A month that was archived (F4-0318) has its aggregates frozen and its events gone from the database: replaying would erase its days and not bring them back, so the rebuild refuses before touching anything.
+            if ((await context.Database.SqlQuery<bool>($"""SELECT EXISTS (SELECT 1 FROM relatorio_mes WHERE congelado) AS "Value" """).ToListAsync(cancellationToken)).Single())
+            {
+                return new ResultadoDaReconstrucao(0, 0, true);
+            }
+
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_vendas_dia", cancellationToken);
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_pagamentos", cancellationToken);
             _ = await context.Database.ExecuteSqlAsync($"DELETE FROM relatorio_comandas", cancellationToken);

@@ -288,6 +288,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ColdStorage", "ColdStorage", "{CD2032E6-0E59-933C-DE51-DE51796D9973}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.ColdStorage.Tests", "tests\ColdStorage\Flow4Tech.ColdStorage.Tests.csproj", "{6A227F07-CA08-42FD-B3BB-139741D4C8D7}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Notificacoes", "Notificacoes", "{02F49185-0F7F-80CC-5350-23B69087CDB2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Notificacoes.Domain", "src\Notificacoes\Domain\Flow4Tech.Notificacoes.Domain.csproj", "{61E6BF8D-023C-4897-9088-2907A7B2946E}"
@@ -297,6 +298,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Notificacoes.Infrastructure", "src\Notificacoes\Infrastructure\Flow4Tech.Notificacoes.Infrastructure.csproj", "{893D57BB-158C-4E4C-AFD8-2B34167AA488}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Notificacoes.Interface", "src\Notificacoes\Interface\Flow4Tech.Notificacoes.Interface.csproj", "{28C9AF39-A0F8-4993-81E6-612CB48BD73F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Infrastructure", "Infrastructure", "{DFEE68D8-A7D0-1A41-506C-9B74AA9A7B7B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flow4Tech.Infrastructure.Archive", "src\Infrastructure\Archive\Flow4Tech.Infrastructure.Archive.csproj", "{D62F06C4-5E4A-451A-843C-62FB98437669}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -1340,6 +1345,18 @@ Global
 		{28C9AF39-A0F8-4993-81E6-612CB48BD73F}.Release|x64.Build.0 = Release|Any CPU
 		{28C9AF39-A0F8-4993-81E6-612CB48BD73F}.Release|x86.ActiveCfg = Release|Any CPU
 		{28C9AF39-A0F8-4993-81E6-612CB48BD73F}.Release|x86.Build.0 = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|x64.Build.0 = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Debug|x86.Build.0 = Debug|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|x64.ActiveCfg = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|x64.Build.0 = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|x86.ActiveCfg = Release|Any CPU
+		{D62F06C4-5E4A-451A-843C-62FB98437669}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1485,5 +1502,6 @@ Global
 		{1F89DB2F-0046-4671-B406-E8C10BA27DAB} = {02F49185-0F7F-80CC-5350-23B69087CDB2}
 		{893D57BB-158C-4E4C-AFD8-2B34167AA488} = {02F49185-0F7F-80CC-5350-23B69087CDB2}
 		{28C9AF39-A0F8-4993-81E6-612CB48BD73F} = {02F49185-0F7F-80CC-5350-23B69087CDB2}
+		{D62F06C4-5E4A-451A-843C-62FB98437669} = {DFEE68D8-A7D0-1A41-506C-9B74AA9A7B7B}
 	EndGlobalSection
 EndGlobal

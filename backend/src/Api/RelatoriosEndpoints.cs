@@ -443,19 +443,25 @@ internal static class RelatoriosEndpoints
             .Produces(StatusCodes.Status403Forbidden);
 
         app.MapPost("/relatorios/reconstruir", async (RequestContextAccessor request, GestaoDeRelatorios gestao, GestaoDeAgregadosMensais mensais, CancellationToken cancellationToken) =>
-                Results.Ok(await Reconstrucao(gestao, mensais, request, cancellationToken)))
+                await Reconstrucao(gestao, mensais, request, cancellationToken) is { } feito ? Results.Ok(feito) : Results.Json(new RelatorioErro("mes-arquivado"), statusCode: StatusCodes.Status409Conflict))
             .WithName("reconstruirRelatorios")
             .RequireSession()
             .WithBodyLimit(1024)
             .RequirePermission(RelatoriosPermissions.Reconstruir, sensitive: true)
             .Produces<ReconstrucaoDto>()
+            .Produces<RelatorioErro>(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
     }
 
-    private static async Task<ReconstrucaoDto> Reconstrucao(GestaoDeRelatorios gestao, GestaoDeAgregadosMensais mensais, RequestContextAccessor request, CancellationToken cancellationToken)
+    /// <summary>Null when a month is archived: the rebuild refuses (409) and touches nothing.</summary>
+    private static async Task<ReconstrucaoDto?> Reconstrucao(GestaoDeRelatorios gestao, GestaoDeAgregadosMensais mensais, RequestContextAccessor request, CancellationToken cancellationToken)
     {
         var r = await gestao.ReconstruirAsync(request, cancellationToken);
+        if (r.Recusada)
+        {
+            return null;
+        }
 
         // The months already closed are rewritten from the rebuilt days (frozen months stay as they are).
         _ = await mensais.ReconstruirMesesQuentesAsync(request, cancellationToken);

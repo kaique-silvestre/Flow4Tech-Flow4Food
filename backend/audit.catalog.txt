@@ -13,6 +13,8 @@ administrador:sair
 administrador:trocar-senha
 area:alterar
 area:criar
+arquivamento:mes-apagado
+arquivamento:mes-exportado
 assinatura:agendar
 assinatura:aplicar-agendamento
 assinatura:bloquear

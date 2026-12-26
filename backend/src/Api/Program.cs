@@ -1,7 +1,9 @@
 using Flow4Tech.Api;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Identidade.Infrastructure;
+using Flow4Tech.Infrastructure.Archive;
 using Flow4Tech.Infrastructure.Audit;
+using Flow4Tech.Infrastructure.ColdStorage;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Caixa.Application;
@@ -258,6 +260,28 @@ builder.Services.AddAvisoDeArquivamento(provider =>
     var seconds = configuration.GetValue("Flow4Tech:Plataforma:AvisoDeArquivamentoSegundos", 21600);
     return seconds > 0 && !operatorConsole && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
+// Monthly archiving (F4-0318, ADR-036): exists only when the cold layer is configured (COLD_STORAGE_MASTER_KEY). The routine is OFF unless Flow4Tech:Arquivamento:Ligado is true, and it only DELETES when
+// Flow4Tech:Arquivamento:Apagar is true AND the cold layer is S3 (disk is dev only): the first real run needs a manual pg_dump and the owner's OK (docs/agents/dados-e-tenant.md). QuenteMeses (default 24) is the hot period;
+// the window (JanelaInicioUtc..JanelaFimUtc, default 06..09 UTC) keeps it out of the peak.
+if (!string.IsNullOrWhiteSpace(builder.Configuration["COLD_STORAGE_MASTER_KEY"]) && !operatorConsole)
+{
+    builder.Services.AddArmazenamentoFrio(builder.Configuration);
+    builder.Services.AddSingleton<IGarantidorDeAgregadosDoMes, GarantidorDeAgregadosDoMes>();
+    builder.Services.AddArquivamentoMensal(
+        provider =>
+        {
+            var configuration = provider.GetRequiredService<IConfiguration>();
+            return configuration.GetValue("Flow4Tech:Arquivamento:Apagar", false) && !string.IsNullOrWhiteSpace(configuration["COLD_STORAGE_S3_ENDPOINT"]);
+        },
+        provider =>
+        {
+            var configuration = provider.GetRequiredService<IConfiguration>();
+            return configuration.GetValue("Flow4Tech:Arquivamento:Ligado", false) && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default"))
+                ? new ConfiguracaoDoArquivamento(TimeSpan.FromMinutes(configuration.GetValue("Flow4Tech:Arquivamento:IntervaloMinutos", 60)), configuration.GetValue("Flow4Tech:Arquivamento:QuenteMeses", 24), configuration.GetValue("Flow4Tech:Arquivamento:JanelaInicioUtc", 6), configuration.GetValue("Flow4Tech:Arquivamento:JanelaFimUtc", 9))
+                : null;
+        });
+}
+
 // The operator console issues and reads no token, so it needs no signing key; it still reaches Sessoes (an operator revocation closes the impersonations left without a session, F4-0288).
 builder.Services.Replace(ServiceDescriptor.Singleton<IEmissorDeTokens>(provider => operatorConsole
     ? new EmissorDoConsoleDeOperacao()

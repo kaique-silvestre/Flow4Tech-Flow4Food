@@ -34,6 +34,8 @@
     <ProjectReference Include="../Kernel/Flow4Tech.Kernel.csproj" />
     <ProjectReference Include="../Infrastructure/Data/Flow4Tech.Infrastructure.Data.csproj" />
     <ProjectReference Include="../Infrastructure/Audit/Flow4Tech.Infrastructure.Audit.csproj" />
+    <ProjectReference Include="../Infrastructure/Archive/Flow4Tech.Infrastructure.Archive.csproj" />
+    <ProjectReference Include="../Infrastructure/ColdStorage/Flow4Tech.Infrastructure.ColdStorage.csproj" />
     <ProjectReference Include="../Organizacao/Application/Flow4Tech.Organizacao.Application.csproj" />
     <ProjectReference Include="../Organizacao/Infrastructure/Flow4Tech.Organizacao.Infrastructure.csproj" />
     <ProjectReference Include="../Identidade/Application/Flow4Tech.Identidade.Application.csproj" />

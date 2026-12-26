@@ -1,0 +1,94 @@
+using System.Diagnostics.CodeAnalysis;
+using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Flow4Tech.Infrastructure.Archive;
+
+/// <summary>How the routine runs. <see cref="Apagar"/> false = export and check only. The hot period is in months; the window is in UTC hours (start inclusive, end exclusive; start &gt; end wraps midnight).</summary>
+public sealed record ConfiguracaoDoArquivamento(TimeSpan Intervalo, int QuenteMeses, int JanelaInicioUtc, int JanelaFimUtc);
+
+/// <summary>One round: for each organization, one at a time, every month older than the hot period that is not archived yet, oldest first. A failure stops THAT organization (logged) and the next one goes on.</summary>
+public sealed class RodadaDeArquivamento(ArquivamentoMensal arquivamento, SalesUnitsDatabase unidades, ITechnicalLog log, IClock clock)
+{
+    public static bool NaJanela(int hora, int inicio, int fim) => inicio <= fim ? hora >= inicio && hora < fim : hora >= inicio || hora < fim;
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "One organization failing (cold layer away, a file that does not match) is logged and must not stop the others; the next round resumes it.")]
+    public async Task RodarAsync(int quenteMeses, CancellationToken cancellationToken)
+    {
+        var hoje = clock.UtcNow;
+        var limite = new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-(quenteMeses + 1));
+        foreach (var organizacao in (await unidades.ListAsync(cancellationToken)).GroupBy(u => u.OrganizationId).Select(g => g.First()))
+        {
+            try
+            {
+                if (await arquivamento.PrimeiroMesAsync(organizacao, cancellationToken) is not { } primeiro)
+                {
+                    continue;
+                }
+
+                for (var mes = primeiro; mes <= limite; mes = mes.AddMonths(1))
+                {
+                    _ = await arquivamento.ArquivarMesAsync(organizacao, mes, cancellationToken);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                log.Write(LogSeverity.Error, "arquivamento.organizacao-falhou", new Dictionary<string, object?>(StringComparer.Ordinal) { ["OrganizacaoId"] = organizacao.OrganizationId, ["Erro"] = ex.GetType().Name });
+            }
+        }
+    }
+}
+
+internal sealed class ArquivamentoWorker(IServiceProvider services, Func<IServiceProvider, ConfiguracaoDoArquivamento?> configuracao) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (configuracao(services) is not { } config)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(config.Intervalo);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                if (RodadaDeArquivamento.NaJanela(services.GetRequiredService<IClock>().UtcNow.Hour, config.JanelaInicioUtc, config.JanelaFimUtc))
+                {
+                    await services.GetRequiredService<RodadaDeArquivamento>().RodarAsync(config.QuenteMeses, stoppingToken);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The host is stopping.
+        }
+    }
+}
+
+public static class ArquivamentoServices
+{
+    /// <summary>
+    /// The monthly archiving (F4-0318). Needs <c>AddTenantData</c>, <c>AddAuditoria</c>, <c>AddArmazenamentoFrio</c>, an <see cref="IClock"/> and an <see cref="IGarantidorDeAgregadosDoMes"/>.
+    /// <paramref name="configuracao"/> null leaves the round OFF (the default in every environment); <paramref name="apagar"/> false makes it export and check without deleting.
+    /// </summary>
+    public static IServiceCollection AddArquivamentoMensal(this IServiceCollection services, Func<IServiceProvider, bool> apagar, Func<IServiceProvider, ConfiguracaoDoArquivamento?> configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(apagar);
+        ArgumentNullException.ThrowIfNull(configuracao);
+        services.TryAddSingleton<SalesUnitsDatabase>();
+        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<ArquivamentoMensal>(provider, apagar(provider)));
+        services.AddSingleton<RodadaDeArquivamento>();
+        services.AddHostedService(provider => new ArquivamentoWorker(provider, configuracao));
+        return services;
+    }
+}

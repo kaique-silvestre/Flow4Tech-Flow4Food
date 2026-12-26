@@ -620,6 +620,11 @@ public sealed class GestaoDeRelatorios(IUnitOfWork unitOfWork, IRelatoriosStore 
             async ct =>
             {
                 var resultado = await reconstrutor.ReconstruirAsync(request.Organization, ct);
+                if (resultado.Recusada)
+                {
+                    return resultado;
+                }
+
                 await audit.RecordAsync(request, new AuditEntry { Action = RelatoriosAuditActions.Reconstruir, ObjectType = "relatorio", ObjectId = request.Organization.OrganizationId.ToString("D"), After = new JsonObject { ["eventos"] = resultado.Eventos, ["ignorados"] = resultado.Ignorados } }, ct);
                 return resultado;
             },

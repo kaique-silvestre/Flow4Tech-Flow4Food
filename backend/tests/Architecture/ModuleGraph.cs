@@ -177,6 +177,8 @@ internal static partial class ModuleGraph
 
     private static bool IsAudit(string path) => path.StartsWith("src/Infrastructure/Audit/", StringComparison.Ordinal);
 
+    private static bool IsArchive(string path) => path.StartsWith("src/Infrastructure/Archive/", StringComparison.Ordinal);
+
     /// <summary>Generated build output (obj/bin), whatever the OS path separator is.</summary>
     private static bool IsBuildOutput(string path)
     {
@@ -227,7 +229,7 @@ internal static partial class ModuleGraph
         // Outbox is shared technical code built on TenantDbContext (ticket 08, ADR-003): its own EF mapping of the outbox tables, still only through
         // TenantDatabase. It gets EF like a module Infrastructure layer; Npgsql, DbContext setup and the tenant setting stay Data-only.
         // Audit (ticket 02) is the same kind of shared technical code: EF mapping of the audit table on top of TenantDbContext, nothing else.
-        var mayUseEf = isData || IsOutbox(p.Path) || IsAudit(p.Path) || (self.Module is not null && self.Layer == "Infrastructure");
+        var mayUseEf = isData || IsOutbox(p.Path) || IsAudit(p.Path) || IsArchive(p.Path) || (self.Module is not null && self.Layer == "Infrastructure");
         const string Door = "tenant data goes through TenantDatabase, ADR-002";
 
         // src/Api is exempt only because Program.cs runs the readiness probe (SELECT 1, no tenant table) on a raw connection.

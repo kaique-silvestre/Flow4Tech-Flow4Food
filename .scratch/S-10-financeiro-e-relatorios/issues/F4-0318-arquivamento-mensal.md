@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Arquivar um mês conhecido: linhas saem só daquela organização e mês; relatórios do mês respondem igual pelos agregados
 - [ ] Arquivo adulterado ou leitura divergente: nada é apagado

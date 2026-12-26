@@ -122,8 +122,8 @@ public sealed record RespostaDeVendas(ResultadoDoRelatorio Resultado, VendasDoDi
 
 public sealed record RespostaDoHistorico(ResultadoDoRelatorio Resultado, PaginaDoHistorico? Pagina = null);
 
-/// <summary>What the rebuild did: how many events it applied and how many orphans it skipped (a refund whose payment event does not exist).</summary>
-public sealed record ResultadoDaReconstrucao(int Eventos, int Ignorados = 0);
+/// <summary>What the rebuild did: how many events it applied and how many orphans it skipped (a refund whose payment event does not exist). <see cref="Recusada"/>: a month is archived (F4-0318), its events left the database, so nothing was touched.</summary>
+public sealed record ResultadoDaReconstrucao(int Eventos, int Ignorados = 0, bool Recusada = false);
 
 /// <summary>A period of operating days in one unit, optionally of one person (the operator of a shift, the one responsible for a loss).</summary>
 public sealed record FiltroDePeriodo(DateOnly De, DateOnly Ate, Guid UnidadeId, Guid? PessoaId);
