@@ -43,7 +43,13 @@ public sealed partial class ComandasEndpointsTests
         var foto = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var tabela in TabelasDoArquivo)
         {
-            var onde = tabela == "avisos" ? "WHERE t.tipo <> 'restauracao-de-arquivo-pronta'" : "";
+            // Outside: the notice of the restoration itself, and the events of the setup, which the outbox worker of the host delivers (and marks) at any moment.
+            var onde = tabela switch
+            {
+                "avisos" => "WHERE t.tipo <> 'restauracao-de-arquivo-pronta'",
+                "outbox_eventos" => "WHERE t.tipo = 'teste.arquivo'",
+                _ => "",
+            };
             foto[tabela] = [.. await QueryAsync(org, unit, $"SELECT (to_jsonb(t) - '{semColuna}')::text FROM {tabela} t {onde} ORDER BY 1", r => r.GetString(0))];
         }
 
@@ -157,8 +163,11 @@ public sealed partial class ComandasEndpointsTests
             AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA));
             Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM avisos WHERE tipo = 'restauracao-de-arquivo-pronta'", r => r.GetInt64(0))).Single());
 
-            // The same request run again (a run that died before it was marked done): the lines are already there, nothing is duplicated and the owner is not told twice.
+            // The same request run again with the register saying the rows are gone, part of them really gone: the missing ones go back, the ones already there are not duplicated and the owner is not told twice.
             await RunAsync("UPDATE restauracoes_arquivo SET estado = 'pedida', restaurada_em = NULL, expira_em = NULL");
+            await RunAsync("UPDATE arquivamentos SET estado = 'apagado', apagado_em = now()");
+            await RunAsync($"DELETE FROM outbox_eventos WHERE tipo = 'teste.arquivo' AND organizacao_id = '{OrgA:D}' AND ocorrido_em < '2026-01-15'");
+            Assert.Equal(fotoA["outbox_eventos"].Count - 1, (await FotoDoBancoAsync(OrgA, UnitA))["outbox_eventos"].Count);
             await restaurador.ProcessarAsync(org);
             AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA));
             Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM avisos WHERE tipo = 'restauracao-de-arquivo-pronta'", r => r.GetInt64(0))).Single());
@@ -168,7 +177,7 @@ public sealed partial class ComandasEndpointsTests
             // Inside the deadline the archiving leaves the month alone; after it, it deletes the same rows again from the SAME files (nothing written, nothing re-exported).
             Assert.Equal(ResultadoDoArquivamento.EmRestauracao, await Arquivador(api, pasta, apagar: true).ArquivarMesAsync(org, Janeiro));
             AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA));
-            var depoisDoPrazo = new DayClock { UtcNow = mes.ExpiraEm.Value.AddMinutes(1) };
+            var depoisDoPrazo = new DayClock { UtcNow = mes.ExpiraEm!.Value.AddMinutes(1) };
             Assert.Equal(ResultadoDoArquivamento.Apagado, await ArquivadorComRelogio(api, pasta, depoisDoPrazo).ArquivarMesAsync(org, Janeiro));
             AssertFoto(aposArquivar, await FotoDoBancoAsync(OrgA, UnitA));
             Assert.Equal(arquivosFrios, HashesDaPasta(pasta));
@@ -243,7 +252,7 @@ public sealed partial class ComandasEndpointsTests
         _ = await command.ExecuteNonQueryAsync();
     }
 
-    private async Task<List<MesArquivadoBody>> MesesArquivadosAsync(HttpClient client, string token)
+    private static async Task<List<MesArquivadoBody>> MesesArquivadosAsync(HttpClient client, string token)
     {
         using var resposta = await SendAsync(client, HttpMethod.Get, "/dados/arquivos", token);
         return (await resposta.Content.ReadFromJsonAsync<MesesArquivadosBody>())!.Itens;
@@ -271,13 +280,12 @@ public sealed partial class ComandasEndpointsTests
                 Assert.Equal(HttpStatusCode.Accepted, pedido.StatusCode);
             }
 
-            // Waiting for the routine, the archiving does not touch the month.
             var restaurador = Restaurador(api, pasta);
             await restaurador.ProcessarAsync(org);
             var mes = Assert.Single(await MesesArquivadosAsync(client, t.Dono));
             Assert.Equal("restaurada", mes.Situacao);
             AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA, "coluna_nova"));
-            Assert.Equal([7], (await QueryAsync(OrgA, UnitA, "SELECT DISTINCT coluna_nova FROM pagamentos", r => r.GetInt32(0))).ToArray());
+            Assert.Equal(7, Assert.Single(await QueryAsync(OrgA, UnitA, "SELECT DISTINCT coluna_nova FROM pagamentos", r => r.GetInt32(0))));
 
             // After the deadline the files no longer describe the whole row: nothing is deleted, not even the unchanged tables, and no file is rewritten.
             var depoisDoPrazo = new DayClock { UtcNow = mes.ExpiraEm!.Value.AddMinutes(1) };
@@ -350,6 +358,152 @@ public sealed partial class ComandasEndpointsTests
         finally
         {
             await AlterarEsquemaAsync("ALTER TABLE pagamentos DROP CONSTRAINT IF EXISTS recusa_janeiro");
+            if (Directory.Exists(pasta))
+            {
+                Directory.Delete(pasta, true);
+            }
+        }
+    }
+
+    /// <summary>Runs <paramref name="antes"/> right before the Nth call (something that happens while the routine is in the middle of its work).</summary>
+    private sealed class NoMeioDaRotina(IUnitOfWork inner, int chamada, Func<Task> antes) : IUnitOfWork
+    {
+        private int _chamadas;
+
+        public async Task<T> ExecuteAsync<T>(OrganizationContext organization, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _chamadas) == chamada)
+            {
+                await antes();
+            }
+
+            return await inner.ExecuteAsync(organization, work, cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_restored_month_asked_again_while_the_archiving_is_deleting_it_stops_the_deletion_and_comes_back_whole()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "arquivo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var api = new Api(_appConnection);
+            using var client = api.CreateClient();
+            var t = await SeedAsync(api);
+            var produto = (await CreateProductAsync(client, t.Dono, "ARQ", "Chope", 100)).Id;
+            _ = await MontarJaneiroAsync(produto);
+            var org = new OrganizationContext(OrgA, UnitA);
+            var fotoA = await FotoDoBancoAsync(OrgA, UnitA);
+            Assert.Equal(ResultadoDoArquivamento.Apagado, await Arquivador(api, pasta, apagar: true).ArquivarMesAsync(org, Janeiro));
+            using (await SendAsync(client, HttpMethod.Post, "/dados/arquivos/restauracoes", t.Dono, new { meses = SoJaneiro }))
+            {
+                await Restaurador(api, pasta).ProcessarAsync(org);
+            }
+
+            await RunAsync("UPDATE restauracoes_arquivo SET restaurada_em = now() - interval '31 days', expira_em = now() - interval '1 day'");
+
+            // Calls: register, freeze, events, refunds... The owner asks right before the 5th: part of the month is already gone.
+            var noMeio = new NoMeioDaRotina(
+                api.Services.GetRequiredService<IUnitOfWork>(),
+                5,
+                async () =>
+                {
+                    using var pedido = await SendAsync(client, HttpMethod.Post, "/dados/arquivos/restauracoes", t.Dono, new { meses = SoJaneiro });
+                    Assert.Equal("pedida", Assert.Single((await pedido.Content.ReadFromJsonAsync<RestauracaoPedidosBody>())!.Pedidos).Resultado);
+                });
+            var arquivador = new ArquivamentoMensal(
+                noMeio,
+                new CamadaFria(new ArmazenamentoFrioEmDisco(pasta), ChaveMestraDeTeste),
+                ActivatorUtilities.CreateInstance<GarantidorDeAgregadosDoMes>(api.Services),
+                api.Services.GetRequiredService<Flow4Tech.Kernel.Audit.IAuditLog>(),
+                api.Services.GetRequiredService<IClock>(),
+                true);
+            Assert.Equal(ResultadoDoArquivamento.EmRestauracao, await arquivador.ArquivarMesAsync(org, Janeiro));
+            var parcial = await FotoDoBancoAsync(OrgA, UnitA);
+            Assert.NotEqual(fotoA["outbox_eventos"], parcial["outbox_eventos"]);
+            Assert.Equal(fotoA["comandas"], parcial["comandas"]);
+
+            await Restaurador(api, pasta).ProcessarAsync(org);
+            Assert.Equal("restaurada", Assert.Single(await MesesArquivadosAsync(client, t.Dono)).Situacao);
+            AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA));
+        }
+        finally
+        {
+            if (Directory.Exists(pasta))
+            {
+                Directory.Delete(pasta, true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_restored_month_keeps_a_row_that_changed_after_the_export_and_stayed_in_the_database()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "arquivo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var api = new Api(_appConnection);
+            using var client = api.CreateClient();
+            var t = await SeedAsync(api);
+            var produto = (await CreateProductAsync(client, t.Dono, "ARQ", "Chope", 100)).Id;
+            _ = await MontarJaneiroAsync(produto);
+            var org = new OrganizationContext(OrgA, UnitA);
+            Assert.Equal(ResultadoDoArquivamento.SoExportado, await Arquivador(api, pasta, apagar: false).ArquivarMesAsync(org, Janeiro));
+            await RunAsync($"UPDATE outbox_eventos SET tentativas = 3 WHERE tipo = 'teste.arquivo' AND organizacao_id = '{OrgA:D}' AND ocorrido_em < '2026-01-15'");
+            var fotoA = await FotoDoBancoAsync(OrgA, UnitA);
+            Assert.Equal(ResultadoDoArquivamento.Apagado, await Arquivador(api, pasta, apagar: true).ArquivarMesAsync(org, Janeiro));
+
+            using (await SendAsync(client, HttpMethod.Post, "/dados/arquivos/restauracoes", t.Dono, new { meses = SoJaneiro }))
+            {
+                await Restaurador(api, pasta).ProcessarAsync(org);
+            }
+
+            Assert.Equal("restaurada", Assert.Single(await MesesArquivadosAsync(client, t.Dono)).Situacao);
+            AssertFoto(fotoA, await FotoDoBancoAsync(OrgA, UnitA));
+        }
+        finally
+        {
+            if (Directory.Exists(pasta))
+            {
+                Directory.Delete(pasta, true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_restored_month_request_of_several_months_audits_only_after_every_row_so_it_never_deadlocks_with_who_holds_one_of_them()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "arquivo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var api = new Api(_appConnection);
+            using var client = api.CreateClient();
+            var t = await SeedAsync(api);
+            var produto = (await CreateProductAsync(client, t.Dono, "ARQ", "Chope", 100)).Id;
+            _ = await MontarJaneiroAsync(produto);
+            var org = new OrganizationContext(OrgA, UnitA);
+            Assert.Equal(ResultadoDoArquivamento.Apagado, await Arquivador(api, pasta, apagar: true).ArquivarMesAsync(org, Janeiro));
+            Assert.Equal(ResultadoDoArquivamento.Apagado, await Arquivador(api, pasta, apagar: true).ArquivarMesAsync(org, Janeiro.AddMonths(1)));
+            using (await SendAsync(client, HttpMethod.Post, "/dados/arquivos/restauracoes", t.Dono, new { meses = FevereiroEJaneiro }))
+            {
+                await RunAsync("UPDATE restauracoes_arquivo SET estado = 'falhou'");
+            }
+
+            // Someone holds the row of February and only then audits; the request (January free, February held) must be waiting WITHOUT the audit chain.
+            var resposta = await IntercalacaoDeTravas.AuditarComRivalEsperandoAsync(
+                api.Services,
+                _ownerConnection,
+                org,
+                "SELECT 1 FROM restauracoes_arquivo WHERE mes = '2026-02-01' FOR UPDATE",
+                () => SendAsync(client, HttpMethod.Post, "/dados/arquivos/restauracoes", t.Dono, new { meses = FevereiroEJaneiro }));
+            using (resposta)
+            {
+                Assert.Equal(HttpStatusCode.Accepted, resposta.StatusCode);
+                Assert.Equal([("2026-02", "pedida"), ("2026-01", "pedida")], (await resposta.Content.ReadFromJsonAsync<RestauracaoPedidosBody>())!.Pedidos.Select(p => (p.Mes, p.Resultado)));
+            }
+        }
+        finally
+        {
             if (Directory.Exists(pasta))
             {
                 Directory.Delete(pasta, true);

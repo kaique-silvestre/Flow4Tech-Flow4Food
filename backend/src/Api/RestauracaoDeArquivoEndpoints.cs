@@ -8,7 +8,7 @@ using Flow4Tech.Plataforma.Domain;
 
 namespace Flow4Tech.Api;
 
-/// <summary>An archived month. <c>Situacao</c>: arquivado (can be asked), pedida (waiting for the routine), restaurada (back in the database until <c>ExpiraEm</c>) or falhou (the file did not match; nothing was inserted).</summary>
+/// <summary>An archived month. <c>Situacao</c>: arquivado (can be asked), pedida (waiting for the routine), restaurada (back in the database until <c>ExpiraEm</c>) or falhou (the file did not match or the database refused it; nothing was inserted).</summary>
 internal sealed record MesArquivadoResponse(string Mes, string Situacao, DateTimeOffset? PedidaEm, DateTimeOffset? RestauradaEm, DateTimeOffset? ExpiraEm);
 
 internal sealed record MesesArquivadosResponse(List<MesArquivadoResponse> Itens);
@@ -100,20 +100,8 @@ internal static class RestauracaoDeArquivoEndpoints
                 }
 
                 var organizacao = request.Organization;
-                var resultados = await unitOfWork.ExecuteAsync(
-                    organizacao,
-                    async ct =>
-                    {
-                        var lista = new List<PedidoDeMesResponse>();
-                        foreach (var mes in meses)
-                        {
-                            var r = await pedidos.PedirAsync(organizacao, mes, OrigemDaRestauracao.App, $"conta:{request.UserId:D}", null, ct);
-                            lista.Add(new PedidoDeMesResponse($"{mes:yyyy-MM}", Resultado(r)));
-                        }
-
-                        return lista;
-                    },
-                    cancellationToken);
+                var porMes = await unitOfWork.ExecuteAsync(organizacao, ct => pedidos.PedirAsync(organizacao, meses, OrigemDaRestauracao.App, $"conta:{request.UserId:D}", null, ct), cancellationToken);
+                var resultados = meses.Zip(porMes, (mes, r) => new PedidoDeMesResponse($"{mes:yyyy-MM}", Resultado(r))).ToList();
                 return resultados.TrueForAll(p => p.Resultado == "nao-arquivado")
                     ? Results.Json(new RestauracaoErro("mes-nao-arquivado"), statusCode: StatusCodes.Status409Conflict)
                     : Results.Json(new PedidosDeRestauracaoResponse(resultados), statusCode: StatusCodes.Status202Accepted);
