@@ -17,6 +17,14 @@
   cursor: pointer;
 }
 
+/* A finger needs 44px; the mouse keeps the size of the prototype. */
+@media (pointer: coarse) {
+  .avs-sino {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .avs-sino svg {
   fill: none;
   stroke: currentColor;
