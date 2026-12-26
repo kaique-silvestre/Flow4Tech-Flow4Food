@@ -36,6 +36,12 @@ public sealed class PostgresLeituraParaPreparo : ILeituraParaPreparo
             """).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> AbertasAsync(Guid organizationId, Guid unitId, CancellationToken cancellationToken)
+    {
+        await using var context = new MesasDbContext(TenantUnitOfWork.Require(organizationId));
+        return await context.Comandas.AsNoTracking().Where(c => c.UnidadeId == unitId && c.Estado == "aberta").Select(c => c.Id).ToListAsync(cancellationToken);
+    }
+
     private static async Task<ComandaParaPreparo?> MontarAsync(MesasDbContext context, Guid unitId, Guid comandaId, Guid? soDaRodada, CancellationToken cancellationToken)
     {
         var comanda = await context.Comandas.AsNoTracking().Where(c => c.Id == comandaId && c.UnidadeId == unitId).FirstOrDefaultAsync(cancellationToken);

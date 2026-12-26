@@ -62,6 +62,15 @@ export const abas: readonly TabItem[] = [
   { ...telasDoMais.aoVivo, grupo: "Operação" },
   comandas,
   mesas,
+  {
+    to: "/gestao/cozinha",
+    label: "Cozinha e bar",
+    icone: "menu-cozinha",
+    grupo: "Operação",
+    permissao: "cozinha:ver-fila",
+    funcionalidade: "cozinha",
+    semCelular: true,
+  },
   { ...telasDoMais.cardapio, grupo: "Operação" },
   { ...telasDoMais.clientes, grupo: "Operação" },
   {
@@ -102,10 +111,11 @@ export const abas: readonly TabItem[] = [
   },
   {
     to: "/gestao/cozinha-e-bar",
-    label: "Cozinha e bar",
+    label: "Praças e preparo",
     icone: "menu-pracas",
     grupo: "Administração",
     permissao: "cozinha:configurar-pracas",
+    funcionalidade: "cozinha",
     semCelular: true,
   },
 ];

@@ -1,3 +1,4 @@
+import type { Selo } from "../../cozinha/resumo";
 import { minutosAberta } from "../lista";
 import { type Comanda, combinaBusca, nomeExibido } from "../tipos";
 import type { ItensPorComanda } from "./itens";
@@ -76,7 +77,7 @@ export function filtrarNaWeb(
   return comandas.filter((c) => passa[filtro](c) && combinaBusca(c, busca));
 }
 
-export const ORDENS = ["recentes", "antigas", "valor", "tempo"] as const;
+export const ORDENS = ["recentes", "antigas", "valor", "tempo", "cozinha"] as const;
 export type Ordem = (typeof ORDENS)[number];
 
 export const COLUNAS = ["numero", "status", "comanda", "garcom", "abertura", "tempo", "itens", "total"] as const;
@@ -106,13 +107,28 @@ function comFixadasNoTopo(
   return [...comandas].sort((a, b) => Number(fixadas.has(b.id)) - Number(fixadas.has(a.id)) || comparar(a, b));
 }
 
-export function ordenarCartoes(comandas: readonly Comanda[], ordem: Ordem, fixadas: ReadonlySet<string>): Comanda[] {
+/** "Cozinha primeiro": what is ready to be taken to the table, then what is being prepared, then what was delivered ("recusado" is only the badge of an item). */
+const VEZ_DO_SELO: Readonly<Record<Selo, number>> = { pronto: 0, "em-preparo": 1, recusado: 2, entregue: 3 };
+
+export function ordenarCartoes(
+  comandas: readonly Comanda[],
+  ordem: Ordem,
+  fixadas: ReadonlySet<string>,
+  selos: ReadonlyMap<string, Selo> = new Map(),
+): Comanda[] {
+  const vez = (c: Comanda) => {
+    const selo = selos.get(c.id);
+    return selo ? VEZ_DO_SELO[selo] : 4;
+  };
   const maisAntiga = (a: Comanda, b: Comanda) => instante(a.abertaEm) - instante(b.abertaEm);
+  const maisRecente = (a: Comanda, b: Comanda) =>
+    instante(b.ultimaAtividadeEm ?? b.abertaEm) - instante(a.ultimaAtividadeEm ?? a.abertaEm);
   const por: Record<Ordem, (a: Comanda, b: Comanda) => number> = {
-    recentes: (a, b) => instante(b.ultimaAtividadeEm ?? b.abertaEm) - instante(a.ultimaAtividadeEm ?? a.abertaEm),
+    recentes: maisRecente,
     antigas: maisAntiga,
     valor: (a, b) => (b.consumoCentavos ?? -1) - (a.consumoCentavos ?? -1),
     tempo: maisAntiga,
+    cozinha: (a, b) => vez(a) - vez(b) || maisRecente(a, b),
   };
   return comFixadasNoTopo(comandas, fixadas, por[ordem]);
 }

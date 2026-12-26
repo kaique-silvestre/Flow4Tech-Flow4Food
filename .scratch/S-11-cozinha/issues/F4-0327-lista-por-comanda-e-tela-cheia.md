@@ -12,8 +12,14 @@
 
 **Migrações reservadas:** 0740..0749
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lista por comanda igual ao protótipo A, por toque
-- [ ] Tela cheia e som funcionam e são lembrados por aparelho
-- [ ] axe limpo; testes de componente das duas visões
+- [x] Lista por comanda igual ao protótipo A, por toque
+- [x] Tela cheia e som funcionam e são lembrados por aparelho
+- [x] axe limpo; testes de componente das duas visões
+
+**Fechamento:**
+- No computador os itens abrem ao lado, como no protótipo; no tablet e no celular abrem numa janela, porque o lado não cabe.
+- "Tudo pronto" passa por "Em preparo" os pedidos que ainda não tinham começado, então o histórico de etapas fica completo.
+- A tela cheia cobre o app e aumenta as letras, e volta assim ao reabrir. O navegador só esconde as próprias barras depois de um toque.
+- O navegador só deixa a página tocar som depois do primeiro toque; até lá o botão diz "Toque para ouvir o som".

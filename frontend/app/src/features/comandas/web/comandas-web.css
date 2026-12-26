@@ -148,6 +148,11 @@
 
 /* Room for the pin at the end of the first line. */
 .cw-cartao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px var(--f4-space-2);
   padding-right: var(--f4-btn-sm-h);
   line-height: 1.5rem;
   overflow-wrap: anywhere;

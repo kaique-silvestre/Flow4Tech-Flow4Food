@@ -56,11 +56,23 @@ public interface IFilaDePreparoStore
     /// <summary>The orders with something left to do or to acknowledge, oldest first; of one station when <paramref name="pracaId"/> is given.</summary>
     Task<IReadOnlyList<PedidoNaFila>> NaFilaAsync(Guid organizationId, Guid unitId, Guid? pracaId, int limite, CancellationToken cancellationToken);
 
+    /// <summary>One order of the unit with all its items, on the queue or not: by its id, or the one that holds the item.</summary>
+    Task<PedidoNaFila?> AcharPedidoAsync(Guid organizationId, Guid unitId, Guid? pedidoId, Guid? itemId, CancellationToken cancellationToken);
+
+    /// <summary>A transition an action already recorded, or null when its id is new.</summary>
+    Task<TransicaoDePreparo?> AcharAcaoAsync(Guid organizationId, Guid acaoId, CancellationToken cancellationToken);
+
+    /// <summary>Records the transitions (all of one order) and moves the items.</summary>
+    Task TransitarAsync(Guid organizationId, Guid unitId, IReadOnlyList<TransicaoDePreparo> transicoes, long versao, CancellationToken cancellationToken);
+
     /// <summary>The orders on the queue, by version alone.</summary>
     Task<IReadOnlyList<VersaoDoPedido>> VersoesNaFilaAsync(Guid organizationId, Guid unitId, Guid? pracaId, int limite, CancellationToken cancellationToken);
 
     /// <summary>The orders changed after a version, in the order of the changes, also the ones that left the queue.</summary>
     Task<IReadOnlyList<VersaoDoPedido>> MudadosAsync(Guid organizationId, Guid unitId, Guid? pracaId, long depoisDe, CancellationToken cancellationToken);
+
+    /// <summary>The step of every item of the orders on the queue and of these comandas, whatever it is; an item that does not pass by a station is absent.</summary>
+    Task<IReadOnlyList<EtapaNoResumo>> EtapasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> comandaIds, CancellationToken cancellationToken);
 }
 
 /// <summary>

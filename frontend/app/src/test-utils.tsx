@@ -102,6 +102,7 @@ const TODAS_AS_FUNCIONALIDADES = [
   "painel-ao-vivo",
   "comandas",
   "mesas",
+  "cozinha",
   "cardapio",
   "clientes",
   "reservas",
@@ -122,6 +123,18 @@ export function stubRede(informadas: Record<string, Resposta>) {
     // The live stream of the comandas stays open and silent unless a test drives it (`fluxoControlavel`).
     "GET /comandas/fluxo": () =>
       new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
+    "GET /cozinha/fluxo": () =>
+      new Response(new ReadableStream(), { headers: { "Content-Type": "text/event-stream" } }),
+    // The unit does not use the kitchen queue unless a test says otherwise (F4-0330).
+    "GET /cozinha/resumo": jsonDoContrato("get", "/cozinha/resumo", 200, {
+      usaFila: false,
+      versao: 0,
+      tempoAlvoMinutos: 15,
+      agora: "2026-12-26T00:00:00Z",
+      naoProntos: [],
+      prontos: 0,
+      comandas: [],
+    }),
     // Every area is on and there is no announcement unless a test says otherwise (F4-0283, F4-0284).
     "GET /funcionalidades": json({ ligadas: TODAS_AS_FUNCIONALIDADES }),
     "GET /comunicados": json([]),

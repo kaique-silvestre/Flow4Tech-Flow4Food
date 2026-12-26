@@ -111,6 +111,8 @@ internal static class IsolamentoRegistroCorpos
                     },
                 },
             },
+            "comecarPedidoDePreparo" or "marcarProntoPedidoDePreparo" or "marcarEntreguePedidoDePreparo" or "voltarEtapaDoPedidoDePreparo"
+                or "comecarItemDePreparo" or "marcarProntoItemDePreparo" or "marcarEntregueItemDePreparo" or "voltarEtapaDoItemDePreparo" => new { acaoId = Guid.CreateVersion7(), de = "novo" },
             "criarFornecedor" or "alterarFornecedor" => new { nome = "B-Fornecedor", cnpj = NfeDeExemplo.Cnpj, insumoIds = new[] { Id("insumo") }, versao = 1 },
             "registrarCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m, valorTotalCentavos = 1_000L } } },
             "receberCompra" => new { chave = Id("chave:chave"), itens = new[] { new { linha = 1, quantidade = 1.0, valorTotalCentavos = 100L } }, encerrar = false },
@@ -696,6 +698,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("comanda", "SELECT id FROM comandas ORDER BY id LIMIT 1"),
             ("comanda2", "SELECT id FROM comandas ORDER BY id OFFSET 1 LIMIT 1"),
             ("comanda-dividida", "SELECT comanda_id FROM divisoes ORDER BY id LIMIT 1"),
+            ("pedido-de-preparo", "SELECT id FROM pedidos_de_preparo ORDER BY id LIMIT 1"),
             ("rodada", "SELECT id FROM rodadas ORDER BY id LIMIT 1"),
             ("item", "SELECT id FROM itens_comanda ORDER BY id LIMIT 1"),
             ("pagamento", "SELECT id FROM pagamentos ORDER BY id LIMIT 1"),

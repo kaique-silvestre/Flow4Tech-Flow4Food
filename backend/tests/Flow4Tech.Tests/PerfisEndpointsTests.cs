@@ -211,19 +211,19 @@ public sealed partial class PerfisEndpointsTests : IAsyncLifetime
 
         var first = await CreateModelsAsync(client, dono);
 
-        Assert.Equal(["Garçom", "Caixa", "Gerente", "Estoquista", "Financeiro"], first.Select(m => m.Nome));
+        Assert.Equal(["Garçom", "Caixa", "Gerente", "Estoquista", "Financeiro", "Cozinha e bar"], first.Select(m => m.Nome));
         Assert.All(first, m => Assert.True(m.Criado && m.PerfilId is not null));
         var names = await QueryAsync(OrgA, UnitA, "SELECT nome FROM perfis ORDER BY nome", r => r.GetString(0));
-        Assert.Equal(["Caixa", "Estoquista", "Financeiro", "Garçom", "Gerente"], names);
+        Assert.Equal(["Caixa", "Cozinha e bar", "Estoquista", "Financeiro", "Garçom", "Gerente"], names);
         var audit = await QueryAsync(OrgA, UnitA, "SELECT usuario_id, resultado FROM auditoria_registros WHERE acao = 'perfil:criar'", r => (r.GetGuid(0), r.GetString(1)));
-        Assert.Equal(5, audit.Count);
+        Assert.Equal(6, audit.Count);
         Assert.All(audit, a => Assert.Equal((DonoA, "sucesso"), a));
 
         var second = await CreateModelsAsync(client, dono);
 
         Assert.All(second, m => Assert.False(m.Criado));
-        Assert.Equal(5, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM perfis")));
-        Assert.Equal(5, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:criar'")));
+        Assert.Equal(6, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM perfis")));
+        Assert.Equal(6, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM auditoria_registros WHERE acao = 'perfil:criar'")));
     }
 
     [Fact]
@@ -299,7 +299,7 @@ public sealed partial class PerfisEndpointsTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         }
 
-        Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM perfis WHERE nome IN ('Garçom','Caixa','Gerente','Estoquista','Financeiro')")));
+        Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM perfis WHERE nome IN ('Garçom','Caixa','Gerente','Estoquista','Financeiro','Cozinha e bar')")));
 
         // permissao:atribuir -> PUT/DELETE assignment and PUT overrides: the owner may; the one with perfil:ver / perfil:gerir only may not.
         var perfilId = (await CreateModelsAsync(client, dono)).First().PerfilId!.Value;
@@ -434,7 +434,7 @@ public sealed partial class PerfisEndpointsTests : IAsyncLifetime
         var dono = await TokenAsync(api, DonoA, OrgA, UnitA);
         var waiter = (await CreateModelsAsync(client, dono)).Single(m => m.Chave == "garcom").PerfilId!.Value;
         var cashier = (await QueryAsync(OrgA, UnitA, "SELECT id FROM perfis WHERE nome = 'Caixa'", r => r.GetGuid(0))).Single();
-        await GiveAsync(api, Gerente, "Gestor de atribuicoes", "permissao:atribuir", "comanda:ver", "comanda:abrir", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver", "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias");
+        await GiveAsync(api, Gerente, "Gestor de atribuicoes", "permissao:atribuir", "comanda:ver", "comanda:abrir", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear", "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver", "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias", "cozinha:ver-fila", "cozinha:marcar-entregue");
         var gestor = await TokenAsync(api, Gerente, OrgA, UnitA);
 
         using (var self = await SendAsync(client, HttpMethod.Put, $"/contas/{Gerente:D}/perfis/{waiter:D}", gestor))
@@ -508,7 +508,7 @@ public sealed partial class PerfisEndpointsTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.NotFound, toB.StatusCode);
         }
 
-        Assert.Equal(5, (await CreateModelsAsync(client, donoB)).Count(m => m.Criado));
+        Assert.Equal(6, (await CreateModelsAsync(client, donoB)).Count(m => m.Criado));
         Assert.Equal(0, Assert.Single(await CountAsync(OrgB, UnitB, "SELECT count(*) FROM usuario_perfis")));
         Assert.Equal(0, Assert.Single(await CountAsync(OrgA, UnitA, "SELECT count(*) FROM usuario_perfis")));
     }

@@ -12,6 +12,8 @@ import {
 } from "@flow4tech/design-system";
 import { Link, useMatch, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useResumoDaCozinha } from "../cozinha/resumo";
+import { SeloDaCozinha } from "../cozinha/SeloDaCozinha";
 import { useOnline } from "../fila/conexao";
 import { usePermissoes } from "../sessao/permissoes";
 import { contaDaSessao } from "../sessao/sessao";
@@ -151,6 +153,7 @@ interface ListaProps {
 function ListaNoCelular({ comandas, busca, onBusca, campoDeBusca }: ListaProps) {
   const permissoes = usePermissoes();
   const agora = useAgora();
+  const cozinha = useResumoDaCozinha();
   const [escolhido, setEscolhido] = useState<Filtro | null>(null);
   const verTodas = permissoes.pode("comanda:ver-comandas-de-outros");
   const oferecidos = filtrosOferecidos(verTodas);
@@ -228,6 +231,7 @@ function ListaNoCelular({ comandas, busca, onBusca, campoDeBusca }: ListaProps) 
                   {atende ? ` · ${atende}` : ""}
                 </span>
                 <Estado estado={estadoDaComanda(comanda, agora)} />
+                <SeloDaCozinha selo={cozinha?.comandas.get(comanda.id)} />
               </Link>
             </li>
           );

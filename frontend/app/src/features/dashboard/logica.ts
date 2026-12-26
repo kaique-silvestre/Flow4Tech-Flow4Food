@@ -53,6 +53,12 @@ interface InfoDaPendencia {
 }
 
 const PENDENCIAS: Readonly<Record<string, InfoDaPendencia>> = {
+  "pedidos-atrasados": {
+    singular: "pedido na cozinha ou no bar passou do tempo-alvo",
+    plural: "pedidos na cozinha ou no bar passaram do tempo-alvo",
+    gravidade: "alerta",
+    acao: "Ver fila",
+  },
   "estoque-baixo": {
     singular: "insumo abaixo do mínimo",
     plural: "insumos abaixo do mínimo",

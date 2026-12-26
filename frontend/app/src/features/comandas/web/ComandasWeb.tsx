@@ -25,6 +25,7 @@ import {
   paraConsulta,
   textoDoTotal,
 } from "../../central/filtros";
+import { type Selo, useResumoDaCozinha } from "../../cozinha/resumo";
 import { TituloDaTela } from "../../pagina/titulo";
 import { useContextoDaSessao } from "../../sessao/contexto";
 import { usePermissoes } from "../../sessao/permissoes";
@@ -64,7 +65,10 @@ const NOME_DA_ORDEM: Record<Ordem, string> = {
   antigas: "Mais antigas",
   valor: "Maior valor",
   tempo: "Mais tempo aberta",
+  cozinha: "Cozinha primeiro",
 };
+
+const SEM_SELOS: ReadonlyMap<string, Selo> = new Map();
 
 const VISTAS = [
   { value: "cartoes", label: "Cartões" },
@@ -111,7 +115,12 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
   const fonte = filtrando ? filtradas : comandas;
   const base = filtrando ? filtradas.data?.comandas : comandas.data;
   const [filtro, setFiltro] = useState<FiltroNaWeb>("todas");
-  const [ordem, setOrdem] = useOrdemDosCartoes();
+  const [ordemEscolhida, setOrdem] = useOrdemDosCartoes();
+  const cozinha = useResumoDaCozinha();
+  const selos = cozinha?.comandas ?? SEM_SELOS;
+  // "Cozinha primeiro" only exists where the kitchen does; a choice remembered from another unit waits for it.
+  const ordens = ORDENS.filter((o) => o !== "cozinha" || cozinha !== null);
+  const ordem = ordens.includes(ordemEscolhida) ? ordemEscolhida : "recentes";
   const [ordemDaTabela, setOrdemDaTabela] = useOrdemDaTabela();
   const [fixadas, alternarFixada] = useFixadas();
   const [estornando, setEstornando] = useState<Comanda | null>(null);
@@ -137,7 +146,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
   const lista =
     filtros.vista === "tabela"
       ? ordenarTabela(filtrada, ordemDaTabela, fixadas, itens)
-      : ordenarCartoes(filtrada, ordem, fixadas);
+      : ordenarCartoes(filtrada, ordem, fixadas, selos);
 
   const semCabecalho = comandaAberta && !computador;
   const acoes = (
@@ -224,6 +233,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
         comandas={lista}
         agora={agora}
         itens={itens}
+        selos={selos}
         fixadas={fixadas}
         onFixar={alternarFixada}
         onEstornar={estornar}
@@ -286,7 +296,7 @@ export function ComandasWeb({ comandas, busca, onBusca, campoDeBusca, comandaAbe
                   value={ordem}
                   onChange={(e) => setOrdem(e.target.value as Ordem)}
                 >
-                  {ORDENS.map((o) => (
+                  {ordens.map((o) => (
                     <option key={o} value={o}>
                       {NOME_DA_ORDEM[o]}
                     </option>

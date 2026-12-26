@@ -1,6 +1,8 @@
 import { formatBRL, Icon, Menu, StatusBadge } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
+import type { Selo } from "../../cozinha/resumo";
+import { SeloDaCozinha } from "../../cozinha/SeloDaCozinha";
 import { minutosAberta } from "../lista";
 import { type Comanda, nomeExibido } from "../tipos";
 import { useAcoesDaComanda } from "./acoes";
@@ -11,6 +13,8 @@ interface Props {
   comandas: readonly Comanda[];
   agora: number;
   itens: ItensPorComanda;
+  /** The step of each comanda in the kitchen; empty where there is none to show. */
+  selos: ReadonlyMap<string, Selo>;
   fixadas: ReadonlySet<string>;
   onFixar: (id: string) => void;
   /** Opens the refund window of a comanda; absent for who cannot see payments. */
@@ -23,7 +27,7 @@ interface Props {
  * One card per comanda (prototype `.cm`): number and name, total, time open (in the alert color and said in words after 90 minutes), waiter, item count and last item. The whole card opens the comanda; pinning it,
  * "Fechar conta" (opens the comanda with its closing sheet) and, for who may see payments, its menu sit over it.
  */
-export function Cartoes({ comandas, agora, itens, fixadas, onFixar, onEstornar, podeFechar }: Props) {
+export function Cartoes({ comandas, agora, itens, selos, fixadas, onFixar, onEstornar, podeFechar }: Props) {
   const acoesDe = useAcoesDaComanda(onEstornar);
   const id = useId();
   return (
@@ -42,6 +46,7 @@ export function Cartoes({ comandas, agora, itens, fixadas, onFixar, onEstornar, 
                 <span id={`${id}-${comanda.id}`}>
                   <span className="cw-num f4-num">{comanda.numeroTexto}</span> <span className="cw-nome">{nome}</span>
                 </span>
+                <SeloDaCozinha selo={selos.get(comanda.id)} />
               </span>
               {comanda.consumoCentavos === null ? null : (
                 <span className="cw-valor f4-num">
