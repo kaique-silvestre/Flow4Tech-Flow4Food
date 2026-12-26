@@ -23,7 +23,7 @@ mode: auto | human   max_parallel: N
 wave: <n>
 tickets:
 - 01 · <title> · done · <sha> · rounds: 1
-- 02 · <title> · running · wt: .worktrees/02 · round 2 · last: reviewer BLOCK (fp list)
+- 02 · <title> · running · wt: .claude/worktrees/F4-NNNN · round 2 · last: reviewer BLOCK (fp list)
 - 03 · <title> · blocked · reason: iteration cap · last findings: <fps>
 - 04 · <title> · pending · blocked_by: 02
 lessons: <count added to ANTI-ERRORS.md>
@@ -39,7 +39,7 @@ Heavy setup detected (docker-compose required by dev command, `.env.example` wit
 
 ## 2. Isolation
 
-Concurrency ≥ 2 → `~/.claude/scripts/worktree.sh add <F4-NNNN>` per ticket; run everything for that ticket in the printed path; dev port = base port + the numeric part of the ID. Concurrency 1 → current tree, no branch.
+Concurrency ≥ 2 → one worktree per ticket, ALWAYS inside the project (gitignored), never a sibling folder such as `../Flow4Tech-*`: `git worktree add .claude/worktrees/F4-NNNN -b <type>/F4-NNNN-<slug> dev-v2`; run everything for that ticket in that path; dev port = base port + the numeric part of the ID. Concurrency 1 → current tree, no branch.
 
 ## 3. Per ticket
 
@@ -57,7 +57,7 @@ Round counter starts at 1. Failure-signature counter per fingerprint set.
 
 ## 4. Close
 
-1. Worktree: `worktree.sh merge <F4-NNNN>` (serialized by its lock) → then in base: `git add -A -- <files from closeout>` and commit. No worktree: stage the closeout's files, commit. Commit message Conventional Commits, English, one squash per ticket:
+1. Worktree: commit on the ticket branch, `git rebase dev-v2`, then in base `git merge --ff-only <branch>`; one merge at a time. No worktree: stage the closeout's files, commit. Commit message Conventional Commits, English, one squash per ticket:
    ```
    feat(<area>): F4-NNNN <ticket title>
 
@@ -66,7 +66,7 @@ Round counter starts at 1. Failure-signature counter per fingerprint set.
    Co-Authored-By: Claude <noreply@anthropic.com>
    ```
 2. On base after commit: lint, typecheck, full test suite from `project.md`. Failure → fix-task to the ticket's implementer (pointing at base), round += 1, rerun; still failing at cap → revert the squash commit, mark blocked.
-3. `worktree.sh remove <F4-NNNN>`.
+3. `git worktree remove .claude/worktrees/F4-NNNN` and `git branch -d <branch>`; uncommitted files left → stop and report, never `--force`.
 4. Tracker from `docs/agents/issue-tracker.md` is a real tracker → close the issue with the commit sha. Local → set `**Status:** done` in the issue file and update the row of the ticket in `docs/tickets.md` (branch, PR, status). Every ticket needs its `F4-NNNN` row BEFORE it starts (see "Branches, IDs e PRs" in `CLAUDE.md`); work branches are `<type>/F4-NNNN-<slug>` from `dev-v2`, never commit on `main-v2`/`dev-v2` directly.
 5. Update `state.md`.
 
