@@ -2,7 +2,7 @@
 
 Fatia: S-11
 Aberta: 2026-12-24
-Fechada: em andamento
+Fechada: 2026-12-26
 Tickets: F4-0322..F4-0334
 
 Status: ready-for-agent (decisões do dono aprovadas em 2026-12-24). Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar. Origem: R12 de `06-roadmap.md` (Fase 9); F6 de `02-features.md`; §Cozinha e bar de `02d` (perfil K e permissões `cozinha:*`, `impressora:gerenciar`); §2b e §Salão e comandas de `02f` (pedido pronto, item recusado, garçom responsável); U11, U7c (Mais, celular) e U10 (Configurações › Cozinha e bar) de `05-ux-design.md`; arquitetura (`04`: eventos alimentam o KDS, SSE, impressão por adaptador); telas `#screen=cozinha`, `#m=mobile&tab=more&sub=kds`, Configurações › Cozinha e bar e o campo "Sai em qual praça" do produto em `prototipos/index.html`, e as quatro formas "por comanda" de `prototipos/cozinha-opcoes.html`. `02c` não traz cozinha no sistema atual (nada a migrar). Spec: F4-0322.

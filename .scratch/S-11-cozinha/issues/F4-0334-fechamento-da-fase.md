@@ -12,12 +12,12 @@
 
 **Migrações reservadas:** 0810..0819
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Medição registrada no ticket com os números
 - [x] Testes `R12_` verdes
-- [ ] Suíte completa (local: verde, 3.6 mil testes) e CI verdes no dev-v2
-- [ ] Fatia S-11 fechada em `docs/tickets.md` e na spec
+- [x] Suíte completa (local: verde, 3.6 mil testes) e CI verdes no dev-v2
+- [x] Fatia S-11 fechada em `docs/tickets.md` e na spec
 
 ## Medição (2026-12-26)
 Nuvem, 4 CPUs; PostgreSQL 17 em contêiner com 2 CPUs e 2 GB, API presa a 2 CPUs, perfil `pequeno`, varredura do outbox a cada 1 s. As 3 horas (900 itens, 300 por hora, 40% bar) foram tocadas em 9 minutos, 20 vezes mais rápido que o serviço real.
@@ -36,3 +36,5 @@ O que a medição mudou:
 - A primeira rodada completa mostrou p95 de 12 s. A causa era o simulador: a cada queda do fluxo ele esperava os pratos em andamento antes de reconectar. Corrigido nele, sem mudança no sistema.
 
 Não coberto: volume `completo` (12 meses de histórico) e várias casas ao mesmo tempo.
+
+CI completo verde no dev-v2 em ca2976c3: https://github.com/kaique-silvestre/Flow4Tech-Flow4Food/actions/runs/52021176233

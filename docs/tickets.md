@@ -19,7 +19,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
 | S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
 | S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | 2026-12-26 | F4-0296..F4-0321 |
-| S-11 | `.scratch/S-11-cozinha/` | 2026-12-24 | em andamento | F4-0322..F4-0334 |
+| S-11 | `.scratch/S-11-cozinha/` | 2026-12-24 | 2026-12-26 | F4-0322..F4-0334 |
 
 ## Tickets
 
@@ -358,7 +358,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0331 | Impressoras, fila de impressão e estação no navegador | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0331-impressoras-e-estacao.md` | `claude/project-thread-nqb0ln` | - | done |
 | F4-0332 | Cancelamento depois de enviado (Ciente) e reenvio à praça | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0332-cancelamento-e-reenvio.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | `claude/project-thread-siwg75` | - | done |
-| F4-0334 | Critério de saída e fechamento da Fase 9 | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0334-fechamento-da-fase.md` | `claude/project-thread-013ij2` | - | em andamento |
+| F4-0334 | Critério de saída e fechamento da Fase 9 | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0334-fechamento-da-fase.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0335 | Worktrees dos agentes dentro do projeto (`.claude/worktrees/F4-NNNN`); o orquestrador apontava para um script inexistente e criava pastas irmãs | governanca | - | - | `dev-v2` | - | done |
 | F4-0336 | Tela de login redesenhada: mesa servida vista de cima e formulário sem cartão, com ícones nos campos (vale também para troca de senha e escolha de unidade) | governanca | - | - | `claude/project-thread-oouyab` | - | feito |
 | F4-0337 | Checagens do front reprovadas pela S-10 na integração em `dev-v2`: rotas de exportação e importação fora do proxy, token de espaçamento inexistente e exports sem uso | governanca | - | - | `dev-v2` | - | done |
