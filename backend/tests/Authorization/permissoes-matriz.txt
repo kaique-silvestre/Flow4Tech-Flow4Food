@@ -114,6 +114,7 @@ fiado:receber                         -                  A                  A   
 fiado:vender                          -                  A                  A                  -                  -                  A                  -
 fiado:ver                             -                  A                  A                  -                  -                  A                  -
 financeiro:categoria-gerenciar        -                  -                  A                  -                  A                  A                  -
+financeiro:ver                      -                  -                  A                  -                  A                  A                  -
 financeiro:ver-dre                    -                  -                  A                  -                  -                  A                  -
 fornecedor:gerenciar                  -                  -                  A                  A                  -                  A                  -
 fornecedor:ver                        -                  -                  A                  A                  A                  A                  -

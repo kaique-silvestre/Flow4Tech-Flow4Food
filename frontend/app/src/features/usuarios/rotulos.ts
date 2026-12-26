@@ -89,6 +89,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "cardapio:ficha-importar": "Importar fichas técnicas por planilha",
   "cardapio:custo-ver": "Ver custo e margem",
   "financeiro:categoria-gerenciar": "Gerenciar categorias de despesa",
+  "financeiro:ver": "Ver o fluxo de caixa (realizado e projetado)",
   "financeiro:ver-dre": "Ver o DRE (resultado do período)",
   "fornecedor:ver": "Ver fornecedores e compras",
   "fornecedor:gerenciar": "Criar e editar fornecedores",

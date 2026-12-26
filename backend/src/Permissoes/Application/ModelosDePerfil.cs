@@ -21,7 +21,7 @@ public static class ModelosDePerfil
     // Finance (F4-0232, decision of the agent, owner has not confirmed): payables, categories, suppliers' prices, sales and cash reports, the dashboard and commission payout. No salão operation.
     private static readonly string[] Financeiro =
     [
-        "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar",
+        "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver",
         "conta-financeira:ver", "conta-financeira:gerenciar", "conta-financeira:lancar", "conta-financeira:transferir",
         "conta-receber:ver", "conta-receber:baixar", "conta-receber:criar",
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
@@ -68,7 +68,7 @@ public static class ModelosDePerfil
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "painel-ao-vivo:ver",
-        "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver-dre",
+        "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver", "financeiro:ver-dre",
         "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
         "conta-receber:ver",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical",

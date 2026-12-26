@@ -13888,6 +13888,86 @@
         "x-permission": "conta-receber:baixar"
       }
     },
+    "/financeiro/fluxo-de-caixa": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getFluxoDeCaixa",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "agrupar",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contaFinanceiraId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FluxoDeCaixaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "financeiro:ver"
+      }
+    },
     "/calendario/ical": {
       "get": {
         "tags": [
@@ -31439,6 +31519,27 @@
           }
         }
       },
+      "DiaNegativoDoFluxoDto": {
+        "required": [
+          "data",
+          "saldoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "saldoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "DistribuirPermissoesRequest": {
         "required": [
           "permissoes"
@@ -33171,6 +33272,74 @@
         "properties": {
           "codigo": {
             "type": "string"
+          }
+        }
+      },
+      "FluxoDeCaixaDto": {
+        "required": [
+          "de",
+          "ate",
+          "agrupar",
+          "saldoInicialCentavos",
+          "saldoFinalCentavos",
+          "comProjecao",
+          "periodos",
+          "diasNegativos",
+          "itens",
+          "itensCortados"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "agrupar": {
+            "type": "string"
+          },
+          "saldoInicialCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoFinalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "comProjecao": {
+            "type": "boolean"
+          },
+          "periodos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodoDoFluxoDto"
+            }
+          },
+          "diasNegativos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiaNegativoDoFluxoDto"
+            }
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoFluxoDto"
+            }
+          },
+          "itensCortados": {
+            "type": "boolean"
           }
         }
       },
@@ -35097,6 +35266,47 @@
             "items": {
               "$ref": "#/components/schemas/ConfirmacaoDto"
             }
+          }
+        }
+      },
+      "ItemDoFluxoDto": {
+        "required": [
+          "data",
+          "valorCentavos",
+          "origem",
+          "origemId",
+          "descricao",
+          "projetado"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "origem": {
+            "type": "string"
+          },
+          "origemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "projetado": {
+            "type": "boolean"
           }
         }
       },
@@ -39779,6 +39989,81 @@
           },
           "plano": {
             "$ref": "#/components/schemas/PlanoDoDre"
+          }
+        }
+      },
+      "PeriodoDoFluxoDto": {
+        "required": [
+          "inicio",
+          "fim",
+          "saldoInicialCentavos",
+          "realizadoEntradasCentavos",
+          "realizadoSaidasCentavos",
+          "projetadoEntradasCentavos",
+          "projetadoSaidasCentavos",
+          "saldoFinalCentavos",
+          "diaNegativo"
+        ],
+        "type": "object",
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date"
+          },
+          "saldoInicialCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "realizadoEntradasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "realizadoSaidasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "projetadoEntradasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "projetadoSaidasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "saldoFinalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "diaNegativo": {
+            "type": "boolean"
           }
         }
       },

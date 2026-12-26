@@ -372,6 +372,13 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
         return [.. rows.Select(Mapa)];
     }
 
+    public async Task<IReadOnlyList<ContaAPagar>> AbertasAteAsync(Guid organizationId, Guid unitId, DateOnly ate, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.Contas.AsNoTracking().Where(c => c.UnidadeId == unitId && c.Situacao == ContaAPagar.Aberta && c.VenceEm <= ate).OrderBy(c => c.VenceEm).ThenBy(c => c.Id).ToListAsync(cancellationToken);
+        return [.. rows.Select(Mapa)];
+    }
+
     public async Task<TotaisDeContas> TotaisAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -1073,6 +1080,12 @@ public sealed class PostgresContaFinanceiraStore : IContaFinanceiraStore
         return inicial + (soma ?? 0);
     }
 
+    public async Task LimitarLeituraAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlAsync($"SET LOCAL transaction_read_only = on; SET LOCAL statement_timeout = '15s'", cancellationToken);
+    }
+
     public async Task<LancamentoFinanceiro?> DoPagamentoAsync(Guid organizationId, Guid pagamentoId, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
@@ -1144,6 +1157,7 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<IOutboxConsumer, ContaDaCompraEstornada>();
         services.AddSingleton<IContaReceberStore, PostgresContaReceberStore>();
         services.AddSingleton<GestaoDeContasAReceber>();
+        services.AddSingleton<GestaoDoFluxoDeCaixa>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoRegistrado>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoEstornado>();
         services.AddSingleton<LancamentosAutomaticos>();

@@ -3412,6 +3412,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeiro/fluxo-de-caixa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFluxoDeCaixa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario/ical": {
         parameters: {
             query?: never;
@@ -7627,6 +7643,12 @@ export interface components {
         DevolverAoEstoqueRequest: {
             motivo: null | string;
         };
+        DiaNegativoDoFluxoDto: {
+            /** Format: date */
+            data: string;
+            /** Format: int64 */
+            saldoCentavos: number | string;
+        };
         DistribuirPermissoesRequest: {
             permissoes: null | string[];
         };
@@ -8046,6 +8068,22 @@ export interface components {
         };
         FinanceiroErro: {
             codigo: string;
+        };
+        FluxoDeCaixaDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            agrupar: string;
+            /** Format: int64 */
+            saldoInicialCentavos: number | string;
+            /** Format: int64 */
+            saldoFinalCentavos: number | string;
+            comProjecao: boolean;
+            periodos: components["schemas"]["PeriodoDoFluxoDto"][];
+            diasNegativos: components["schemas"]["DiaNegativoDoFluxoDto"][];
+            itens: components["schemas"]["ItemDoFluxoDto"][];
+            itensCortados: boolean;
         };
         FonteDoPeriodo: {
             /** Format: int32 */
@@ -8509,6 +8547,17 @@ export interface components {
             criadoPor: string;
             pedeConfirmacao: boolean;
             confirmacoes: components["schemas"]["ConfirmacaoDto"][];
+        };
+        ItemDoFluxoDto: {
+            /** Format: date */
+            data: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            origem: string;
+            /** Format: uuid */
+            origemId: null | string;
+            descricao: string;
+            projetado: boolean;
         };
         ItemDoSistemaDto: {
             camada: string;
@@ -9645,6 +9694,25 @@ export interface components {
             resultadoCentavos: null | number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
             plano: components["schemas"]["PlanoDoDre"];
+        };
+        PeriodoDoFluxoDto: {
+            /** Format: date */
+            inicio: string;
+            /** Format: date */
+            fim: string;
+            /** Format: int64 */
+            saldoInicialCentavos: number | string;
+            /** Format: int64 */
+            realizadoEntradasCentavos: number | string;
+            /** Format: int64 */
+            realizadoSaidasCentavos: number | string;
+            /** Format: int64 */
+            projetadoEntradasCentavos: number | string;
+            /** Format: int64 */
+            projetadoSaidasCentavos: number | string;
+            /** Format: int64 */
+            saldoFinalCentavos: number | string;
+            diaNegativo: boolean;
         };
         PeriodoLongo: {
             /** Format: date */
@@ -24009,6 +24077,63 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    getFluxoDeCaixa: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                agrupar?: string;
+                contaFinanceiraId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FluxoDeCaixaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

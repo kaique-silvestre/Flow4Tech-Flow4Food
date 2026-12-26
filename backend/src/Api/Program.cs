@@ -414,6 +414,7 @@ app.MapResumoDoDia();
 app.MapFinanceiro();
 app.MapContasFinanceiras();
 app.MapContasAReceber();
+app.MapFluxoDeCaixa();
 app.MapCalendario();
 app.MapAvisos();
 app.MapImportacaoDeEstoque();

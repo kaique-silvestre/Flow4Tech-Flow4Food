@@ -35,6 +35,7 @@ import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica"
 import { Metodos } from "./Metodos";
 import { type Categoria, NovaConta } from "./NovaConta";
 import { Receber } from "./Receber";
+import { Visao } from "./Visao";
 
 const SEM_FILTRO = { situacao: "todas" as FiltroDeSituacao, categoriaId: "", de: "", ate: "" };
 
@@ -241,6 +242,7 @@ export function FinanceiroPage() {
   const [janela, setJanela] = useState<"conta" | "categoria" | "financeira">();
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
   const veReceber = permissoes.pode("conta-receber:ver");
+  const veFluxo = permissoes.pode("financeiro:ver");
   const gerenciaMetodos = permissoes.pode("metodo-pagamento:gerenciar");
   const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");
   const [aviso, setAviso] = useState<string>();
@@ -317,10 +319,11 @@ export function FinanceiroPage() {
         }
       />
       {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
-      {gerenciaCategorias || veFinanceiras || veReceber || gerenciaMetodos ? (
+      {gerenciaCategorias || veFinanceiras || veReceber || veFluxo || gerenciaMetodos ? (
         <Tabs value={aba} onValueChange={setAba}>
           <TabList aria-label="Seções do financeiro">
             <Tab value="contas">Contas a pagar</Tab>
+            {veFluxo ? <Tab value="visao">Visão geral</Tab> : null}
             {veReceber ? <Tab value="receber">A receber</Tab> : null}
             {gerenciaMetodos ? <Tab value="metodos">Métodos de pagamento</Tab> : null}
             {veFinanceiras ? <Tab value="financeiras">Contas financeiras</Tab> : null}
@@ -329,6 +332,11 @@ export function FinanceiroPage() {
           <TabPanel value="contas" className="cdp">
             {conteudo}
           </TabPanel>
+          {veFluxo ? (
+            <TabPanel value="visao" className="cdp">
+              <Visao celular={celular} onIr={(destino) => setAba(destino === "contas" ? "contas" : "receber")} />
+            </TabPanel>
+          ) : null}
           {veReceber ? (
             <TabPanel value="receber" className="cdp">
               <Receber categorias={lista.filter((c) => c.ativo)} />

@@ -28,6 +28,9 @@ public static class FinanceiroPermissions
     /// <summary>See the management income statement (DRE) of a period and unit. The cost lines of it ask for <c>relatorio:ver-custos</c> besides (F4-0230).</summary>
     public const string VerDre = "financeiro:ver-dre";
 
+    /// <summary>See the cash flow: realized by the ledger, projected by the open bills and receivables, with the opening and closing balance (F4-0303).</summary>
+    public const string VerFluxoDeCaixa = "financeiro:ver";
+
     /// <summary>Import the open bills of the old system from a spreadsheet (preview, apply and undo): books debts the house owes, so it is its own permission.</summary>
     public const string ImportarContas = "conta-pagar:importar";
 
@@ -134,6 +137,9 @@ public interface IDecisaoDePagamento
 public interface IContaPagarStore
 {
     Task<IReadOnlyList<ContaAPagar>> ListarAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
+
+    /// <summary>Every open bill of the unit due up to <paramref name="ate"/> (late ones included), not capped: the projection of the cash flow cannot lose a bill.</summary>
+    Task<IReadOnlyList<ContaAPagar>> AbertasAteAsync(Guid organizationId, Guid unitId, DateOnly ate, CancellationToken cancellationToken);
 
     Task<TotaisDeContas> TotaisAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
 
