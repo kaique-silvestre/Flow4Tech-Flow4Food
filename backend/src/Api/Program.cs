@@ -453,6 +453,7 @@ app.MapFluxoDeCaixa();
 app.MapCalendario();
 app.MapCozinha();
 app.MapFilaDePreparo();
+app.MapResumoDaCozinha();
 app.MapAvisos();
 app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();

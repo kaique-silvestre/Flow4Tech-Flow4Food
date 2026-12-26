@@ -70,6 +70,9 @@ public interface IFilaDePreparoStore
 
     /// <summary>The orders changed after a version, in the order of the changes, also the ones that left the queue.</summary>
     Task<IReadOnlyList<VersaoDoPedido>> MudadosAsync(Guid organizationId, Guid unitId, Guid? pracaId, long depoisDe, CancellationToken cancellationToken);
+
+    /// <summary>The step of every item of the orders on the queue and of these comandas, whatever it is; an item that does not pass by a station is absent.</summary>
+    Task<IReadOnlyList<EtapaNoResumo>> EtapasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> comandaIds, CancellationToken cancellationToken);
 }
 
 /// <summary>

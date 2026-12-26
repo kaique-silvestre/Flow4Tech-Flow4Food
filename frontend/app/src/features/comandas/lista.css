@@ -79,6 +79,12 @@
   justify-self: end;
 }
 
+/* The step of the kitchen on a line of its own, only for a comanda that has one. */
+.lista-linha .selo-cozinha {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 /* At 360px the total keeps its column and the state moves under the time line, so the name and the waiter stay readable. */
 @media (max-width: 380px) {
   .lista-meta,

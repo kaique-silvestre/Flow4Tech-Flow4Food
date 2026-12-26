@@ -354,7 +354,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0327 | Lista por comanda, tela cheia e som de pedido novo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0327-lista-por-comanda-e-tela-cheia.md` | `claude/project-thread-013ij2` | - | done |
 | F4-0328 | Cozinha e bar no celular | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0328-cozinha-no-celular.md` | - | - | pendente |
 | F4-0329 | Pedido pronto e item recusado avisam o garçom | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0329-avisos-ao-garcom.md` | - | - | pendente |
-| F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | - | - | pendente |
+| F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | `claude/project-thread-td3ebj` | - | done |
 | F4-0331 | Impressoras, fila de impressão e estação no navegador | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0331-impressoras-e-estacao.md` | - | - | pendente |
 | F4-0332 | Cancelamento depois de enviado (Ciente) e reenvio à praça | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0332-cancelamento-e-reenvio.md` | - | - | pendente |
 | F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | `claude/project-thread-siwg75` | - | done |

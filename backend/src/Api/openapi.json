@@ -16187,6 +16187,33 @@
         "x-permission": "cozinha:ver-fila"
       }
     },
+    "/cozinha/resumo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getResumoDaCozinha",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoDaCozinhaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "cozinha:ver-fila"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -28522,6 +28549,32 @@
           }
         }
       },
+      "ComandaNaCozinhaDto": {
+        "required": [
+          "comandaId",
+          "etapa",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "etapa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EtapaDoItemDto"
+            }
+          }
+        }
+      },
       "ComandasDoDashboard": {
         "required": [
           "abertas",
@@ -34494,6 +34547,22 @@
             "items": {
               "$ref": "#/components/schemas/EstornoDto"
             }
+          }
+        }
+      },
+      "EtapaDoItemDto": {
+        "required": [
+          "itemId",
+          "etapa"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "etapa": {
+            "type": "string"
           }
         }
       },
@@ -45146,6 +45215,64 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ResumoDaCozinhaDto": {
+        "required": [
+          "usaFila",
+          "versao",
+          "tempoAlvoMinutos",
+          "agora",
+          "naoProntos",
+          "prontos",
+          "comandas"
+        ],
+        "type": "object",
+        "properties": {
+          "usaFila": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "tempoAlvoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "agora": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "naoProntos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "prontos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComandaNaCozinhaDto"
+            }
           }
         }
       },

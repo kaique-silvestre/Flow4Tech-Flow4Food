@@ -2,6 +2,7 @@ import { Icon, type IconName } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
+import { AgoraNaCozinha } from "./AgoraNaCozinha";
 import { podeAbrir, telasDoMais } from "./telas";
 import { useSair } from "./useSair";
 import "./mais.css";
@@ -25,22 +26,25 @@ export function MaisPage() {
       podeAbrir(tela, permissoes.pode) && (!("funcionalidade" in tela) || funcionalidades.ligada(tela.funcionalidade)),
   );
   return (
-    <ul className="mais-lista">
-      {telas.map((tela) => (
-        <li key={tela.to}>
-          <Link to={tela.to} className="mais-linha">
-            <Conteudo icone={tela.iconeNoCelular} rotulo={tela.label} />
-            <span className="mais-seta">
-              <Icon name="chevron" size={18} />
-            </span>
-          </Link>
+    <>
+      <AgoraNaCozinha />
+      <ul className="mais-lista">
+        {telas.map((tela) => (
+          <li key={tela.to}>
+            <Link to={tela.to} className="mais-linha">
+              <Conteudo icone={tela.iconeNoCelular} rotulo={tela.label} />
+              <span className="mais-seta">
+                <Icon name="chevron" size={18} />
+              </span>
+            </Link>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="mais-linha" onClick={sair}>
+            <Conteudo icone="logout" rotulo="Sair" />
+          </button>
         </li>
-      ))}
-      <li>
-        <button type="button" className="mais-linha" onClick={sair}>
-          <Conteudo icone="logout" rotulo="Sair" />
-        </button>
-      </li>
-    </ul>
+      </ul>
+    </>
   );
 }
