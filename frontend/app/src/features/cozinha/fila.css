@@ -212,7 +212,8 @@ button.fp-item:focus-visible {
 
 .fp-pedido > footer {
   display: flex;
-  gap: var(--f4-space-2);
+  flex-wrap: wrap;
+  gap: 0 var(--f4-space-2);
   align-items: center;
 }
 

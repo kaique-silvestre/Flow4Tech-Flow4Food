@@ -264,7 +264,9 @@ praca:alterar
 praca:criar
 praca:destino-definir
 praca:unidade-definir
+preparo:cancelamento-ciente
 preparo:etapa-mudar
+preparo:pedido-reenviar
 produto:acabou-na-unidade
 produto:alterar
 produto:criar

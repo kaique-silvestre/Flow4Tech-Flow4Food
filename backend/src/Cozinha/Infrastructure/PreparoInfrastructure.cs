@@ -40,6 +40,8 @@ internal sealed class PedidoRow
     public Guid? PracaId { get; set; }
 
     public DateTimeOffset EnviadoEm { get; set; }
+
+    public DateTimeOffset? ReenviadoEm { get; set; }
 }
 
 internal sealed class TransicaoRow
@@ -211,6 +213,13 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
         await TocarPedidoDoItemAsync(context, itemId, versao, cancellationToken);
     }
 
+    public async Task MarcarCienteAsync(Guid organizationId, Guid itemId, long versao, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        await context.Database.ExecuteSqlAsync($"UPDATE itens_de_preparo SET ciente = true WHERE item_id = {itemId} AND etapa = 'cancelado'", cancellationToken);
+        await TocarPedidoDoItemAsync(context, itemId, versao, cancellationToken);
+    }
+
     public async Task RetirarAsync(Guid organizationId, Guid itemId, long versao, CancellationToken cancellationToken)
     {
         await using var context = Contexto(organizationId);
@@ -242,7 +251,7 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
         await using var context = Contexto(organizationId);
         var pedidos = await context.Database.SqlQuery<PedidoRow>(
             $"""
-            SELECT id AS "Id", versao AS "Versao", comanda_id AS "ComandaId", rodada_id AS "RodadaId", praca_id AS "PracaId", enviado_em AS "EnviadoEm" FROM pedidos_de_preparo
+            SELECT id AS "Id", versao AS "Versao", comanda_id AS "ComandaId", rodada_id AS "RodadaId", praca_id AS "PracaId", enviado_em AS "EnviadoEm", reenviado_em AS "ReenviadoEm" FROM pedidos_de_preparo
             WHERE unidade_id = {unitId} AND id = COALESCE({pedidoId}::uuid, (SELECT pedido_id FROM itens_de_preparo WHERE item_id = {itemId}::uuid))
             """).ToListAsync(cancellationToken);
         return (await ComItensAsync(context, pedidos, cancellationToken)).SingleOrDefault();
@@ -257,6 +266,19 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
             FROM transicoes_de_preparo WHERE acao_id = {acaoId} LIMIT 1
             """).ToListAsync(cancellationToken)).SingleOrDefault();
         return r is null ? null : new TransicaoDePreparo(acaoId, AcaoEmTexto.De(r.Acao), r.AlvoId, r.PedidoId, r.ItemId, EtapaEmTexto.De(r.De), EtapaEmTexto.De(r.Para), r.UsuarioId, r.Em);
+    }
+
+    public async Task<Guid?> AcharReenvioAsync(Guid organizationId, Guid acaoId, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        return (await context.Database.SqlQuery<Guid?>($"""SELECT pedido_id AS "Value" FROM reenvios_de_preparo WHERE acao_id = {acaoId}""").ToListAsync(cancellationToken)).SingleOrDefault();
+    }
+
+    public async Task ReenviarAsync(Guid organizationId, Guid unitId, Guid pedidoId, Guid acaoId, Guid usuarioId, DateTimeOffset em, long versao, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        await context.Database.ExecuteSqlAsync($"INSERT INTO reenvios_de_preparo (organizacao_id, acao_id, unidade_id, pedido_id, usuario_id, em) VALUES ({organizationId}, {acaoId}, {unitId}, {pedidoId}, {usuarioId}, {em})", cancellationToken);
+        await context.Database.ExecuteSqlAsync($"UPDATE pedidos_de_preparo SET reenviado_em = {em}, versao = {versao} WHERE id = {pedidoId}", cancellationToken);
     }
 
     public async Task TransitarAsync(Guid organizationId, Guid unitId, IReadOnlyList<TransicaoDePreparo> transicoes, long versao, CancellationToken cancellationToken)
@@ -342,15 +364,16 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
             p.RodadaId,
             p.PracaId,
             p.EnviadoEm,
+            p.ReenviadoEm,
             [.. itens[p.Id].Select(i => new ItemNaFila(i.ItemId, i.PedidoId, i.ProdutoId, i.ProdutoNome, i.Quantidade, i.Opcoes, i.Observacao, i.Assento, EtapaEmTexto.De(i.Etapa), i.EtapaEm, i.Alterado, i.Ciente, i.Motivo is null ? null : new Recusa(i.Motivo, i.Texto)))]))];
     }
 
     private static IQueryable<PedidoRow> PedidosNaFila(CozinhaDbContext context, Guid unitId, Guid? pracaId, int limite) => context.Database.SqlQuery<PedidoRow>(
         $"""
-        SELECT id AS "Id", versao AS "Versao", comanda_id AS "ComandaId", rodada_id AS "RodadaId", praca_id AS "PracaId", enviado_em AS "EnviadoEm" FROM pedidos_de_preparo
+        SELECT id AS "Id", versao AS "Versao", comanda_id AS "ComandaId", rodada_id AS "RodadaId", praca_id AS "PracaId", enviado_em AS "EnviadoEm", reenviado_em AS "ReenviadoEm" FROM pedidos_de_preparo
         WHERE unidade_id = {unitId} AND ({pracaId}::uuid IS NULL OR praca_id = {pracaId}::uuid)
           AND id IN (SELECT pedido_id FROM itens_de_preparo WHERE unidade_id = {unitId} AND pedido_id IS NOT NULL AND (etapa IN ('novo', 'em-preparo', 'pronto', 'recusado') OR ciente = false))
-        ORDER BY enviado_em, id LIMIT {limite}
+        ORDER BY reenviado_em IS NULL, enviado_em, id LIMIT {limite}
         """);
 
     private static Task<int> TocarPedidoDoItemAsync(CozinhaDbContext context, Guid itemId, long versao, CancellationToken cancellationToken) =>

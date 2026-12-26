@@ -16323,6 +16323,152 @@
         "x-permission": "cozinha:marcar-pronto"
       }
     },
+    "/cozinha/itens/{itemId}/ciente": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "cienteDoItemCancelado",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoDePreparoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "cozinha:ver-fila"
+      }
+    },
+    "/cozinha/pedidos/{pedidoId}/reenviar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "reenviarPedidoDePreparo",
+        "parameters": [
+          {
+            "name": "pedidoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReenviarPedidoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PedidoDePreparoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "cozinha:reenviar-pedido"
+      }
+    },
     "/cozinha/resumo": {
       "get": {
         "tags": [
@@ -41843,6 +41989,7 @@
           "garcomId",
           "garcomNome",
           "enviadoEm",
+          "reenviadoEm",
           "itens"
         ],
         "type": "object",
@@ -41896,6 +42043,13 @@
           },
           "enviadoEm": {
             "type": "string",
+            "format": "date-time"
+          },
+          "reenviadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "itens": {
@@ -44780,6 +44934,18 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ReenviarPedidoRequest": {
+        "required": [
+          "acaoId"
+        ],
+        "type": "object",
+        "properties": {
+          "acaoId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

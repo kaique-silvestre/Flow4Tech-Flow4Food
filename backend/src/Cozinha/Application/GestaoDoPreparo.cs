@@ -43,6 +43,100 @@ public sealed class GestaoDoPreparo(IUnitOfWork unitOfWork, IFilaDePreparoStore 
 
     public Task<MudancaDeEtapa> DoItemAsync(IRequestContext request, Guid itemId, PedidoDeEtapa pedido, CancellationToken cancellationToken = default) => MudarAsync(request, null, itemId, pedido, cancellationToken);
 
+    /// <summary>The station saw that an item was cancelled after it was sent, so it leaves the queue. Saying it again changes nothing, whoever says it.</summary>
+    public Task<MudancaDeEtapa> CienteAsync(IRequestContext request, Guid itemId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var (org, unit) = (request.Organization.OrganizationId, request.Organization.UnitId);
+                var versao = await store.TravarAsync(org, unit, ct) + 1;
+                if (await store.AcharPedidoAsync(org, unit, null, itemId, ct) is not { } atual)
+                {
+                    return new MudancaDeEtapa(ResultadoDaEtapa.NaoEncontrado);
+                }
+
+                var item = atual.Itens.Single(i => i.ItemId == itemId);
+                if (item.Etapa != EtapaDoItem.Cancelado)
+                {
+                    return new MudancaDeEtapa(ResultadoDaEtapa.NaoPermitida, EtapaAtual: item.Etapa);
+                }
+
+                if (item.Ciente == true)
+                {
+                    return await ResponderAsync(org, unit, atual, ct);
+                }
+
+                await store.MarcarCienteAsync(org, itemId, versao, ct);
+                await store.GravarVersaoAsync(org, unit, versao, ct);
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = CozinhaAuditActions.CancelamentoCiente,
+                        ObjectType = "pedido-de-preparo",
+                        ObjectId = atual.Id.ToString("D"),
+                        After = new JsonObject { ["comandaId"] = atual.ComandaId.ToString("D"), ["itemId"] = itemId.ToString("D") },
+                    },
+                    ct);
+                return await ResponderAsync(org, unit, (await store.AcharPedidoAsync(org, unit, atual.Id, null, ct))!, ct);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends an order to its station again (the paper was lost, or the screen did not show it): it goes to the top of the queue marked as sent again, at the step it is at. Only while there is something of it
+    /// left to prepare. Each <paramref name="acaoId"/> counts once.
+    /// </summary>
+    public Task<MudancaDeEtapa> ReenviarAsync(IRequestContext request, Guid pedidoId, Guid acaoId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (acaoId == Guid.Empty)
+                {
+                    return new MudancaDeEtapa(ResultadoDaEtapa.Invalido);
+                }
+
+                var (org, unit) = (request.Organization.OrganizationId, request.Organization.UnitId);
+                var versao = await store.TravarAsync(org, unit, ct) + 1;
+                if (await store.AcharPedidoAsync(org, unit, pedidoId, null, ct) is not { } atual)
+                {
+                    return new MudancaDeEtapa(ResultadoDaEtapa.NaoEncontrado);
+                }
+
+                if (await store.AcharReenvioAsync(org, acaoId, ct) is { } feito)
+                {
+                    return feito == pedidoId ? await ResponderAsync(org, unit, atual, ct) : new MudancaDeEtapa(ResultadoDaEtapa.Invalido);
+                }
+
+                var etapa = CicloDoItem.Menor(atual.Itens.Select(i => i.Etapa));
+                if (etapa is not (EtapaDoItem.Novo or EtapaDoItem.EmPreparo))
+                {
+                    return new MudancaDeEtapa(ResultadoDaEtapa.NaoPermitida, EtapaAtual: etapa ?? EtapaDoItem.Cancelado);
+                }
+
+                await store.ReenviarAsync(org, unit, pedidoId, acaoId, request.UserId, clock.UtcNow, versao, ct);
+                await store.GravarVersaoAsync(org, unit, versao, ct);
+                await audit.RecordAsync(
+                    request,
+                    new AuditEntry
+                    {
+                        Action = CozinhaAuditActions.PedidoReenviar,
+                        ObjectType = "pedido-de-preparo",
+                        ObjectId = pedidoId.ToString("D"),
+                        After = new JsonObject { ["comandaId"] = atual.ComandaId.ToString("D"), ["etapa"] = EtapaEmTexto.Para(etapa.Value) },
+                    },
+                    ct);
+                return await ResponderAsync(org, unit, (await store.AcharPedidoAsync(org, unit, pedidoId, null, ct))!, ct);
+            },
+            cancellationToken);
+    }
+
     /// <summary>The permission of a step. Taking one back needs the permission of whoever gives it.</summary>
     public static string PermissaoDe(AcaoDePreparo acao, EtapaDoItem de) => (acao, de) switch
     {

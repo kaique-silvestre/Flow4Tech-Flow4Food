@@ -7,7 +7,15 @@ import { num } from "../dashboard/logica";
 import { enfileirarPreparo, lerFila, ouvirPreparo, preparosNaFila, useFila } from "../fila/fila";
 import { api } from "../sessao/sessao";
 import { mudarEtapa, recusaEmPalavras } from "./etapa";
-import { type Acao, comToques, ficaNaFila, nomeDaComanda, type PedidoDePreparo, type Toque } from "./quadro";
+import {
+  type Acao,
+  antesNaFila,
+  comToques,
+  ficaNaFila,
+  nomeDaComanda,
+  type PedidoDePreparo,
+  type Toque,
+} from "./quadro";
 
 export const VER_FILA = "cozinha:ver-fila";
 const CHAVE = ["cozinha", "fila"] as const;
@@ -60,6 +68,8 @@ const NOME_DO_PASSO: Record<Acao, string> = {
   entregue: "Entregue",
   voltar: "Voltar",
   recusar: "Recusar",
+  ciente: "Ciente do cancelamento",
+  reenviar: "Reenviar",
 };
 
 /**
@@ -131,9 +141,7 @@ function mostrar(cliente: QueryClient, pedido: PedidoDePreparo) {
     const outros = fila.pedidos.filter((p) => p.id !== pedido.id);
     return {
       ...fila,
-      pedidos: (ficaNaFila(pedido) ? [...outros, pedido] : outros).sort(
-        (a, b) => Date.parse(a.enviadoEm) - Date.parse(b.enviadoEm) || a.id.localeCompare(b.id),
-      ),
+      pedidos: (ficaNaFila(pedido) ? [...outros, pedido] : outros).sort(antesNaFila),
     };
   });
 }

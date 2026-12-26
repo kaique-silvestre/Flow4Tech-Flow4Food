@@ -1,11 +1,20 @@
 import { api } from "../sessao/sessao";
 import { type Acao, DEPOIS, type Etapa, NOME_DA_ETAPA, type Toque } from "./quadro";
 
-export { DEPOIS };
+/** Where an action leaves what it moves; undefined for the ones that move nothing forward. */
+export const destino = (acao: Acao): Etapa | undefined => (DEPOIS as Partial<Record<Acao, Etapa>>)[acao];
 
 /** Gives the step of a touch on the server. Repeating it under the same `acaoId` answers what already happened. */
 export function mudarEtapa(acaoId: string, { acao, de, itemId, pedidoId, recusa }: Toque) {
   const body = { acaoId, de };
+  if (acao === "ciente") {
+    return api.POST("/cozinha/itens/{itemId}/ciente", { params: { path: { itemId: itemId ?? "" } } });
+  }
+
+  if (acao === "reenviar") {
+    return api.POST("/cozinha/pedidos/{pedidoId}/reenviar", { params: { path: { pedidoId } }, body: { acaoId } });
+  }
+
   if (acao === "recusar") {
     return api.POST("/cozinha/itens/{itemId}/recusar", {
       params: { path: { itemId: itemId ?? "" } },

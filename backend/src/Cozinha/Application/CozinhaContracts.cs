@@ -23,6 +23,9 @@ public static class CozinhaPermissions
 
     /// <summary>Say it was delivered to the customer, and take that back for a few minutes.</summary>
     public const string MarcarEntregue = "cozinha:marcar-entregue";
+
+    /// <summary>Send an order to its station again, on the screen and on paper.</summary>
+    public const string ReenviarPedido = "cozinha:reenviar-pedido";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api), for a stream that has to keep checking after its route let it in.</summary>
@@ -43,6 +46,10 @@ public static class CozinhaAuditActions
     public const string DestinoDefinir = "praca:destino-definir";
 
     public const string EtapaMudar = "preparo:etapa-mudar";
+
+    public const string CancelamentoCiente = "preparo:cancelamento-ciente";
+
+    public const string PedidoReenviar = "preparo:pedido-reenviar";
 }
 
 /// <summary>How the kitchen works in a unit. Every option follows the layers: the organization sets it, a unit may differ, and the organization may lock it.</summary>

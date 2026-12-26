@@ -7,7 +7,7 @@ namespace Flow4Tech.Api;
 /// <summary>An item to prepare. <c>Etapa</c>: novo, em-preparo, pronto, entregue, recusado or cancelado, since <c>EtapaEm</c>. <c>Alterado</c>: its quantity or note changed after it was sent. <c>Ciente</c> is only set for a cancelled item: false until the station says it saw it. <c>MotivoDaRecusa</c> (acabou, problema or outro) and <c>TextoDaRecusa</c> only for a refused one.</summary>
 internal sealed record ItemDePreparoDto(Guid Id, string ProdutoNome, int Quantidade, IReadOnlyList<string> Opcoes, string? Observacao, int? Assento, string Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente, string? MotivoDaRecusa, string? TextoDaRecusa);
 
-/// <summary>The items of one round for one station (<c>PracaId</c> null: the unit had no station). The comanda, table and waiter are the current ones. A client that holds a lower <c>Versao</c> reloads.</summary>
+/// <summary>The items of one round for one station (<c>PracaId</c> null: the unit had no station). The comanda, table and waiter are the current ones. <c>ReenviadoEm</c>: the last time somebody sent it again. A client that holds a lower <c>Versao</c> reloads.</summary>
 internal sealed record PedidoDePreparoDto(
     Guid Id,
     long Versao,
@@ -19,6 +19,7 @@ internal sealed record PedidoDePreparoDto(
     Guid GarcomId,
     string GarcomNome,
     DateTimeOffset EnviadoEm,
+    DateTimeOffset? ReenviadoEm,
     List<ItemDePreparoDto> Itens);
 
 internal sealed record PracaDaFilaDto(Guid Id, string Nome, int Ordem);
@@ -36,6 +37,9 @@ internal sealed record MudarEtapaRequest(Guid AcaoId, string? De);
 
 /// <summary>As <see cref="MudarEtapaRequest"/>, with why: <c>Motivo</c> is acabou, problema or outro, and <c>Texto</c> (up to 200) is required with outro.</summary>
 internal sealed record RecusarItemRequest(Guid AcaoId, string? De, string? Motivo, string? Texto = null);
+
+/// <summary><c>AcaoId</c>: a new UUID v7 per touch; repeating it does not send the order again.</summary>
+internal sealed record ReenviarPedidoRequest(Guid AcaoId);
 
 /// <summary><c>Codigo</c> etapa-mudou (someone was faster) or nao-permitida, with the step it is at now; nao-encontrado; invalido.</summary>
 internal sealed record EtapaErro(string Codigo, string? EtapaAtual);
@@ -103,6 +107,19 @@ internal static class CozinhaFilaEndpoints
                     : Responder(new MudancaDeEtapa(ResultadoDaEtapa.Invalido))),
             "recusarItemDePreparo",
             CozinhaPermissions.MarcarPronto);
+
+        // No action id: saying "seen" twice is the same as once.
+        Declarar(
+            app.MapPost("/cozinha/itens/{itemId:guid}/ciente", async (Guid itemId, RequestContextAccessor request, GestaoDoPreparo preparo, CancellationToken cancellationToken) =>
+                Responder(await preparo.CienteAsync(request, itemId, cancellationToken))),
+            "cienteDoItemCancelado",
+            CozinhaPermissions.VerFila);
+
+        Declarar(
+            app.MapPost("/cozinha/pedidos/{pedidoId:guid}/reenviar", async (Guid pedidoId, ReenviarPedidoRequest body, RequestContextAccessor request, GestaoDoPreparo preparo, CancellationToken cancellationToken) =>
+                Responder(await preparo.ReenviarAsync(request, pedidoId, body.AcaoId, cancellationToken))),
+            "reenviarPedidoDePreparo",
+            CozinhaPermissions.ReenviarPedido);
     }
 
     private static void MapEtapa(IEndpointRouteBuilder app, AcaoDePreparo acao, string nome, string permissao)
@@ -172,5 +189,6 @@ internal static class CozinhaFilaEndpoints
         c.GarcomId,
         c.GarcomNome,
         p.EnviadoEm,
+        p.ReenviadoEm,
         [.. p.Itens.Select(i => new ItemDePreparoDto(i.ItemId, i.ProdutoNome, i.Quantidade, i.Opcoes, i.Observacao, i.Assento, EtapaEmTexto.Para(i.Etapa), i.EtapaEm, i.Alterado, i.Ciente, i.Recusa?.Motivo, i.Recusa?.Texto))]);
 }

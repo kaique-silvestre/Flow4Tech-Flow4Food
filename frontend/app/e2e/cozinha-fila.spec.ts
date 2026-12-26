@@ -48,6 +48,7 @@ const pedido = (
   garcomId: "g1",
   garcomNome,
   enviadoEm: haMinutos(minutos),
+  reenviadoEm: null,
   itens,
 });
 const PEDIDOS = [
@@ -64,7 +65,12 @@ const PEDIDOS = [
     item("Caipirinha de limão", 2, "novo", { opcoes: ["Vodca"], alterado: true }),
     item("Chopp 300ml", 4, "novo"),
   ]),
-  pedido(36, "Mesa 5", "Marina", "cozinha", 2, [item("Caldinho de feijão", 2, "novo", { observacao: "Sem pimenta" })]),
+  {
+    ...pedido(36, "Mesa 5", "Marina", "cozinha", 2, [
+      item("Caldinho de feijão", 2, "novo", { observacao: "Sem pimenta" }),
+    ]),
+    reenviadoEm: haMinutos(1),
+  },
 ];
 const fila = (pedidos: Pedido[], extra = {}) => ({
   usaFila: true,
@@ -99,6 +105,7 @@ for (const [aparelho, viewport] of [
         "cozinha:ver-fila",
         "cozinha:marcar-preparo",
         "cozinha:marcar-pronto",
+        "cozinha:reenviar-pedido",
         "cozinha:marcar-entregue",
         "cozinha:configurar-pracas",
         "cardapio:marcar-indisponivel",

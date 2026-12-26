@@ -24,7 +24,7 @@ internal sealed class SemeadorDaCasa(BancoDeCarga banco, string senha) : IAsyncD
     [
         "comanda:abrir", "comanda:ver", "comanda:lancar-item", "comanda:cancelar-item", "comanda:desfazer-rodada", "comanda:transferir-mesa", "comanda:alterar-item", "comanda:renomear",
         "comanda:alterar-dados", "comanda:transferir-item", "comanda:dividir", "mesa:ver", "produto:ver", "cliente:ver", "cliente:cadastrar", "cliente:vincular", "reserva:ver",
-        "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias", "cozinha:ver-fila", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
+        "reserva:gerenciar", "reserva:chegou", "calendario:ver", "calendario:concluir-tarefa", "comissao:ver-proprias", "cozinha:ver-fila", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel",
     ];
 
     private static readonly string[] PermissoesDoCaixa =
@@ -32,7 +32,7 @@ internal sealed class SemeadorDaCasa(BancoDeCarga banco, string senha) : IAsyncD
         "comanda:ver", "comanda:ver-comandas-de-outros", "comanda:receber-pagamento", "comanda:fechar", "comanda:remover-taxa-servico", "comanda:dividir", "comanda:reimprimir",
         "pagamento:registrar", "pagamento:ver", "pagamento:dividir", "pagamento:registrar-gorjeta", "caixa:ver", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria",
         "caixa:fechar-cego", "produto:ver", "mesa:ver", "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:vincular", "reserva:ver",
-        "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver", "calendario:ver", "calendario:concluir-tarefa", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
+        "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver", "calendario:ver", "calendario:concluir-tarefa", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel",
     ];
 
     private HospedeDaApi? _hospede;

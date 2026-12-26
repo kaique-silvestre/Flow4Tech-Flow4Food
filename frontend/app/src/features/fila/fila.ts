@@ -967,7 +967,7 @@ async function enviarPreparo(acao: AcaoDaFilaDeRodada): Promise<Resultado> {
 
   try {
     // The kitchen stays out of what every screen downloads first.
-    const { DEPOIS, mudarEtapa, recusaEmPalavras } = await import("../cozinha/etapa");
+    const { destino, mudarEtapa, recusaEmPalavras } = await import("../cozinha/etapa");
     const { data, response, error } = await mudarEtapa(acao.id, toque);
     if (data) {
       for (const ouvinte of ouvintesDoPreparo) {
@@ -986,13 +986,7 @@ async function enviarPreparo(acao: AcaoDaFilaDeRodada): Promise<Resultado> {
     }
 
     // A colleague already took it where this step would: the goal is reached.
-    const { acao: passo } = toque;
-    if (
-      passo !== "voltar" &&
-      passo !== "recusar" &&
-      error?.codigo === "etapa-mudou" &&
-      error.etapaAtual === DEPOIS[passo]
-    ) {
+    if (error?.codigo === "etapa-mudou" && error.etapaAtual === destino(toque.acao)) {
       return { tipo: "ok", conflito: false };
     }
 

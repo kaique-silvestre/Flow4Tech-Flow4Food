@@ -101,6 +101,7 @@ cozinha:configurar-pracas             -                  -                  A   
 cozinha:marcar-entregue               A                  A                  A                  -                  -                  A                  A                  -
 cozinha:marcar-preparo                -                  -                  A                  -                  -                  A                  A                  -
 cozinha:marcar-pronto                 -                  -                  A                  -                  -                  A                  A                  -
+cozinha:reenviar-pedido               A                  A                  A                  -                  -                  A                  A                  -
 cozinha:ver-fila                      A                  -                  A                  -                  -                  A                  A                  -
 dashboard:configurar                  -                  -                  -                  -                  -                  -                  A                  -
 dashboard:ver                         -                  -                  A                  -                  A                  -                  A                  -

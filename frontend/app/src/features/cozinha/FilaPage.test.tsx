@@ -57,6 +57,7 @@ const pedido = (id: string, itens: ItemDePreparo[], extra: Partial<PedidoDePrepa
   garcomId: "g1",
   garcomNome: "Marina",
   enviadoEm: haMinutos(5),
+  reenviadoEm: null,
   itens,
   ...extra,
 });
@@ -227,6 +228,41 @@ describe("the board of the kitchen", () => {
       ["/cozinha/itens/a/recusar", { acaoId: expect.any(String), de: "novo", motivo: "outro", texto: "queimou" }],
       ["/cozinha/itens/a/voltar", { acaoId: expect.any(String), de: "recusado" }],
     ]);
+  });
+
+  it("keeps a cancelled item struck through until somebody says they saw it, also for who only watches", async () => {
+    const chamadas = rede(
+      {
+        "GET /cozinha/fila": json(fila([pedido("1", [item("a", "cancelado", { ciente: false }), item("b")])])),
+        "POST /cozinha/itens/a/ciente": json(pedido("1", [item("a", "cancelado", { ciente: true }), item("b")])),
+      },
+      ["cozinha:ver-fila"],
+    );
+    await renderEm("/gestao/cozinha");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ciente: Prato a cancelado, Nº 12 · Mesa 1" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Ciente/ })).toBeNull());
+    expect(screen.getByText("Cancelado")).toBeVisible();
+    expect(toques(chamadas).map(([c]) => c)).toEqual(["/cozinha/itens/a/ciente"]);
+  });
+
+  it("sends an order again: it goes to the top, marked, and cannot be sent again once ready", async () => {
+    const doisMin = pedido("2", [item("c")], { enviadoEm: haMinutos(2) });
+    const chamadas = rede(
+      {
+        "GET /cozinha/fila": json(fila([pedido("1", [item("a")]), doisMin, pedido("3", [item("d", "pronto")])])),
+        "POST /cozinha/pedidos/2/reenviar": json({ ...doisMin, reenviadoEm: haMinutos(0) }),
+      },
+      [...COZINHA, "cozinha:reenviar-pedido"],
+    );
+    await renderEm("/gestao/cozinha");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reenviar: Nº 12 · Mesa 2" }));
+    expect(await screen.findByText("Reenvio")).toBeVisible();
+    const novos = screen.getByRole("region", { name: "Novos" });
+    expect(within(novos).getAllByRole("heading", { level: 3 })[0]).toHaveTextContent("Mesa 2");
+    expect(screen.queryByRole("button", { name: "Reenviar: Nº 12 · Mesa 3" })).toBeNull();
+    expect(toques(chamadas)).toEqual([["/cozinha/pedidos/2/reenviar", { acaoId: expect.any(String) }]]);
   });
 
   it("repeats the same touch after a lost connection, and says in words when a colleague was faster", async () => {
@@ -662,6 +698,8 @@ describe("rules of the board", () => {
     expect(etapas([entregar], false, pronto)).toBeUndefined();
     const comCancelado = pedido("1", [item("a", "pronto"), item("b", "cancelado", { ciente: false })]);
     expect(etapas([entregar], false, comCancelado)).toEqual(["entregue", "cancelado"]);
+    const ciente = { pedidoId: "1", itemId: "b", acao: "ciente", de: "cancelado" } as const;
+    expect(etapas([entregar, ciente], false, comCancelado)).toBeUndefined();
   });
 
   it("knows the step, the column and the next step of an order", () => {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { duracao } from "../comandas/lista";
 import { num } from "../dashboard/logica";
 import {
-  type Acao,
+  type Avanco,
   avancar,
   DEPOIS,
   type Etapa,
@@ -16,13 +16,19 @@ import {
   NOME_DA_ETAPA,
   nomeDaComanda,
   type PedidoDePreparo,
+  porPreparar,
   recusado,
+  reenviado,
+  semCiente,
   type Tocar,
   voltar,
 } from "./quadro";
 import { paraRecusar } from "./RecusarItem";
 
 export const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** Sends an order to its station again. */
+export const REENVIAR = "cozinha:reenviar-pedido";
 
 interface Props {
   pedido: PedidoDePreparo;
@@ -48,8 +54,9 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
   const anterior = voltar(etapa);
   const vivos = pedido.itens.filter((i) => etapaDoItem(i) !== null).length;
   const minutos = minutosDeEspera(pedido, agora);
+  const podeReenviar = porPreparar(pedido) && pode(REENVIAR);
 
-  function tocarItem(item: ItemDePreparo, de: Etapa, acao: Exclude<Acao, "voltar" | "recusar">) {
+  function tocarItem(item: ItemDePreparo, de: Etapa, acao: Avanco) {
     const toque = { pedidoId: pedido.id, itemId: item.id };
     aoTocar([{ ...toque, acao, de }], {
       mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[acao]].toLowerCase()}`,
@@ -72,6 +79,7 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
         <span className="f4-visually-hidden">Esperando há </span>
         <b className="f4-num">{duracao(minutos)}</b>
         {atraso}
+        {reenviado(pedido) ? <ToneBadge tone="warning">Reenvio</ToneBadge> : null}
       </p>
       <ul className="fp-itens">
         {pedido.itens.map((item) => {
@@ -85,7 +93,7 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
                   type="button"
                   className="fp-item"
                   disabled={ocupado !== null}
-                  onClick={() => tocarItem(item, daVez, passo.acao as Exclude<Acao, "voltar" | "recusar">)}
+                  onClick={() => tocarItem(item, daVez, passo.acao as Avanco)}
                 >
                   {conteudo}
                   <span className="f4-visually-hidden">{`. ${passo.nome} só este item, ${nome}`}</span>
@@ -101,13 +109,16 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
                   <span className="f4-visually-hidden">{`. Desfazer a recusa, ${nome}`}</span>
                 </button>
               ) : (
-                <div className="fp-item">{conteudo}</div>
+                <div className="fp-item">
+                  {conteudo}
+                  <Ciente pedido={pedido} item={item} ocupado={ocupado} aoTocar={aoTocar} />
+                </div>
               )}
             </li>
           );
         })}
       </ul>
-      {(seguinte && pode(seguinte.permissao)) || (anterior && pode(anterior.permissao)) ? (
+      {(seguinte && pode(seguinte.permissao)) || (anterior && pode(anterior.permissao)) || podeReenviar ? (
         <footer>
           {etapa && seguinte && pode(seguinte.permissao) ? (
             <Button
@@ -151,10 +162,41 @@ export function PedidoNoQuadro({ pedido, praca, agora, atraso, curta, pode, ocup
               Recusar
             </Button>
           ) : null}
+          {etapa && podeReenviar ? (
+            <Button
+              variant="ghost"
+              disabled={ocupado !== null}
+              aria-label={`Reenviar: ${nome}`}
+              onClick={() => aoTocar([{ pedidoId: pedido.id, acao: "reenviar", de: etapa }])}
+            >
+              Reenviar
+            </Button>
+          ) : null}
         </footer>
       ) : null}
     </li>
   );
+}
+
+/** Says the station saw the cancellation: only then the item leaves the queue. Whoever sees the queue may say it. */
+export function Ciente({
+  pedido,
+  item,
+  ocupado,
+  aoTocar,
+}: Pick<Props, "pedido" | "ocupado" | "aoTocar"> & { item: ItemDePreparo }) {
+  return semCiente(item) ? (
+    <Button
+      size="sm"
+      variant="secondary"
+      loading={ocupado === item.id}
+      disabled={ocupado !== null}
+      aria-label={`Ciente: ${item.produtoNome} cancelado, ${nomeDaComanda(pedido)}`}
+      onClick={() => aoTocar([{ pedidoId: pedido.id, itemId: item.id, acao: "ciente", de: "cancelado" }])}
+    >
+      Ciente
+    </Button>
+  ) : null;
 }
 
 /** An item in words. `etapa`: its step, when the place it is in does not say it. */

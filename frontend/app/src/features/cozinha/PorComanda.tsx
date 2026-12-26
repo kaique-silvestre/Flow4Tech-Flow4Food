@@ -2,7 +2,7 @@ import { BottomSheet, Button, SectionCard, Tag, ToneBadge, useFaixa } from "@flo
 import { useState } from "react";
 import { duracao } from "../comandas/lista";
 import { num } from "../dashboard/logica";
-import { hora, Item } from "./PedidoNoQuadro";
+import { Ciente, hora, Item, REENVIAR } from "./PedidoNoQuadro";
 import {
   atrasado,
   avancar,
@@ -15,7 +15,9 @@ import {
   NOME_DA_ETAPA,
   type PedidoDePreparo,
   porComanda,
+  porPreparar,
   recusado,
+  reenviado,
   type Tocar,
   voltar,
 } from "./quadro";
@@ -116,6 +118,7 @@ function Linha({
       <span className="fc-tempo">
         <b className="f4-num">{duracao(Math.max(0, Math.floor((agora - Date.parse(comanda.desde)) / 60_000)))}</b>
         {atraso ? <ToneBadge tone="alert">Atrasado</ToneBadge> : null}
+        {comanda.pedidos.some(reenviado) ? <ToneBadge tone="warning">Reenvio</ToneBadge> : null}
       </span>
       <span className="fc-nome">
         {/* The whole row opens it: the button covers the row, under the buttons of the end. */}
@@ -218,6 +221,24 @@ function Acoes({
           Recusar item
         </Button>
       ) : null}
+      {!pequeno && comanda.pedidos.some(porPreparar) && pode(REENVIAR) ? (
+        <Button
+          variant="ghost"
+          disabled={ocupado !== null}
+          aria-label={`Reenviar: ${comanda.nome}`}
+          onClick={() =>
+            aoTocar(
+              comanda.pedidos.filter(porPreparar).map((p) => ({
+                pedidoId: p.id,
+                acao: "reenviar",
+                de: etapaDoPedido(p) ?? "novo",
+              })),
+            )
+          }
+        >
+          Reenviar
+        </Button>
+      ) : null}
     </span>
   );
 }
@@ -249,7 +270,7 @@ function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar, aoRecus
                       onClick={() =>
                         aoTocar(
                           [{ ...toque, acao: passo.acao, de }],
-                          passo.acao === "voltar" || passo.acao === "recusar"
+                          passo.acao === "voltar"
                             ? undefined
                             : {
                                 mensagem: `${item.produtoNome}: ${NOME_DA_ETAPA[DEPOIS[passo.acao]].toLowerCase()}`,
@@ -262,7 +283,10 @@ function ItensDaComanda({ comanda, nomes, curta, pode, ocupado, aoTocar, aoRecus
                       <span className="f4-visually-hidden">{`. ${passo.nome}`}</span>
                     </button>
                   ) : (
-                    <div className="fp-item">{conteudo}</div>
+                    <div className="fp-item">
+                      {conteudo}
+                      <Ciente pedido={p} item={item} ocupado={ocupado} aoTocar={aoTocar} />
+                    </div>
                   )}
                 </li>
               );

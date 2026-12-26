@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Flow4Tech.Permissoes.Application;
+using Flow4Tech.Permissoes.Domain;
 
 namespace Flow4Tech.Tests;
 
@@ -92,6 +93,106 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(["entregue", "cancelado"], (await MudarAsync(client, p.T.Dono, $"pedidos/{pedido.Id:D}", "entregue", "pronto")).Itens.Select(i => i.Etapa));
         // It stays until the station acknowledges the cancellation.
         Assert.Single((await FilaAsync(client, p.T.Dono)).Pedidos);
+    }
+
+    [Fact]
+    public async Task A_cancelled_item_stays_until_the_station_says_it_saw_it_once_and_audited()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var (p, pedido, rodada) = await PedidoDeDoisPratosAsync(api, client);
+        var (primeiro, segundo) = (rodada.Itens[0].Id, rodada.Itens[1].Id);
+        Task<HttpResponseMessage> CienteAsync(string? token, Guid item) => SendAsync(client, HttpMethod.Post, $"/cozinha/itens/{item:D}/ciente", token);
+
+        // Not cancelled: there is nothing to have seen.
+        using (var cedo = await CienteAsync(p.T.Dono, primeiro))
+        {
+            Assert.Equal((HttpStatusCode.Conflict, new EtapaErroBody("nao-permitida", "novo")), (cedo.StatusCode, (await cedo.Content.ReadFromJsonAsync<EtapaErroBody>())!));
+        }
+
+        foreach (var item in new[] { primeiro, segundo })
+        {
+            using var cancelar = await CancelAsync(client, p.T.Garcom, pedido.ComandaId, item, await VersionOfAsync(pedido.ComandaId), "cliente-desistiu");
+            Assert.Equal(HttpStatusCode.OK, cancelar.StatusCode);
+        }
+
+        await EntregarParaACozinhaAsync(api);
+        Assert.All((await FilaAsync(client, p.T.Dono)).Pedidos.Single().Itens, i => Assert.Equal(("cancelado", false), (i.Etapa, i.Ciente)));
+
+        // Who does not see the queue may not say it; another organization has no such item.
+        using (var mudo = await CienteAsync(p.T.Mudo, primeiro))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, mudo.StatusCode);
+        }
+
+        using (var fora = await CienteAsync(p.T.DonoB, primeiro))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, fora.StatusCode);
+        }
+
+        // Seeing the queue is enough.
+        var soVe = await GivePermissionsAsync(api, Mudo, "So ve a fila", [new(RuleEffect.Allow, "cozinha:ver-fila")]);
+        var visto = await BodyAsync<PedidoDaFilaBody>(await CienteAsync(soVe, primeiro), HttpStatusCode.OK);
+        Assert.Equal([true, false], visto.Itens.Select(i => i.Ciente));
+        Assert.Single((await FilaAsync(client, p.T.Dono)).Pedidos);
+
+        var vezes = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ => await BodyAsync<PedidoDaFilaBody>(await CienteAsync(p.T.Dono, segundo), HttpStatusCode.OK)));
+        Assert.Single(vezes.Select(v => v.Versao).Distinct());
+        Assert.Empty((await FilaAsync(client, p.T.Dono)).Pedidos);
+        Assert.Equal(
+            [primeiro.ToString("D"), segundo.ToString("D")],
+            await QueryAsync(OrgA, UnitA, "SELECT depois->>'itemId' FROM auditoria_registros WHERE acao = 'preparo:cancelamento-ciente' AND resultado = 'sucesso' ORDER BY sequencia", r => r.GetString(0)));
+    }
+
+    [Fact]
+    public async Task An_order_sent_again_goes_to_the_top_marked_once_per_request_and_only_while_there_is_something_to_prepare()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var (p, primeiro, _) = await PedidoDeDoisPratosAsync(api, client);
+        var outra = await OpenAsync(client, p.T.Garcom);
+        _ = await RodadaAsync(client, p.T.Garcom, outra.Id, outra.Versao, p.Prato.Id);
+        await EntregarParaACozinhaAsync(api);
+        var segundo = (await FilaAsync(client, p.T.Dono)).Pedidos[1];
+        Task<HttpResponseMessage> ReenviarAsync(string token, Guid pedido, Guid acaoId) => SendAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido:D}/reenviar", token, new { acaoId });
+
+        using (var semPermissao = await ReenviarAsync(p.T.Mudo, segundo.Id, Guid.CreateVersion7()))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, semPermissao.StatusCode);
+        }
+
+        using (var fora = await ReenviarAsync(p.T.DonoB, segundo.Id, Guid.CreateVersion7()))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, fora.StatusCode);
+        }
+
+        await MudarAsync(client, p.T.Dono, $"pedidos/{segundo.Id:D}", "comecar", "novo");
+        var acao = Guid.CreateVersion7();
+        var vezes = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ => await BodyAsync<PedidoDaFilaBody>(await ReenviarAsync(p.T.Dono, segundo.Id, acao), HttpStatusCode.OK)));
+        Assert.Single(vezes.Select(v => v.Versao).Distinct());
+        Assert.NotNull(vezes[0].ReenviadoEm);
+        Assert.Equal("em-preparo", vezes[0].Itens.Single().Etapa);
+        Assert.Equal([segundo.Id, primeiro.Id], (await FilaAsync(client, p.T.Dono)).Pedidos.Select(o => o.Id));
+        Assert.Equal(1L, await CountAsync("reenvios_de_preparo"));
+        Assert.Equal(1L, await CountAsync("auditoria_registros WHERE acao = 'preparo:pedido-reenviar' AND resultado = 'sucesso'"));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => SqlAsync(OrgA, UnitA, "DELETE FROM reenvios_de_preparo"));
+
+        // The id belongs to that order; a new one sends it again; ready, there is nothing to send.
+        using (var trocado = await ReenviarAsync(p.T.Dono, primeiro.Id, acao))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, trocado.StatusCode);
+        }
+
+        using (var vazio = await ReenviarAsync(p.T.Dono, primeiro.Id, Guid.Empty))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, vazio.StatusCode);
+        }
+
+        _ = await BodyAsync<PedidoDaFilaBody>(await ReenviarAsync(p.T.Dono, segundo.Id, Guid.CreateVersion7()), HttpStatusCode.OK);
+        Assert.Equal(2L, await CountAsync("reenvios_de_preparo"));
+        await MudarAsync(client, p.T.Dono, $"pedidos/{segundo.Id:D}", "pronto", "em-preparo");
+        using var pronto = await ReenviarAsync(p.T.Dono, segundo.Id, Guid.CreateVersion7());
+        Assert.Equal((HttpStatusCode.Conflict, new EtapaErroBody("nao-permitida", "pronto")), (pronto.StatusCode, (await pronto.Content.ReadFromJsonAsync<EtapaErroBody>())!));
     }
 
     [Fact]

@@ -86,6 +86,7 @@ cozinha:configurar-pracas
 cozinha:marcar-entregue
 cozinha:marcar-preparo
 cozinha:marcar-pronto
+cozinha:reenviar-pedido
 cozinha:ver-fila
 dados:restaurar-arquivo
 dashboard:configurar

@@ -12,8 +12,8 @@ public sealed record NovoItemDePreparo(ItemParaPreparo Item, bool Passa, Guid? P
 /// <summary>An item on the queue. <c>Ciente</c> is only set for a cancelled one, <c>Recusa</c> for a refused one.</summary>
 public sealed record ItemNaFila(Guid ItemId, Guid PedidoId, Guid ProdutoId, string ProdutoNome, int Quantidade, IReadOnlyList<string> Opcoes, string? Observacao, int? Assento, EtapaDoItem Etapa, DateTimeOffset EtapaEm, bool Alterado, bool? Ciente, Recusa? Recusa);
 
-/// <summary>An order: the items of one round for one station. <c>Versao</c> is the queue version of its last change.</summary>
-public sealed record PedidoNaFila(Guid Id, long Versao, Guid ComandaId, Guid RodadaId, Guid? PracaId, DateTimeOffset EnviadoEm, IReadOnlyList<ItemNaFila> Itens);
+/// <summary>An order: the items of one round for one station. <c>Versao</c> is the queue version of its last change; <c>ReenviadoEm</c>, the last time it was sent again.</summary>
+public sealed record PedidoNaFila(Guid Id, long Versao, Guid ComandaId, Guid RodadaId, Guid? PracaId, DateTimeOffset EnviadoEm, DateTimeOffset? ReenviadoEm, IReadOnlyList<ItemNaFila> Itens);
 
 /// <summary>An order and its version; a client that holds a lower one reloads it.</summary>
 public sealed record VersaoDoPedido(Guid PedidoId, long Versao, Guid ComandaId);
@@ -46,6 +46,9 @@ public interface IFilaDePreparoStore
     /// <summary>Marks the item cancelled; one already delivered or refused, or that does not pass by a station, asks nobody to acknowledge it.</summary>
     Task CancelarAsync(Guid organizationId, Guid itemId, DateTimeOffset now, long versao, CancellationToken cancellationToken);
 
+    /// <summary>The station saw that the item was cancelled.</summary>
+    Task MarcarCienteAsync(Guid organizationId, Guid itemId, long versao, CancellationToken cancellationToken);
+
     Task RetirarAsync(Guid organizationId, Guid itemId, long versao, CancellationToken cancellationToken);
 
     /// <summary>Marks every order of the comanda as changed (its table changed, not its items).</summary>
@@ -53,7 +56,7 @@ public interface IFilaDePreparoStore
 
     Task GravarVersaoAsync(Guid organizationId, Guid unitId, long versao, CancellationToken cancellationToken);
 
-    /// <summary>The orders with something left to do or to acknowledge, oldest first; of one station when <paramref name="pracaId"/> is given.</summary>
+    /// <summary>The orders with something left to do or to acknowledge, the ones sent again first and then the oldest; of one station when <paramref name="pracaId"/> is given.</summary>
     Task<IReadOnlyList<PedidoNaFila>> NaFilaAsync(Guid organizationId, Guid unitId, Guid? pracaId, int limite, CancellationToken cancellationToken);
 
     /// <summary>One order of the unit with all its items, on the queue or not: by its id, or the one that holds the item.</summary>
@@ -61,6 +64,12 @@ public interface IFilaDePreparoStore
 
     /// <summary>A transition an action already recorded, or null when its id is new.</summary>
     Task<TransicaoDePreparo?> AcharAcaoAsync(Guid organizationId, Guid acaoId, CancellationToken cancellationToken);
+
+    /// <summary>The order an action already sent again, or null when its id is new.</summary>
+    Task<Guid?> AcharReenvioAsync(Guid organizationId, Guid acaoId, CancellationToken cancellationToken);
+
+    /// <summary>Records that the order was sent again and marks it.</summary>
+    Task ReenviarAsync(Guid organizationId, Guid unitId, Guid pedidoId, Guid acaoId, Guid usuarioId, DateTimeOffset em, long versao, CancellationToken cancellationToken);
 
     /// <summary>Records the transitions (all of one order) and moves the items.</summary>
     Task TransitarAsync(Guid organizationId, Guid unitId, IReadOnlyList<TransicaoDePreparo> transicoes, long versao, CancellationToken cancellationToken);

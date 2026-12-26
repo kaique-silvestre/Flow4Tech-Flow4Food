@@ -4,7 +4,9 @@ import { num } from "../dashboard/logica";
 export type PedidoDePreparo = components["schemas"]["PedidoDePreparoDto"];
 export type ItemDePreparo = components["schemas"]["ItemDePreparoDto"];
 export type Etapa = "novo" | "em-preparo" | "pronto" | "entregue";
-export type Acao = "comecar" | "pronto" | "entregue" | "voltar" | "recusar";
+export type Acao = "comecar" | "pronto" | "entregue" | "voltar" | "recusar" | "ciente" | "reenviar";
+/** The actions that take an item one step forward. */
+export type Avanco = "comecar" | "pronto" | "entregue";
 export type MotivoDaRecusa = "acabou" | "problema" | "outro";
 
 export const MOTIVO_DA_RECUSA: Record<MotivoDaRecusa, string> = {
@@ -18,7 +20,7 @@ export interface Toque {
   pedidoId: string;
   itemId?: string;
   acao: Acao;
-  de: Etapa | "recusado";
+  de: Etapa | "recusado" | "cancelado";
   /** Only, and always, when refusing an item. */
   recusa?: { motivo: MotivoDaRecusa; texto: string | null };
 }
@@ -26,7 +28,7 @@ export interface Toque {
 /** Sends the touches in order; with `desfazer`, a message offers the way back for a few seconds. */
 export type Tocar = (toques: Toque[], desfazer?: { mensagem: string; toques: Toque[] }) => void;
 
-export const DEPOIS: Record<Exclude<Acao, "voltar" | "recusar">, Etapa> = {
+export const DEPOIS: Record<Avanco, Etapa> = {
   comecar: "em-preparo",
   pronto: "pronto",
   entregue: "entregue",
@@ -53,6 +55,9 @@ export const etapaDoItem = (item: ItemDePreparo): Etapa | null => CAMINHO.find((
 /** The kitchen refused it and the waiter has not sorted it out yet. */
 export const recusado = (item: ItemDePreparo) => item.etapa === "recusado";
 
+/** Cancelled after it was sent, and nobody at the station said they saw it. */
+export const semCiente = (item: ItemDePreparo) => item.etapa === "cancelado" && item.ciente === false;
+
 /** The step of the order: the one of its item that is furthest behind, as the server counts it. Null when nothing is left to prepare. */
 export function etapaDoPedido(pedido: PedidoDePreparo): Etapa | null {
   const etapas = pedido.itens.map(etapaDoItem);
@@ -61,8 +66,7 @@ export function etapaDoPedido(pedido: PedidoDePreparo): Etapa | null {
 
 /** Whether the order still has something to do on the queue: a step to give, a cancellation nobody saw, or a refusal the waiter did not sort out. */
 export const ficaNaFila = (pedido: PedidoDePreparo) =>
-  etapaDoPedido(pedido) !== "entregue" ||
-  pedido.itens.some((i) => recusado(i) || (i.etapa === "cancelado" && i.ciente === false));
+  etapaDoPedido(pedido) !== "entregue" || pedido.itens.some((i) => recusado(i) || semCiente(i));
 
 /** The queue as it will be when the touches still waiting for a connection arrive, in order. Like the server, a touch only moves what is at the step it was given from. */
 export function comToques(
@@ -76,9 +80,16 @@ export function comToques(
     pronto: curta ? "novo" : "em-preparo",
     entregue: "pronto",
   };
-  const mover = (pedido: PedidoDePreparo, { acao, de, itemId }: Toque): PedidoDePreparo =>
-    // Refusing, and taking it back, never waits.
-    acao === "recusar" || de === "recusado" || (itemId === undefined && etapaDoPedido(pedido) !== de)
+  const mover = (pedido: PedidoDePreparo, { acao, de, itemId }: Toque): PedidoDePreparo => {
+    if (acao === "ciente" || de === "cancelado") {
+      return { ...pedido, itens: pedido.itens.map((i) => (i.id === itemId ? { ...i, ciente: true } : i)) };
+    }
+
+    // Refusing, and taking it back, never waits; an order sent again stays at its step.
+    return acao === "recusar" ||
+      acao === "reenviar" ||
+      de === "recusado" ||
+      (itemId === undefined && etapaDoPedido(pedido) !== de)
       ? pedido
       : {
           ...pedido,
@@ -88,6 +99,7 @@ export function comToques(
               : i,
           ),
         };
+  };
   return pedidos
     .map((p) => toques.filter((t) => t.pedidoId === p.id).reduce(mover, p))
     .filter((p, i) => p === pedidos[i] || ficaNaFila(p));
@@ -100,7 +112,7 @@ export function colunaDoPedido(pedido: PedidoDePreparo): (typeof COLUNAS)[number
 }
 
 export interface Passo {
-  acao: Acao;
+  acao: Avanco | "voltar";
   /** The word of the button. */
   nome: string;
   permissao: string;
@@ -133,6 +145,18 @@ export function voltar(etapa: Etapa | "recusado" | null): Passo | null {
   return permissao ? { acao: "voltar", nome: "Voltar", permissao } : null;
 }
 
+/** There is still something of it to prepare: only then it can be sent again, and only then it matters that it was. */
+export const porPreparar = (pedido: PedidoDePreparo) => ["novo", "em-preparo"].includes(etapaDoPedido(pedido) ?? "");
+
+/** Sent again and still to prepare. */
+export const reenviado = (pedido: PedidoDePreparo) => pedido.reenviadoEm != null && porPreparar(pedido);
+
+/** The order of the queue, as the server gives it: what was sent again first, then the oldest. */
+export const antesNaFila = (a: PedidoDePreparo, b: PedidoDePreparo) =>
+  Number(a.reenviadoEm == null) - Number(b.reenviadoEm == null) ||
+  Date.parse(a.enviadoEm) - Date.parse(b.enviadoEm) ||
+  a.id.localeCompare(b.id);
+
 /** Minutes since the order was sent, by the server's clock (`agora` already carries the measured difference). */
 export const minutosDeEspera = (pedido: PedidoDePreparo, agora: number) =>
   Math.max(0, Math.floor((agora - Date.parse(pedido.enviadoEm)) / 60_000));
@@ -163,7 +187,7 @@ export interface ComandaNaFila {
 
 const terminado = (p: PedidoDePreparo) => ["pronto", "entregue", null].includes(etapaDoPedido(p));
 
-/** The queue by comanda, oldest first. Its step is the one of the item furthest behind. */
+/** The queue by comanda: what was sent again first, then the oldest. Its step is the one of the item furthest behind. */
 export function porComanda(pedidos: readonly PedidoDePreparo[]): ComandaNaFila[] {
   const grupos = new Map<string, PedidoDePreparo[]>();
   for (const p of pedidos) {
@@ -183,7 +207,11 @@ export function porComanda(pedidos: readonly PedidoDePreparo[]): ComandaNaFila[]
         etapa: CAMINHO.find((e) => etapas.includes(e)) ?? null,
       };
     })
-    .sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde));
+    .sort(
+      (a, b) =>
+        Number(b.pedidos.some(reenviado)) - Number(a.pedidos.some(reenviado)) ||
+        Date.parse(a.desde) - Date.parse(b.desde),
+    );
 }
 
 /** One touch for the whole comanda: start it while nothing began, then everything ready (passing by "em preparo" what had not begun), then delivered. Null when there is nothing left to do. */

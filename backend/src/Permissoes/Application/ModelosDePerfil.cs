@@ -36,13 +36,13 @@ public static class ModelosDePerfil
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
         "calendario:ver", "calendario:concluir-tarefa",
         "comissao:ver-proprias",
-        "cozinha:ver-fila", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
+        "cozinha:ver-fila", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel",
     ];
 
     // Kitchen and bar (F4-0325, column K of the matrix 02d): the queue, the stock it touches and its own calendar and commissions. No comanda, no price, no cash.
     private static readonly string[] Cozinha =
     [
-        "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cardapio:marcar-indisponivel", "produto:ver", "mesa:ver",
+        "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel", "produto:ver", "mesa:ver",
         "estoque:ver", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:inventario-contar", "estoque:alerta-receber",
         "calendario:ver", "calendario:concluir-tarefa",
         "comissao:ver-proprias",
@@ -54,7 +54,7 @@ public static class ModelosDePerfil
         "pagamento:registrar", "pagamento:ver", "pagamento:dividir", "pagamento:registrar-gorjeta", "caixa:ver", "caixa:abrir", "caixa:fechar", "caixa:suprimento", "caixa:sangria", "caixa:fechar-cego", "produto:ver", "mesa:ver", "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:vincular", "reserva:ver",
         "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver",
         "calendario:ver", "calendario:concluir-tarefa",
-        "cozinha:marcar-entregue", "cardapio:marcar-indisponivel",
+        "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel",
     ];
 
     // Store credit and vouchers (F4-0149, assumption to be confirmed by the owner): the cashier and the manager sell on credit, settle debts and see both; only the manager sets a customer's limit and issues
@@ -73,7 +73,7 @@ public static class ModelosDePerfil
         "promocao:ver", "promocao:gerenciar",
         "cliente:ver", "cliente:cadastrar", "cliente:editar", "cliente:ver-dados-pessoais", "cliente:anonimizar", "cliente:vincular", "cliente:importar",
         "reserva:ver", "reserva:gerenciar", "reserva:chegou",
-        "cozinha:configurar-pracas", "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue",
+        "cozinha:configurar-pracas", "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cozinha:reenviar-pedido",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver",

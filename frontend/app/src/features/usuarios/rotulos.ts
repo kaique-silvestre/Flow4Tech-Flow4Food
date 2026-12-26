@@ -25,6 +25,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "cozinha:marcar-preparo": "Começar o preparo de um pedido",
   "cozinha:marcar-pronto": "Marcar pedido como pronto ou recusar item",
   "cozinha:marcar-entregue": "Marcar pedido como entregue na mesa",
+  "cozinha:reenviar-pedido": "Reenviar um pedido à cozinha ou ao bar",
   "cardapio:importar": "Importar cardápio",
   "cardapio:preco-alterar": "Alterar preço",
   "cardapio:marcar-indisponivel": "Marcar que um produto acabou ou voltou",
