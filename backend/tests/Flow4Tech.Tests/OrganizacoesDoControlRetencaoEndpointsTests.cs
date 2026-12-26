@@ -1,4 +1,6 @@
 using System.Net;
+using Flow4Tech.Api;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flow4Tech.Tests;
 
@@ -39,11 +41,17 @@ public sealed partial class OrganizacoesDoControlEndpointsTests
         Assert.Equal(24, efetiva.Global.QuenteMeses);
         Assert.Equal(12, (await LerAsync<RetencaoDoPlanoDto>(await EnviarAsync(HttpMethod.Get, $"/control/api/planos/{plano.Id}/retencao", token))).QuenteMeses);
 
+        // The archiving follows the same period: the plan's for this organization, the global one for the others.
+        var doArquivamento = ActivatorUtilities.CreateInstance<PrazosQuentesDaPlataforma>(db.Api.Services);
+        var prazos = await doArquivamento.LerAsync(CancellationToken.None);
+        Assert.Equal((12, 24), (prazos.De(org), prazos.De(Guid.NewGuid())));
+
         // Same value again: harmless, nothing new in the trail. Back to the global one: null.
         Assert.Equal(HttpStatusCode.OK, (await DefinirRetencaoAsync(token, plano.Id, 12)).StatusCode);
         using var volta = await DefinirRetencaoAsync(token, plano.Id, null, "Voltar ao padrao da plataforma");
         var depois = await LerAsync<RetencaoDoPlanoDto>(volta);
         Assert.Equal(((int?)null, 24), (depois.QuenteMeses, depois.QuenteEfetivoMeses));
+        Assert.Equal(24, (await doArquivamento.LerAsync(CancellationToken.None)).De(org));
         Assert.Equal(["Plano com historico curto", "Voltar ao padrao da plataforma"], await ConsultarAsync(db.OwnerConnection, "SELECT (depois::jsonb)->>'motivo' FROM plataforma_auditoria WHERE acao = 'plano:retencao-definir' AND objeto_id = @p ORDER BY sequencia", ("p", plano.Id.ToString("D"))));
         Assert.Equal(["12"], await ConsultarAsync(db.OwnerConnection, "SELECT (antes::jsonb)->>'quenteMeses' FROM plataforma_auditoria WHERE acao = 'plano:retencao-definir' AND objeto_id = @p AND (antes::jsonb)->>'quenteMeses' IS NOT NULL", ("p", plano.Id.ToString("D"))));
     }

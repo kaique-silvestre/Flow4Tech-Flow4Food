@@ -117,6 +117,19 @@ public sealed class RetencaoDaPlataforma(
     private static RetencaoDoPlano Montar(Guid planoId, int? quente, ParametrosDeRetencao global) => new(planoId, quente, RegrasDeRetencao.QuenteEfetivo(global, quente));
 }
 
+/// <summary>The hot period in force for every organization (plan over global). One calculation for the notice to the owner and for the archiving itself, so the date told is the date applied (F4-0351).</summary>
+public sealed class PrazosQuentesDasOrganizacoes(ILeitorDeParametros leitor, IRetencaoDosPlanos retencao, IConsultaDeOrganizacoes consulta, IOperadorDaPlataforma operador, IUnidadeDaPlataforma unidade)
+{
+    /// <summary>The global periods and the hot period of each organization whose plan overrides it.</summary>
+    public async Task<(ParametrosDeRetencao Global, IReadOnlyDictionary<Guid, int> DoPlano)> LerAsync(CancellationToken cancellationToken)
+    {
+        var global = (await leitor.LerAsync(cancellationToken)).Parametros.Retencao;
+        var quenteDosPlanos = await unidade.ExecutarAsync(ct => retencao.TodosAsync(ct), cancellationToken);
+        var resumos = await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken));
+        return (global, resumos.Where(o => o.Plano is not null && quenteDosPlanos.ContainsKey(o.Plano.Id)).ToDictionary(o => o.Id, o => quenteDosPlanos[o.Plano!.Id]));
+    }
+}
+
 /// <summary>The units the notice round visits, one per organization (found without an organization context).</summary>
 public interface IUnidadesDoAvisoDeArquivamento
 {
@@ -130,11 +143,7 @@ public interface IUnidadesDoAvisoDeArquivamento
 public sealed class AvisoDeArquivamento(
     IUnitOfWork unitOfWork,
     IAvisos avisos,
-    ILeitorDeParametros leitor,
-    IRetencaoDosPlanos retencao,
-    IConsultaDeOrganizacoes consulta,
-    IOperadorDaPlataforma operador,
-    IUnidadeDaPlataforma unidadeDaPlataforma,
+    PrazosQuentesDasOrganizacoes prazos,
     IUnidadesDoAvisoDeArquivamento unidades,
     IClock clock)
 {
@@ -144,18 +153,16 @@ public sealed class AvisoDeArquivamento(
 
     public async Task RodarAsync(CancellationToken cancellationToken)
     {
-        var global = (await leitor.LerAsync(cancellationToken)).Parametros.Retencao;
         var visitadas = await unidades.ListarAsync(cancellationToken);
         if (visitadas.Count == 0)
         {
             return;
         }
 
-        var planoDe = (await operador.ExecutarAsync(() => consulta.ResumosAsync(null, cancellationToken))).Where(o => o.Plano is not null).ToDictionary(o => o.Id, o => o.Plano!.Id);
-        var quenteDosPlanos = await unidadeDaPlataforma.ExecutarAsync(ct => retencao.TodosAsync(ct), cancellationToken);
+        var (global, quenteDoPlano) = await prazos.LerAsync(cancellationToken);
         foreach (var unidade in visitadas.GroupBy(u => u.OrganizationId).Select(g => g.First()))
         {
-            int? doPlano = planoDe.TryGetValue(unidade.OrganizationId, out var planoId) && quenteDosPlanos.TryGetValue(planoId, out var meses) ? meses : null;
+            int? doPlano = quenteDoPlano.TryGetValue(unidade.OrganizationId, out var meses) ? meses : null;
             await RodarAsync(unidade, RegrasDeRetencao.QuenteEfetivo(global, doPlano), global.AvisoDias, cancellationToken);
         }
     }

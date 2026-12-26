@@ -269,4 +269,44 @@ public sealed partial class ComandasEndpointsTests
             }
         }
     }
+
+    private sealed class PrazosDaPlataforma(PrazosQuentes? prazos) : IPrazosQuentes
+    {
+        public Task<PrazosQuentes> LerAsync(CancellationToken cancellationToken) => prazos is null ? throw new InvalidOperationException("plataforma fora do ar") : Task.FromResult(prazos);
+    }
+
+    [Fact]
+    public async Task The_archiving_round_follows_the_hot_period_of_each_organization_and_archives_nothing_when_it_cannot_read_them()
+    {
+        var pasta = Path.Combine(Path.GetTempPath(), "arquivo-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var api = new Api(_appConnection);
+            using var client = api.CreateClient();
+            var t = await SeedAsync(api);
+            _ = await MontarJaneiroAsync((await CreateProductAsync(client, t.Dono, "ARQ", "Chope", 100)).Id);
+            RodadaDeArquivamento Rodada(PrazosQuentes? prazos) => new(Arquivador(api, pasta, apagar: false), api.Services.GetRequiredService<SalesUnitsDatabase>(), new PrazosDaPlataforma(prazos), api.Services.GetRequiredService<ITechnicalLog>(), api.Services.GetRequiredService<IClock>());
+            Task<List<string>> ArquivadosAsync(Guid org, Guid unit) => QueryAsync(org, unit, "SELECT to_char(mes, 'YYYY-MM') FROM arquivamentos ORDER BY mes", r => r.GetString(0));
+
+            // Without the periods the round archives nobody and does not throw.
+            await Rodada(null).RodarAsync(CancellationToken.None);
+            Assert.Empty(await ArquivadosAsync(OrgA, UnitA));
+
+            // The global period keeps January hot for everyone.
+            await Rodada(new PrazosQuentes(1200, new Dictionary<Guid, int>())).RodarAsync(CancellationToken.None);
+            Assert.Empty(await ArquivadosAsync(OrgA, UnitA));
+
+            // The plan of A keeps one month only; B stays on the global one.
+            await Rodada(new PrazosQuentes(1200, new Dictionary<Guid, int> { [OrgA] = 1 })).RodarAsync(CancellationToken.None);
+            Assert.Contains("2026-01", await ArquivadosAsync(OrgA, UnitA));
+            Assert.Empty(await ArquivadosAsync(OrgB, UnitB));
+        }
+        finally
+        {
+            if (Directory.Exists(pasta))
+            {
+                Directory.Delete(pasta, true);
+            }
+        }
+    }
 }

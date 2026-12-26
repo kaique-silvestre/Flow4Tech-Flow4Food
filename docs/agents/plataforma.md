@@ -123,5 +123,6 @@ Testes cujo nome começa por `R9_` (filtro: `dotnet test --filter "FullyQualifie
 ## Prazos de retenção (F4-0317, ADR-036)
 - Prazo quente efetivo de uma organização = o do plano (`plataforma_planos_retencao`, vazio = global) sobre o grupo `retencao.*` dos parâmetros globais. Telas: grupo Retenção na aba Plataforma dos Parâmetros, botão "Quente (meses)" na lista de planos e bloco "Retenção efetiva" na aba Plano da ficha da organização.
 - Rotas: `GET /control/api/planos/{id}/retencao` (`cobranca:ver`), `PUT` na mesma rota (`plano:gerenciar`, com motivo) e `GET /control/api/organizacoes/{id}/retencao` (`plataforma:ver`).
+- `PrazosQuentesDasOrganizacoes` é o cálculo único: o aviso e o arquivamento usam o mesmo (F4-0351). Encurtar o prazo de um plano torna arquiváveis, já na próxima volta, meses que não tiveram aviso.
 - O aviso `arquivamento-proximo` sai uma vez por mês a arquivar, 15 dias antes, para quem tem `notificacao:destinatarios-definir`.
 - Exclusão definitiva: `RegrasDeRetencao.ExclusaoDefinitivaLigada = false`, constante, sem parâmetro nem rota. Ligar exige decisão do dono e código novo.
