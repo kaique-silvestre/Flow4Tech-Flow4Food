@@ -375,3 +375,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0348 | Testes da rodada do arquivamento mensal, testes da camada fria no CI e cobertura do backend de volta ao piso | governanca | - | - | `dev-v2` | - | done |
 | F4-0350 | Lista de contas a receber leve em casa grande (500 itens, totais completos) e filtros A vencer e Recebidas que funcionam | governanca | - | - | `dev-v2` | - | done |
 | F4-0351 | O arquivamento mensal respeita o prazo definido por plano e nos parâmetros globais da Control Tower | governanca | - | - | `dev-v2` | - | done |
+| F4-0353 | Limite de tamanho do app para as telas da cozinha (JS total 500 kB, CSS 34 kB; aprovado pelo dono) | governanca | - | - | `dev-v2` | - | done |
