@@ -3748,6 +3748,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cozinha/fila": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFilaDePreparo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamCozinha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -8336,6 +8368,19 @@ export interface components {
             fichas: components["schemas"]["FichaDto"][];
             insumos: components["schemas"]["InsumoDaFichaDto"][];
         };
+        FilaDePreparoDto: {
+            usaFila: boolean;
+            /** Format: int64 */
+            versao: number | string;
+            /** Format: int32 */
+            tempoAlvoMinutos: number | string;
+            etapas: string;
+            /** Format: date-time */
+            agora: string;
+            pracas: components["schemas"]["PracaDaFilaDto"][];
+            pedidos: components["schemas"]["PedidoDePreparoDto"][];
+            temMais: boolean;
+        };
         FinanceiroErro: {
             codigo: string;
         };
@@ -8789,6 +8834,22 @@ export interface components {
             acao: string;
             /** Format: int32 */
             linha: number | string;
+        };
+        ItemDePreparoDto: {
+            /** Format: uuid */
+            id: string;
+            produtoNome: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            opcoes: string[];
+            observacao: null | string;
+            /** Format: int32 */
+            assento: null | number | string;
+            etapa: string;
+            /** Format: date-time */
+            etapaEm: string;
+            alterado: boolean;
+            ciente: null | boolean;
         };
         ItemDoCalendarioDto: {
             /** Format: uuid */
@@ -9849,6 +9910,26 @@ export interface components {
             mes: string;
             resultado: string;
         };
+        PedidoDePreparoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            versao: number | string;
+            /** Format: uuid */
+            pracaId: null | string;
+            /** Format: uuid */
+            comandaId: string;
+            /** Format: int32 */
+            comandaNumero: number | string;
+            comandaIdentificacao: string;
+            mesa: null | string;
+            /** Format: uuid */
+            garcomId: string;
+            garcomNome: string;
+            /** Format: date-time */
+            enviadoEm: string;
+            itens: components["schemas"]["ItemDePreparoDto"][];
+        };
         PedidoDeRelatorio: {
             /** Format: uuid */
             id: string;
@@ -10203,6 +10284,13 @@ export interface components {
             comandas: number | string;
             /** Format: int64 */
             totalCentavos: number | string;
+        };
+        PracaDaFilaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int32 */
+            ordem: number | string;
         };
         PracaDto: {
             /** Format: uuid */
@@ -25845,6 +25933,78 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CozinhaErro"];
                 };
+            };
+        };
+    };
+    getFilaDePreparo: {
+        parameters: {
+            query?: {
+                pracaId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilaDePreparoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    streamCozinha: {
+        parameters: {
+            query?: {
+                pracaId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

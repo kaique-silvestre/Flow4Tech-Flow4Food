@@ -15434,6 +15434,80 @@
         "x-permission": "cozinha:configurar-pracas"
       }
     },
+    "/cozinha/fila": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getFilaDePreparo",
+        "parameters": [
+          {
+            "name": "pracaId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilaDePreparoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "cozinha:ver-fila"
+      }
+    },
+    "/cozinha/fluxo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "streamCozinha",
+        "parameters": [
+          {
+            "name": "pracaId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "cozinha:ver-fila"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -34390,6 +34464,62 @@
           }
         }
       },
+      "FilaDePreparoDto": {
+        "required": [
+          "usaFila",
+          "versao",
+          "tempoAlvoMinutos",
+          "etapas",
+          "agora",
+          "pracas",
+          "pedidos",
+          "temMais"
+        ],
+        "type": "object",
+        "properties": {
+          "usaFila": {
+            "type": "boolean"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "tempoAlvoMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "etapas": {
+            "type": "string"
+          },
+          "agora": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pracas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PracaDaFilaDto"
+            }
+          },
+          "pedidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PedidoDePreparoDto"
+            }
+          },
+          "temMais": {
+            "type": "boolean"
+          }
+        }
+      },
       "FinanceiroErro": {
         "required": [
           "codigo"
@@ -36261,6 +36391,75 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ItemDePreparoDto": {
+        "required": [
+          "id",
+          "produtoNome",
+          "quantidade",
+          "opcoes",
+          "observacao",
+          "assento",
+          "etapa",
+          "etapaEm",
+          "alterado",
+          "ciente"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "produtoNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "opcoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assento": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "etapa": {
+            "type": "string"
+          },
+          "etapaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alterado": {
+            "type": "boolean"
+          },
+          "ciente": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -40652,6 +40851,81 @@
           }
         }
       },
+      "PedidoDePreparoDto": {
+        "required": [
+          "id",
+          "versao",
+          "pracaId",
+          "comandaId",
+          "comandaNumero",
+          "comandaIdentificacao",
+          "mesa",
+          "garcomId",
+          "garcomNome",
+          "enviadoEm",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pracaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comandaNumero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comandaIdentificacao": {
+            "type": "string"
+          },
+          "mesa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "garcomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "garcomNome": {
+            "type": "string"
+          },
+          "enviadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDePreparoDto"
+            }
+          }
+        }
+      },
       "PedidoDeRelatorio": {
         "required": [
           "id",
@@ -42155,6 +42429,31 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "PracaDaFilaDto": {
+        "required": [
+          "id",
+          "nome",
+          "ordem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ordem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

@@ -31,9 +31,9 @@ public sealed partial class ComandasEndpointsTests
 
         public Frame Resync { get; private set; } = new(null, null, null, null);
 
-        public static async Task<SseClient> ConnectAsync(HttpClient client, string? token, string? lastEventId = null)
+        public static async Task<SseClient> ConnectAsync(HttpClient client, string? token, string? lastEventId = null, string path = "/comandas/fluxo")
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/comandas/fluxo", UriKind.Relative));
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
             if (token is not null)
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

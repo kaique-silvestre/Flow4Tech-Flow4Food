@@ -16,7 +16,7 @@ namespace Flow4Tech.Authorization.Tests;
 [Collection(PostgresDefinition.Name)]
 public sealed class MatrizDePermissoesIntegrationTests(PostgresFixture postgres)
 {
-    private static readonly string[] Columns = ["garcom", "caixa", "gerente", "estoquista", "financeiro", "dono", "conta"];
+    private static readonly string[] Columns = ["garcom", "caixa", "gerente", "estoquista", "financeiro", "cozinha", "dono", "conta"];
 
     private sealed record Cell(bool Allowed, decimal? MaxPercent, long? MaxValueCents)
     {
@@ -94,9 +94,9 @@ public sealed class MatrizDePermissoesIntegrationTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public void The_matrix_columns_are_the_five_models_in_order_and_each_limit_is_a_positive_number()
+    public void The_matrix_columns_are_the_six_models_in_order_and_each_limit_is_a_positive_number()
     {
-        Assert.Equal(Columns.Take(5), ModelosDePerfil.Todos.Select(m => m.Chave));
+        Assert.Equal(Columns.Take(6), ModelosDePerfil.Todos.Select(m => m.Chave));
         foreach (var (permission, row) in LoadMatrix())
         {
             foreach (var (column, cell) in row)

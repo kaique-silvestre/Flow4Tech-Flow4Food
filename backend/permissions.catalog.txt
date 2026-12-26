@@ -82,6 +82,7 @@ conta-receber:ver
 conta:gerir-google
 convite:aceitar
 cozinha:configurar-pracas
+cozinha:ver-fila
 dados:restaurar-arquivo
 dashboard:configurar
 dashboard:ver

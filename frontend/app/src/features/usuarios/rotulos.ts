@@ -21,6 +21,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "calendario:ver-promocoes": "Ver as promoções no calendário",
   "calendario:ver-recebiveis": "Ver os recebíveis no calendário",
   "cozinha:configurar-pracas": "Configurar as praças da cozinha e do bar",
+  "cozinha:ver-fila": "Ver a fila de preparo",
   "cardapio:importar": "Importar cardápio",
   "cardapio:preco-alterar": "Alterar preço",
   "cliente:anonimizar": "Anonimizar cliente (LGPD)",
