@@ -44,7 +44,9 @@ public sealed class PlanoDeContasMigracaoIntegrationTests(PostgresFixture postgr
         var contasAntes = await ReadAsync(db.OwnerConnectionString, "SELECT id, categoria_id, valor_centavos, pago_centavos, situacao FROM contas_pagar ORDER BY id");
         Assert.Equal(2, dreAntes.Count);
 
-        Assert.Equal(["0411_plano_de_contas"], await MigrationRunner.ApplyAsync(db.OwnerConnectionString, PostgresFixture.RealMigrationsDirectory));
+        // Only the chart migration: the ones that came after it are not what this test compares (F4-0342).
+        File.Copy(Path.Combine(PostgresFixture.RealMigrationsDirectory, Chart), Path.Combine(antes, Chart));
+        Assert.Equal(["0411_plano_de_contas"], await MigrationRunner.ApplyAsync(db.OwnerConnectionString, antes));
 
         var dreDepois = await ReadAsync(db.OwnerConnectionString, DreBefore.Replace("categorias_despesa", "plano_contas", StringComparison.Ordinal));
         Assert.Equal(dreAntes, dreDepois);
