@@ -22,11 +22,14 @@ import { usePermissoes } from "../../sessao/permissoes";
 import { contaDaSessao } from "../../sessao/sessao";
 import "./calendario.css";
 import { AssinaturaIcal } from "./AssinaturaIcal";
+import { ConfiguracaoDeCamadas } from "./ConfiguracaoDeCamadas";
 import { DetalheDaOcorrencia } from "./DetalheDaOcorrencia";
 import { DetalheDoSistema } from "./DetalheDoSistema";
 import {
   alterarItem,
+  CHAVE_DA_CONFIGURACAO,
   CHAVE_DO_CALENDARIO,
+  carregarConfiguracao,
   carregarItem,
   carregarOcorrencias,
   carregarSistema,
@@ -76,7 +79,7 @@ type Painel =
 /**
  * Calendário at /gestao/calendario (prototype `screen=calendario`): events and tasks of the unit and of the organization, in month, week, day and list; a repeating one with its exceptions.
  * Who may see (`calendario:ver`) reads; who manages (`calendario:gerenciar`) creates, edits and deletes; who may tick tasks (`calendario:concluir-tarefa`) does it on their own (a manager on any).
- * Layers of the system (payments due, purchase deliveries) are read only and come only for who may see their origin; reminders are polled. Not here: promotions, dragging to reschedule and the hour grid of week and day.
+ * Layers of the system (payments, deliveries, receivables, promotions, cash register, subscription, marked notices) are read only, come only for who holds their right and can be turned off by the organization; reminders are polled. Not here: dragging to reschedule and the hour grid of week and day.
  */
 export function CalendarioPage() {
   const queryClient = useQueryClient();
@@ -89,6 +92,9 @@ export function CalendarioPage() {
   const concluir = permissoes.pode("calendario:concluir-tarefa");
   const compartilhar = permissoes.pode("calendario:compartilhar");
   const exportar = permissoes.pode("calendario:exportar-ical");
+  const configuraCamadas = permissoes.pode("calendario:configurar-camadas");
+  const configuraAvisos = permissoes.pode("calendario:configurar-notificacoes");
+  const [configurando, setConfigurando] = useState(false);
   const [assinando, setAssinando] = useState(false);
   const [escolhida, setEscolhida] = useState<Visao | null>(null);
   const visao: Visao = escolhida ?? (celular ? "lista" : "mes");
@@ -115,7 +121,14 @@ export function CalendarioPage() {
     placeholderData: keepPreviousData,
   });
   const unidades = useQuery({ queryKey: ["calendario", "unidades"], queryFn: carregarUnidades, enabled: ver });
-  const camadasDaPessoa = CAMADAS.filter((c) => permissoes.pode(c.permissao));
+  const configuracao = useQuery({ queryKey: CHAVE_DA_CONFIGURACAO, queryFn: carregarConfiguracao, enabled: ver });
+  // What the organization turned off is not offered; the notices layer exists only once some kind was marked.
+  const foraDaOrganizacao = configuracao.data?.camadas.filter((c) => !c.mostrar).map((c) => c.camada) ?? [];
+  const temMarcador = configuracao.data?.avisos.some((a) => a.mostrar) ?? false;
+  const camadasDaPessoa = CAMADAS.filter(
+    (c) =>
+      permissoes.pode(c.permissao) && !foraDaOrganizacao.includes(c.value) && (c.value !== "avisos" || temMarcador),
+  );
   const camadasLigadas = camadasDaPessoa.filter((c) => !desligadas.includes(c.value)).map((c) => c.value);
   const sistema = useQuery({
     queryKey: [...CHAVE_DO_CALENDARIO, "sistema", janela.de, janela.ate, camadasLigadas.join(",")],
@@ -318,8 +331,13 @@ export function CalendarioPage() {
         title="Calendário"
         {...(celular ? {} : { subtitle: "Eventos e tarefas da unidade e da organização, com repetição." })}
         actions={
-          gerencia || exportar ? (
+          gerencia || exportar || configuraCamadas || configuraAvisos ? (
             <>
+              {configuraCamadas || configuraAvisos ? (
+                <Button variant="secondary" onClick={() => setConfigurando(true)}>
+                  Camadas e avisos
+                </Button>
+              ) : null}
               {exportar ? (
                 <Button variant="secondary" onClick={() => setAssinando(true)}>
                   Assinar
@@ -510,6 +528,13 @@ export function CalendarioPage() {
             recarregar();
           }}
           onDesatualizado={recarregar}
+        />
+      ) : null}
+      {configurando ? (
+        <ConfiguracaoDeCamadas
+          camadas={configuraCamadas}
+          avisos={configuraAvisos}
+          onFechar={() => setConfigurando(false)}
         />
       ) : null}
       {assinando ? <AssinaturaIcal onFechar={() => setAssinando(false)} /> : null}

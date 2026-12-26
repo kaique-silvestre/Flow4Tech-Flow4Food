@@ -8,10 +8,16 @@ caixa:ver
 caixa:ver-todos
 calendario:compartilhar
 calendario:concluir-tarefa
+calendario:configurar-camadas
+calendario:configurar-notificacoes
 calendario:exportar-ical
 calendario:gerenciar
 calendario:ver
+calendario:ver-assinatura
+calendario:ver-caixa
 calendario:ver-de-outros
+calendario:ver-promocoes
+calendario:ver-recebiveis
 cardapio:custo-ver
 cardapio:ficha-editar
 cardapio:ficha-importar

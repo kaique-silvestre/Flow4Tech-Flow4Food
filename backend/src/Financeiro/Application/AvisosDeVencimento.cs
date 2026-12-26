@@ -52,7 +52,7 @@ public sealed class AvisosDeVencimento(IUnitOfWork unitOfWork, IVencimentosStore
                 {
                     var (tipo, titulo) = Estagio(conta.VenceEm, hoje);
                     var fato = FatoDaConta(conta.Id);
-                    await avisos.PublicarAsync(unidade, new PedidoDeAviso(tipo, fato, unidade.UnitId, titulo, Texto(conta), Link), ct);
+                    await avisos.PublicarAsync(unidade, new PedidoDeAviso(tipo, fato, unidade.UnitId, titulo, Texto(conta), Link, Data: conta.VenceEm), ct);
                     await avisos.ResolverAsync(unidade, fato, ct, tipo);
                 }
             },

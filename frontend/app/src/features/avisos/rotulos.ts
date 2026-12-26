@@ -46,6 +46,8 @@ const TIPOS: Readonly<Record<string, string>> = {
   "pacote-contador-pronto": "Pacote do contador pronto",
   "importacao-concluida": "Importação terminou",
   "arquivamento-proximo": "Mês será arquivado em breve",
+  "exportacao-volume-incomum": "Exportação em volume incomum",
+  "calendario-lembrete": "Lembrete do calendário",
 };
 
 export const rotuloDoTipo = (chave: string) => TIPOS[chave] ?? chave;
