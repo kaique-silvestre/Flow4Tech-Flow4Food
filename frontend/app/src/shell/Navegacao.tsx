@@ -1,6 +1,7 @@
 import { Icon } from "@flow4tech/design-system";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useId } from "react";
+import { useEffect, useId, useReducer, useState } from "react";
+import { createPortal } from "react-dom";
 import { abaAtiva, GRUPOS, type TabItem } from "./abas";
 
 /** What the menu says beside a screen: how many there are and, when some need attention, a dot. Words in `descricao`, for who does not see the drawing. */
@@ -12,6 +13,34 @@ export interface Contagem {
 
 function useCaminho() {
   return useRouterState({ select: (s) => s.location.pathname });
+}
+
+/** The name of a screen beside its icon on the rail, at once and over everything (prototype `.rtip`): the browser's own `title` comes late and not always. For the eyes only, the link already has the name. */
+function DicaDoTrilho({ alvo, texto, onFechar }: { alvo: Element; texto: string; onFechar: () => void }) {
+  const [, reposicionar] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const tecla = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") {
+        onFechar();
+      }
+    };
+    // Focus may scroll the menu to the item: the name follows it.
+    window.addEventListener("scroll", reposicionar, true);
+    window.addEventListener("resize", reposicionar);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      window.removeEventListener("scroll", reposicionar, true);
+      window.removeEventListener("resize", reposicionar);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [onFechar]);
+  const { right, top, height } = alvo.getBoundingClientRect();
+  return createPortal(
+    <div className="app-dica" aria-hidden="true" style={{ left: right + 12, top: top + height / 2 }}>
+      {texto}
+    </div>,
+    document.body,
+  );
 }
 
 function ItemDoMenu({
@@ -26,16 +55,32 @@ function ItemDoMenu({
   contagem: Contagem | undefined;
 }) {
   const descricao = useId();
+  const [alvo, setAlvo] = useState<Element | null>(null);
+  const [fechar] = useState(() => () => setAlvo(null));
   const dica = contagem ? `${tab.label}: ${contagem.descricao}` : tab.label;
   return (
     <li>
       <Link
         to={tab.to}
         className="app-tab"
-        title={recolhido || contagem ? dica : undefined}
+        title={!recolhido && contagem ? dica : undefined}
         aria-describedby={contagem ? descricao : undefined}
         activeOptions={{ exact: true, includeSearch: false }}
         aria-current={atual ? "page" : undefined}
+        onPointerEnter={(evento) => {
+          // A finger has no hover: the name would stay on the screen after the tap.
+          if (evento.pointerType !== "touch") {
+            setAlvo(evento.currentTarget);
+          }
+        }}
+        onPointerLeave={fechar}
+        onFocus={(evento) => {
+          if (evento.currentTarget.matches(":focus-visible")) {
+            setAlvo(evento.currentTarget);
+          }
+        }}
+        onBlur={fechar}
+        onClick={fechar}
       >
         <span className="app-tab-icone">
           <Icon name={tab.icone} size={16} />
@@ -53,6 +98,7 @@ function ItemDoMenu({
           {contagem.descricao}
         </span>
       ) : null}
+      {recolhido && alvo ? <DicaDoTrilho alvo={alvo} texto={dica} onFechar={fechar} /> : null}
     </li>
   );
 }

@@ -38,7 +38,7 @@ export function Organizacao({
   );
 }
 
-/** The foot of the side menu: who is signed in, and the way out. */
+/** The end of the top bar, in sight on any scroll: who is signed in, and the way out. */
 export function Usuario({ nome }: { nome: string | undefined }) {
   const sair = useSair();
   return (

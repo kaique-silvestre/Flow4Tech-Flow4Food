@@ -466,23 +466,20 @@ button.app-org:focus-visible {
 .app-usuario {
   position: relative;
   flex: none;
-  margin-top: auto;
-  padding-top: var(--f4-space-2);
-  border-top: 1px solid var(--f4-border);
 }
 
 .app-usuario .f4-btn {
-  justify-content: flex-start;
-  width: 100%;
+  max-width: 200px;
   min-height: 44px;
-  padding: 0 var(--f4-space-2) 0 46px;
+  padding: 0 var(--f4-space-2) 0 44px;
   color: var(--f4-ink);
 }
 
 .app-usuario .f4-avatar {
   position: absolute;
-  bottom: 8px;
+  top: calc(50% - 14px);
   left: var(--f4-space-2);
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -495,10 +492,9 @@ button.app-org:focus-visible {
   white-space: nowrap;
 }
 
-/* The rail keeps every word for the screen reader (and a title for the pointer) and draws only icons, marks and the count as a badge. */
+/* The rail keeps every word for the screen reader (and shows the name on hover, `.app-dica`) and draws only icons, marks and the count as a badge. */
 .app-shell[data-menu="trilho"] .app-tab-rotulo,
-.app-shell[data-menu="trilho"] .app-org-nomes,
-.app-shell[data-menu="trilho"] .app-usuario-nome {
+.app-shell[data-menu="trilho"] .app-org-nomes {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -516,14 +512,9 @@ button.app-org:focus-visible {
 }
 
 .app-shell[data-menu="trilho"] .app-org,
-.app-shell[data-menu="trilho"] .app-lateral-nav .app-tab,
-.app-shell[data-menu="trilho"] .app-usuario .f4-btn {
+.app-shell[data-menu="trilho"] .app-lateral-nav .app-tab {
   justify-content: center;
   padding-inline: 0;
-}
-
-.app-shell[data-menu="trilho"] .app-usuario .f4-avatar {
-  left: calc(50% - 14px);
 }
 
 /* The group name becomes a rule between the groups. */
@@ -553,6 +544,21 @@ button.app-org:focus-visible {
   transform: scaleX(-1);
 }
 
+/* The name of the screen beside its icon, over the page and any band of it. */
+.app-dica {
+  position: fixed;
+  z-index: 40;
+  padding: 6px 12px;
+  border-radius: var(--f4-radius-md);
+  background: var(--f4-ink);
+  color: var(--f4-bg);
+  font-size: var(--f4-text-label);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 /* The way into the global search: drawn as a quiet field; the narrow tablet keeps the icon (the words stay for the screen reader). */
 .app-topbar .app-busca {
   justify-content: flex-start;
@@ -573,6 +579,16 @@ button.app-org:focus-visible {
   }
 
   .app-busca-texto {
+    display: none;
+  }
+
+  /* The initials stay; the name is still the button's name for the screen reader. */
+  .app-usuario .f4-btn {
+    width: 44px;
+    padding: 0;
+  }
+
+  .app-usuario-nome {
     display: none;
   }
 }

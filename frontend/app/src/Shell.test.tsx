@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enfileirarRodada, lerFila } from "./features/fila/fila";
 import { api } from "./features/sessao/sessao";
-import { abaAtiva, abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
+import { abaAtiva, abas, abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
 import { dataDoTopo } from "./shell/Topo";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "./test-utils";
 
@@ -415,9 +415,46 @@ describe("the navigation follows the band of the window", () => {
     const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
 
     expect(nav).toHaveAttribute("data-menu", "trilho");
-    expect(await within(nav).findByRole("link", { name: "Caixa" })).toHaveAttribute("title", "Caixa");
+    expect(await within(nav).findByRole("link", { name: "Caixa" })).not.toHaveAttribute("title");
     expect(within(nav).getByRole("link", { name: "Caixa" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Expandir menu" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("rail: the name of the screen shows beside its icon under the mouse or the keyboard, and only then", async () => {
+    larguraDaJanela(820);
+    stubRede(pronta);
+    await renderEm("/salao");
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+    const caixa = await within(nav).findByRole("link", { name: "Caixa" });
+    const dica = () => document.querySelector(".app-dica");
+    expect(dica()).toBeNull();
+
+    await userEvent.hover(caixa);
+    expect(dica()).toHaveTextContent("Caixa");
+    await userEvent.keyboard("{Escape}");
+    expect(dica()).toBeNull();
+
+    await userEvent.hover(within(nav).getByRole("link", { name: "Comandas" }));
+    expect(dica()).toHaveTextContent("Comandas");
+    await userEvent.unhover(within(nav).getByRole("link", { name: "Comandas" }));
+    expect(dica()).toBeNull();
+  });
+
+  it("full menu: the name is already written, nothing shows on hover", async () => {
+    larguraDaJanela(1440);
+    stubRede(pronta);
+    await renderEm("/salao");
+    const nav = await screen.findByRole("navigation", { name: "Seções do salão" });
+
+    await userEvent.hover(await within(nav).findByRole("link", { name: "Caixa" }));
+
+    expect(document.querySelector(".app-dica")).toBeNull();
+  });
+
+  it("no two screens of the menu share an icon", () => {
+    const icones = abas.map((aba) => aba.icone);
+
+    expect(new Set(icones).size).toBe(icones.length);
   });
 
   it("tablet rail: each icon-only link keeps its name", async () => {
@@ -508,7 +545,9 @@ describe("the navigation follows the band of the window", () => {
     expect(grupo("Administração")).toEqual(["Usuários", "Perfis e permissões"]);
     expect(within(nav).queryByRole("link", { name: "Mais" })).toBeNull();
 
-    await userEvent.click(within(menu).getByRole("button", { name: "Marina: sua conta" }));
+    // In the bar that never scrolls away, not at the foot of the menu.
+    expect(within(menu).queryByRole("button", { name: "Marina: sua conta" })).toBeNull();
+    await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Marina: sua conta" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Sair" }));
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/salao/entrar"));

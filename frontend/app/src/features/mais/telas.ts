@@ -26,7 +26,7 @@ export const telasDoMais = {
   aoVivo: {
     to: "/gestao/ao-vivo",
     label: "Painel ao vivo",
-    icone: "menu-comandas",
+    icone: "menu-ao-vivo",
     iconeNoCelular: "clock",
     permissao: "painel-ao-vivo:ver",
     funcionalidade: "painel-ao-vivo",
@@ -62,7 +62,7 @@ export const telasDoMais = {
   financeiro: {
     to: "/gestao/financeiro",
     label: "Financeiro",
-    icone: "menu-caixa",
+    icone: "menu-financeiro",
     iconeNoCelular: "wallet",
     permissao: "conta-pagar:ver",
     funcionalidade: "financeiro",
@@ -79,7 +79,7 @@ export const telasDoMais = {
   dashboard: {
     to: "/gestao/dashboard",
     label: "Dashboard",
-    icone: "menu-comandas",
+    icone: "menu-dashboard",
     iconeNoCelular: "grid",
     permissao: "dashboard:ver",
     funcionalidade: "dashboard",
@@ -97,7 +97,7 @@ export const telasDoMais = {
   resumoDoDia: {
     to: "/gestao/resumo-do-dia",
     label: "Resumo do dia",
-    icone: "menu-caixa",
+    icone: "menu-resumo",
     iconeNoCelular: "check",
     permissao: "relatorio:ver-resumo-do-dia",
     funcionalidade: "relatorios",
@@ -106,7 +106,7 @@ export const telasDoMais = {
   relatorios: {
     to: "/gestao/relatorios",
     label: "Relatórios",
-    icone: "menu-caixa",
+    icone: "menu-relatorios",
     iconeNoCelular: "list",
     permissao: "relatorio:ver-vendas",
     funcionalidade: "relatorios",
@@ -115,7 +115,7 @@ export const telasDoMais = {
   importacao: {
     to: "/gestao/importar",
     label: "Importação",
-    icone: "menu-estoque",
+    icone: "menu-importacao",
     iconeNoCelular: "list",
     permissao: "importacao:executar",
     semCelular: true,
@@ -132,7 +132,7 @@ export const telasDoMais = {
   equipe: {
     to: "/gestao/equipe",
     label: "Equipe e comissões",
-    icone: "menu-usuarios",
+    icone: "menu-equipe",
     iconeNoCelular: "users",
     /** The screen has three sections, each with its own permission: any of them opens it (Financeiro pays commissions, the waiter sees their own). */
     permissao: "equipe:ver",
@@ -143,7 +143,7 @@ export const telasDoMais = {
   calendario: {
     to: "/gestao/calendario",
     label: "Calendário",
-    icone: "menu-reservas",
+    icone: "menu-calendario",
     iconeNoCelular: "calendar",
     permissao: "calendario:ver",
     funcionalidade: "calendario",
