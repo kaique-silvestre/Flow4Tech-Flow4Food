@@ -128,6 +128,7 @@ internal static class Recursos
         ["contagemInicial"] = "contagem",
         ["contagemFinal"] = "contagem",
         ["turno"] = "turno",
+        ["camada"] = "camada-do-calendario",
     };
 
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
@@ -581,6 +582,7 @@ internal static class IsolamentoRegistro
         ["alterarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-propria", ["categoria"] = "categoria-despesa" },
         ["ratearContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-rateio" },
         ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
+        ["definirAvisoNoCalendario"] = new Dictionary<string, string> { ["tipo-de-importacao"] = "tipo-de-aviso" },
         ["excluirPerfil"] = new Dictionary<string, string> { ["perfil"] = "perfil-livre" },
         ["getDivisaoDaComanda"] = new Dictionary<string, string> { ["comanda"] = "comanda-dividida" },
         ["definirAreaDaMesa"] = new Dictionary<string, string> { ["mesa"] = "mesa-da-area", ["area"] = "area-da-mesa" },
@@ -598,7 +600,8 @@ internal static class IsolamentoRegistro
     /// <summary>Routes whose path parameter is a catalog constant (the key of a setting), not a record: A's own call is a normal 2xx on A's own values. What matters is that A sees and writes only its own layer, never B's value.</summary>
     public static readonly IReadOnlyDictionary<string, string> ChaveDeCatalogo = Agrupar(
         ("A chave e uma constante do catalogo de configuracoes, igual nas duas organizacoes; o valor e por organizacao. A le e grava so o proprio valor (a historia de A difere da de B) e o snapshot de B prova que nada de B muda.", ["alterarConfiguracao", "historicoConfiguracao", "restaurarConfiguracao"]),
-        ("O tipo e uma constante do servidor (fornecedores, mesas, metodos-de-pagamento, saldos-iniciais), igual nas duas organizacoes, e nao um registro: a rota age so sobre os dados e o mapeamento da propria organizacao (RLS), o mesmo importacaoId em duas organizacoes e importacao nova de cada uma, e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests, The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart.", ["modeloDaImportacaoEmMassa", "lerMapeamentoDeImportacao", "salvarMapeamentoDeImportacao", "previaDaImportacaoEmMassa", "importarEmMassa", "historicoDeImportacaoEmMassa"]));
+        ("O tipo e uma constante do servidor (fornecedores, mesas, metodos-de-pagamento, saldos-iniciais), igual nas duas organizacoes, e nao um registro: a rota age so sobre os dados e o mapeamento da propria organizacao (RLS), o mesmo importacaoId em duas organizacoes e importacao nova de cada uma, e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests, The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart.", ["modeloDaImportacaoEmMassa", "lerMapeamentoDeImportacao", "salvarMapeamentoDeImportacao", "previaDaImportacaoEmMassa", "importarEmMassa", "historicoDeImportacaoEmMassa"]),
+        ("A camada e o tipo de aviso sao constantes do servidor, iguais nas duas organizacoes, e nao registros: a rota grava so a chave da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: InsumosEndpointsTests, Each_new_layer_leaves_only_with_its_own_permission_and_the_organization_can_turn_a_layer_off.", ["definirCamadaDoCalendario", "definirAvisoNoCalendario"]));
 
     /// <summary>Routes where B's identifier is refused with 403 BY DESIGN (the destination is validated against the caller's own scope, not against a permission), so a 403 is the isolation answer.</summary>
     public static readonly IReadOnlyDictionary<string, string> RecusaPorEscopo = new Dictionary<string, string>(StringComparer.Ordinal)

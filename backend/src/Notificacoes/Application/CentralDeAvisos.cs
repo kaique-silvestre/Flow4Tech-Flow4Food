@@ -93,7 +93,7 @@ public interface IAvisoStore
 
     Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken);
 
-    /// <summary>The person's notices of the given kinds whose date falls in [<paramref name="de"/>, <paramref name="ate"/>]; a notice without a date never comes.</summary>
+    /// <summary>The person's notices of the given kinds whose date falls in [<paramref name="de"/>, <paramref name="ate"/>]; a notice without a date, or already resolved, never comes.</summary>
     Task<IReadOnlyList<Aviso>> MarcadoresAsync(Guid organizationId, Guid usuarioId, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken);
 
     Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken);

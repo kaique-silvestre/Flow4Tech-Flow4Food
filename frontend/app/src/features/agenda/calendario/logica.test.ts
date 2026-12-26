@@ -6,6 +6,7 @@ import {
   formularioNovo,
   horario,
   type ItemDoCalendario,
+  iconeDoTipo,
   janelaDaVisao,
   mensagemDeErro,
   mover,
@@ -239,6 +240,9 @@ describe("camadas do sistema", () => {
     });
     expect(e).toMatchObject({ tipo: "pagamento", diaInteiro: true, recorrente: false, concluida: false });
     expect(rotuloDoTipo(e)).toBe("Pagamento");
+    expect(iconeDoTipo(e)).toBe("wallet");
+    expect(iconeDoTipo({ tipo: "entrega" })).toBe("menu-compras");
+    expect(iconeDoTipo({ tipo: "caixa" })).toBe("menu-caixa");
     expect(e.sistema && situacaoDoSistema(e.sistema)).toBe("Em aberto");
   });
 

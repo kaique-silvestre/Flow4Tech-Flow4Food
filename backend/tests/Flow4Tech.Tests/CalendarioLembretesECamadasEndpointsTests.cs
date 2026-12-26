@@ -4,6 +4,7 @@ using Flow4Tech.Calendario.Application;
 using Flow4Tech.Identidade.Infrastructure;
 using Flow4Tech.Kernel;
 using Flow4Tech.Notificacoes.Application;
+using Flow4Tech.Plataforma.Application;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flow4Tech.Tests;
@@ -131,6 +132,32 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
+    public async Task A_bill_and_an_archiving_notice_mark_their_own_day_when_their_kind_is_marked_and_a_settled_bill_leaves_the_calendar()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var p = await PessoasAsync(api);
+        var vence = CalHojeLocal().AddDays(2);
+        var conta = await UmaContaAsync(client, p.Editor, 4_000, vence, "Gas da cozinha");
+        await RodarVencimentosAsync(api);
+        await api.Services.GetRequiredService<AvisoDeArquivamento>().RodarAsync(new OrganizationContext(OrgA, UnitA), 24, 31, CancellationToken.None);
+        Assert.Equal(0, await ContarLinhasAsync("avisos WHERE tipo = 'arquivamento-proximo' AND data_marcador IS NULL"));
+
+        // Not marked yet: nothing on the calendar.
+        Assert.Empty(await CalCamadaAsync(client, p.Dono, "avisos"));
+        using var marcou = await SendAsync(client, HttpMethod.Put, "/calendario/configuracao/avisos/conta-pagar-vence-em-breve", p.Dono, new { mostrar = true });
+        Assert.Equal(HttpStatusCode.OK, marcou.StatusCode);
+
+        var marcador = Assert.Single(await CalCamadaAsync(client, p.Dono, "avisos"));
+        Assert.Equal(("Conta a pagar vence em breve", vence), (marcador.Titulo, marcador.Data));
+        Assert.Null(marcador.ValorCentavos);
+
+        using var paga = await PagarAsync(client, p.Dono, conta.Id, 4_000);
+        Assert.Equal(HttpStatusCode.OK, paga.StatusCode);
+        Assert.Empty(await CalCamadaAsync(client, p.Dono, "avisos"));
+    }
+
+    [Fact]
     public async Task Each_new_layer_leaves_only_with_its_own_permission_and_the_organization_can_turn_a_layer_off()
     {
         await using var api = new Api(_appConnection);
@@ -149,7 +176,7 @@ public sealed partial class InsumosEndpointsTests
         Assert.Equal(HttpStatusCode.Created, turno.StatusCode);
 
         var so = await TokenDeAsync(api, SemCusto, "So calendario", Permite("calendario:ver"));
-        var origemSem = await TokenDeAsync(api, Garcom, "Origem sem camada", Permite("calendario:ver"), Permite("conta-receber:ver"), Permite("cardapio:ver"), Permite("caixa:ver"), Permite("caixa:ver-todos"));
+        var origemSem = await TokenDeAsync(api, Garcom, "Origem sem camada", Permite("calendario:ver"), Permite("conta-receber:ver"), Permite("produto:ver"), Permite("caixa:ver"), Permite("caixa:ver-todos"));
         var recebiveis = await TokenDeAsync(api, Estoquista, "Camada recebiveis", Permite("calendario:ver"), Permite("calendario:ver-recebiveis"));
         await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "UPDATE organizacoes SET periodo_pago_ate = now() + interval '3 days' WHERE id = @o", ("o", OrgA)));
 

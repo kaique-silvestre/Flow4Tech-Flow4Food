@@ -176,7 +176,8 @@ public sealed class AvisoDeArquivamento(
             unidade.UnitId,
             "Um mês de dados será arquivado em breve",
             $"Os dados de {mes:MM/yyyy} saem da base quente em {quando:dd/MM/yyyy}. Exporte antes dessa data se precisar deles à mão.",
-            LinkDoMes(mes));
+            LinkDoMes(mes),
+            Data: quando);
         return unitOfWork.ExecuteAsync(unidade, ct => avisos.PublicarAsync(unidade, pedido, ct), cancellationToken);
     }
 }

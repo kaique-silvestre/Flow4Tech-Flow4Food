@@ -1,4 +1,5 @@
 import type { components } from "@flow4tech/api-client";
+import type { IconName } from "@flow4tech/design-system";
 
 export type Ocorrencia = components["schemas"]["OcorrenciaDto"];
 export type ItemDoCalendario = components["schemas"]["ItemDoCalendarioDto"];
@@ -20,6 +21,7 @@ export const CAMADAS: readonly {
   cor: string;
   tipo: string;
   rotulo: string;
+  icone: IconName;
 }[] = [
   {
     value: "pagamentos",
@@ -28,6 +30,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-warning)",
     tipo: "pagamento",
     rotulo: "Pagamento",
+    icone: "wallet",
   },
   {
     value: "entregas",
@@ -36,6 +39,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-info)",
     tipo: "entrega",
     rotulo: "Entrega",
+    icone: "menu-compras",
   },
   {
     value: "recebiveis",
@@ -44,6 +48,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-success)",
     tipo: "recebivel",
     rotulo: "Recebível",
+    icone: "wallet",
   },
   {
     value: "promocoes",
@@ -52,6 +57,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-warning)",
     tipo: "promocao",
     rotulo: "Promoção",
+    icone: "menu-promocoes",
   },
   {
     value: "caixa",
@@ -60,6 +66,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-info)",
     tipo: "caixa",
     rotulo: "Caixa",
+    icone: "menu-caixa",
   },
   {
     value: "assinatura",
@@ -68,6 +75,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-success)",
     tipo: "assinatura",
     rotulo: "Assinatura",
+    icone: "calendar",
   },
   {
     value: "avisos",
@@ -76,6 +84,7 @@ export const CAMADAS: readonly {
     cor: "var(--f4-info)",
     tipo: "aviso",
     rotulo: "Aviso",
+    icone: "clock",
   },
 ];
 
@@ -126,6 +135,11 @@ const SITUACOES: Readonly<Record<string, string>> = {
 /** The origin's own word, in Portuguese: "aberta" is read "Em aberto". */
 export function situacaoDoSistema(i: Pick<ItemDoSistema, "situacao">): string {
   return SITUACOES[i.situacao] ?? maiuscula(i.situacao);
+}
+
+/** The mark of a system item: the icon of its layer. */
+export function iconeDoTipo(o: Pick<Entrada, "tipo">): IconName {
+  return CAMADAS.find((c) => c.tipo === o.tipo)?.icone ?? "calendar";
 }
 
 /** "Tarefa", "Evento" or the name of one item of a layer ("Pagamento", "Entrega", ...). */

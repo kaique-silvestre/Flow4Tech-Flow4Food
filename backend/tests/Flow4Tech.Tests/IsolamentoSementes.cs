@@ -215,6 +215,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["conta"] = tenant.Operational.Id.ToString("D");
         _ids["chave"] = "sessao.inatividade-horas";
         _ids["tipo-de-importacao"] = "fornecedores";
+        _ids["camada-do-calendario"] = "assinatura";
+        _ids["tipo-de-aviso"] = "calendario-lembrete";
         _ids["sessao"] = (await DoisTenantsEndpointsTests.LoginAsync(client, tenant.OwnerEmail, DoisTenantsEndpointsTests.DonoSenha)).SessaoId.ToString("D");
 
         // A commission rate BEFORE the salão flow, so the comanda it closes books a commission entry for its waiter (the founder).
@@ -295,6 +297,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Criar(HttpMethod.Post, "/financeiro/transferencias", new { contaDeOrigemId = contaFinanceira, contaDeDestinoId = contaFinanceira2, valorCentavos = 700L, motivo = "B-Deposito" });
         await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/pagamentos", new { valorCentavos = 1_000L, contaFinanceiraId = contaFinanceira, metodo = "dinheiro" });
         await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/anexos", IsolamentoRegistroCorpos.Para("anexarArquivoNaConta", k => _ids.GetValueOrDefault(k)));
+        await Ok(HttpMethod.Put, "/calendario/configuracao/avisos/calendario-lembrete", new { mostrar = true });
         await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "tarefa", titulo = "B-Tarefa", data = DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), diaInteiro = true });
         await Criar(HttpMethod.Post, "/perfis/modelos", new { });
         await Criar(HttpMethod.Post, "/convites", new { email = $"{marcador.ToUpperInvariant()}-{Guid.NewGuid():N}@exemplo.test", nome = "B-Convidado" });

@@ -106,7 +106,7 @@ public sealed class PostgresAvisoStore : IAvisoStore
             SELECT id AS "Id", usuario_id AS "UsuarioId", unidade_id AS "UnidadeId", tipo AS "Tipo", area AS "Area", gravidade AS "Gravidade", natureza AS "Natureza", chave AS "Chave",
                    titulo AS "Titulo", texto AS "Texto", link AS "Link", criado_em AS "CriadoEm", lida_em AS "LidaEm", resolvida_em AS "ResolvidaEm", data_marcador AS "Data"
               FROM avisos
-             WHERE usuario_id = {usuarioId} AND data_marcador BETWEEN {de} AND {ate} AND tipo = ANY({lista})
+             WHERE usuario_id = {usuarioId} AND data_marcador BETWEEN {de} AND {ate} AND tipo = ANY({lista}) AND resolvida_em IS NULL
              ORDER BY data_marcador, criado_em, id
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(l => new Aviso(l.Id, l.UsuarioId, l.UnidadeId, l.Tipo, l.Area, l.Gravidade, l.Natureza, l.Chave, l.Titulo, l.Texto, l.Link, l.CriadoEm, l.LidaEm, l.ResolvidaEm, l.Data))];
