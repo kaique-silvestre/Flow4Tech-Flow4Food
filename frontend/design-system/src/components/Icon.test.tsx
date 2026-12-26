@@ -40,6 +40,16 @@ const names: IconName[] = [
   "menu-usuarios",
   "menu-perfis",
   "menu-configuracoes",
+  "menu-estoque",
+  "menu-compras",
+  "menu-dashboard",
+  "menu-ao-vivo",
+  "menu-calendario",
+  "menu-financeiro",
+  "menu-resumo",
+  "menu-relatorios",
+  "menu-importacao",
+  "menu-equipe",
 ];
 
 describe("Icon", () => {
