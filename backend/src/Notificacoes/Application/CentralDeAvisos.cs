@@ -38,6 +38,8 @@ public static class TiposDoAviso
     public const string ExportacaoIncomum = TiposDeAviso.ExportacaoIncomum;
     public const string ImportacaoConcluida = TiposDeAviso.ImportacaoConcluida;
 
+    public const string PacoteDoContadorPronto = TiposDeAviso.PacoteDoContadorPronto;
+
     public const string ArquivamentoProximo = TiposDeAviso.ArquivamentoProximo;
 }
 

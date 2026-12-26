@@ -1564,6 +1564,9 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
                 ["Flow4Tech:Tokens:AppKey"] = Key,
                 ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
             }));
+            // Host settings, not app configuration: Program.cs decides on the cold layer while it registers the services (the accountant package needs it, F4-0316).
+            builder.UseSetting("COLD_STORAGE_MASTER_KEY", Convert.ToBase64String(new byte[32]));
+            builder.UseSetting("COLD_STORAGE_DIR", Path.Combine(Path.GetTempPath(), "f4-frio-" + Guid.NewGuid().ToString("N")));
         }
     }
 }

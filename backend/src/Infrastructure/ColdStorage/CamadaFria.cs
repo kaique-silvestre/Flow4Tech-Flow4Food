@@ -85,6 +85,19 @@ public sealed class CamadaFria(IArmazenamentoFrio armazenamento, byte[] chaveMes
         return linhas;
     }
 
+    /// <summary>Seals ONE opaque file (already compressed, like a ZIP) with the organization's key and writes it. No manifest: the caller keeps the hash it checks after reading.</summary>
+    public Task GravarBlocoAsync(Guid organizacaoId, string chave, byte[] conteudo, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(conteudo);
+        return armazenamento.GravarAsync(chave, Cifrar(organizacaoId, conteudo), ct);
+    }
+
+    /// <summary>Null when the key does not exist; a file that does not open for this organization (wrong key or tampered) throws <see cref="ArquivoFrioInvalidoException"/>.</summary>
+    public async Task<byte[]?> LerBlocoAsync(Guid organizacaoId, string chave, CancellationToken ct = default) =>
+        await armazenamento.LerAsync(chave, ct) is { } cifrado ? Decifrar(organizacaoId, cifrado) : null;
+
+    public Task ApagarBlocoAsync(string chave, CancellationToken ct = default) => armazenamento.ApagarAsync(chave, ct);
+
     private byte[] ChaveDaOrganizacao(Guid organizacaoId) =>
         HKDF.DeriveKey(HashAlgorithmName.SHA256, chaveMestra, 32, salt: null, info: Encoding.UTF8.GetBytes("flow4tech-cold-v1|" + organizacaoId.ToString("N")));
 

@@ -846,7 +846,7 @@ public static class RelatoriosServiceCollectionExtensions
     /// <see cref="IDiaDoRelatorio"/> (adapted in the host).
     /// </summary>
     /// <summary><paramref name="resumoDoDia"/> is read when the host starts: how often the daily summary round runs; null leaves it off (F4-0236).</summary>
-    public static IServiceCollection AddRelatorios(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? resumoDoDia = null, Func<IServiceProvider, TimeSpan?>? agregados = null)
+    public static IServiceCollection AddRelatorios(this IServiceCollection services, Func<IServiceProvider, TimeSpan?>? resumoDoDia = null, Func<IServiceProvider, TimeSpan?>? agregados = null, Func<IServiceProvider, TimeSpan?>? pacotes = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IProcessedEventStore, DatabaseProcessedEventStore>();
@@ -883,6 +883,15 @@ public static class RelatoriosServiceCollectionExtensions
             "agregados-mensais",
             provider.GetRequiredService<ITechnicalLog>(),
             () => agregados?.Invoke(provider)));
+        // The accountant package (F4-0316): the round prepares the requested ZIPs and removes the expired ones. Without the cold layer (host adapter) nothing can be requested.
+        services.TryAddSingleton<IArquivoDoPacote, ArquivoDoPacoteIndisponivel>();
+        services.AddSingleton<IPacotesStore, PostgresPacotesStore>();
+        services.AddSingleton<GestaoDoPacoteDoContador>();
+        services.AddHostedService(provider => new RodadaEmSegundoPlano(
+            () => provider.GetRequiredService<GestaoDoPacoteDoContador>().RodarAsync,
+            "pacote-do-contador",
+            provider.GetRequiredService<ITechnicalLog>(),
+            () => pacotes?.Invoke(provider)));
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));
@@ -890,4 +899,16 @@ public static class RelatoriosServiceCollectionExtensions
 
         return services;
     }
+}
+
+/// <summary>No cold layer configured: the package cannot be kept, so it cannot be asked for.</summary>
+internal sealed class ArquivoDoPacoteIndisponivel : IArquivoDoPacote
+{
+    public bool Disponivel => false;
+
+    public Task GravarAsync(Guid organizationId, string chave, byte[] conteudo, CancellationToken cancellationToken) => throw new InvalidOperationException("The cold layer is not configured.");
+
+    public Task<byte[]?> LerAsync(Guid organizationId, string chave, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
+
+    public Task ApagarAsync(string chave, CancellationToken cancellationToken) => Task.CompletedTask;
 }
