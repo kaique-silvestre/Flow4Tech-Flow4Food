@@ -22,6 +22,8 @@ public sealed partial class ComandasEndpointsTests
 
     private sealed record FvAvulsa(Guid Id, string Descricao, Guid CategoriaDeReceitaId, DateOnly VenceEm, long ValorCentavos, long RecebidoCentavos, long SaldoCentavos, string Situacao, string? CanceladaMotivo);
 
+    private sealed record FvMarca(string Titulo, string Situacao);
+
     private sealed record FvRecebimento(FvAvulsa Conta, RpConta2 ContaFinanceira);
 
     private static async Task<FvLista> FvListaAsync(HttpClient client, string token, string query = "") =>
@@ -191,6 +193,12 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal((3, 2), (lista.Itens.Count(i => i.Situacao == "prevista"), lista.Itens.Count(i => i.Situacao == "atrasada")));
         Assert.Equal(lista.Itens.OrderBy(i => i.VenceEm).Select(i => i.VenceEm), lista.Itens.Select(i => i.VenceEm));
         Assert.Equal([("prevista", 3, 2_970L, 2_970L), ("atrasada", 2, 1_980L, 1_980L), ("recebida", 600, 594_000L, 0L), ("cancelada", 1, 990L, 0L)], lista.Totais.Select(x => (x.Situacao, x.Quantidade, x.ValorCentavos, x.SaldoCentavos)));
+
+        // The calendar marks each operator once a day: 30 days of settled payouts, the overdue day and the day to come; the cancelled one stays out.
+        using var calendario = await SendAsync(client, HttpMethod.Get, $"/calendario/sistema?de={DateTime.UtcNow.AddDays(-71):yyyy-MM-dd}&ate={DateTime.UtcNow.AddDays(-39):yyyy-MM-dd}&camadas=recebiveis", t.Dono);
+        Assert.Equal(30, (await BodyAsync<List<FvMarca>>(calendario, HttpStatusCode.OK)).Count(m => m is { Titulo: "Repasse Stone", Situacao: "recebida" }));
+        using var perto = await SendAsync(client, HttpMethod.Get, $"/calendario/sistema?de={DateTime.UtcNow.AddDays(-5):yyyy-MM-dd}&ate={DateTime.UtcNow.AddDays(12):yyyy-MM-dd}&camadas=recebiveis", t.Dono);
+        Assert.Equal(["atrasada", "prevista"], (await BodyAsync<List<FvMarca>>(perto, HttpStatusCode.OK)).Select(m => m.Situacao).Order(StringComparer.Ordinal));
 
         // A filter narrows the list and its totals together.
         var canceladas = await FvListaAsync(client, t.Dono, "?situacao=cancelada");

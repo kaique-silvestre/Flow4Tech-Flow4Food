@@ -328,9 +328,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         // The layers below carry no money: the layer permission is the only gate, so it never opens the amounts of the origin module.
         if (await PodeCamadaAsync(CamadasDoCalendario.Recebiveis))
         {
-            var lista = await receber.ListarTodasAsync(request, null, null, de, ate, cancellationToken);
-            itens.AddRange(lista.Itens
-                .Where(i => i.Situacao != "cancelada")
+            itens.AddRange((await receber.DoCalendarioAsync(request, de, ate, cancellationToken))
                 .Select(i => new ItemDoSistema(CamadasDoCalendario.Recebiveis, "conta-receber", i.Id, i.Descricao, i.VenceEm, null, i.Situacao, null, null)));
         }
 

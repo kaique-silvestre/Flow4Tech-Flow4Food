@@ -9,7 +9,7 @@ O que não está no código: as regras que atravessam módulos. Detalhe e motivo
 - Turno fechado e quitação de fiado em dinheiro entram na conta caixa da unidade. Sem conta caixa, ou quitação por outro método, o valor vai para `lancamentos_pendentes`; não existe tela nem rotina que reprocesse.
 
 ## A receber (ADR-031, ADR-034)
-- Três origens numa lista só (`GET /financeiro/contas-a-receber/todas`): `repasse` (nasce do evento `pagamento.registrado`, com taxa e prazo congelados na venda), `avulsa` e `fiado` (lido de `Pagamentos` por `IConsultaDeFiado`, nunca copiado). Situações da lista: `prevista`, `atrasada`, `recebida`, `cancelada` (as gravadas são `aberta`, `baixada`, `cancelada`; a rota recusa estas com 400). A lista para em 500 itens (`itensCortados`), abertas primeiro; os totais contam todas (F4-0350). `/financeiro/contas-a-receber` devolve só repasse.
+- Três origens numa lista só (`GET /financeiro/contas-a-receber/todas`): `repasse` (nasce do evento `pagamento.registrado`, com taxa e prazo congelados na venda), `avulsa` e `fiado` (lido de `Pagamentos` por `IConsultaDeFiado`, nunca copiado). Situações da lista: `prevista`, `atrasada`, `recebida`, `cancelada` (as gravadas são `aberta`, `baixada`, `cancelada`; a rota recusa estas com 400). A lista para em 500 itens (`itensCortados`), abertas primeiro; os totais contam todas (F4-0350). O calendário usa `DoCalendarioAsync`: uma marca de repasse por operadora e dia, não uma por pagamento. `/financeiro/contas-a-receber` devolve só repasse.
 - Fiado se quita em `fiado:receber`, não na baixa de recebíveis.
 - D+N útil pula fim de semana, não feriado.
 

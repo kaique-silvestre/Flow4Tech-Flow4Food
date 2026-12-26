@@ -15,6 +15,9 @@ public interface IContaReceberStore
     /// <summary>The settled and cancelled receivables of the unit, latest due date first, at most <paramref name="limite"/>. Every filter is optional.</summary>
     Task<IReadOnlyList<ContaReceber>> ListarEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, int limite, CancellationToken cancellationToken);
 
+    /// <summary>One settled payout per operator and day in the range, standing for all of that day (the calendar marks the day, not each payment).</summary>
+    Task<IReadOnlyList<ContaReceber>> RepassesBaixadosPorDiaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
+
     /// <summary>Count and value of the settled and of the cancelled receivables, by stored situation, summed by the database (a large house has hundreds of thousands of them).</summary>
     Task<IReadOnlyList<TotalPorSituacao>> TotaisEncerradasAsync(Guid organizationId, Guid unitId, string? situacao, string? origem, DateOnly? de, DateOnly? ate, CancellationToken cancellationToken);
 

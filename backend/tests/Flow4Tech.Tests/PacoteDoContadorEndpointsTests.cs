@@ -101,6 +101,9 @@ public sealed partial class InsumosEndpointsTests
             Assert.Equal(HttpStatusCode.Created, importada.StatusCode);
         }
 
+        // The purchase becomes a bill through the outbox: wait for it, or the package may be made before it exists.
+        await AguardarAsync(async () => await ContarLinhasAsync("contas_pagar WHERE descricao = 'Compra #1'") == 1);
+
         var mesTexto = DiaTexto(mes);
         var pedido = await PedirPacoteAsync(client, t.Dono, mesTexto);
         Assert.Equal("pendente", pedido.Estado);
@@ -149,12 +152,12 @@ public sealed partial class InsumosEndpointsTests
         Assert.Contains(pagas, l => l[2] == "Aluguel do salão" && l[5] == "2000,05");
         var vendas = await RcmAsync<DshVendas>(client, t.Dono, $"/relatorios/vendas-do-dia?dia={DiaTexto(hoje)}");
         Assert.Equal(vendas.Totais.LiquidoCentavos, LinhasDoCsv(zip, "vendas-por-dia-e-metodo.csv").Skip(1).Sum(l => Centavos(l[7])));
-        Assert.Equal(["Conta aberta do mês"], LinhasDoCsv(zip, "contas-a-pagar-abertas.csv").Skip(1).Select(l => l[2]));
+        Assert.Equal(["Compra #1", "Conta aberta do mês"], LinhasDoCsv(zip, "contas-a-pagar-abertas.csv").Skip(1).Select(l => l[2]).Order(StringComparer.Ordinal));
         var repasse = Assert.Single(LinhasDoCsv(zip, "recebimentos-e-repasses.csv").Skip(1));
         Assert.Equal(("Stone", "Crédito", "30,00", "1,50", "28,50"), (repasse[3], repasse[4], repasse[6], repasse[7], repasse[8]));
         var aReceber = Assert.Single(LinhasDoCsv(zip, "contas-a-receber-abertas.csv").Skip(1));
         Assert.Equal(("Stone", "30,00", "1,50", "28,50"), (aReceber[3], aReceber[5], aReceber[6], aReceber[7]));
-        var aPagar = Assert.Single(LinhasDoCsv(zip, "contas-a-pagar-abertas.csv").Skip(1));
+        var aPagar = Assert.Single(LinhasDoCsv(zip, "contas-a-pagar-abertas.csv"), l => l[2] == "Conta aberta do mês");
         Assert.Equal(("40,00", "40,00"), (aPagar[5], aPagar[7]));
         var periodo = $"?de={mesTexto}&ate={DiaTexto(new DateOnly(mes.Year, mes.Month, DateTime.DaysInMonth(mes.Year, mes.Month)))}";
         var cmv = await RcmAsync<PcCmv>(client, t.Dono, $"/relatorios/cmv-por-produto{periodo}");

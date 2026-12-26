@@ -69,6 +69,31 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
     }
 
     /// <summary>
+    /// What the calendar marks between the two days: each hand-entered receivable and credit sale, and ONE payout per operator, day and situation (a large house has hundreds of card payments falling due on the same day).
+    /// Cancelled ones stay out.
+    /// </summary>
+    public Task<IReadOnlyList<ItemAReceber>> DoCalendarioAsync(IRequestContext request, DateOnly de, DateOnly ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization;
+        var hoje = RegrasDeContaAPagar.Hoje(clock.UtcNow);
+        return unitOfWork.ExecuteAsync<IReadOnlyList<ItemAReceber>>(
+            request,
+            async ct =>
+            {
+                var itens = (await AbertasEFiadoAsync(org, hoje, ate, ct)).Where(i => i.VenceEm >= de && i.VenceEm <= ate).ToList();
+                itens.AddRange((await store.ListarEncerradasAsync(org.OrganizationId, org.UnitId, RegrasDeRepasse.Baixada, RegrasDeContaAReceber.Avulsa, de, ate, MaximoDeItens, ct)).Select(c => Item(c, hoje)));
+                itens.AddRange((await store.RepassesBaixadosPorDiaAsync(org.OrganizationId, org.UnitId, de, ate, ct)).Select(c => Item(c, hoje)));
+                return
+                [
+                    .. itens.Where(i => i.Origem != RegrasDeRepasse.Repasse),
+                    .. itens.Where(i => i.Origem == RegrasDeRepasse.Repasse).OrderBy(i => i.Id).DistinctBy(i => (i.Descricao, i.VenceEm, i.Situacao)),
+                ];
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
     /// What the unit may still receive as list items: the open receivables (operator payouts and hand-entered) due up to <paramref name="ate"/> and the credit sales, the settled ones among these included. Runs inside the
     /// caller's unit of work.
     /// </summary>

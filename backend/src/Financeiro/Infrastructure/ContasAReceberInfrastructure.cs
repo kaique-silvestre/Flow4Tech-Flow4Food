@@ -115,7 +115,7 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
             $"""
             SELECT id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
                    abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
-                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo" FROM contas_receber
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo", criada_por AS "CriadaPor" FROM contas_receber
              WHERE unidade_id = {unitId}
                AND situacao IN ('baixada', 'cancelada')
                AND ({situacao}::text IS NULL OR situacao = {situacao}::text)
@@ -124,6 +124,23 @@ public sealed class PostgresContaReceberStore : IContaReceberStore
                AND ({ate}::date IS NULL OR previsto_em <= {ate}::date)
              ORDER BY previsto_em DESC, id DESC
              LIMIT {limite}
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(Mapa)];
+    }
+
+    public async Task<IReadOnlyList<ContaReceber>> RepassesBaixadosPorDiaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await context.Database.SqlQuery<ContaReceberRow>(
+            $"""
+            SELECT DISTINCT ON (previsto_em, COALESCE(operadora, metodo_nome)) id AS "Id", unidade_id AS "UnidadeId", origem AS "Origem", pagamento_id AS "PagamentoId", operadora AS "Operadora", metodo_nome AS "MetodoNome", bruto_centavos AS "BrutoCentavos",
+                   abatido_centavos AS "AbatidoCentavos", taxa_bp AS "TaxaBp", taxa_fixa_centavos AS "TaxaFixaCentavos", taxa_centavos AS "TaxaCentavos", liquido_centavos AS "LiquidoCentavos",
+                   prazo_dias AS "PrazoDias", prazo_util AS "PrazoUtil", previsto_em AS "PrevistoEm", situacao AS "Situacao", criada_em AS "CriadaEm", descricao AS "Descricao", categoria_id AS "CategoriaId", recebido_centavos AS "RecebidoCentavos", cancelada_motivo AS "CanceladaMotivo", criada_por AS "CriadaPor" FROM contas_receber
+             WHERE unidade_id = {unitId}
+               AND situacao = 'baixada'
+               AND origem = 'repasse'
+               AND previsto_em BETWEEN {de} AND {ate}
+             ORDER BY previsto_em, COALESCE(operadora, metodo_nome), id
             """).ToListAsync(cancellationToken);
         return [.. linhas.Select(Mapa)];
     }
