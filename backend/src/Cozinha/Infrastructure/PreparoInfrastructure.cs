@@ -61,6 +61,19 @@ internal sealed class TransicaoRow
     public DateTimeOffset Em { get; set; }
 }
 
+internal sealed class EtapaNoResumoRow
+{
+    public Guid ItemId { get; set; }
+
+    public Guid ComandaId { get; set; }
+
+    public Guid PedidoId { get; set; }
+
+    public DateTimeOffset EnviadoEm { get; set; }
+
+    public string Etapa { get; set; } = "";
+}
+
 internal sealed class ItemNaFilaRow
 {
     public Guid ItemId { get; set; }
@@ -293,6 +306,24 @@ public sealed class PostgresFilaDePreparoStore : IFilaDePreparoStore
             """).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<EtapaNoResumo>> EtapasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> comandaIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(comandaIds);
+        await using var context = Contexto(organizationId);
+        var ids = comandaIds.ToArray();
+        var rows = await context.Database.SqlQuery<EtapaNoResumoRow>(
+            $"""
+            SELECT i.item_id AS "ItemId", i.comanda_id AS "ComandaId", p.id AS "PedidoId", p.enviado_em AS "EnviadoEm", i.etapa AS "Etapa"
+            FROM pedidos_de_preparo p JOIN itens_de_preparo i ON i.organizacao_id = p.organizacao_id AND i.pedido_id = p.id
+            WHERE p.unidade_id = {unitId} AND p.id IN (
+              SELECT id FROM pedidos_de_preparo WHERE comanda_id = ANY({ids})
+              UNION
+              SELECT pedido_id FROM itens_de_preparo WHERE unidade_id = {unitId} AND pedido_id IS NOT NULL AND (etapa IN ('novo', 'em-preparo', 'pronto', 'recusado') OR ciente = false))
+            ORDER BY p.enviado_em, p.id, i.posicao, i.item_id
+            """).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => new EtapaNoResumo(r.ItemId, r.ComandaId, r.PedidoId, r.EnviadoEm, EtapaEmTexto.De(r.Etapa)))];
+    }
+
     private static async Task<IReadOnlyList<PedidoNaFila>> ComItensAsync(CozinhaDbContext context, IReadOnlyList<PedidoRow> pedidos, CancellationToken cancellationToken)
     {
         var ids = pedidos.Select(p => p.Id).ToArray();
@@ -363,6 +394,7 @@ internal static class PreparoServices
         services.AddSingleton<FilaDePreparo>();
         services.AddSingleton<AvisosDaCozinha>();
         services.AddSingleton<GestaoDoPreparo>();
+        services.AddSingleton<ResumoDaCozinha>();
         foreach (var evento in Eventos)
         {
             services.AddSingleton<IOutboxConsumer>(p => new ConsumidorDaCozinha(evento, p.GetRequiredService<FilaDePreparo>()));

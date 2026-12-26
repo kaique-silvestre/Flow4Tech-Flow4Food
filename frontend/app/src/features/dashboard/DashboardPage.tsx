@@ -1,6 +1,7 @@
 import { Button, EmptyState, Notice, useFaixa } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { usePedidosNaCozinha } from "../cozinha/resumo";
 import { TituloDaTela } from "../pagina/titulo";
 import { OrigemDoNumero } from "../relatorios/OrigemDoNumero";
 import { useContextoDaSessao } from "../sessao/contexto";
@@ -64,6 +65,7 @@ export function DashboardPage() {
   const ver = permissoes.carregado && permissoes.pode("dashboard:ver");
   const configura = permissoes.carregado && permissoes.pode("dashboard:configurar");
   const consulta = useDashboard(ver);
+  const atrasados = usePedidosNaCozinha()?.atrasados ?? 0;
   const nomes = useNomesDasContas(
     ver && consulta.isSuccess && (consulta.data.comandas != null || consulta.data.garcons != null),
   );
@@ -108,7 +110,15 @@ export function DashboardPage() {
     );
   }
 
-  const pendencias = dados ? prepararPendencias(dados.pendencias) : [];
+  // The late orders come from the kitchen itself, live: the reports do not know them.
+  const naCozinha = {
+    tipo: "pedidos-atrasados",
+    quantidade: atrasados,
+    valorCentavos: null,
+    rota: "/gestao/cozinha",
+    desde: null,
+  };
+  const pendencias = dados ? prepararPendencias([naCozinha, ...dados.pendencias]) : [];
   const ligados = new Set(dados?.widgets ?? []);
   const nada = dados !== undefined && ligados.size === 0 && pendencias.length === 0;
 

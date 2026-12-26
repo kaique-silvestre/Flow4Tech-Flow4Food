@@ -6,6 +6,7 @@ import { useAgora } from "./features/comandas/agora";
 import { AlternarMenuContext } from "./features/comandas/atalhos";
 import { useComandas } from "./features/comandas/consultas";
 import { estadoDaComanda } from "./features/comandas/lista";
+import { CozinhaAoVivo, usePedidosNaCozinha } from "./features/cozinha/resumo";
 import { BarraDeFila } from "./features/fila/BarraDeFila";
 import { useMapaDeMesas } from "./features/mesas/consultas";
 import { semMesas } from "./features/mesas/tipos";
@@ -77,6 +78,24 @@ function useContagemDeComandas(enabled: boolean): Contagem | undefined {
   return { total: comandas.length, atencao: paradas > 0, descricao: `${abertas}${alerta}` };
 }
 
+/** The orders not ready yet beside "Cozinha e bar", with the dot of the late ones. */
+function useContagemDaCozinha(): Contagem | undefined {
+  const pedidos = usePedidosNaCozinha();
+  if (!pedidos) {
+    return undefined;
+  }
+
+  const { naoProntos, atrasados } = pedidos;
+  const fila =
+    naoProntos === 0
+      ? "nenhum pedido a preparar"
+      : naoProntos === 1
+        ? "1 pedido não pronto"
+        : `${naoProntos} pedidos não prontos`;
+  const alerta = atrasados === 0 ? "" : atrasados === 1 ? ", 1 atrasado" : `, ${atrasados} atrasados`;
+  return { total: naoProntos, atencao: atrasados > 0, descricao: `${fila}${alerta}` };
+}
+
 /**
  * The frame of the app proper. Tablet and computer: side menu (organization and unit, screens by group), a one-line bar that never scrolls away (search, day, who is signed in) and the breadcrumbs. Phone: the header of the screen, the
  * tab bar, and no frame at all where the route asks for the whole screen (an open comanda). Reference: .scratch/S-00-novo-sistema/prototipos/index.html (#m=web, #m=mobile).
@@ -97,6 +116,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const recolhido = menuRecolhido(faixa, escolha);
   const alternarMenu = () => guardarEscolha(recolhido ? "completo" : "trilho");
   const contagem = useContagemDeComandas(!celular && permissoes.pode("comanda:ver"));
+  const naCozinha = useContagemDaCozinha();
   const rota = useRouterState({ select: (s) => s.matches.at(-1)?.staticData });
   const titulo = rota?.titulo ?? "Salão";
   const comandaAberta = rota?.telaCheiaNoCelular === true;
@@ -127,7 +147,14 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
           {celular ? null : (
             <aside className="app-lateral">
               <Organizacao contexto={contexto} onTrocar={variasUnidades ? () => setTrocando(true) : undefined} />
-              <MenuLateral tabs={visiveis} recolhido={recolhido} contagens={contagem ? { "/salao": contagem } : {}} />
+              <MenuLateral
+                tabs={visiveis}
+                recolhido={recolhido}
+                contagens={{
+                  ...(contagem ? { "/salao": contagem } : {}),
+                  ...(naCozinha ? { "/gestao/cozinha": naCozinha } : {}),
+                }}
+              />
             </aside>
           )}
           <div className="app-coluna">
@@ -186,6 +213,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             ) : null}
             {/* The whole-screen comanda has no header: this is the one `h1` of the page, whatever the screen is showing (the comanda, loading, a failure). */}
             {telaCheia ? <h1 className="f4-visually-hidden">Comanda</h1> : null}
+            <CozinhaAoVivo key={`cozinha-${unidade}`} />
             <BarraDeFila />
             <AvisoDeAssinatura estado={assinatura} />
             <AvisoDeComunicado />

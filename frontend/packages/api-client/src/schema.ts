@@ -3940,6 +3940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cozinha/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getResumoDaCozinha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -6968,6 +6984,12 @@ export interface components {
             versaoAtual?: null | number | string;
             semEstoque?: null | string[];
         };
+        ComandaNaCozinhaDto: {
+            /** Format: uuid */
+            comandaId: string;
+            etapa: null | string;
+            itens: components["schemas"]["EtapaDoItemDto"][];
+        };
         ComandasDoDashboard: {
             /** Format: int32 */
             abertas: number | string;
@@ -8360,6 +8382,11 @@ export interface components {
             /** Format: int64 */
             saldoEstornavelCentavos: number | string;
             estornos: components["schemas"]["EstornoDto"][];
+        };
+        EtapaDoItemDto: {
+            /** Format: uuid */
+            itemId: string;
+            etapa: string;
         };
         EtapaErro: {
             codigo: string;
@@ -10941,6 +10968,19 @@ export interface components {
             /** Format: date-time */
             vigenteAPartirDe: null | string;
             motivo: null | string;
+        };
+        ResumoDaCozinhaDto: {
+            usaFila: boolean;
+            /** Format: int64 */
+            versao: number | string;
+            /** Format: int32 */
+            tempoAlvoMinutos: number | string;
+            /** Format: date-time */
+            agora: string;
+            naoProntos: string[];
+            /** Format: int32 */
+            prontos: number | string;
+            comandas: components["schemas"]["ComandaNaCozinhaDto"][];
         };
         ResumoDaImportacaoDeEstoqueDto: {
             /** Format: int32 */
@@ -26839,6 +26879,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EtapaErro"];
                 };
+            };
+        };
+    };
+    getResumoDaCozinha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoDaCozinhaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

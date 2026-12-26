@@ -1,0 +1,40 @@
+/* The step of the kitchen: half a dot in preparation, a full one when ready, a ring once delivered, a diamond when refused. */
+.selo-cozinha {
+  --c: var(--f4-accent);
+
+  color: var(--c);
+}
+
+.selo-cozinha .f4-badge-marker {
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--c) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 1.5px var(--c);
+}
+
+.selo-cozinha[data-selo="pronto"] {
+  --c: var(--f4-success);
+}
+
+.selo-cozinha[data-selo="pronto"] .f4-badge-marker {
+  background: var(--c);
+}
+
+.selo-cozinha[data-selo="entregue"] {
+  --c: var(--f4-info);
+
+  color: var(--f4-ink-muted);
+}
+
+.selo-cozinha[data-selo="entregue"] .f4-badge-marker {
+  background: transparent;
+}
+
+.selo-cozinha[data-selo="recusado"] {
+  --c: var(--f4-error);
+}
+
+.selo-cozinha[data-selo="recusado"] .f4-badge-marker {
+  border-radius: 1px;
+  background: var(--c);
+  transform: rotate(45deg);
+}
