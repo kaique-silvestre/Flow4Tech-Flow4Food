@@ -1,6 +1,8 @@
 import { Button, formatBRL, Notice, useFaixa } from "@flow4tech/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { type Comanda, nomeExibido } from "../comandas/tipos";
+import { useResumoDaCozinha } from "../cozinha/resumo";
+import { SeloDaCozinha } from "../cozinha/SeloDaCozinha";
 import { horaDaReserva, tempoAberto } from "./mapa";
 import type { MesaDoMapa } from "./tipos";
 
@@ -21,6 +23,7 @@ interface Props {
 export function DetalheDaMesa({ mesa, comandas, agora, hospede, podeTrocar, onSair, onTrocar }: Props) {
   const navigate = useNavigate();
   const celular = useFaixa() === "celular";
+  const cozinha = useResumoDaCozinha();
   const daMesa = comandas.filter((c) => c.mesaId === mesa.id);
   const escondidas = mesa.comandasAbertas - daMesa.length;
 
@@ -46,6 +49,7 @@ export function DetalheDaMesa({ mesa, comandas, agora, hospede, podeTrocar, onSa
                     .filter(Boolean)
                     .join(" · ")}
                 </small>
+                <SeloDaCozinha selo={cozinha?.comandas.get(comanda.id)} />
               </span>
               <span className="mesa-acoes">
                 <Button

@@ -56,3 +56,41 @@
   color: var(--f4-ink-muted);
   transform: scaleX(-1);
 }
+
+/* "Agora": the numbers of the moment, prototype .mm-s. */
+.mais-agora h2 {
+  margin: 0 2px var(--f4-space-2);
+  font-size: var(--f4-text-row);
+  line-height: 1.2;
+}
+
+.mais-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--f4-space-4);
+  padding: 14px;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  background: var(--f4-surface);
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+  text-decoration: none;
+}
+
+.mais-cartao b {
+  color: var(--f4-ink);
+  font-size: var(--f4-text-indicator);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.mais-cartao strong {
+  color: var(--f4-error);
+  font-weight: 600;
+}
+
+.mais-cartao:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}

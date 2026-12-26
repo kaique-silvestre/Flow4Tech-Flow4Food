@@ -554,9 +554,16 @@ describe("the queue on the phone", () => {
 
   it("is reached from Mais, which counts the orders still to make ready", async () => {
     rede({
-      "GET /cozinha/fila": json(
-        fila([pedido("1", [item("a")]), pedido("2", [item("b", "em-preparo")]), pedido("3", [item("c", "pronto")])]),
-      ),
+      "GET /cozinha/fila": json(fila([])),
+      "GET /cozinha/resumo": json({
+        usaFila: true,
+        versao: 1,
+        tempoAlvoMinutos: 15,
+        agora: new Date().toISOString(),
+        naoProntos: [haMinutos(1), haMinutos(2)],
+        prontos: 1,
+        comandas: [],
+      }),
     });
     const { router } = await renderEm("/salao/mais");
     await userEvent.click(await screen.findByRole("link", { name: "Cozinha e bar 2 pedidos na fila" }));

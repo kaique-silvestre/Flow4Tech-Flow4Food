@@ -1,9 +1,9 @@
 import { Icon, type IconName } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
-import { useFilaDePreparo } from "../cozinha/fila";
-import { etapaDoPedido } from "../cozinha/quadro";
+import { usePedidosNaCozinha } from "../cozinha/resumo";
 import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
+import { AgoraNaCozinha } from "./AgoraNaCozinha";
 import { podeAbrir, telasDoMais } from "./telas";
 import { useSair } from "./useSair";
 import "./mais.css";
@@ -19,8 +19,7 @@ function Conteudo({ icone, rotulo }: { icone: IconName; rotulo: string }) {
 
 /** How many orders the kitchen and the bar still have to make ready, live. */
 function PedidosNaFila() {
-  const pedidos = useFilaDePreparo(true).data?.pedidos ?? [];
-  const quantos = pedidos.filter((p) => ["novo", "em-preparo"].includes(etapaDoPedido(p) ?? "")).length;
+  const quantos = usePedidosNaCozinha()?.naoProntos ?? 0;
   return quantos === 0 ? null : (
     <b className="mais-conta f4-num">
       {quantos}
@@ -39,23 +38,26 @@ export function MaisPage() {
       podeAbrir(tela, permissoes.pode) && (!("funcionalidade" in tela) || funcionalidades.ligada(tela.funcionalidade)),
   );
   return (
-    <ul className="mais-lista">
-      {telas.map((tela) => (
-        <li key={tela.to}>
-          <Link to={tela.to} className="mais-linha">
-            <Conteudo icone={tela.iconeNoCelular} rotulo={tela.label} />
-            {tela.to === telasDoMais.cozinha.to ? <PedidosNaFila /> : null}
-            <span className="mais-seta">
-              <Icon name="chevron" size={18} />
-            </span>
-          </Link>
+    <>
+      <AgoraNaCozinha />
+      <ul className="mais-lista">
+        {telas.map((tela) => (
+          <li key={tela.to}>
+            <Link to={tela.to} className="mais-linha">
+              <Conteudo icone={tela.iconeNoCelular} rotulo={tela.label} />
+              {tela.to === telasDoMais.cozinha.to ? <PedidosNaFila /> : null}
+              <span className="mais-seta">
+                <Icon name="chevron" size={18} />
+              </span>
+            </Link>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="mais-linha" onClick={sair}>
+            <Conteudo icone="logout" rotulo="Sair" />
+          </button>
         </li>
-      ))}
-      <li>
-        <button type="button" className="mais-linha" onClick={sair}>
-          <Conteudo icone="logout" rotulo="Sair" />
-        </button>
-      </li>
-    </ul>
+      </ul>
+    </>
   );
 }

@@ -1,5 +1,7 @@
 import { Button, formatBRL, ItemRow, ToneBadge } from "@flow4tech/design-system";
 import { useState } from "react";
+import { useResumoDaCozinha } from "../../cozinha/resumo";
+import { SeloDaCozinha } from "../../cozinha/SeloDaCozinha";
 import { type EdicaoDaFila, enfileirarCancelamento, temAcaoViva } from "../../fila/fila";
 import { api } from "../../sessao/sessao";
 import type { ErroDeApi } from "../dadosDaComanda";
@@ -56,8 +58,23 @@ export function Itens({
 }: ItensProps) {
   const quantos = lancados.reduce((soma, i) => soma + i.quantidade, 0);
   const contagem = `${quantos} ${quantos === 1 ? "item" : "itens"}`;
+  const cozinha = useResumoDaCozinha();
   // Phone and tablet: the line whose discount and change are showing.
   const [aberta, setAberta] = useState<string | null>(null);
+
+  function detalhe(i: ItemDaConta) {
+    const selo = cozinha?.itens.get(i.id);
+    const unitario =
+      computador && i.quantidade > 1 && !ehDeCortesia(i) ? `${formatBRL(i.unitarioCentavos)} un.` : undefined;
+    return selo ? (
+      <>
+        <SeloDaCozinha selo={selo} />
+        {unitario ? ` · ${unitario}` : null}
+      </>
+    ) : (
+      unitario
+    );
+  }
 
   function acoes(i: ItemDaConta) {
     const cortesia = ehDeCortesia(i);
@@ -148,9 +165,7 @@ export function Itens({
             quantity={i.quantidade}
             name={i.produtoNome}
             code={computador ? codigos.get(i.produtoId) : undefined}
-            meta={
-              computador && i.quantidade > 1 && !ehDeCortesia(i) ? `${formatBRL(i.unitarioCentavos)} un.` : undefined
-            }
+            meta={detalhe(i)}
             modifier={
               [i.tipo === "normal" ? "" : i.motivoDoTipo, resumoDasOpcoes(i.opcoes), i.observacao]
                 .filter(Boolean)

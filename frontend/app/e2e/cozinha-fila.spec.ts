@@ -137,7 +137,22 @@ for (const [aparelho, viewport] of [
         await conferir("sem-conexao", "F4-0328");
         await page.getByRole("button", { name: "1 ação pendente" }).click();
         await page.getByRole("button", { name: /Remover/ }).click();
-        await page.getByRole("link", { name: "Mais" }).click();
+        await page.route(
+          (url) => url.pathname === "/cozinha/resumo",
+          (route) =>
+            route.fulfill({
+              json: {
+                usaFila: true,
+                versao: 40,
+                tempoAlvoMinutos: 20,
+                agora: AGORA.toISOString(),
+                naoProntos: [26, 11, 4, 2].map(haMinutos),
+                prontos: 1,
+                comandas: [],
+              },
+            }),
+        );
+        await page.goto("/salao/mais");
         await expect(page.getByRole("link", { name: "Cozinha e bar 4 pedidos na fila" })).toBeVisible();
         await conferir("mais", "F4-0328");
         corpo = fila([], { usaFila: false });

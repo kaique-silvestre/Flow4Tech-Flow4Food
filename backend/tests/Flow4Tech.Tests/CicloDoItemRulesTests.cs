@@ -56,6 +56,18 @@ public sealed class CicloDoItemRulesTests
         Assert.Null(Proxima(EtapaDoItem.Entregue, AcaoDePreparo.Voltar, minutos: 5.1));
     }
 
+    /// <summary>F4-0330: the badge is one of the steps, none of the items is behind it, and neither the order of the items nor a cancelled or refused one changes it.</summary>
+    [Property]
+    public bool The_badge_is_the_step_of_the_item_furthest_behind(byte[] itens, bool avesso)
+    {
+        var etapas = (itens ?? []).Select(i => (EtapaDoItem)(i % 6)).ToList();
+        var contam = etapas.Where(DoCaminho.Contains).ToList();
+        var outros = avesso ? contam.AsEnumerable().Reverse() : contam.Order();
+        var selo = CicloDoItem.Menor(etapas);
+        return selo == CicloDoItem.Menor([EtapaDoItem.Cancelado, .. outros, EtapaDoItem.Recusado])
+            && (selo is { } menor ? contam.Contains(menor) && contam.TrueForAll(e => e >= menor) : contam.Count == 0);
+    }
+
     [Fact]
     public void An_order_is_at_the_step_of_its_item_furthest_behind_and_cancelled_ones_do_not_count()
     {

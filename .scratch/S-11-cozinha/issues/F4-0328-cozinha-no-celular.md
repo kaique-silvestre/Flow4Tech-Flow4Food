@@ -23,4 +23,4 @@
 - A tela abre em "Novos" (o protótipo abre em "Em preparo"), porque é a única aba de trabalho que existe também nas etapas curtas.
 - "Por comanda" e "Tela cheia" ficam só no tablet e no computador; o botão do som continua no celular.
 - Sem conexão, o passo aparece feito na hora e espera na fila de ações, com o mesmo id: a cozinha segue marcando e nada se repete. Recusa do servidor aparece na fila de ações, com o motivo.
-- O cartão "Pedidos na cozinha e bar" do Agora é do F4-0330; aqui entrou só o selo da linha em Mais.
+- O selo da linha em Mais usa o mesmo resumo do cartão "Agora" (F4-0330).
