@@ -18,7 +18,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-07 | `.scratch/S-07-paridade-minima/` | 2026-12-09 | em andamento | F4-0222..F4-0238 |
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
 | S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
-| S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | em andamento | F4-0296..F4-0321 |
+| S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | 2026-12-26 | F4-0296..F4-0321 |
 
 ## Tickets
 
@@ -319,7 +319,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0293 | Testes de integração: um PostgreSQL por rodada e um banco por classe clonado do modelo, contêiner sem fsync (85% de CPU com ~15 bancos) | governanca | - | `.scratch/governanca/issues/F4-0293-um-postgres-por-rodada-de-testes.md` | `test/F4-0293-um-postgres-por-rodada` | - | done |
 | F4-0294 | Testes do app no Node 25+: localStorage do Node esconde o do jsdom; vitest roda com --no-experimental-webstorage (pre-push travava) | governanca | - | - | `dev-v2` | - | done |
 | F4-0295 | CI do push conjunto das fases 5 e 6: Dockerfiles de carga e backup sem root (trivy DS-0002), vite 7.3.8 e parse5 8.1.1 (pnpm audit), tempo do build, testes de navegador cancelados aos 30 min | governanca | - | - | `dev-v2` | - | done |
-| F4-0296 | Spec da Fase 7: financeiro e relatórios completos | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | - | `dev-v2` | - | em andamento |
+| F4-0296 | Spec da Fase 7: financeiro e relatórios completos | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | - | `dev-v2` | - | done |
 | F4-0297 | Plano de contas em dois níveis e rateio por unidade (prefactor) | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0297-plano-de-contas.md` | dev-v2 | - | feito |
 | F4-0298 | Motor de importação num lugar neutro (prefactor) | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0298-motor-de-importacao-neutro.md` | dev-v2 | - | feito |
 | F4-0299 | Contas financeiras, lançamentos, transferência e pagamento com conta | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0299-contas-financeiras-e-lancamentos.md` | dev-v2 | - | feito |
@@ -344,7 +344,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0318 | Rotina de arquivamento mensal com leitura conferida antes de apagar | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0318-arquivamento-mensal.md` | dev-v2 | - | feito |
 | F4-0319 | Restauração de mês arquivado e detalhe antigo sob pedido | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0319-restauracao-da-camada-fria.md` | dev-v2 | - | feito |
 | F4-0320 | Cópia fria mensal e imutável da trilha de auditoria | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0320-copia-fria-da-auditoria.md` | dev-v2 | - | feito |
-| F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | - | - | pendente |
+| F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | dev-v2 | - | feito |
 | F4-0335 | Worktrees dos agentes dentro do projeto (`.claude/worktrees/F4-NNNN`); o orquestrador apontava para um script inexistente e criava pastas irmãs | governanca | - | - | `dev-v2` | - | done |
 | F4-0336 | Tela de login redesenhada: mesa servida vista de cima e formulário sem cartão, com ícones nos campos (vale também para troca de senha e escolha de unidade) | governanca | - | - | `claude/project-thread-oouyab` | - | feito |
 | F4-0337 | Checagens do front reprovadas pela S-10 na integração em `dev-v2`: rotas de exportação e importação fora do proxy, token de espaçamento inexistente e exports sem uso | governanca | - | - | `dev-v2` | - | done |

@@ -2,7 +2,7 @@
 
 Fatia: S-10
 Aberta: 2026-12-24
-Fechada: em andamento
+Fechada: 2026-12-26
 Tickets: F4-0296..F4-0321
 
 Status: ready-for-agent (decisões do dono aprovadas em 2026-12-24). Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar. Origem: R10 de `06-roadmap.md`; F8.3 a F8.9, F10 (engenharia de cardápio, CMV teórico × real), F15 e F17 de `02-features.md`; RNF1 (ciclo de vida dos dados, metas de relatório) de `02b`; §6 e §10 de `02c`; §Financeiro, §Relatórios, §Calendário e §Importação de `02d`; §Financeiro, §Rotinas e §Segurança de `02f`; telas `#screen=financeiro&ntab=visao|pagar|receber|contas|dre|cat`, `#screen=relatorios&rtab=...|custos` e `#screen=calendario` do protótipo `prototipos/index.html`. Spec: F4-0296.
