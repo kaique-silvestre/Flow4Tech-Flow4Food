@@ -57,6 +57,8 @@ public static class TiposDeAviso
 
     public const string ItemRecusado = "cozinha.item-recusado";
 
+    public const string ImpressaoFalhou = "cozinha-impressao-falhou";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
@@ -75,6 +77,7 @@ public static class TiposDeAviso
         new(LembreteDoCalendario, "calendario", GravidadeDoAviso.Info, "calendario:ver", false, "Você tem um lembrete no calendário"),
         new(PedidoPronto, "salao", GravidadeDoAviso.Info, "comanda:ver", false, null, SoInforma: true),
         new(ItemRecusado, "salao", GravidadeDoAviso.Atencao, "comanda:ver", false, null),
+        new(ImpressaoFalhou, "cozinha", GravidadeDoAviso.Atencao, "impressora:gerenciar", false, "Uma impressora da cozinha parou de confirmar os pedidos"),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));

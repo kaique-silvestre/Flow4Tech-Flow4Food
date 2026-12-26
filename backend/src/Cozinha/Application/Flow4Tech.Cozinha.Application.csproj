@@ -4,5 +4,6 @@
     <ProjectReference Include="../../Comandas/Application/Flow4Tech.Comandas.Application.csproj" />
     <ProjectReference Include="../../Cardapio/Application/Flow4Tech.Cardapio.Application.csproj" />
     <ProjectReference Include="../../Notificacoes/Application/Flow4Tech.Notificacoes.Application.csproj" />
+    <ProjectReference Include="../../Organizacao/Application/Flow4Tech.Organizacao.Application.csproj" />
   </ItemGroup>
 </Project>

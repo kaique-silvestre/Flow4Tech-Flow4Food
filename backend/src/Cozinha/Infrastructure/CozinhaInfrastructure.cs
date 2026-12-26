@@ -132,6 +132,7 @@ public static class CozinhaServices
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IPracasStore, PostgresPracasStore>();
         services.AddSingleton<GestaoDePracas>();
+        services.AddImpressao();
         services.AddPreparo();
         services.AddSingleton<ITemposDePreparoStore, PostgresTemposDePreparoStore>();
         services.AddSingleton<IConsultaDeTemposDePreparo, ConsultaDeTemposDePreparo>();

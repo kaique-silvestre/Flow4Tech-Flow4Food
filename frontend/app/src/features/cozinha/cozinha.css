@@ -1,4 +1,4 @@
-/* Cozinha e bar (/gestao/cozinha-e-bar): two cards of rows (prototype `.cf-card`, `.cf-row`). Fields, switches, buttons, badges and windows are the design system's. */
+/* Cozinha e bar (/gestao/cozinha-e-bar) and the printing station (/gestao/cozinha/estacao): cards of rows (prototype `.cf-card`, `.cf-row`). Fields, switches, buttons, badges and windows are the design system's. */
 .coz {
   display: flex;
   flex-direction: column;
@@ -36,11 +36,11 @@
   border-top: 1px solid var(--f4-border);
 }
 
-.coz-praca strong {
+.coz-praca :is(strong, small) {
   overflow-wrap: anywhere;
 }
 
-.coz-opcao small {
+.coz-lista small {
   display: block;
   color: var(--f4-ink-muted);
   font-size: var(--f4-text-meta);
@@ -51,7 +51,8 @@
   font-weight: 600;
 }
 
-.coz-form {
+.coz-form,
+.coz-grupo {
   display: flex;
   flex-direction: column;
   gap: var(--f4-space-4);
@@ -60,6 +61,86 @@
 .coz-historico {
   margin: 0 0 var(--f4-space-2);
   font-size: var(--f4-text-secondary);
+}
+
+.coz a.f4-btn {
+  text-decoration: none;
+}
+
+.coz-grupo {
+  gap: var(--f4-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.coz-grupo legend {
+  padding: 0 0 var(--f4-space-2);
+  font-weight: 600;
+}
+
+.coz-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+  margin-top: var(--f4-space-4);
+}
+
+.coz-dica,
+.coz-cupom figcaption {
+  margin: var(--f4-space-3) 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-secondary);
+}
+
+.coz-estacao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--f4-space-4);
+  align-items: start;
+}
+
+/* The slip on the screen: paper is white in the dark theme too, with the torn edge at its foot. */
+.coz-cupom {
+  margin: 0;
+  filter: drop-shadow(0 1px 3px oklch(0 0 0 / 0.22));
+}
+
+.coz-cupom-papel {
+  --coz-colunas: 48;
+  container-type: inline-size;
+  max-width: 288px;
+  margin: 0 auto;
+  padding: 20px 16px 28px;
+  background: oklch(0.985 0.006 85);
+  color: oklch(0.24 0.01 60);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+}
+
+.coz-cupom[data-largura="58"] .coz-cupom-papel {
+  --coz-colunas: 32;
+  max-width: 198px;
+}
+
+/* A letter is 0.6 of its size, so this many columns fill the paper. */
+.coz-cupom-papel p {
+  margin: 0;
+  font:
+    700 calc(166cqi / var(--coz-colunas)) / 1.4 "Courier New",
+    Courier,
+    "Liberation Mono",
+    monospace;
+  white-space: pre;
+}
+
+.coz-cupom-papel p[data-grande] {
+  font-size: calc(332cqi / var(--coz-colunas));
+}
+
+.coz-cupom-papel hr {
+  border: 0;
+  border-top: 1px dashed;
 }
 
 @media (max-width: 599px) {

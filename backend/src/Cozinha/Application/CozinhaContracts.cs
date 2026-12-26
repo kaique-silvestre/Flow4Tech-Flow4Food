@@ -23,6 +23,9 @@ public static class CozinhaPermissions
 
     /// <summary>Say it was delivered to the customer, and take that back for a few minutes.</summary>
     public const string MarcarEntregue = "cozinha:marcar-entregue";
+
+    /// <summary>Register the printers of the unit and say which stations each one serves.</summary>
+    public const string GerenciarImpressoras = "impressora:gerenciar";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api), for a stream that has to keep checking after its route let it in.</summary>
@@ -43,6 +46,18 @@ public static class CozinhaAuditActions
     public const string DestinoDefinir = "praca:destino-definir";
 
     public const string EtapaMudar = "preparo:etapa-mudar";
+
+    public const string ImpressoraCriar = "impressora:criar";
+
+    public const string ImpressoraAlterar = "impressora:alterar";
+
+    public const string ImpressaoPedir = "impressao:pedir";
+
+    public const string ImpressaoRetirar = "impressao:retirar";
+
+    public const string ImpressaoConfirmar = "impressao:confirmar";
+
+    public const string ImpressaoFalhar = "impressao:falhar";
 }
 
 /// <summary>How the kitchen works in a unit. Every option follows the layers: the organization sets it, a unit may differ, and the organization may lock it.</summary>

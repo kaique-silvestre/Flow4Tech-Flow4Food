@@ -182,6 +182,18 @@ const cozinhaEBarRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/cozinha/CozinhaEBarPage"), "CozinhaEBarPage"),
 });
 
+/** The device left open beside a kitchen printer: it prints what the server hands it. */
+const estacaoRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/cozinha/estacao",
+  staticData: {
+    titulo: "Estação de impressão",
+    grupo: "Operação",
+    pai: { titulo: "Cozinha e bar", to: "/gestao/cozinha" },
+  },
+  component: lazyRouteComponent(() => import("./features/cozinha/EstacaoPage"), "EstacaoPage"),
+});
+
 /** The customers of the organization. The tab and the open record are in the address, the record by its id only (never a name or a contact). */
 const clientesRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -462,6 +474,7 @@ const routeTree = rootRoute.addChildren([
     agendaRoute,
     cozinhaRoute,
     cozinhaEBarRoute,
+    estacaoRoute,
     clientesRoute,
     estoqueRoute,
     importarEstoqueRoute,

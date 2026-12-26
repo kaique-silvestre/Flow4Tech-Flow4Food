@@ -3972,6 +3972,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cozinha/impressoras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listImpressoras"];
+        put?: never;
+        post: operations["criarImpressora"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/impressoras/{impressoraId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarImpressora"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/estacao/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["streamEstacaoDeImpressao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/estacao/trabalhos/{trabalhoId}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retirarTrabalhoDeImpressao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/estacao/trabalhos/{trabalhoId}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmarTrabalhoDeImpressao"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/impressao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getImpressaoDaCozinha"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cozinha/pedidos/{pedidoId}/imprimir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["imprimirPedidoDePreparo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -7322,6 +7434,12 @@ export interface components {
         ConfirmarPresencaRequest: {
             resposta: null | string;
         };
+        ConfirmarTrabalhoRequest: {
+            /** Format: uuid */
+            estacaoId: string;
+            /** Format: int32 */
+            tentativa: number | string;
+        };
         ConsentimentoDoClienteDto: {
             concedido: boolean;
             /** Format: date-time */
@@ -8488,6 +8606,20 @@ export interface components {
             /** Format: int64 */
             proxima: null | number | string;
         };
+        FalhaDeImpressaoDto: {
+            /** Format: uuid */
+            trabalhoId: string;
+            /** Format: uuid */
+            pedidoId: string;
+            impressoraNome: string;
+            pracaNome: null | string;
+            /** Format: int32 */
+            comandaNumero: number | string;
+            comandaIdentificacao: string;
+            mesa: null | string;
+            /** Format: date-time */
+            desde: string;
+        };
         FaturamentoDoPainel: {
             /** Format: int64 */
             diaCentavos: number | string;
@@ -8796,6 +8928,28 @@ export interface components {
             /** Format: date */
             venceEm?: null | string;
             observacao?: null | string;
+        };
+        ImpressaoDaCozinhaDto: {
+            modo: string;
+            impressoras: components["schemas"]["ImpressoraDto"][];
+            falhas: components["schemas"]["FalhaDeImpressaoDto"][];
+            pracasSemImpressora: string[];
+        };
+        ImpressoraDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int32 */
+            largura: number | string;
+            ativa: boolean;
+            pracaIds: string[];
+            conectada: boolean;
+            /** Format: date-time */
+            ultimaImpressaoEm: null | string;
+        };
+        ImpressorasDto: {
+            impressoras: components["schemas"]["ImpressoraDto"][];
+            pracas: components["schemas"]["PracaDaFilaDto"][];
         };
         IniciarGoogleResponse: {
             url: string;
@@ -9399,6 +9553,10 @@ export interface components {
             lancamento: components["schemas"]["LancamentoDto"];
             /** Format: int64 */
             saldoAposCentavos: number | string;
+        };
+        LinhaDoPapelDto: {
+            texto: string;
+            grande: boolean;
         };
         LinhaLegadaDto: {
             nome: string;
@@ -10046,6 +10204,17 @@ export interface components {
             comandas: null | components["schemas"]["ComandasDoPainel"];
             caixa: null | components["schemas"]["CaixaDoPainel"];
             estoque: null | components["schemas"]["EstoqueCriticoDoPainel"];
+        };
+        PapelDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            tentativa: number | string;
+            /** Format: int32 */
+            largura: number | string;
+            /** Format: int32 */
+            colunas: number | string;
+            linhas: components["schemas"]["LinhaDoPapelDto"][];
         };
         ParametrosDaPlataforma: {
             assinaturas?: components["schemas"]["ParametrosDeAssinatura"];
@@ -11146,6 +11315,10 @@ export interface components {
             /** Format: int32 */
             avisoDias: number | string;
         };
+        RetirarTrabalhoRequest: {
+            /** Format: uuid */
+            estacaoId: string;
+        };
         RodadaDto: {
             /** Format: uuid */
             id: string;
@@ -11205,6 +11378,13 @@ export interface components {
              * @default 0
              */
             versao: number | string;
+        };
+        SalvarImpressoraRequest: {
+            nome: null | string;
+            /** Format: int32 */
+            largura: number | string;
+            pracaIds: null | string[];
+            ativa: boolean;
         };
         SalvarItemDoCalendarioRequest: {
             tipo: null | string;
@@ -27030,6 +27210,418 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listImpressoras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpressorasDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criarImpressora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarImpressoraRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpressoraDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    alterarImpressora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                impressoraId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarImpressoraRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpressoraDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    streamEstacaoDeImpressao: {
+        parameters: {
+            query: {
+                impressoraId: string;
+                estacaoId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    retirarTrabalhoDeImpressao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trabalhoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetirarTrabalhoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PapelDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    confirmarTrabalhoDeImpressao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trabalhoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmarTrabalhoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+        };
+    };
+    getImpressaoDaCozinha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpressaoDaCozinhaDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    imprimirPedidoDePreparo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedidoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CozinhaErro"];
+                };
             };
         };
     };

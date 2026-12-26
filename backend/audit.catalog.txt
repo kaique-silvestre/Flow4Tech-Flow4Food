@@ -208,6 +208,12 @@ impersonacao:negar
 impersonacao:pedir
 impersonacao:saida
 importacao:mapeamento-salvar
+impressao:confirmar
+impressao:falhar
+impressao:pedir
+impressao:retirar
+impressora:alterar
+impressora:criar
 insumo:alterar
 insumo:criar
 insumo:desativar

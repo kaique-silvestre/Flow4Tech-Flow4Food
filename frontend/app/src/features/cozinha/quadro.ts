@@ -144,7 +144,9 @@ export function atrasado(pedido: PedidoDePreparo, agora: number, tempoAlvo: numb
 }
 
 /** "Nº 12 · Mesa 4": the number, then the table, and the name only when it says something else. */
-export function nomeDaComanda(pedido: PedidoDePreparo): string {
+export function nomeDaComanda(
+  pedido: Pick<PedidoDePreparo, "comandaNumero" | "comandaIdentificacao" | "mesa">,
+): string {
   const nome = pedido.comandaIdentificacao;
   const mesa = pedido.mesa && !nome.includes(pedido.mesa) ? [pedido.mesa] : [];
   return [`Nº ${num(pedido.comandaNumero)}`, nome, ...mesa].join(" · ");

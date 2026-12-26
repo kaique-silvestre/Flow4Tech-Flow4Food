@@ -148,6 +148,9 @@ internal static class IsolamentoRegistroCorpos
             "definirPracasDaUnidade" => SoEsta(Id("praca")),
             "alterarPraca" => new { nome = "B-Cozinha", ordem = 1, ativa = true },
             "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
+            "retirarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId") },
+            "confirmarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId"), tentativa = 1 },
+            "criarImpressora" or "alterarImpressora" => new { nome = "B-Impressora", largura = 80, pracaIds = new[] { Id("praca") }, ativa = true },
             "criarReserva" => new { nome = "B-Reserva", telefone = Telefone("11999990000", marcador), pessoas = 2, horario = DateTime.UtcNow.AddDays(1).ToString("O", System.Globalization.CultureInfo.InvariantCulture), mesaId = Id("mesa"), observacao = "B-obs" },
             "criarPromocao" => new { nome = "B-Promo", tipo = "percentual", percentual = 10m, todasAsUnidades = true, ativo = true, produtos = new[] { new { produtoId = Id("produto") } } },
             "abrirComanda" => new { id = Id("chave:id"), identificacao = (string?)null, mesaId = Id("mesa"), pessoas = 1 },
@@ -338,6 +341,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
 
         await SemearTudoQueAindaEstaVazioAsync(insumo);
         await AguardarOutboxAsync();
+        await SemearPapelRetiradoAsync();
         await DoDatabase();
         await SemearComandasAbertasAsync();
         return _ids;
@@ -384,6 +388,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Ok(HttpMethod.Post, "/relatorios/periodo", new { de = "2025-01-01", ate = "2025-12-31" });
         await Ok(HttpMethod.Post, "/financeiro/pacotes-contador", new { mes = IsolamentoRegistroCorpos.MesPassado });
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
+        await SemearImpressoraAsync();
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
         if (credito.Count > 0)
@@ -404,6 +409,33 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             _ids["categoria-pai"] = paiId.ToString("D");
         }
+    }
+
+    /// <summary>A printer and automatic printing, only AFTER the first orders were made: those have no paper yet (the route that prints one on request needs that), the ones launched from here on do.</summary>
+    private async Task SemearImpressoraAsync()
+    {
+        await AguardarOutboxAsync();
+        await Ok(HttpMethod.Put, "/configuracoes/cozinha.confirmacao-impressao-segundos", new { camada = "organizacao", valor = "600" });
+        await Ok(HttpMethod.Put, "/configuracoes/cozinha.impressao", new { camada = "organizacao", valor = "automatica" });
+        if (await Criar(HttpMethod.Post, "/cozinha/impressoras", new { nome = "B-Balcao", largura = 80, pracaIds = Array.Empty<Guid>(), ativa = true }) is { } impressora)
+        {
+            _ids["impressora"] = impressora.ToString("D");
+        }
+    }
+
+    /// <summary>One paper taken by a station of this organization and not confirmed yet, for the route that confirms; the other papers stay to be taken.</summary>
+    private async Task SemearPapelRetiradoAsync()
+    {
+        var estacao = Guid.CreateVersion7();
+        if (await Um("SELECT id FROM trabalhos_de_impressao WHERE estado = 'pendente' ORDER BY id DESC LIMIT 1") is not { } trabalho)
+        {
+            Pendentes.Add("paper of an order");
+            return;
+        }
+
+        await Ok(HttpMethod.Post, $"/cozinha/estacao/trabalhos/{trabalho}/retirar", new { estacaoId = estacao });
+        _ids["trabalho-retirado"] = trabalho.ToString("D");
+        _ids["chave:estacaoId"] = estacao.ToString("D");
     }
 
     /// <summary>A customer with a limit and a debt (a sale on credit) and one settlement whose id this seeder chose: the settlement route has a debt to settle, and another organization can replay the id.</summary>
@@ -699,8 +731,9 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         {
             ("comanda", "SELECT id FROM comandas ORDER BY id LIMIT 1"),
             ("comanda2", "SELECT id FROM comandas ORDER BY id OFFSET 1 LIMIT 1"),
+            ("trabalho-de-impressao", "SELECT id FROM trabalhos_de_impressao WHERE estado = 'pendente' ORDER BY id LIMIT 1"),
+            ("pedido-de-preparo", "SELECT p.id FROM pedidos_de_preparo p WHERE NOT EXISTS (SELECT 1 FROM trabalhos_de_impressao t WHERE t.pedido_id = p.id) AND EXISTS (SELECT 1 FROM itens_de_preparo i WHERE i.pedido_id = p.id AND i.etapa = 'novo') ORDER BY p.id LIMIT 1"),
             ("comanda-dividida", "SELECT comanda_id FROM divisoes ORDER BY id LIMIT 1"),
-            ("pedido-de-preparo", "SELECT id FROM pedidos_de_preparo ORDER BY id LIMIT 1"),
             ("rodada", "SELECT id FROM rodadas ORDER BY id LIMIT 1"),
             ("item", "SELECT id FROM itens_comanda ORDER BY id LIMIT 1"),
             ("pagamento", "SELECT id FROM pagamentos ORDER BY id LIMIT 1"),
