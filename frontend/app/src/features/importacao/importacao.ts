@@ -416,7 +416,7 @@ export async function desfazerCadastro(tipo: TipoDeCadastro, importacaoId: strin
   }
 }
 
-export type EstadoDaExecucao = "pendente" | "executando" | "concluida" | "falhou";
+type EstadoDaExecucao = "pendente" | "executando" | "concluida" | "falhou";
 
 export interface ExecucaoDeImportacao {
   id: string;
