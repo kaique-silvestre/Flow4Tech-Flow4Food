@@ -78,8 +78,10 @@ export function TrocarSenhaPage() {
   }
 
   return (
-    <form className="entry-card" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
-      <EntryHeader title="Escolha sua senha" />
+    <form className="entry-form" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
+      <EntryHeader title="Escolha sua senha">
+        Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.
+      </EntryHeader>
       {aviso ? <Notice tone="error">{aviso}</Notice> : null}
       <TextField
         label="Senha provisória"
@@ -107,7 +109,6 @@ export function TrocarSenhaPage() {
         Salvar senha
       </Button>
       <SairDaEntrada onClick={() => void sair().then(() => navigate({ to: "/salao/entrar" }))} />
-      <p className="entry-hint">Sua senha é provisória. Crie uma nova para continuar; ninguém mais vai conhecê-la.</p>
     </form>
   );
 }

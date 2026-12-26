@@ -103,8 +103,8 @@ export function EntrarPage() {
 
   const bloqueado = espera > 0;
   return (
-    <form className="entry-card" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
-      <EntryHeader title="Entrar" />
+    <form className="entry-form" onSubmit={form.handleSubmit(aoEnviar)} noValidate>
+      <EntryHeader title="Entrar">Use o usuário que o responsável criou para você, ou o seu e-mail.</EntryHeader>
 
       {descartadas > 0 ? (
         <Notice tone="warning" title="Sessão encerrada">
@@ -168,7 +168,6 @@ export function EntrarPage() {
       <Button type="submit" loading={enviando} disabled={bloqueado} className="entry-go">
         Entrar
       </Button>
-      <p className="entry-hint">Use o usuário que o responsável criou para você, ou o seu e-mail.</p>
     </form>
   );
 }

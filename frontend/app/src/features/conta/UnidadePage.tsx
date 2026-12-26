@@ -47,7 +47,7 @@ export function UnidadePage() {
 
   if (unidades.isPending) {
     return (
-      <section className="entry-card">
+      <section className="entry-form">
         <EntryHeader title="Escolha a unidade" />
         <Skeleton rows={2} label="Carregando unidades" />
       </section>
@@ -58,7 +58,7 @@ export function UnidadePage() {
 
   if (unidades.isError) {
     return (
-      <section className="entry-card">
+      <section className="entry-form">
         <EntryHeader title="Escolha a unidade" />
         <Notice
           tone="error"
@@ -77,20 +77,18 @@ export function UnidadePage() {
 
   if (unidades.data.length === 0) {
     return (
-      <section className="entry-card">
-        <EntryHeader title="Sem unidade" />
-        <p className="entry-lead">
+      <section className="entry-form">
+        <EntryHeader title="Sem unidade">
           Você não está vinculado a nenhuma unidade. Fale com o responsável para liberar o seu acesso.
-        </p>
+        </EntryHeader>
         {saida}
       </section>
     );
   }
 
   return (
-    <section className="entry-card">
-      <EntryHeader title="Escolha a unidade" />
-      <p className="entry-lead">Você trabalha em mais de uma. Dá para trocar depois.</p>
+    <section className="entry-form">
+      <EntryHeader title="Escolha a unidade">Você trabalha em mais de uma. Dá para trocar depois.</EntryHeader>
       {erro ? <Notice tone="error">{erro}</Notice> : null}
       <ul className="unit-list">
         {unidades.data.map((unidade) => (
