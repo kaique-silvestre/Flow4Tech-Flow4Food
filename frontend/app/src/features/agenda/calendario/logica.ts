@@ -10,25 +10,89 @@ export type Lembrete = components["schemas"]["LembreteDto"];
 /** What the views draw: an occurrence of the calendar, or a thing of the system (`sistema`), read only, carried in the same shape. */
 export type Entrada = Ocorrencia & { sistema?: ItemDoSistema };
 
-export type Camada = "pagamentos" | "entregas";
+export type Camada = "pagamentos" | "entregas" | "recebiveis" | "promocoes" | "caixa" | "assinatura" | "avisos";
 
-/** The layers of the system by the right that opens them (the server hides a layer the person may not see; this only decides whether its switch is drawn). */
-export const CAMADAS: readonly { value: Camada; label: string; permissao: string; cor: string }[] = [
-  { value: "pagamentos", label: "Pagamentos", permissao: "conta-pagar:ver", cor: "var(--f4-warning)" },
-  { value: "entregas", label: "Entregas", permissao: "fornecedor:ver", cor: "var(--f4-info)" },
+/** The layers of the system by the right that opens them (the server hides a layer the person may not see; this only decides whether its switch is drawn). `tipo`/`rotulo` name one of its items. */
+export const CAMADAS: readonly {
+  value: Camada;
+  label: string;
+  permissao: string;
+  cor: string;
+  tipo: string;
+  rotulo: string;
+}[] = [
+  {
+    value: "pagamentos",
+    label: "Pagamentos",
+    permissao: "conta-pagar:ver",
+    cor: "var(--f4-warning)",
+    tipo: "pagamento",
+    rotulo: "Pagamento",
+  },
+  {
+    value: "entregas",
+    label: "Entregas",
+    permissao: "fornecedor:ver",
+    cor: "var(--f4-info)",
+    tipo: "entrega",
+    rotulo: "Entrega",
+  },
+  {
+    value: "recebiveis",
+    label: "Recebíveis",
+    permissao: "calendario:ver-recebiveis",
+    cor: "var(--f4-success)",
+    tipo: "recebivel",
+    rotulo: "Recebível",
+  },
+  {
+    value: "promocoes",
+    label: "Promoções",
+    permissao: "calendario:ver-promocoes",
+    cor: "var(--f4-warning)",
+    tipo: "promocao",
+    rotulo: "Promoção",
+  },
+  {
+    value: "caixa",
+    label: "Caixa",
+    permissao: "calendario:ver-caixa",
+    cor: "var(--f4-info)",
+    tipo: "caixa",
+    rotulo: "Caixa",
+  },
+  {
+    value: "assinatura",
+    label: "Assinatura",
+    permissao: "calendario:ver-assinatura",
+    cor: "var(--f4-success)",
+    tipo: "assinatura",
+    rotulo: "Assinatura",
+  },
+  {
+    value: "avisos",
+    label: "Avisos",
+    permissao: "calendario:ver",
+    cor: "var(--f4-info)",
+    tipo: "aviso",
+    rotulo: "Aviso",
+  },
 ];
 
-/** Where each origin is changed: the system items are never edited in the calendar. */
-export const ORIGENS = {
+/** Where each origin is changed: the system items are never edited in the calendar. An origin without a screen of its own (subscription, notice) has no way out. */
+export const ORIGENS: Readonly<Record<string, { rota: string; acao: string }>> = {
   "conta-pagar": { rota: "/gestao/financeiro", acao: "Abrir contas a pagar" },
+  "conta-receber": { rota: "/gestao/financeiro", acao: "Abrir contas a receber" },
   compra: { rota: "/gestao/compras", acao: "Abrir compras" },
-} as const;
+  produto: { rota: "/gestao/promocoes", acao: "Abrir promoções" },
+  turno: { rota: "/salao/caixa", acao: "Abrir caixa" },
+};
 
 export function entradaDoSistema(i: ItemDoSistema): Entrada {
   const camada = CAMADAS.find((c) => c.value === i.camada);
   return {
     itemId: i.origemId,
-    tipo: i.camada === "pagamentos" ? "pagamento" : "entrega",
+    tipo: camada?.tipo ?? i.camada,
     titulo: i.titulo,
     descricao: null,
     data: i.data,
@@ -39,6 +103,7 @@ export function entradaDoSistema(i: ItemDoSistema): Entrada {
     unidadeId: null,
     responsaveis: [],
     recorrente: false,
+    // A promotion shows on every day it runs, from the same origin: the day keeps the entries apart.
     dataOriginal: i.data,
     editada: false,
     concluida: false,
@@ -52,20 +117,20 @@ export function entradaDoSistema(i: ItemDoSistema): Entrada {
   };
 }
 
+const SITUACOES: Readonly<Record<string, string>> = {
+  aberta: "Em aberto",
+  "nao-lido": "Não lido",
+  "em-dia": "Em dia",
+};
+
 /** The origin's own word, in Portuguese: "aberta" is read "Em aberto". */
 export function situacaoDoSistema(i: Pick<ItemDoSistema, "situacao">): string {
-  return i.situacao === "aberta" ? "Em aberto" : maiuscula(i.situacao);
+  return SITUACOES[i.situacao] ?? maiuscula(i.situacao);
 }
 
-/** "Tarefa", "Evento", "Pagamento" or "Entrega". */
+/** "Tarefa", "Evento" or the name of one item of a layer ("Pagamento", "Entrega", ...). */
 export function rotuloDoTipo(o: Pick<Entrada, "tipo">): string {
-  return o.tipo === "tarefa"
-    ? "Tarefa"
-    : o.tipo === "pagamento"
-      ? "Pagamento"
-      : o.tipo === "entrega"
-        ? "Entrega"
-        : "Evento";
+  return o.tipo === "tarefa" ? "Tarefa" : (CAMADAS.find((c) => c.tipo === o.tipo)?.rotulo ?? "Evento");
 }
 
 /** How long before the item the reminder comes (minutes); null = none. */

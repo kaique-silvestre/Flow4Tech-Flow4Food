@@ -39,6 +39,8 @@ public static class TiposDeAviso
 
     public const string ArquivamentoProximo = "arquivamento-proximo";
 
+    public const string LembreteDoCalendario = "calendario-lembrete";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
@@ -48,6 +50,7 @@ public static class TiposDeAviso
         new(ExportacaoIncomum, "relatorios", GravidadeDoAviso.Critico, "notificacao:destinatarios-definir", true, "Houve uma exportação em volume incomum"),
         new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),
         new(ArquivamentoProximo, "dados", GravidadeDoAviso.Atencao, "notificacao:destinatarios-definir", true, "Um mês de dados será arquivado em breve"),
+        new(LembreteDoCalendario, "calendario", GravidadeDoAviso.Info, "calendario:ver", false, "Você tem um lembrete no calendário"),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));

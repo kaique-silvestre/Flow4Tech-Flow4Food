@@ -62,7 +62,7 @@ export function VisaoDoMes({ janela, ancora, hoje, ocorrencias, onAbrir, onDia, 
                   {itens.slice(0, 4).map((o) => (
                     <i
                       key={chave(o)}
-                      data-forma={o.tipo === "pagamento" ? "quadrado" : o.tipo === "entrega" ? "losango" : "circulo"}
+                      data-forma={o.tipo === "pagamento" ? "quadrado" : o.sistema ? "losango" : "circulo"}
                       style={{ "--cor": o.cor ?? "var(--f4-accent)" } as React.CSSProperties}
                     />
                   ))}

@@ -3492,6 +3492,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obterConfiguracaoDoCalendario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/configuracao/camadas/{camada}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirCamadaDoCalendario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/configuracao/avisos/{tipo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirAvisoNoCalendario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendario/lembretes/receber": {
         parameters: {
             query?: never;
@@ -6051,6 +6099,11 @@ export interface components {
             nome?: null | string;
             ativa?: null | boolean;
         };
+        AvisoConfiguradoDto: {
+            tipo: string;
+            area: string;
+            mostrar: boolean;
+        };
         AvisoDeEstoqueDto: {
             /** Format: uuid */
             insumoId: string;
@@ -6193,6 +6246,10 @@ export interface components {
         };
         CalendarioErro: {
             codigo: string;
+        };
+        CamadaConfiguradaDto: {
+            camada: string;
+            mostrar: boolean;
         };
         CancelarComandaRequest: {
             /** Format: int32 */
@@ -6810,6 +6867,10 @@ export interface components {
             widgets: string[];
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        ConfiguracaoDoCalendarioDto: {
+            camadas: components["schemas"]["CamadaConfiguradaDto"][];
+            avisos: components["schemas"]["AvisoConfiguradoDto"][];
         };
         ConfiguracaoDoDashboard: {
             catalogo: components["schemas"]["WidgetDoCatalogo"][];
@@ -7517,6 +7578,9 @@ export interface components {
             /** Format: int32 */
             limite: null | number | string;
             motivo: null | string;
+        };
+        DefinirMostrarRequest: {
+            mostrar: boolean;
         };
         DefinirOverridesRequest: {
             regras: null | components["schemas"]["RegraDto"][];
@@ -24357,6 +24421,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemDoSistemaDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    obterConfiguracaoDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoCalendarioDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirCamadaDoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                camada: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirMostrarRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoCalendarioDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirAvisoNoCalendario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tipo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirMostrarRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoCalendarioDto"];
                 };
             };
             /** @description Bad Request */

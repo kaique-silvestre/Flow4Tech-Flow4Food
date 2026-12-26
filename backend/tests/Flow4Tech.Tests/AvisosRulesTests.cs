@@ -113,6 +113,8 @@ public sealed class AvisosRulesTests
 
         public Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Aviso>>([]);
 
+        public Task<IReadOnlyList<Aviso>> MarcadoresAsync(Guid organizationId, Guid usuarioId, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Aviso>>([]);
+
         public Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken) => Task.FromResult(new ContadoresDeAvisos(0, 0));
 
         public Task<int> MarcarLidosAsync(Guid organizationId, Guid usuarioId, IReadOnlyCollection<Guid>? ids, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);

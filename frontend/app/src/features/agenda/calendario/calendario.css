@@ -796,3 +796,17 @@ a.f4-btn {
 .cal-chip[draggable="true"] {
   cursor: grab;
 }
+
+/* Switches of the organization (F4-0311). */
+.cal-chaves h3 {
+  margin: var(--f4-space-3) 0 var(--f4-space-1);
+  font-size: var(--f4-text-record-title);
+}
+
+.cal-chaves ul {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -1,3 +1,4 @@
+import type { components } from "@flow4tech/api-client";
 import { api } from "../../sessao/sessao";
 import {
   type Camada,
@@ -37,6 +38,39 @@ export async function carregarSistema(de: string, ate: string, camadas: readonly
   }
 
   return data.map(entradaDoSistema);
+}
+
+export type Configuracao = components["schemas"]["ConfiguracaoDoCalendarioDto"];
+
+export const CHAVE_DA_CONFIGURACAO = [...CHAVE_DO_CALENDARIO, "configuracao"] as const;
+
+/** The switches of the organization: the layers it shows and the kinds of notice that become markers. */
+export async function carregarConfiguracao(): Promise<Configuracao> {
+  const { data } = await api.GET("/calendario/configuracao");
+  if (!data) {
+    throw new Error("configuracao");
+  }
+
+  return data;
+}
+
+/** Null = the change was not saved. */
+export async function definirMostrar(alvo: "camadas" | "avisos", chave: string, mostrar: boolean) {
+  try {
+    const { data } =
+      alvo === "camadas"
+        ? await api.PUT("/calendario/configuracao/camadas/{camada}", {
+            params: { path: { camada: chave } },
+            body: { mostrar },
+          })
+        : await api.PUT("/calendario/configuracao/avisos/{tipo}", {
+            params: { path: { tipo: chave } },
+            body: { mostrar },
+          });
+    return data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Hands over the reminders due now, each once; a failed poll is just tried again at the next beat. */

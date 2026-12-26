@@ -71,7 +71,7 @@ public static class ModelosDePerfil
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver", "financeiro:ver-dre",
         "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
         "conta-receber:ver",
-        "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical",
+        "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical", "calendario:ver-recebiveis", "calendario:ver-promocoes", "calendario:ver-caixa", "calendario:configurar-camadas", "calendario:configurar-notificacoes",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Flow4Tech.Caixa.Application;
 using Flow4Tech.Calendario.Domain;
+using Flow4Tech.Cardapio.Application;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Flow4Tech.Kernel.Authorization;
+using Flow4Tech.Kernel.Plataforma;
+using Flow4Tech.Notificacoes.Application;
 using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Calendario.Application;
@@ -30,6 +34,24 @@ public static class CalendarioPermissions
 
     /// <summary>Generate, revoke and use the read-only iCal address of the caller (the public feed re-reads it on every access).</summary>
     public const string ExportarIcal = "calendario:exportar-ical";
+
+    /// <summary>See the receivables layer (due dates of what is owed to the house).</summary>
+    public const string VerRecebiveis = "calendario:ver-recebiveis";
+
+    /// <summary>See the promotions layer (the days the menu promotions are in force).</summary>
+    public const string VerPromocoes = "calendario:ver-promocoes";
+
+    /// <summary>See the cash register layer (shift openings and closings).</summary>
+    public const string VerCaixa = "calendario:ver-caixa";
+
+    /// <summary>See the subscription layer (the due date of the organization's subscription).</summary>
+    public const string VerAssinatura = "calendario:ver-assinatura";
+
+    /// <summary>Turn the system layers of the calendar on or off for the whole organization.</summary>
+    public const string ConfigurarCamadas = "calendario:configurar-camadas";
+
+    /// <summary>Choose which kinds of notice show on the calendar as markers.</summary>
+    public const string ConfigurarNotificacoes = "calendario:configurar-notificacoes";
 }
 
 [AuditCatalog]
@@ -52,6 +74,10 @@ public static class CalendarioAuditActions
     public const string GerarAssinaturaIcal = "calendario:gerar-assinatura-ical";
 
     public const string RevogarAssinaturaIcal = "calendario:revogar-assinatura-ical";
+
+    public const string ConfigurarCamada = "calendario:configurar-camada";
+
+    public const string ConfigurarAviso = "calendario:configurar-aviso";
 }
 
 /// <summary>Port: asks the one authorization engine for the caller (adapted in Api). Decides WHAT the handler may do, not whether the route runs.</summary>
@@ -94,7 +120,26 @@ public interface ICalendarioStore
     /// <summary>How many of the accounts exist in the organization.</summary>
     Task<int> ContasExistentesAsync(Guid organizationId, IReadOnlyCollection<Guid> contaIds, CancellationToken cancellationToken);
 
+    /// <summary>The switches of the organization (grupo <see cref="GruposDeChave.Camada"/> or <see cref="GruposDeChave.Aviso"/>); what has no row keeps its default.</summary>
+    Task<IReadOnlyList<ChaveDoCalendario>> LerChavesAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>The previous value (null = no row) of the switch, now replaced.</summary>
+    Task<bool?> GravarChaveAsync(Guid organizationId, string grupo, string chave, bool mostrar, Guid por, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+public static class GruposDeChave
+{
+    public const string Camada = "camada";
+
+    public const string Aviso = "aviso";
+}
+
+public sealed record ChaveDoCalendario(string Grupo, string Chave, bool Mostrar);
+
+/// <summary>The switches as the screen reads them: every layer and every kind of notice with its current value.</summary>
+public sealed record ConfiguracaoDoCalendario(IReadOnlyList<ChaveDoCalendario> Camadas, IReadOnlyList<AvisoConfiguravel> Avisos);
+
+public sealed record AvisoConfiguravel(string Chave, string Area, bool Mostrar);
 
 public enum ResultadoDoCalendario
 {
@@ -149,7 +194,34 @@ public static class CamadasDoCalendario
     /// <summary>Scheduled purchase deliveries (needs <c>fornecedor:ver</c>).</summary>
     public const string Entregas = "entregas";
 
-    public static readonly IReadOnlyList<string> Todas = [Pagamentos, Entregas];
+    /// <summary>Receivables due dates (needs <c>calendario:ver-recebiveis</c>).</summary>
+    public const string Recebiveis = "recebiveis";
+
+    /// <summary>Days of the menu promotions (needs <c>calendario:ver-promocoes</c>).</summary>
+    public const string Promocoes = "promocoes";
+
+    /// <summary>Shift openings and closings of the unit (needs <c>calendario:ver-caixa</c>).</summary>
+    public const string Caixa = "caixa";
+
+    /// <summary>The subscription due date (needs <c>calendario:ver-assinatura</c>).</summary>
+    public const string Assinatura = "assinatura";
+
+    /// <summary>The caller's own dated notices of the kinds marked to show here (needs only <c>calendario:ver</c>).</summary>
+    public const string Avisos = "avisos";
+
+    public static readonly IReadOnlyList<string> Todas = [Pagamentos, Entregas, Recebiveis, Promocoes, Caixa, Assinatura, Avisos];
+
+    /// <summary>The permission that opens each layer.</summary>
+    public static string Permissao(string camada) => camada switch
+    {
+        Pagamentos => FinanceiroPermissions.VerContas,
+        Entregas => ComprasPermissions.VerFornecedores,
+        Recebiveis => CalendarioPermissions.VerRecebiveis,
+        Promocoes => CalendarioPermissions.VerPromocoes,
+        Caixa => CalendarioPermissions.VerCaixa,
+        Assinatura => CalendarioPermissions.VerAssinatura,
+        _ => CalendarioPermissions.Ver,
+    };
 }
 
 /// <summary>
@@ -171,7 +243,7 @@ public sealed record ConsultaDoCalendario(IReadOnlyList<OcorrenciaDoCalendario> 
 /// Events and tasks with recurrence. Occurrences are computed on read inside the requested window; an exception row exists only for an occurrence that was skipped, edited or completed. Who may
 /// call is the route's job (and, for marking a task, the handler's); each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda, GestaoDeContasAPagar contas, GestaoDeCompras compras)
+public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda, GestaoDeContasAPagar contas, GestaoDeCompras compras, GestaoDeContasAReceber receber, GestaoDoCardapio cardapio, GestaoDoCaixa caixa, CentralDeAvisos central)
 {
     /// <summary>The occurrences in [<paramref name="de"/>, <paramref name="ate"/>] (at most <see cref="RegrasDoCalendario.JanelaMaximaEmDias"/> days); null when the window is not valid.</summary>
     public async Task<ConsultaDoCalendario?> ConsultarAsync(IRequestContext request, DateOnly de, DateOnly ate, bool soUnidadeAtiva, Guid? responsavelId, string? tipo, CancellationToken cancellationToken = default)
@@ -200,10 +272,11 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
     }
 
     /// <summary>
-    /// The system layers inside the window, each only when the caller holds the permission of ITS origin (a layer without it is simply absent). <paramref name="camadas"/>: null = all, or a list of
-    /// <see cref="CamadasDoCalendario.Todas"/>; null result when the window or a layer name is not valid. Follows the active unit.
+    /// The system layers inside the window, each only when the caller holds the permission of ITS origin (a layer without it, or turned off by the organization, is simply absent). <paramref name="camadas"/>:
+    /// null = all, or a list of <see cref="CamadasDoCalendario.Todas"/>; null result when the window or a layer name is not valid. Follows the active unit. <paramref name="assinatura"/> is the subscription
+    /// the session already read (the subscription layer is empty without it).
     /// </summary>
-    public async Task<ConsultaDoSistema?> ConsultarSistemaAsync(IRequestContext request, DateOnly de, DateOnly ate, IReadOnlyCollection<string>? camadas, CancellationToken cancellationToken = default)
+    public async Task<ConsultaDoSistema?> ConsultarSistemaAsync(IRequestContext request, DateOnly de, DateOnly ate, IReadOnlyCollection<string>? camadas, AssinaturaDaOrganizacao? assinatura = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (ate < de || ate.DayNumber - de.DayNumber >= RegrasDoCalendario.JanelaMaximaEmDias || (camadas is not null && camadas.Any(c => !CamadasDoCalendario.Todas.Contains(c))))
@@ -213,9 +286,13 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
 
         var org = request.Organization.OrganizationId;
         var unidade = request.Organization.UnitId == Guid.Empty ? (Guid?)null : request.Organization.UnitId;
-        var pedidas = camadas is { Count: > 0 } ? camadas : CamadasDoCalendario.Todas;
+        var chaves = await unitOfWork.ExecuteAsync(request, ct => store.LerChavesAsync(org, ct), cancellationToken);
+        var desligadas = chaves.Where(c => c is { Grupo: GruposDeChave.Camada, Mostrar: false }).Select(c => c.Chave).ToHashSet(StringComparer.Ordinal);
+        var pedidas = (camadas is { Count: > 0 } ? camadas : CamadasDoCalendario.Todas).Where(c => !desligadas.Contains(c)).ToList();
         var itens = new List<ItemDoSistema>();
-        if (pedidas.Contains(CamadasDoCalendario.Pagamentos) && await PodeAsync(request, FinanceiroPermissions.VerContas, cancellationToken))
+        async Task<bool> PodeCamadaAsync(string camada) => pedidas.Contains(camada) && await PodeAsync(request, CamadasDoCalendario.Permissao(camada), cancellationToken);
+
+        if (await PodeCamadaAsync(CamadasDoCalendario.Pagamentos))
         {
             var lista = await contas.ListarAsync(request, new FiltroDeContas(De: de, Ate: ate, Limite: FiltroDeContas.LimiteMaximo, SemCanceladas: true), cancellationToken);
             itens.AddRange(lista.Contas
@@ -231,7 +308,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
                     c.Conta.PagoCentavos)));
         }
 
-        if (pedidas.Contains(CamadasDoCalendario.Entregas) && await PodeAsync(request, ComprasPermissions.VerFornecedores, cancellationToken))
+        if (await PodeCamadaAsync(CamadasDoCalendario.Entregas))
         {
             // The window is in the unit's wall clock; the expected instant is absolute, so ask a day wider on each side and cut by the local date.
             var inicio = new DateTimeOffset(de.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
@@ -248,7 +325,128 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             }
         }
 
+        // The layers below carry no money: the layer permission is the only gate, so it never opens the amounts of the origin module.
+        if (await PodeCamadaAsync(CamadasDoCalendario.Recebiveis))
+        {
+            var lista = await receber.ListarTodasAsync(request, null, null, de, ate, cancellationToken);
+            itens.AddRange(lista.Itens
+                .Where(i => i.Situacao != "cancelada")
+                .Select(i => new ItemDoSistema(CamadasDoCalendario.Recebiveis, "conta-receber", i.Id, i.Descricao, i.VenceEm, null, i.Situacao, null, null)));
+        }
+
+        if (await PodeCamadaAsync(CamadasDoCalendario.Promocoes))
+        {
+            var fuso = await agenda.FusoAsync(org, unidade, clock.UtcNow, cancellationToken);
+            var agora = clock.UtcNow;
+            foreach (var produto in await cardapio.ListarProdutosAsync(request, false, cancellationToken))
+            {
+                if (produto.Promocao is not { } promocao)
+                {
+                    continue;
+                }
+
+                var primeiro = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(promocao.Inicio, fuso).DateTime);
+                var ultimo = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(promocao.Fim, fuso).DateTime);
+                var situacao = agora < promocao.Inicio ? "agendada" : agora <= promocao.Fim ? "vigente" : "encerrada";
+                for (var dia = primeiro > de ? primeiro : de; dia <= ate && dia <= ultimo; dia = dia.AddDays(1))
+                {
+                    itens.Add(new ItemDoSistema(CamadasDoCalendario.Promocoes, "produto", produto.Id, $"Promoção: {produto.Nome}", dia, null, situacao, null, null));
+                }
+            }
+        }
+
+        if (await PodeCamadaAsync(CamadasDoCalendario.Caixa))
+        {
+            var fuso = await agenda.FusoAsync(org, unidade, clock.UtcNow, cancellationToken);
+            var inicio = new DateTimeOffset(de.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
+            var fim = new DateTimeOffset(ate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(2);
+            foreach (var turno in await caixa.HistoricoAsync(request, null, inicio, fim, null, cancellationToken))
+            {
+                AdicionarTurno(itens, turno.Id, "Abertura do caixa", "aberto", turno.AbertoEm, fuso, de, ate);
+                if (turno.FechadoEm is { } fechado)
+                {
+                    AdicionarTurno(itens, turno.Id, "Fechamento do caixa", "fechado", fechado, fuso, de, ate);
+                }
+            }
+        }
+
+        if (await PodeCamadaAsync(CamadasDoCalendario.Assinatura) && assinatura is not null)
+        {
+            var fuso = await agenda.FusoAsync(org, unidade, clock.UtcNow, cancellationToken);
+            var agora = clock.UtcNow;
+            var (instante, titulo) = assinatura.Estado == EstadosDaAssinatura.EmTeste ? (assinatura.TesteFim, "Fim do período de teste") : (assinatura.PeriodoPagoAte, "Vencimento da assinatura");
+            if (instante is { } quando)
+            {
+                var local = TimeZoneInfo.ConvertTime(quando, fuso).DateTime;
+                var dia = DateOnly.FromDateTime(local);
+                if (dia >= de && dia <= ate)
+                {
+                    itens.Add(new ItemDoSistema(CamadasDoCalendario.Assinatura, "assinatura", org, titulo, dia, TimeOnly.FromDateTime(local), quando <= agora ? "vencida" : "em-dia", null, null));
+                }
+            }
+        }
+
+        if (pedidas.Contains(CamadasDoCalendario.Avisos))
+        {
+            var tipos = chaves.Where(c => c is { Grupo: GruposDeChave.Aviso, Mostrar: true }).Select(c => c.Chave).ToList();
+            foreach (var aviso in await central.MarcadoresAsync(request, de, ate, tipos, cancellationToken))
+            {
+                itens.Add(new ItemDoSistema(CamadasDoCalendario.Avisos, "aviso", aviso.Id, aviso.Titulo, aviso.Data!.Value, null, aviso.LidaEm is null ? "nao-lido" : "lido", null, null));
+            }
+        }
+
         return new ConsultaDoSistema([.. itens.OrderBy(i => i.Data).ThenBy(i => i.HoraInicio ?? TimeOnly.MinValue).ThenBy(i => i.Titulo, StringComparer.Ordinal)]);
+    }
+
+    private static void AdicionarTurno(List<ItemDoSistema> itens, Guid turnoId, string titulo, string situacao, DateTimeOffset instante, TimeZoneInfo fuso, DateOnly de, DateOnly ate)
+    {
+        var local = TimeZoneInfo.ConvertTime(instante, fuso).DateTime;
+        var dia = DateOnly.FromDateTime(local);
+        if (dia >= de && dia <= ate)
+        {
+            itens.Add(new ItemDoSistema(CamadasDoCalendario.Caixa, "turno", turnoId, titulo, dia, TimeOnly.FromDateTime(local), situacao, null, null));
+        }
+    }
+
+    /// <summary>The switches of the organization with their current value: every layer (on by default) and every kind of notice (off until marked).</summary>
+    public Task<ConfiguracaoDoCalendario> ConfiguracaoAsync(IRequestContext request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(request, async ct => Montar(await store.LerChavesAsync(request.Organization.OrganizationId, ct)), cancellationToken);
+    }
+
+    private static ConfiguracaoDoCalendario Montar(IReadOnlyList<ChaveDoCalendario> chaves) =>
+        new(
+            [.. CamadasDoCalendario.Todas.Select(c => new ChaveDoCalendario(GruposDeChave.Camada, c, !chaves.Any(k => k is { Grupo: GruposDeChave.Camada, Mostrar: false } && k.Chave == c)))],
+            [.. TiposDoAviso.Catalogo.Select(t => new AvisoConfiguravel(t.Chave, t.Area, chaves.Any(k => k is { Grupo: GruposDeChave.Aviso, Mostrar: true } && k.Chave == t.Chave)))]);
+
+    /// <summary>Turns a layer on or off for the organization; null when the layer is not one of <see cref="CamadasDoCalendario.Todas"/>.</summary>
+    public Task<ConfiguracaoDoCalendario?> DefinirCamadaAsync(IRequestContext request, string? camada, bool mostrar, CancellationToken cancellationToken = default) =>
+        DefinirChaveAsync(request, GruposDeChave.Camada, camada is not null && CamadasDoCalendario.Todas.Contains(camada) ? camada : null, mostrar, CalendarioAuditActions.ConfigurarCamada, cancellationToken);
+
+    /// <summary>Marks (or unmarks) a kind of notice to show on the calendar; null when the kind does not exist.</summary>
+    public Task<ConfiguracaoDoCalendario?> DefinirAvisoAsync(IRequestContext request, string? tipo, bool mostrar, CancellationToken cancellationToken = default) =>
+        DefinirChaveAsync(request, GruposDeChave.Aviso, TiposDoAviso.Existe(tipo) ? tipo : null, mostrar, CalendarioAuditActions.ConfigurarAviso, cancellationToken);
+
+    private Task<ConfiguracaoDoCalendario?> DefinirChaveAsync(IRequestContext request, string grupo, string? chave, bool mostrar, string acao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (chave is null)
+        {
+            return Task.FromResult<ConfiguracaoDoCalendario?>(null);
+        }
+
+        var padrao = grupo == GruposDeChave.Camada;
+        return unitOfWork.ExecuteAsync<ConfiguracaoDoCalendario?>(
+            request,
+            async ct =>
+            {
+                var org = request.Organization.OrganizationId;
+                var antes = await store.GravarChaveAsync(org, grupo, chave, mostrar, request.UserId, clock.UtcNow, ct);
+                await audit.RecordAsync(request, new AuditEntry { Action = acao, ObjectType = "calendario_chave", ObjectId = chave, Before = new JsonObject { ["mostrar"] = antes ?? padrao }, After = new JsonObject { ["mostrar"] = mostrar } }, ct);
+                return Montar(await store.LerChavesAsync(org, ct));
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -280,6 +478,8 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
                 {
                     if (await store.EntregarLembreteAsync(org, o.ItemId, o.DataOriginal, request.UserId, agora, ct))
                     {
+                        // The screen asked before the round: the same single delivery still reaches the center and the e-mail.
+                        await central.PublicarAsync(request.Organization, LembretesEntregues.Pedido(o, request.UserId), ct);
                         entregues.Add(new LembreteDoCalendario(o.ItemId, o.Tipo, o.Titulo, o.Data, o.DataOriginal, o.DiaInteiro, o.HoraInicio, o.LembreteMinutos!.Value));
                     }
                 }

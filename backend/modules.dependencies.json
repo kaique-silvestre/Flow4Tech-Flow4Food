@@ -13,6 +13,6 @@
   "Comandas": ["Cardapio", "Pagamentos", "Clientes", "Estoque"],
   "Equipe": ["Organizacao", "Financeiro", "Comandas", "Pagamentos", "Cardapio"],
   "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque", "Compras", "Financeiro", "Equipe", "Cardapio", "Notificacoes"],
-  "Calendario": ["Organizacao", "Financeiro", "Compras"],
+  "Calendario": ["Organizacao", "Financeiro", "Compras", "Cardapio", "Caixa", "Notificacoes"],
   "Notificacoes": []
 }

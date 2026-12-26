@@ -61,7 +61,7 @@ internal sealed record ItemDoCalendarioDto(
     List<ConfirmacaoDto> Confirmacoes);
 
 /// <summary>
-/// A thing the system shows on the calendar, read only: it is NOT an item of the calendar and no calendar route changes it (<c>Reagendavel</c> is always false). <c>Camada</c>: pagamentos or entregas.
+/// A thing the system shows on the calendar, read only: it is NOT an item of the calendar and no calendar route changes it (<c>Reagendavel</c> is always false). <c>Camada</c>: pagamentos, entregas, recebiveis, promocoes, caixa, assinatura or avisos.
 /// <c>Origem</c> (conta-pagar or compra) and <c>OrigemId</c> name where to go to change it. <c>Situacao</c> is the origin's word; money only on pagamentos.
 /// </summary>
 internal sealed record ItemDoSistemaDto(string Camada, string Origem, Guid OrigemId, string Titulo, DateOnly Data, string? HoraInicio, string Situacao, long? ValorCentavos, long? PagoCentavos, bool Reagendavel);
@@ -97,6 +97,16 @@ internal sealed record ConcluirTarefaRequest(DateOnly? Data = null, bool Conclui
 
 internal sealed record CalendarioErro(string Codigo);
 
+/// <summary>A layer of the calendar and whether the organization shows it (on unless turned off).</summary>
+internal sealed record CamadaConfiguradaDto(string Camada, bool Mostrar);
+
+/// <summary>A kind of notice and whether it shows on the calendar as a marker (off until marked). <c>Area</c> groups the kinds on the screen.</summary>
+internal sealed record AvisoConfiguradoDto(string Tipo, string Area, bool Mostrar);
+
+internal sealed record ConfiguracaoDoCalendarioDto(List<CamadaConfiguradaDto> Camadas, List<AvisoConfiguradoDto> Avisos);
+
+internal sealed record DefinirMostrarRequest(bool Mostrar);
+
 /// <summary>Whether the caller has a live iCal address (the address itself is never shown again).</summary>
 internal sealed record AssinaturaIcalDto(bool Existe, DateTimeOffset? CriadaEm);
 
@@ -125,17 +135,48 @@ internal static class CalendarioEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-        // Camadas: a comma list of pagamentos, entregas (blank = all). A layer the caller may not see is simply absent (never a 403 for the whole answer).
+        // Camadas: a comma list of pagamentos, entregas, recebiveis, promocoes, caixa, assinatura, avisos (blank = all). A layer the caller may not see is simply absent (never a 403 for the whole answer).
         app.MapGet("/calendario/sistema", async (DateOnly de, DateOnly ate, string? camadas, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
             {
                 var lista = string.IsNullOrWhiteSpace(camadas) ? null : camadas.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var consulta = await calendario.ConsultarSistemaAsync(request, de, ate, lista, cancellationToken);
+                var consulta = await calendario.ConsultarSistemaAsync(request, de, ate, lista, request.Session.Assinatura, cancellationToken);
                 return consulta is null ? Erro("janela-invalida", StatusCodes.Status400BadRequest) : Results.Ok(consulta.Itens.Select(Dto).ToList());
             })
             .WithName("listCalendarioDoSistema")
             .RequireSession()
             .RequirePermission(CalendarioPermissions.Ver)
             .Produces<List<ItemDoSistemaDto>>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/calendario/configuracao", async (RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+                Results.Ok(Dto(await calendario.ConfiguracaoAsync(request, cancellationToken))))
+            .WithName("obterConfiguracaoDoCalendario")
+            .RequireSession()
+            .RequirePermission(CalendarioPermissions.Ver)
+            .Produces<ConfiguracaoDoCalendarioDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapPut("/calendario/configuracao/camadas/{camada}", async (string camada, DefinirMostrarRequest body, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+                await calendario.DefinirCamadaAsync(request, camada, body.Mostrar, cancellationToken) is { } c ? Results.Ok(Dto(c)) : Erro("camada-invalida", StatusCodes.Status400BadRequest))
+            .WithName("definirCamadaDoCalendario")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CalendarioPermissions.ConfigurarCamadas)
+            .Produces<ConfiguracaoDoCalendarioDto>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapPut("/calendario/configuracao/avisos/{tipo}", async (string tipo, DefinirMostrarRequest body, RequestContextAccessor request, GestaoDoCalendario calendario, CancellationToken cancellationToken) =>
+                await calendario.DefinirAvisoAsync(request, tipo, body.Mostrar, cancellationToken) is { } c ? Results.Ok(Dto(c)) : Erro("aviso-invalido", StatusCodes.Status400BadRequest))
+            .WithName("definirAvisoNoCalendario")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(CalendarioPermissions.ConfigurarNotificacoes)
+            .Produces<ConfiguracaoDoCalendarioDto>()
             .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
@@ -341,6 +382,9 @@ internal static class CalendarioEndpoints
         new(o.ItemId, o.Tipo, o.Titulo, o.Descricao, o.Data, o.DiaInteiro, Texto(o.HoraInicio), Texto(o.HoraFim), o.Cor, o.UnidadeId, [.. o.Responsaveis], o.Recorrente, o.DataOriginal, o.Editada, o.Concluida, o.Atrasada, o.LembreteMinutos, o.Visibilidade, o.CriadoPor, o.PedeConfirmacao, Confirmacoes(o.Confirmacoes));
 
     private static List<ConfirmacaoDto> Confirmacoes(IReadOnlyList<ConfirmacaoDoResponsavel>? lista) => [.. (lista ?? []).Select(c => new ConfirmacaoDto(c.UsuarioId, c.Estado))];
+
+    private static ConfiguracaoDoCalendarioDto Dto(ConfiguracaoDoCalendario c) =>
+        new([.. c.Camadas.Select(k => new CamadaConfiguradaDto(k.Chave, k.Mostrar))], [.. c.Avisos.Select(a => new AvisoConfiguradoDto(a.Chave, a.Area, a.Mostrar))]);
 
     private static ItemDoSistemaDto Dto(ItemDoSistema i) =>
         new(i.Camada, i.Origem, i.OrigemId, i.Titulo, i.Data, Texto(i.HoraInicio), i.Situacao, i.ValorCentavos, i.PagoCentavos, false);

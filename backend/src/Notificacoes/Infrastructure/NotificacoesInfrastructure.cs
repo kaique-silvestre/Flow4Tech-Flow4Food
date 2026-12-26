@@ -37,6 +37,8 @@ internal sealed class LinhaDeAviso
     public DateTimeOffset? LidaEm { get; set; }
 
     public DateTimeOffset? ResolvidaEm { get; set; }
+
+    public DateOnly? Data { get; set; }
 }
 
 internal sealed class LinhaDeContadores
@@ -62,8 +64,8 @@ public sealed class PostgresAvisoStore : IAvisoStore
         await using var context = Contexto(organizationId);
         return await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO avisos (id, organizacao_id, usuario_id, unidade_id, tipo, area, gravidade, natureza, chave, titulo, texto, link, criado_em)
-            VALUES ({aviso.Id}, {organizationId}, {aviso.UsuarioId}, {aviso.UnidadeId}, {aviso.Tipo}, {aviso.Area}, {aviso.Gravidade}, {aviso.Natureza}, {aviso.Chave}, {aviso.Titulo}, {aviso.Texto}, {aviso.Link}, {aviso.CriadoEm})
+            INSERT INTO avisos (id, organizacao_id, usuario_id, unidade_id, tipo, area, gravidade, natureza, chave, titulo, texto, link, criado_em, data_marcador)
+            VALUES ({aviso.Id}, {organizationId}, {aviso.UsuarioId}, {aviso.UnidadeId}, {aviso.Tipo}, {aviso.Area}, {aviso.Gravidade}, {aviso.Natureza}, {aviso.Chave}, {aviso.Titulo}, {aviso.Texto}, {aviso.Link}, {aviso.CriadoEm}, {aviso.Data})
             ON CONFLICT (organizacao_id, usuario_id, chave) DO NOTHING
             """,
             cancellationToken) > 0;
@@ -85,13 +87,29 @@ public sealed class PostgresAvisoStore : IAvisoStore
         var linhas = await context.Database.SqlQuery<LinhaDeAviso>(
             $"""
             SELECT id AS "Id", usuario_id AS "UsuarioId", unidade_id AS "UnidadeId", tipo AS "Tipo", area AS "Area", gravidade AS "Gravidade", natureza AS "Natureza", chave AS "Chave",
-                   titulo AS "Titulo", texto AS "Texto", link AS "Link", criado_em AS "CriadoEm", lida_em AS "LidaEm", resolvida_em AS "ResolvidaEm"
+                   titulo AS "Titulo", texto AS "Texto", link AS "Link", criado_em AS "CriadoEm", lida_em AS "LidaEm", resolvida_em AS "ResolvidaEm", data_marcador AS "Data"
               FROM avisos
              WHERE usuario_id = {usuarioId} AND ({natureza}::text IS NULL OR natureza = {natureza})
              ORDER BY (resolvida_em IS NOT NULL), criado_em DESC, id DESC
              LIMIT {limite}
             """).ToListAsync(cancellationToken);
-        return [.. linhas.Select(l => new Aviso(l.Id, l.UsuarioId, l.UnidadeId, l.Tipo, l.Area, l.Gravidade, l.Natureza, l.Chave, l.Titulo, l.Texto, l.Link, l.CriadoEm, l.LidaEm, l.ResolvidaEm))];
+        return [.. linhas.Select(l => new Aviso(l.Id, l.UsuarioId, l.UnidadeId, l.Tipo, l.Area, l.Gravidade, l.Natureza, l.Chave, l.Titulo, l.Texto, l.Link, l.CriadoEm, l.LidaEm, l.ResolvidaEm, l.Data))];
+    }
+
+    public async Task<IReadOnlyList<Aviso>> MarcadoresAsync(Guid organizationId, Guid usuarioId, DateOnly de, DateOnly ate, IReadOnlyCollection<string> tipos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tipos);
+        var lista = tipos.ToArray();
+        await using var context = Contexto(organizationId);
+        var linhas = await context.Database.SqlQuery<LinhaDeAviso>(
+            $"""
+            SELECT id AS "Id", usuario_id AS "UsuarioId", unidade_id AS "UnidadeId", tipo AS "Tipo", area AS "Area", gravidade AS "Gravidade", natureza AS "Natureza", chave AS "Chave",
+                   titulo AS "Titulo", texto AS "Texto", link AS "Link", criado_em AS "CriadoEm", lida_em AS "LidaEm", resolvida_em AS "ResolvidaEm", data_marcador AS "Data"
+              FROM avisos
+             WHERE usuario_id = {usuarioId} AND data_marcador BETWEEN {de} AND {ate} AND tipo = ANY({lista})
+             ORDER BY data_marcador, criado_em, id
+            """).ToListAsync(cancellationToken);
+        return [.. linhas.Select(l => new Aviso(l.Id, l.UsuarioId, l.UnidadeId, l.Tipo, l.Area, l.Gravidade, l.Natureza, l.Chave, l.Titulo, l.Texto, l.Link, l.CriadoEm, l.LidaEm, l.ResolvidaEm, l.Data))];
     }
 
     public async Task<ContadoresDeAvisos> ContarAsync(Guid organizationId, Guid usuarioId, CancellationToken cancellationToken)

@@ -14234,6 +14234,147 @@
         "x-permission": "calendario:ver"
       }
     },
+    "/calendario/configuracao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "obterConfiguracaoDoCalendario",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:ver"
+      }
+    },
+    "/calendario/configuracao/camadas/{camada}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirCamadaDoCalendario",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirMostrarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:configurar-camadas"
+      }
+    },
+    "/calendario/configuracao/avisos/{tipo}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirAvisoNoCalendario",
+        "parameters": [
+          {
+            "name": "tipo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirMostrarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDoCalendarioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "calendario:configurar-notificacoes"
+      }
+    },
     "/calendario/lembretes/receber": {
       "post": {
         "tags": [
@@ -24802,6 +24943,25 @@
           }
         }
       },
+      "AvisoConfiguradoDto": {
+        "required": [
+          "tipo",
+          "area",
+          "mostrar"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "mostrar": {
+            "type": "boolean"
+          }
+        }
+      },
       "AvisoDeEstoqueDto": {
         "required": [
           "insumoId",
@@ -25373,6 +25533,21 @@
         "properties": {
           "codigo": {
             "type": "string"
+          }
+        }
+      },
+      "CamadaConfiguradaDto": {
+        "required": [
+          "camada",
+          "mostrar"
+        ],
+        "type": "object",
+        "properties": {
+          "camada": {
+            "type": "string"
+          },
+          "mostrar": {
+            "type": "boolean"
           }
         }
       },
@@ -27876,6 +28051,27 @@
           "atualizadoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ConfiguracaoDoCalendarioDto": {
+        "required": [
+          "camadas",
+          "avisos"
+        ],
+        "type": "object",
+        "properties": {
+          "camadas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CamadaConfiguradaDto"
+            }
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvisoConfiguradoDto"
+            }
           }
         }
       },
@@ -31005,6 +31201,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DefinirMostrarRequest": {
+        "required": [
+          "mostrar"
+        ],
+        "type": "object",
+        "properties": {
+          "mostrar": {
+            "type": "boolean"
           }
         }
       },

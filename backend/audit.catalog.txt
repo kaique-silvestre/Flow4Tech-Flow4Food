@@ -44,6 +44,8 @@ caixa:sangria
 caixa:suprimento
 calendario:alterar
 calendario:concluir-tarefa
+calendario:configurar-aviso
+calendario:configurar-camada
 calendario:confirmar-presenca
 calendario:criar
 calendario:excluir

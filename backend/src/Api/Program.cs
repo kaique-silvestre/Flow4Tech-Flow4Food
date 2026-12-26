@@ -169,6 +169,13 @@ builder.Services.AddAvisosDeVencimento(provider =>
 builder.Services.AddSingleton<IDecisaoDePagamento, DecisaoDePagamentoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeTransferencia, DecisaoDeTransferenciaDoOperador>();
 builder.Services.AddCalendario();
+// Reminders pushed to the center and e-mail (F4-0311): the round runs every Flow4Tech:Calendario:LembretesSegundos seconds (default 300; 0 turns it off).
+builder.Services.AddLembretesDoCalendario(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var seconds = configuration.GetValue("Flow4Tech:Calendario:LembretesSegundos", 300);
+    return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+});
 builder.Services.AddSingleton<IPermissaoDoCalendario, PermissaoDoOperador>();
 builder.Services.AddSingleton<IDecisaoDeAjusteDeComissao, DecisaoDeAjusteDeComissaoDoOperador>();
 builder.Services.AddSingleton<IPermissaoDeCompras, PermissaoDoOperador>();
