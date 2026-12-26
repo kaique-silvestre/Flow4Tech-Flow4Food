@@ -194,7 +194,6 @@ public sealed class GestaoDoRecebimento(
             return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.Negado);
         }
 
-        var org = request.Organization;
         var comanda = await AcharVisivelAsync(request, comandaId, ct);
         if (comanda is null)
         {
@@ -206,6 +205,15 @@ public sealed class GestaoDoRecebimento(
             return gravados;
         }
 
+        // A concurrent repeat of THESE payment ids can commit at any point after the check above and be the very reason of a refusal (it settled the balance, or the part): the repeat gets the stored result.
+        var novo = await ReceberNovoAsync(request, comanda, versao, linhas, ct);
+        return novo.Resultado == ResultadoDoRecebimento.Ok ? novo : await GravadosAsync(request, comandaId, linhas, ct) ?? novo;
+    }
+
+    /// <summary>The receipt of lines not stored yet. Every refusal returned here comes before anything is written.</summary>
+    private async Task<ResultadoDoRecebimentoComConta> ReceberNovoAsync(IRequestContext request, Comanda comanda, int versao, IReadOnlyList<LinhaDoRecebimento> linhas, CancellationToken ct)
+    {
+        var org = request.Organization;
         if (comanda.Estado != EstadoDaComanda.Aberta)
         {
             return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.ComandaNaoAberta);
@@ -242,14 +250,14 @@ public sealed class GestaoDoRecebimento(
             });
         }
 
-        if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+        if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comanda.Id, versao, ct))
         {
-            // Lost the race on the row lock (or the caller is stale). A concurrent repeat of THESE payment ids is not a conflict: it gets the stored result.
-            return await GravadosAsync(request, comandaId, linhas, ct) ?? await FalhaDeVersaoAsync(org, comandaId, ct);
+            // Lost the race on the row lock (or the caller is stale).
+            return await FalhaDeVersaoAsync(org, comanda.Id, ct);
         }
 
         var novaVersao = versao + 1;
-        var registrados = await pagamentos.RegistrarAsync(request, comandaId, contexto.TurnoId, conta.SaldoCentavos, novaVersao, plano.Linhas, ct);
+        var registrados = await pagamentos.RegistrarAsync(request, comanda.Id, contexto.TurnoId, conta.SaldoCentavos, novaVersao, plano.Linhas, ct);
         var depois = RegrasDeComanda.Conta(conta.ConsumoCentavos, conta.TaxaServicoPercentual, conta.TaxaServicoRemovida, conta.PagoCentavos + plano.Linhas.Sum(l => l.AplicadoCentavos), conta.DescontoCentavos);
         return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.Ok, Conta: depois, Versao: novaVersao, Estado: comanda.Estado, Pagamentos: registrados);
     }
