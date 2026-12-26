@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Flow4Tech.Financeiro.Application;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Infrastructure.Outbox;
+using Flow4Tech.Pagamentos.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +113,21 @@ internal sealed class RodadaDeVencimentos(Func<AvisosDeVencimento> avisos, ITech
     }
 }
 
+/// <summary>A credit settlement resolves the overdue-credit Action of the customer's sales that are no longer open.</summary>
+internal sealed class AvisoDoFiadoQuitado(AvisosDeVencimento avisos) : IOutboxConsumer
+{
+    public string Name => "financeiro.aviso-do-fiado-quitado";
+
+    public string EventType => FiadoQuitado.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<FiadoQuitado>(message.Payload)!;
+        return avisos.FiadoQuitadoAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento.ClienteId, cancellationToken);
+    }
+}
+
 public static class AvisosDeVencimentoServiceCollectionExtensions
 {
     /// <summary>The due-date notices of the center. The round runs every <paramref name="intervalo"/> (null = off; the host reads <c>Flow4Tech:Financeiro:VencimentosSegundos</c>).</summary>
@@ -120,6 +138,7 @@ public static class AvisosDeVencimentoServiceCollectionExtensions
         services.AddSingleton<IVencimentosStore, PostgresVencimentosStore>();
         services.AddSingleton<IUnidadesDosVencimentos, UnidadesDosVencimentos>();
         services.AddSingleton<AvisosDeVencimento>();
+        services.AddSingleton<IOutboxConsumer, AvisoDoFiadoQuitado>();
         services.AddHostedService(provider => new RodadaDeVencimentos(provider.GetRequiredService<AvisosDeVencimento>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider)));
         return services;
     }

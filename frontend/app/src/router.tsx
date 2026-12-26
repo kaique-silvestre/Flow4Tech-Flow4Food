@@ -277,6 +277,10 @@ const financeiroRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/financeiro",
   staticData: { titulo: "Financeiro", grupo: "Gestão" },
+  validateSearch: ({ aba, pacote }: Record<string, unknown>): { aba?: "receber"; pacote?: string } => ({
+    ...(aba === "receber" ? { aba } : {}),
+    ...(typeof pacote === "string" ? { pacote } : {}),
+  }),
   component: lazyRouteComponent(() => import("./features/financeiro/FinanceiroPage"), "FinanceiroPage"),
 });
 

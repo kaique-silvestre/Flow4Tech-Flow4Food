@@ -81,6 +81,15 @@ public sealed class PostgresAvisoStore : IAvisoStore
             cancellationToken);
     }
 
+    public async Task<int> ResolverAusentesAsync(Guid organizationId, Guid unidadeId, string tipo, IReadOnlyCollection<string> chavesDePe, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        var chaves = chavesDePe.ToArray();
+        return await context.Database.ExecuteSqlAsync(
+            $"UPDATE avisos SET resolvida_em = {now} WHERE natureza = 'acao' AND resolvida_em IS NULL AND tipo = {tipo} AND unidade_id = {unidadeId} AND chave <> ALL({chaves})",
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Aviso>> ListarAsync(Guid organizationId, Guid usuarioId, string? natureza, int limite, CancellationToken cancellationToken)
     {
         await using var context = Contexto(organizationId);

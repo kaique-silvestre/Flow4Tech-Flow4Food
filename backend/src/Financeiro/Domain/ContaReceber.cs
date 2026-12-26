@@ -25,7 +25,8 @@ public sealed record ContaReceber(
     string? Descricao = null,
     Guid? CategoriaId = null,
     long RecebidoCentavos = 0,
-    string? CanceladaMotivo = null);
+    string? CanceladaMotivo = null,
+    Guid? CriadaPor = null);
 
 /// <summary>The receivables of one operator due the same day: what the machine statement shows as one deposit.</summary>
 public sealed record RepasseAgrupado(string Operadora, DateOnly PrevistoEm, int Quantidade, long BrutoCentavos, long TaxaCentavos, long LiquidoCentavos);
