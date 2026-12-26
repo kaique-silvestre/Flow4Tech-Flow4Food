@@ -215,9 +215,17 @@ test("the waiter sees the badge of the comanda follow the kitchen without reload
 
   const cozinha = await entrar(browser, "dono@bar-a.test");
   await cozinha.goto("/gestao/cozinha");
+  // The phone shows one step at a time.
+  const abrir = async (aba: string) => {
+    if (test.info().project.name.startsWith("phone")) {
+      await cozinha.getByRole("tab", { name: aba }).click();
+    }
+  };
   await cozinha.getByRole("button", { name: new RegExp(`^Começar: .*${nome}`) }).click();
+  await abrir("Em preparo");
   await cozinha.getByRole("button", { name: new RegExp(`^Marcar pronto: .*${nome}`) }).click();
   await expect(linha.getByText("Pronto")).toBeVisible();
+  await abrir("Prontos");
   await cozinha.getByRole("button", { name: new RegExp(`^Entregue: .*${nome}`) }).click();
   await expect(linha.getByText("Entregue")).toBeVisible();
 });
