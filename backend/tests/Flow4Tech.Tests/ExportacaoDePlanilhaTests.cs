@@ -28,10 +28,13 @@ public sealed class ExportacaoDePlanilhaTests
     {
         var tabela = new TabelaExportavel(["Coluna"], [[texto]]);
         var linhas = new LeitorDePlanilha().Ler(FormatoDePlanilha.Xlsx, EscritorDePlanilha.Xlsx(tabela));
-        var csv = Encoding.UTF8.GetString(EscritorDePlanilha.Csv(tabela));
+
+        // The only cell of the CSV is what follows the header; its first character comes after the opening quote, if any. A ";=" inside a quoted cell starts no cell.
+        var celula = Encoding.UTF8.GetString(EscritorDePlanilha.Csv(tabela))["\uFEFFColuna\r\n".Length..];
+        celula = celula.StartsWith('"') ? celula[1..] : celula;
         return linhas.Erro == ErroDeLeitura.Nenhum
             && linhas.Linhas.SelectMany(l => l.Celulas).All(c => c.Length == 0 || c[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'))
-            && !csv.Contains(";=", StringComparison.Ordinal);
+            && (celula == "\r\n" || celula[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'));
     }
 
     [Fact]
