@@ -108,7 +108,7 @@ const respostas: Record<string, unknown> = {
 // "unidades" is read by the frame of the app: left to the proxy, the fake token would be refused by a real API and end the session.
 // F4-0295: "funcionalidades", "assinatura" and "comunicados" are read by the frame since S-09; a 404 hides nothing and shows no banner.
 const rotasDaApi =
-  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos|contas|clientes|relatorios|financeiro|equipe|calendario|funcionalidades|assinatura|comunicados)(\/|$)/;
+  /^\/(login|refresh|logout|sessao|unidades|caixa|cardapio|comandas|estoque|mesas|configuracoes|pagamentos|contas|clientes|relatorios|financeiro|equipe|calendario|funcionalidades|assinatura|comunicados|dados)(\/|$)/;
 
 export async function simularApi(page: Page) {
   await page.route(

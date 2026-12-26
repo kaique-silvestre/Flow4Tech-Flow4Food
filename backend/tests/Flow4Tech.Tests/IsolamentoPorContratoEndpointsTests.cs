@@ -166,6 +166,16 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
             await gerador.GerarAsync(new Flow4Tech.Kernel.OrganizationContext(inquilino.Id, inquilino.Unit), ontem);
         }
 
+        // An archived month of each organization, a different one, as the archiving routine registers it (no route does): the list of B answers something and A has a month of its own to ask back.
+        foreach (var (inquilino, mes) in new[] { (a, "2020-01-01"), (b, "2019-12-01") })
+        {
+            await using var tx = await new Flow4Tech.Infrastructure.Data.TenantDatabase(fonteDoDono).BeginAsync(new Flow4Tech.Kernel.OrganizationContext(inquilino.Id, inquilino.Unit));
+            await using var arquivado = new NpgsqlCommand($"INSERT INTO arquivamentos (organizacao_id, categoria, mes, estado, arquivos, exportado_em, apagado_em) VALUES (@o, 'vendas', '{mes}', 'apagado', '[]'::jsonb, now(), now())", tx.Connection, tx.Transaction);
+            _ = arquivado.Parameters.AddWithValue("o", inquilino.Id);
+            _ = await arquivado.ExecuteNonQueryAsync();
+            await tx.CommitAsync();
+        }
+
         var (negarIds, negarTextos) = await NegarAsync(b, a, sementesB);
         var textosPorRotaDeB = semeadorB.TextosPorRota;
         var textosPorRotaDeA = semeadorA.TextosPorRota;

@@ -10,10 +10,12 @@ const TIPOS: Record<string, string> = {
   comunicado: "Comunicado",
   config: "Configuração",
   exportacao: "Exportação",
+  arquivo: "Arquivo",
   impersonacao: "Impersonação",
 };
 
 const ACOES: Record<string, string> = {
+  "arquivo:restauracao-pedir": "Pediu a restauração de um mês arquivado",
   "administrador:entrar": "Entrou na Control Tower",
   "administrador:login-falhar": "Tentativa de entrada recusada",
   "administrador:sair": "Saiu da Control Tower",

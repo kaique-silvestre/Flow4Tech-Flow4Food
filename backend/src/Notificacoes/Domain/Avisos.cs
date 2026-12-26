@@ -47,6 +47,8 @@ public static class TiposDeAviso
 
     public const string ArquivamentoProximo = "arquivamento-proximo";
 
+    public const string RestauracaoPronta = "restauracao-de-arquivo-pronta";
+
     public const string LembreteDoCalendario = "calendario-lembrete";
 
     public const string PacoteDoContadorPronto = "pacote-contador-pronto";
@@ -65,6 +67,7 @@ public static class TiposDeAviso
         new(ImportacaoConcluida, "importacao", GravidadeDoAviso.Info, "importacao:executar", false, "Sua importação terminou"),
         new(PacoteDoContadorPronto, "financeiro", GravidadeDoAviso.Info, "financeiro:exportar", false, "O pacote do contador está pronto"),
         new(ArquivamentoProximo, "dados", GravidadeDoAviso.Atencao, "notificacao:destinatarios-definir", true, "Um mês de dados será arquivado em breve"),
+        new(RestauracaoPronta, "dados", GravidadeDoAviso.Info, "dados:restaurar-arquivo", true, "Um mês arquivado foi restaurado"),
         new(LembreteDoCalendario, "calendario", GravidadeDoAviso.Info, "calendario:ver", false, "Você tem um lembrete no calendário"),
     ];
 

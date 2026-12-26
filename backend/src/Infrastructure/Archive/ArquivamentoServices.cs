@@ -32,7 +32,10 @@ public sealed class RodadaDeArquivamento(ArquivamentoMensal arquivamento, SalesU
 
                 for (var mes = primeiro; mes <= limite; mes = mes.AddMonths(1))
                 {
-                    _ = await arquivamento.ArquivarMesAsync(organizacao, mes, cancellationToken);
+                    if (await arquivamento.ArquivarMesAsync(organizacao, mes, cancellationToken) == ResultadoDoArquivamento.EsquemaMudou)
+                    {
+                        log.Write(LogSeverity.Warning, "arquivamento.esquema-mudou", new Dictionary<string, object?>(StringComparer.Ordinal) { ["OrganizacaoId"] = organizacao.OrganizationId, ["Mes"] = $"{mes:yyyy-MM}" });
+                    }
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

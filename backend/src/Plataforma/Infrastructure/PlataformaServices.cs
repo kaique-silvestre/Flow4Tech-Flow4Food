@@ -43,6 +43,7 @@ public static class PlataformaServices
         services.AddSingleton<IUsuariosDaOrganizacao, PostgresUsuariosDaOrganizacao>();
         services.AddSingleton<Flow4Tech.Permissoes.Application.PerfisPelaPlataforma>();
         services.AddSingleton<UsuariosDasOrganizacoes>();
+        services.AddSingleton<RestauracoesDasOrganizacoes>();
         services.AddSingleton<ILeituraAgregada, LeituraAgregada>();
         services.AddSingleton<IChavesGlobais, PostgresChavesGlobais>();
         services.AddSingleton<IPoliticasDeImpersonacao, PostgresPoliticasDeImpersonacao>();

@@ -24,13 +24,23 @@ import { ImpersonarSheet } from "../impersonacao/ImpersonarSheet";
 import { mensagemDaRecusa as razaoDaImpersonacao } from "../impersonacao/texto";
 import { PlanoAba } from "../planos/PlanoAba";
 import { AtoSheet } from "./AtoSheet";
-import { criarUnidade, definirLimite, ErroDeApi, editar, encerrar, type Ficha, reativar, suspender } from "./api";
+import {
+  criarUnidade,
+  definirLimite,
+  ErroDeApi,
+  editar,
+  encerrar,
+  type Ficha,
+  pedirRestauracao,
+  reativar,
+  suspender,
+} from "./api";
 import { AssinaturaAba } from "./assinatura/AssinaturaAba";
 import { CHAVE_DAS_ORGANIZACOES, useFicha } from "./consultas";
 import { data, dataHora, haQuanto, iniciais, nomeDaAcao, SITUACOES, usoDoLimite } from "./texto";
 import { UsuariosAba } from "./usuarios/UsuariosAba";
 
-type Ato = "editar" | "suspender" | "reativar" | "encerrar" | "unidade" | "limite" | undefined;
+type Ato = "editar" | "suspender" | "reativar" | "encerrar" | "unidade" | "limite" | "restaurar" | undefined;
 
 function NaoEncontrada() {
   return (
@@ -96,6 +106,7 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
   const [nomeDaUnidade, setNomeDaUnidade] = useState("");
   const [limite, setLimite] = useState(resumo.limiteDeUnidades === null ? "" : String(resumo.limiteDeUnidades));
   const [confirmacao, setConfirmacao] = useState("");
+  const [mes, setMes] = useState("");
 
   const concluir = (texto: string) => {
     setAto(undefined);
@@ -229,6 +240,17 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
               </div>
             </dl>
           </SectionCard>
+          {pode("exportacao_dados:cliente") && !encerrada ? (
+            <SectionCard
+              title="Dados arquivados"
+              description="O detalhe antigo de um mês pode voltar para o sistema por 30 dias. O pedido roda em segundo plano, o dono é avisado e o ato fica no histórico."
+              actions={
+                <Button size="sm" variant="secondary" onClick={() => setAto("restaurar")}>
+                  Restaurar mês arquivado
+                </Button>
+              }
+            />
+          ) : null}
         </TabPanel>
         <TabPanel value="unidades">
           <SectionCard
@@ -393,6 +415,29 @@ function Conteudo({ ficha }: { ficha: Ficha }) {
         aoConcluir={() => {
           setNomeDaUnidade("");
           concluir("Unidade criada.");
+        }}
+      />
+      <AtoSheet
+        aberta={ato === "restaurar"}
+        aoFechar={fechar}
+        titulo="Restaurar mês arquivado"
+        confirmar="Pedir restauração"
+        valido={/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)}
+        campos={
+          <TextField
+            label="Mês"
+            type="month"
+            placeholder="AAAA-MM"
+            value={mes}
+            onChange={(e) => setMes(e.target.value)}
+          />
+        }
+        enviar={(motivo) => pedirRestauracao(resumo.id, mes, motivo)}
+        aoConcluir={() => {
+          setMes("");
+          concluir(
+            `Restauração de ${mes.split("-").reverse().join("/")} pedida. Se esse mês já tinha sido pedido ou restaurado, nada muda.`,
+          );
         }}
       />
       <AtoSheet

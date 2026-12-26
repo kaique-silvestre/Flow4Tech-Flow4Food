@@ -50,6 +50,8 @@ public static class TiposDoAviso
 
     public const string ArquivamentoProximo = TiposDeAviso.ArquivamentoProximo;
 
+    public const string RestauracaoPronta = TiposDeAviso.RestauracaoPronta;
+
     public const string LembreteDoCalendario = TiposDeAviso.LembreteDoCalendario;
 
     /// <summary>The kinds as other modules may list them (key and area).</summary>

@@ -134,6 +134,46 @@ describe("organizacoes: ficha", () => {
     expect(screen.getByText(/atraso/)).toBeInTheDocument();
   });
 
+  describe("archived month (F4-0319)", () => {
+    const suporte = { ...perfilSuper, permissoes: [...perfilSuper.permissoes, "exportacao_dados:cliente"] };
+    async function pedir(resposta: Response) {
+      const api = simularApi({
+        ...base(suporte),
+        "GET /control/api/organizacoes/o1": json(ficha()),
+        "POST /control/api/organizacoes/o1/arquivos/restauracoes": resposta,
+      });
+      renderizarControl("/organizacoes/o1");
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Restaurar mês arquivado" }));
+      const janela = await screen.findByRole("dialog");
+      await user.type(within(janela).getByLabelText("Mês"), "2024-01");
+      await user.type(within(janela).getByLabelText("Motivo"), "chamado 12");
+      await user.click(within(janela).getByRole("button", { name: "Pedir restauração" }));
+      return { ...api, janela };
+    }
+
+    it("asks the month with the reason and says it was asked", async () => {
+      const { chamadas } = await pedir(new Response(null, { status: 204 }));
+      expect(await screen.findByText(/Restauração de 01\/2024 pedida/)).toBeInTheDocument();
+      expect(chamadas.find((c) => c.path.endsWith("/restauracoes"))?.body).toEqual({
+        mes: "2024-01",
+        motivo: "chamado 12",
+      });
+    });
+
+    it("keeps the window and says why a month was refused", async () => {
+      const { janela } = await pedir(json({ codigo: "mes-nao-arquivado" }, 409));
+      expect(await within(janela).findByRole("alert")).toHaveTextContent("não está arquivado");
+    });
+
+    it("is absent without the permission", async () => {
+      simularApi({ ...base(), "GET /control/api/organizacoes/o1": json(ficha()) });
+      renderizarControl("/organizacoes/o1");
+      await screen.findByRole("heading", { name: "Cantina do Zé" });
+      expect(screen.queryByRole("button", { name: "Restaurar mês arquivado" })).not.toBeInTheDocument();
+    });
+  });
+
   it("answers not found with the same words for a missing or out-of-scope organization", async () => {
     simularApi({ ...base(), "GET /control/api/organizacoes/o1": new Response(null, { status: 404 }) });
     renderizarControl("/organizacoes/o1");

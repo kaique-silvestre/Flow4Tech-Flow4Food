@@ -30,6 +30,12 @@ public enum ResultadoDoArquivamento
     Apagado,
     SoExportado,
     JaArquivado,
+
+    /// <summary>The month was asked back and waits for the restoration, or was restored and its deadline has not passed: it stays in the database until then (F4-0319).</summary>
+    EmRestauracao,
+
+    /// <summary>A table gained or lost a column since the export: the files no longer describe the whole row, so nothing is deleted.</summary>
+    EsquemaMudou,
 }
 
 /// <summary>One cold file of the month and what it must hold (the register the routine checks again before it deletes).</summary>
@@ -49,6 +55,9 @@ internal sealed class LinhaDoRegistro
     public string Estado { get; set; } = "";
 
     public string Arquivos { get; set; } = "";
+
+    /// <summary>Asked back or restored within the deadline: the archiving must not delete it.</summary>
+    public bool Retido { get; set; }
 }
 
 internal sealed class ResultadoDoLote
@@ -86,7 +95,7 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
     ];
 
     /// <summary>Order of the deletion: children before parents (payments before the parts of a split, items before rounds, rounds before comandas).</summary>
-    private static readonly string[] OrdemDeApagar =
+    internal static readonly string[] OrdemDeApagar =
     [
         "calendario_lembretes", "avisos", "outbox_eventos", "item_consumos", "item_opcoes", "estornos_pagamento", "descontos_comanda", "pagamentos", "divisao_partes", "divisoes", "itens_comanda", "rodadas", "comandas",
     ];
@@ -105,10 +114,15 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
     {
         ArgumentNullException.ThrowIfNull(organizacao);
         mes = new DateOnly(mes.Year, mes.Month, 1);
-        var registro = await unitOfWork.ExecuteAsync(organizacao, ct => LerRegistroAsync(organizacao, mes, ct), cancellationToken);
+        var registro = await unitOfWork.ExecuteAsync(organizacao, ct => LerRegistroAsync(organizacao, mes, clock.UtcNow, ct), cancellationToken);
         if (registro?.Estado == Apagado)
         {
             return ResultadoDoArquivamento.JaArquivado;
+        }
+
+        if (registro is { Retido: true })
+        {
+            return ResultadoDoArquivamento.EmRestauracao;
         }
 
         IReadOnlyList<ArquivoDaTabela> arquivos;
@@ -131,23 +145,36 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
         var lidos = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var arquivo in arquivos)
         {
-            lidos[arquivo.Tabela] = await LerConferidoAsync(organizacao.OrganizationId, arquivo, cancellationToken);
+            lidos[arquivo.Tabela] = await LerConferidoAsync(camada, organizacao.OrganizationId, arquivo, cancellationToken);
         }
 
+        // A row is only deleted when its JSON equals a line of the file, so after a column came or went no row would match and the month would be marked deleted with everything still there.
         // The month is frozen BEFORE the first row goes: a rebuild of the read model can no longer redo it from events that are about to leave.
-        await unitOfWork.ExecuteAsync(organizacao, ct => CongelarAsync(organizacao, mes, ct), cancellationToken);
+        if (!await unitOfWork.ExecuteAsync(organizacao, async ct => await MesmasColunasAsync(organizacao, lidos, ct) && await CongelarAsync(organizacao, mes, ct), cancellationToken))
+        {
+            return ResultadoDoArquivamento.EsquemaMudou;
+        }
+
         foreach (var tabela in OrdemDeApagar.Where(lidos.ContainsKey))
         {
             foreach (var lote in lidos[tabela].Chunk(Lote))
             {
-                await unitOfWork.ExecuteAsync(organizacao, ct => ApagarLoteAsync(organizacao, mes, tabela, lote, ct), cancellationToken);
+                if (!await unitOfWork.ExecuteAsync(organizacao, ct => ApagarLoteAsync(organizacao, mes, tabela, lote, ct), cancellationToken))
+                {
+                    return ResultadoDoArquivamento.EmRestauracao;
+                }
             }
         }
 
-        await unitOfWork.ExecuteAsync(
+        var apagado = await unitOfWork.ExecuteAsync(
             organizacao,
             async ct =>
             {
+                if (await RetidoSobTravaAsync(organizacao, mes, ct))
+                {
+                    return false;
+                }
+
                 await using var context = Contexto(organizacao);
                 var agora = clock.UtcNow;
                 _ = await context.Database.ExecuteSqlAsync($"UPDATE arquivamentos SET estado = {Apagado}, apagado_em = {agora} WHERE categoria = {Categoria} AND mes = {mes}", ct);
@@ -155,7 +182,7 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
                 return true;
             },
             cancellationToken);
-        return ResultadoDoArquivamento.Apagado;
+        return apagado ? ResultadoDoArquivamento.Apagado : ResultadoDoArquivamento.EmRestauracao;
     }
 
     /// <summary>The first month that has a comanda, or null (the round starts there).</summary>
@@ -185,12 +212,49 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
             },
         };
 
-    private static ArquivoDbContext Contexto(OrganizationContext organizacao) => new(TenantUnitOfWork.Require(organizacao.OrganizationId));
+    internal static ArquivoDbContext Contexto(OrganizationContext organizacao) => new(TenantUnitOfWork.Require(organizacao.OrganizationId));
 
-    private static async Task<LinhaDoRegistro?> LerRegistroAsync(OrganizationContext organizacao, DateOnly mes, CancellationToken ct)
+    internal static async Task<LinhaDoRegistro?> LerRegistroAsync(OrganizationContext organizacao, DateOnly mes, DateTimeOffset agora, CancellationToken ct)
     {
         await using var context = Contexto(organizacao);
-        return (await context.Database.SqlQuery<LinhaDoRegistro>($"""SELECT estado AS "Estado", arquivos::text AS "Arquivos" FROM arquivamentos WHERE categoria = {Categoria} AND mes = {mes}""").ToListAsync(ct)).SingleOrDefault();
+        return (await context.Database.SqlQuery<LinhaDoRegistro>(
+            $"""
+            SELECT a.estado AS "Estado", a.arquivos::text AS "Arquivos",
+                   EXISTS (SELECT 1 FROM restauracoes_arquivo r WHERE r.categoria = a.categoria AND r.mes = a.mes AND (r.estado = 'pedida' OR (r.estado = 'restaurada' AND r.expira_em > {agora}))) AS "Retido"
+            FROM arquivamentos a WHERE a.categoria = {Categoria} AND a.mes = {mes}
+            """).ToListAsync(ct)).SingleOrDefault();
+    }
+
+    /// <summary>Locks the register of the month until the end of the unit of work: the restoration and each batch of the deletion exclude each other through it.</summary>
+    internal static async Task TravarRegistroAsync(OrganizationContext organizacao, DateOnly mes, CancellationToken ct)
+    {
+        await using var context = Contexto(organizacao);
+        _ = await context.Database.SqlQuery<string>($"SELECT estado FROM arquivamentos WHERE categoria = {Categoria} AND mes = {mes} FOR UPDATE").ToListAsync(ct);
+    }
+
+    /// <summary>Under the lock of the register: was the month asked back (or restored) while the deletion was running?</summary>
+    private async Task<bool> RetidoSobTravaAsync(OrganizationContext organizacao, DateOnly mes, CancellationToken ct)
+    {
+        await TravarRegistroAsync(organizacao, mes, ct);
+        return await LerRegistroAsync(organizacao, mes, clock.UtcNow, ct) is { Retido: true };
+    }
+
+    /// <summary>Does every table still have exactly the columns its file has?</summary>
+    private static async Task<bool> MesmasColunasAsync(OrganizationContext organizacao, Dictionary<string, IReadOnlyList<string>> lidos, CancellationToken ct)
+    {
+        await using var context = Contexto(organizacao);
+        foreach (var (tabela, linhas) in lidos)
+        {
+            var nome = $"public.{tabela}";
+            var colunas = await context.Database.SqlQuery<string>($"SELECT attname::text FROM pg_attribute WHERE attrelid = to_regclass({nome}) AND attnum > 0 AND NOT attisdropped").ToListAsync(ct);
+            using var linha = JsonDocument.Parse(linhas[0]);
+            if (!linha.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(colunas))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Steps 2 to 4: the lines of the month (a consistent read of the closed comandas and what hangs from them), the cold files written and read back, then the register.</summary>
@@ -254,7 +318,7 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
         return arquivos;
     }
 
-    private async Task<IReadOnlyList<string>> LerConferidoAsync(Guid organizacaoId, ArquivoDaTabela arquivo, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<string>> LerConferidoAsync(CamadaFria camada, Guid organizacaoId, ArquivoDaTabela arquivo, CancellationToken cancellationToken)
     {
         var linhas = (await camada.LerAsync(organizacaoId, arquivo.Chave, cancellationToken)).ToArray();
         if (linhas.Length != arquivo.Contagem || Hex(linhas) != arquivo.Sha256Puro)
@@ -272,9 +336,14 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
         return true;
     }
 
-    /// <summary>One batch in its own transaction. Deletes only rows whose JSON equals a verified line. Lines that are already gone (a resumed run) count as done; if any identical line is still there afterwards the batch rolls back.</summary>
-    private static async Task<bool> ApagarLoteAsync(OrganizationContext organizacao, DateOnly mes, string tabela, string[] lote, CancellationToken ct)
+    /// <summary>One batch in its own transaction. Deletes only rows whose JSON equals a verified line. Lines that are already gone (a resumed run) count as done; if any identical line is still there afterwards the batch rolls back. False = the month was asked back meanwhile and nothing was deleted.</summary>
+    private async Task<bool> ApagarLoteAsync(OrganizationContext organizacao, DateOnly mes, string tabela, string[] lote, CancellationToken ct)
     {
+        if (await RetidoSobTravaAsync(organizacao, mes, ct))
+        {
+            return false;
+        }
+
         await using var context = Contexto(organizacao);
         var primeiras = lote.Select(l => Primeira(tabela, l)).Distinct().ToArray();
         var resultado = (await context.Database.SqlQuery<ResultadoDoLote>($"""SELECT apagadas AS "Apagadas", restantes AS "Restantes" FROM arquivamento_apagar({tabela}, {mes}, {primeiras}, {lote})""").ToListAsync(ct)).Single();
@@ -284,7 +353,7 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
     }
 
     /// <summary>The first key of a line (the column the delete is indexed by; the same the database functions use).</summary>
-    private static Guid Primeira(string tabela, string linha)
+    internal static Guid Primeira(string tabela, string linha)
     {
         using var doc = JsonDocument.Parse(linha);
         return doc.RootElement.GetProperty(PrimeiraColuna.GetValueOrDefault(tabela, "id")).GetGuid();
