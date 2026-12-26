@@ -59,7 +59,9 @@ public sealed class CargaIntegrationTests(PostgresFixture postgres) : IDisposabl
 
         Assert.True(comandasA > 5 * 10);
         Assert.True(comandasB > 0 && comandasB < comandasA);
-        Assert.Equal(0, await ContarAsync(db, orgA, "SELECT count(*) FROM outbox_eventos WHERE processado_em IS NULL"));
+
+        // Creating the accounts goes through the real services, whose security events the worker of the in-process host may still be delivering: only the history has to be consumed.
+        Assert.Equal(0, await ContarAsync(db, orgA, "SELECT count(*) FROM outbox_eventos WHERE processado_em IS NULL AND tipo NOT LIKE 'seguranca.%'"));
         var repassesA = await ContarAsync(db, orgA, "SELECT count(*) FROM contas_receber");
         var lancamentosA = await ContarAsync(db, orgA, "SELECT count(*) FROM lancamentos_financeiros");
         Assert.True(repassesA > 0);

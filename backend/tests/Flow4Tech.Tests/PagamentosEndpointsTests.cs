@@ -592,7 +592,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.DoesNotContain("comanda:lancar-item", supervisor);
         Assert.Contains("caixa:abrir", dono);
         Assert.Contains("comanda:remover-taxa-servico", dono);
-        // The salão and the management screens (customers, reservations, promotions, store credit, vouchers), the three profile permissions of the users screen, the menu import and the settings entry of the agenda: nothing else is offered.
+        // The salão and the management screens (customers, reservations, promotions, store credit, vouchers), the three profile permissions of the users screen, the menu import, the settings entry of the agenda and the restoration of archived months: nothing else is offered.
         foreach (var tela in new[] { "cliente:ver", "reserva:ver", "promocao:ver", "organizacao:configurar" })
         {
             Assert.Contains(tela, dono);
@@ -605,7 +605,9 @@ public sealed partial class ComandasEndpointsTests
             Assert.DoesNotContain(credito, garcom);
         }
 
-        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|dashboard|conta-pagar|conta-receber|conta-financeira|financeiro|calendario|painel-ao-vivo):|dados:restaurar-arquivo$|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|preco-alterar|ficha-ver|ficha-editar|ficha-importar|custo-ver)$|usuario:redefinir-acesso$)", p));
+        Assert.Contains("dados:restaurar-arquivo", dono);
+        Assert.DoesNotContain("dados:restaurar-arquivo", garcom);
+        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|dashboard|conta-pagar|conta-receber|conta-financeira|financeiro|calendario|painel-ao-vivo):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|preco-alterar|ficha-ver|ficha-editar|ficha-importar|custo-ver)$|usuario:redefinir-acesso$|dados:restaurar-arquivo$)", p));
         Assert.Equal(dono.Order(StringComparer.Ordinal).ToList(), dono);
 
         using var anonymous = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", null);
