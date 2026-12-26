@@ -166,7 +166,7 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
-    public async Task Rebuilding_redoes_the_hot_months_from_the_rebuilt_days_and_leaves_a_frozen_month_alone()
+    public async Task Rebuilding_is_refused_while_a_month_is_frozen_and_otherwise_redoes_the_months_from_the_rebuilt_days()
     {
         await using var api = new Api(_appConnection, "1");
         using var client = api.CreateClient();
@@ -178,17 +178,28 @@ public sealed partial class InsumosEndpointsTests
         var congelado = mesAtual.AddMonths(-1);
         await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "UPDATE relatorio_mes SET congelado = true WHERE mes = @m", ("m", congelado)));
 
-        // No event backs the seeded days, so the rebuild of the daily model empties them: the hot months are rewritten from that (zero), the frozen one is not.
+        // An archived month has no events left to replay (ADR-036): the whole rebuild is refused and nothing changes.
+        using (var recusada = await SendAsync(client, HttpMethod.Post, "/relatorios/reconstruir", t.Dono))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, recusada.StatusCode);
+            Assert.Contains("mes-arquivado", await recusada.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        var intactos = await QueryAsync("SELECT comandas FROM relatorio_mes", rd => rd.GetInt32(0));
+        Assert.Equal(12, intactos.Count);
+        Assert.All(intactos, comandas => Assert.Equal(1, comandas));
+        Assert.Equal(0L, await ResumoContarAsync("auditoria_registros WHERE acao = 'relatorio:reconstruir-mensais'"));
+
+        // No event backs the seeded days, so the rebuild of the daily model empties them and the months, all hot again, are rewritten from that (zero).
+        await AsOwnerAsync(OrgA, UnitA, tx => Exec(tx, "UPDATE relatorio_mes SET congelado = false WHERE mes = @m", ("m", congelado)));
         using (var reconstruir = await SendAsync(client, HttpMethod.Post, "/relatorios/reconstruir", t.Dono))
         {
             Assert.Equal(HttpStatusCode.OK, reconstruir.StatusCode);
         }
 
-        var meses = await QueryAsync("SELECT mes::text, comandas, congelado FROM relatorio_mes ORDER BY mes", rd => (rd.GetString(0), rd.GetInt32(1), rd.GetBoolean(2)));
+        var meses = await QueryAsync("SELECT comandas FROM relatorio_mes", rd => rd.GetInt32(0));
         Assert.Equal(12, meses.Count);
-        Assert.All(meses.Where(m => !m.Item3), m => Assert.Equal(0, m.Item2));
-        var frio = Assert.Single(meses, m => m.Item3);
-        Assert.Equal((AgDia(congelado), 1), (frio.Item1, frio.Item2));
+        Assert.All(meses, comandas => Assert.Equal(0, comandas));
         Assert.Equal(1L, await ResumoContarAsync("auditoria_registros WHERE acao = 'relatorio:reconstruir-mensais'"));
     }
 
