@@ -19,6 +19,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-08 | `.scratch/S-08-piloto-e-virada/` | 2026-12-19 | em andamento | F4-0247..F4-0273, F4-0290..F4-0292, F4-0098 |
 | S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
 | S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | 2026-12-26 | F4-0296..F4-0321 |
+| S-11 | `.scratch/S-11-cozinha/` | 2026-12-24 | em andamento | F4-0322..F4-0334 |
 
 ## Tickets
 
@@ -345,6 +346,19 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0319 | Restauração de mês arquivado e detalhe antigo sob pedido | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0319-restauracao-da-camada-fria.md` | dev-v2 | - | feito |
 | F4-0320 | Cópia fria mensal e imutável da trilha de auditoria | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0320-copia-fria-da-auditoria.md` | dev-v2 | - | feito |
 | F4-0321 | Critério de saída e fechamento da Fase 7 | S-10-financeiro-e-relatorios | `.scratch/S-10-financeiro-e-relatorios/spec.md` | `.scratch/S-10-financeiro-e-relatorios/issues/F4-0321-fechamento-da-fase.md` | dev-v2 | - | feito |
+| F4-0322 | Spec da Fase 9: cozinha e bar (praças, pedido de preparo, impressoras, tela de cozinha, ciclo do item) | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | - | `docs/F4-0322-spec-cozinha` | - | done |
+| F4-0323 | Módulo Cozinha e contrato de leitura dos itens da rodada (prefactor) | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0323-modulo-cozinha-e-contrato-dos-itens.md` | `claude/project-thread-013ij2` | - | done |
+| F4-0324 | Praças, destino do produto e configurações da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0324-pracas-destino-e-configuracoes.md` | - | - | pendente |
+| F4-0325 | Pedido de preparo por evento e fluxo da cozinha | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0325-pedido-de-preparo-por-evento.md` | - | - | pendente |
+| F4-0326 | Ciclo do item e quadro da cozinha na web | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0326-ciclo-do-item-e-quadro-web.md` | - | - | pendente |
+| F4-0327 | Lista por comanda, tela cheia e som de pedido novo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0327-lista-por-comanda-e-tela-cheia.md` | - | - | pendente |
+| F4-0328 | Cozinha e bar no celular | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0328-cozinha-no-celular.md` | - | - | pendente |
+| F4-0329 | Pedido pronto e item recusado avisam o garçom | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0329-avisos-ao-garcom.md` | - | - | pendente |
+| F4-0330 | Selo da etapa e contadores no salão | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0330-selo-e-contadores-no-salao.md` | - | - | pendente |
+| F4-0331 | Impressoras, fila de impressão e estação no navegador | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0331-impressoras-e-estacao.md` | - | - | pendente |
+| F4-0332 | Cancelamento depois de enviado (Ciente) e reenvio à praça | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0332-cancelamento-e-reenvio.md` | - | - | pendente |
+| F4-0333 | Relatório de tempos de preparo | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0333-relatorio-de-tempos-de-preparo.md` | - | - | pendente |
+| F4-0334 | Critério de saída e fechamento da Fase 9 | S-11-cozinha | `.scratch/S-11-cozinha/spec.md` | `.scratch/S-11-cozinha/issues/F4-0334-fechamento-da-fase.md` | - | - | pendente |
 | F4-0335 | Worktrees dos agentes dentro do projeto (`.claude/worktrees/F4-NNNN`); o orquestrador apontava para um script inexistente e criava pastas irmãs | governanca | - | - | `dev-v2` | - | done |
 | F4-0336 | Tela de login redesenhada: mesa servida vista de cima e formulário sem cartão, com ícones nos campos (vale também para troca de senha e escolha de unidade) | governanca | - | - | `claude/project-thread-oouyab` | - | feito |
 | F4-0337 | Checagens do front reprovadas pela S-10 na integração em `dev-v2`: rotas de exportação e importação fora do proxy, token de espaçamento inexistente e exports sem uso | governanca | - | - | `dev-v2` | - | done |
