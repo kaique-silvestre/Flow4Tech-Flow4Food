@@ -17,7 +17,7 @@ A cozinha e o bar precisam de uma fila com o que preparar, por praça, sem valor
 
 ## Consequences
 - As mudanças da fila de uma mesma unidade esperam umas pelas outras; cada uma é curta. O tempo real é medido no teste de carga (F4-0334).
-- A chegada à tela depende do intervalo do despachante do outbox (2 s por padrão, `Flow4Tech:Outbox:IntervaloSegundos`) somado ao do fluxo; a meta de 2 s é conferida no F4-0334.
+- A chegada à tela depende do intervalo do despachante do outbox (`Flow4Tech:Outbox:IntervaloSegundos`) somado ao do fluxo (1 s). A medição do F4-0334 reprovou o padrão antigo de 2 s (p95 de 2,2 s) e o baixou para 1 s; subir esse valor quebra a meta de 2 s da cozinha.
 - Uma troca só de nome ou de garçom não avisa o fluxo; aparece na próxima leitura da fila.
 - As etapas `em-preparo`, `pronto` e `recusado` já existem no banco; quem as muda chega no F4-0326.
 

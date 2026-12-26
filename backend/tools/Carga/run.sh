@@ -4,6 +4,7 @@
 #   run.sh gerar pequeno|completo [AAAA-MM-DD]   volume data (houses, people, history) and its checks
 #   run.sh verificar pequeno|completo [AAAA-MM-DD] [--reconstruir]   the checks again (with --reconstruir: the real rebuild of the read base)
 #   run.sh cenario pico|fechamento|relatorio|importacao [--smoke]    one scenario with samples of backlog, errors and resources
+#   run.sh cozinha [minutos]           a 3 h service of the kitchen (F4-0334) played in that many minutes (default 15); run gerar first
 #   run.sh descer [--volumes]          stop this project (and drop its volume with --volumes)
 set -euo pipefail
 
@@ -87,9 +88,13 @@ case "${1:-}" in
     echo "saida: $saida"
     exit "$falhou"
     ;;
+  cozinha)
+    read -r perfil ate < "$PERFIL_ARQUIVO" || { echo "run gerar first"; exit 2; }
+    "${C[@]}" --profile gerador run --rm -T --build gerador cozinha --perfil "$perfil" --ate "$ate" --api http://api:8080 --minutos "${2:-15}"
+    ;;
   descer)
     "${C[@]}" --profile gerador --profile k6 down ${2:+-v}
     ;;
   *)
-    sed -n 2,9p "${BASH_SOURCE[0]}"; exit 2 ;;
+    sed -n 2,10p "${BASH_SOURCE[0]}"; exit 2 ;;
 esac

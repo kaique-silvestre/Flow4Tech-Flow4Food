@@ -9,8 +9,8 @@ namespace Flow4Tech.Infrastructure.Outbox;
 
 public static class OutboxServices
 {
-    /// <summary>The worker retries once per sweep; at the 2 s default this parks a failing event after about 80 s (F4-0203).</summary>
-    public const int MaxAttempts = 40;
+    /// <summary>The worker retries once per sweep; at the 1 s default this parks a failing event after about 80 s (F4-0203, F4-0334).</summary>
+    public const int MaxAttempts = 80;
 
     /// <summary>
     /// Registers the dispatcher, the sweeper and the worker that runs the sweep inside the host (ADR-003, F4-0216). Needs <c>AddTenantData</c> (application

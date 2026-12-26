@@ -19,7 +19,8 @@ public sealed partial class ComandasEndpointsTests
 {
     private static readonly string[] TabelasDoArquivo =
     [
-        "comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "item_opcoes", "item_consumos", "outbox_eventos", "avisos", "calendario_lembretes",
+        "comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "item_opcoes", "item_consumos",
+        "pedidos_de_preparo", "itens_de_preparo", "transicoes_de_preparo", "reenvios_de_preparo", "trabalhos_de_impressao", "outbox_eventos", "avisos", "calendario_lembretes",
     ];
 
     private static readonly string[] SoJaneiro = ["2026-01"];

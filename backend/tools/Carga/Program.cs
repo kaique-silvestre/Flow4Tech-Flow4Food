@@ -28,6 +28,7 @@ internal static class CargaMain
             {
                 "gerar" => await ExecutarAsync(Configuracao(opcoes, escrever: true)),
                 "verificar" => await ExecutarAsync(Configuracao(opcoes, escrever: false)),
+                "cozinha" => await ServicoDaCozinhaAsync(Configuracao(opcoes, escrever: true), opcoes),
                 "fila" => await FilaDoOutbox.AmostrarAsync(Configuracao(opcoes, escrever: false), int.Parse(opcoes.GetValueOrDefault("intervalo", "5"), CultureInfo.InvariantCulture)),
                 _ => Uso(),
             };
@@ -41,7 +42,7 @@ internal static class CargaMain
 
     private static int Uso()
     {
-        Console.Error.WriteLine("usage: gerar|verificar|fila --perfil pequeno|completo [--ate yyyy-MM-dd] [--semente n] [--reconstruir http://api:8080]");
+        Console.Error.WriteLine("usage: gerar|verificar|fila|cozinha --perfil pequeno|completo [--ate yyyy-MM-dd] [--semente n] [--reconstruir http://api:8080] [--api http://api:8080 --horas 3 --minutos 15]");
         return 2;
     }
 
@@ -72,6 +73,22 @@ internal static class CargaMain
             perfil,
             escrever,
             opcoes.TryGetValue("reconstruir", out var api) && api != "true" ? api : null);
+    }
+
+    /// <summary>The kitchen exit criterion (F4-0334) in the first house of the profile, against a running API. Exit code 1 when a target or a check fails.</summary>
+    private static async Task<int> ServicoDaCozinhaAsync(ConfiguracaoDeCarga configuracao, Dictionary<string, string> opcoes)
+    {
+        var ritmo = new RitmoDoServico(double.Parse(opcoes.GetValueOrDefault("horas", "3"), CultureInfo.InvariantCulture), 300, 0.4, double.Parse(opcoes.GetValueOrDefault("minutos", "15"), CultureInfo.InvariantCulture));
+        await using var banco = BancoDeCarga.Abrir(configuracao.DonoUrl, configuracao.AppUrl);
+        await using var semeador = new SemeadorDaCasa(banco, configuracao.Senha);
+        var casa = await semeador.SemearAsync(configuracao.Perfil, configuracao.Perfil.Organizacoes[0], configuracao.AppUrl);
+        using var http = new HttpClient { BaseAddress = new Uri(opcoes.GetValueOrDefault("api", "http://api:8080")), Timeout = TimeSpan.FromMinutes(10) };
+        using var servico = new ServicoDaCozinha(banco, casa, configuracao.Senha, http, ritmo);
+        var resultado = await servico.RodarAsync(CancellationToken.None);
+        Directory.CreateDirectory(configuracao.Saida);
+        await File.WriteAllTextAsync(Path.Combine(configuracao.Saida, "cozinha.md"), resultado.EmMarkdown());
+        Console.WriteLine(resultado.EmMarkdown());
+        return resultado.Ok ? 0 : 1;
     }
 
     /// <summary>Seeds (when asked), writes the history (when asked) and runs the checks. Refuses a database that is not local before connecting.</summary>

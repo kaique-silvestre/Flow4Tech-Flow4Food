@@ -14,7 +14,25 @@
 
 **Status:** ready-for-agent
 
-- [ ] Medição registrada no ticket com os números
-- [ ] Testes `R12_` verdes
-- [ ] Suíte completa e CI verdes no dev-v2
+- [x] Medição registrada no ticket com os números
+- [x] Testes `R12_` verdes
+- [ ] Suíte completa (local: verde, 3.6 mil testes) e CI verdes no dev-v2
 - [ ] Fatia S-11 fechada em `docs/tickets.md` e na spec
+
+## Medição (2026-12-26)
+Nuvem, 4 CPUs; PostgreSQL 17 em contêiner com 2 CPUs e 2 GB, API presa a 2 CPUs, perfil `pequeno`, varredura do outbox a cada 1 s. As 3 horas (900 itens, 300 por hora, 40% bar) foram tocadas em 9 minutos, 20 vezes mais rápido que o serviço real.
+
+| medida | amostras | p50 ms | p95 ms | p99 ms | máximo ms | meta p95 ms |
+|---|---|---|---|---|---|---|
+| rodada até o pedido na tela da praça | 900 | 896 | 1409 | 1578 | 1903 | 2000 |
+| lançamento do garçom | 450 | 40 | 62 | 445 | 451 | 300 |
+
+- 900 itens lançados e 900 na tela; 688 pedidos esperados e 688 criados; nenhum item sem pedido ou duplicado, com 1.070 eventos reentregues à força.
+- 688 papéis para 688 pedidos, todos confirmados na primeira tentativa e nenhum em duas estações, com 761 quedas de conexão.
+- Nenhum evento falhou de vez.
+
+O que a medição mudou:
+- Com a varredura de 2 s, o p95 no ensaio (75 itens em 1 min) foi de 2.206 ms e reprovou. O padrão passou a 1 s, e o limite de tentativas a 80, para manter os cerca de 80 s antes de estacionar um evento.
+- A primeira rodada completa mostrou p95 de 12 s. A causa era o simulador: a cada queda do fluxo ele esperava os pratos em andamento antes de reconectar. Corrigido nele, sem mudança no sistema.
+
+Não coberto: volume `completo` (12 meses de histórico) e várias casas ao mesmo tempo.

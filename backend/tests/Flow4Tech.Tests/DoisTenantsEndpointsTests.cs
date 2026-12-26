@@ -301,6 +301,104 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         }
     }
 
+    /// <summary>
+    /// F4-0334: the kitchen in each organization over the salão flow (a station, a round, an order started and sent again). Neither sees nor moves the other's orders, by the queue or by naming the other's ids,
+    /// and the tables of the kitchen answer each tenant only its rows (and nothing without a context).
+    /// </summary>
+    [Fact]
+    public async Task R12_The_kitchen_runs_in_each_organization_and_neither_sees_or_moves_the_others_orders()
+    {
+        await using var api = Api();
+        using var client = api.CreateClient();
+        var a = await NewTenantAsync(api);
+        var b = await NewTenantAsync(api);
+        var cozinhaA = await RunCozinhaAsync(client, a);
+        var cozinhaB = await RunCozinhaAsync(client, b);
+
+        foreach (var (intruso, alvo) in new[] { (cozinhaB, cozinhaA), (cozinhaA, cozinhaB) })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{alvo.PedidoId}/pronto", intruso.Token, new { acaoId = Guid.CreateVersion7(), de = "em-preparo" }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{alvo.PedidoId}/reenviar", intruso.Token, new { acaoId = Guid.CreateVersion7() }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/itens/{alvo.ItemId}/recusar", intruso.Token, new { acaoId = Guid.CreateVersion7(), de = "em-preparo", motivo = "problema" }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/itens/{alvo.ItemId}/ciente", intruso.Token));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{alvo.PedidoId}/imprimir", intruso.Token));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Post, $"/cozinha/estacao/trabalhos/{alvo.TrabalhoId}/retirar", intruso.Token, new { estacaoId = Guid.CreateVersion7() }));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(client, HttpMethod.Put, $"/cozinha/impressoras/{alvo.ImpressoraId}", intruso.Token, new { nome = "Tomada", largura = 80, pracaIds = Array.Empty<Guid>(), ativa = false }));
+            using var daPraca = await SendAsync(client, HttpMethod.Get, $"/cozinha/fila?pracaId={alvo.PracaId}", intruso.Token);
+            Assert.Equal(0, (await daPraca.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("pedidos").GetArrayLength());
+            Assert.Equal((intruso.PedidoId, intruso.ItemId), await UnicoPedidoAsync(client, intruso.Token));
+        }
+
+        string[] tabelas = ["pracas", "pracas_da_unidade", "filas_de_preparo", "pedidos_de_preparo", "itens_de_preparo", "transicoes_de_preparo", "reenvios_de_preparo", "produtos_acabou_na_unidade", "impressoras", "impressoras_pracas", "trabalhos_de_impressao"];
+        foreach (var tenant in new[] { a, b })
+        {
+            foreach (var tabela in tabelas)
+            {
+                Assert.Equal((1L, 0L), (await QueryAsync(tenant, $"SELECT count(*), count(*) FILTER (WHERE organizacao_id <> @o) FROM {tabela}", r => (r.GetInt64(0), r.GetInt64(1)), ("o", tenant.Id))).Single());
+            }
+        }
+
+        await using var source = NpgsqlDataSource.Create(_db.AppConnection);
+        var descobertas = await ListTablesAsync();
+        foreach (var tabela in tabelas)
+        {
+            Assert.Contains(tabela, descobertas);
+            await using var command = source.CreateCommand($"SELECT count(*) FROM {tabela}");
+            Assert.True((long)(await command.ExecuteScalarAsync())! == 0, $"{tabela} returned rows without an organization context");
+        }
+    }
+
+    private sealed record CozinhaDaCasa(string Token, Guid PracaId, Guid PedidoId, Guid ItemId, Guid ImpressoraId, Guid TrabalhoId);
+
+    /// <summary>After the salão flow: one station, the queue on, one round that becomes one order, started and sent again, and the product marked as over in the unit.</summary>
+    private async Task<CozinhaDaCasa> RunCozinhaAsync(HttpClient client, Tenant tenant)
+    {
+        var salao = await RunSalaoAsync(client, tenant);
+        using var criada = await SendAsync(client, HttpMethod.Post, "/cozinha/pracas", salao.Token, new { nome = "Cozinha" });
+        Assert.Equal(HttpStatusCode.Created, criada.StatusCode);
+        var praca = (await criada.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        Assert.True((int)await StatusAsync(client, HttpMethod.Put, "/cozinha/pracas-da-unidade", salao.Token, new { pracaIds = new[] { praca }, pracaPadraoId = praca }) < 300);
+        Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(client, HttpMethod.Put, "/configuracoes/cozinha.fila-de-preparo", salao.Token, new { camada = "organizacao", valor = "true" }));
+
+        // On request: the only paper of the house is the one asked for below.
+        Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(client, HttpMethod.Put, "/configuracoes/cozinha.impressao", salao.Token, new { camada = "organizacao", valor = "manual" }));
+        using var impressora = await SendAsync(client, HttpMethod.Post, "/cozinha/impressoras", salao.Token, new { nome = "Quente", largura = 80, pracaIds = new[] { praca }, ativa = true });
+        Assert.Equal(HttpStatusCode.Created, impressora.StatusCode);
+        var impressoraId = (await impressora.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+
+        using var aberta = await SendAsync(client, HttpMethod.Post, "/comandas", salao.Token, new { identificacao = "Na cozinha" });
+        var comanda = (await aberta.Content.ReadFromJsonAsync<ComandaCriadaDto>())!;
+        var rodada = new { rodadaId = Guid.CreateVersion7(), versao = comanda.Versao, itens = new[] { new { produtoId = salao.ProdutoId, quantidade = 1, opcaoIds = new[] { salao.OpcaoId } } } };
+        Assert.Equal(HttpStatusCode.Created, await StatusAsync(client, HttpMethod.Post, $"/comandas/{comanda.Id}/rodadas", salao.Token, rodada));
+
+        var (pedido, item) = await UnicoPedidoAsync(client, salao.Token);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido}/comecar", salao.Token, new { acaoId = Guid.CreateVersion7(), de = "novo" }));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido}/reenviar", salao.Token, new { acaoId = Guid.CreateVersion7() }));
+        Assert.True((int)await StatusAsync(client, HttpMethod.Put, $"/cardapio/produtos/{salao.ProdutoId}/acabou", salao.Token, new { acabou = true }) < 300);
+        Assert.Equal(HttpStatusCode.NoContent, await StatusAsync(client, HttpMethod.Post, $"/cozinha/pedidos/{pedido}/imprimir", salao.Token));
+        var trabalho = (await QueryAsync(tenant, "SELECT id FROM trabalhos_de_impressao", r => r.GetGuid(0))).Single();
+        return new CozinhaDaCasa(salao.Token, praca, pedido, item, impressoraId, trabalho);
+    }
+
+    /// <summary>The only order on the queue of the caller; the outbox worker of the host delivers it in the background.</summary>
+    private static async Task<(Guid Pedido, Guid Item)> UnicoPedidoAsync(HttpClient client, string token)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            using var lida = await SendAsync(client, HttpMethod.Get, "/cozinha/fila", token);
+            var pedidos = (await lida.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("pedidos").EnumerateArray().ToList();
+            if (pedidos.Count > 0)
+            {
+                var pedido = Assert.Single(pedidos);
+                return (pedido.GetProperty("id").GetGuid(), Assert.Single(pedido.GetProperty("itens").EnumerateArray()).GetProperty("id").GetGuid());
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("the round never reached the kitchen");
+    }
+
     private sealed record Credito(string Token, Guid ClienteId, Guid VoucherId, Guid ComandaId, int Versao, Guid Dinheiro, Guid Fiado, Guid Vale);
 
     /// <summary>After the salão flow: a new shift, the two methods on, a customer with a limit of R$ 50,00 and a voucher of R$ 8,00, R$ 10,00 sold on credit and R$ 5,00 spent from the voucher, R$ 3,00 settled.</summary>

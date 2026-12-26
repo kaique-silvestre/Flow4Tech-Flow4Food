@@ -91,13 +91,14 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
     /// <summary>Order of the export: parents first (their ids select the children).</summary>
     private static readonly string[] Tabelas =
     [
-        "comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "item_opcoes", "item_consumos", "outbox_eventos", "avisos", "calendario_lembretes",
+        "comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "item_opcoes", "item_consumos",
+        "pedidos_de_preparo", "itens_de_preparo", "transicoes_de_preparo", "reenvios_de_preparo", "trabalhos_de_impressao", "outbox_eventos", "avisos", "calendario_lembretes",
     ];
 
     /// <summary>Order of the deletion: children before parents (payments before the parts of a split, items before rounds, rounds before comandas).</summary>
     internal static readonly string[] OrdemDeApagar =
     [
-        "calendario_lembretes", "avisos", "outbox_eventos", "item_consumos", "item_opcoes", "estornos_pagamento", "descontos_comanda", "pagamentos", "divisao_partes", "divisoes", "itens_comanda", "rodadas", "comandas",
+        "calendario_lembretes", "avisos", "outbox_eventos", "trabalhos_de_impressao", "reenvios_de_preparo", "transicoes_de_preparo", "itens_de_preparo", "pedidos_de_preparo", "item_consumos", "item_opcoes", "estornos_pagamento", "descontos_comanda", "pagamentos", "divisao_partes", "divisoes", "itens_comanda", "rodadas", "comandas",
     ];
 
     private static readonly Dictionary<string, string> PrimeiraColuna = new(StringComparer.Ordinal)
@@ -106,6 +107,8 @@ public sealed class ArquivamentoMensal(IUnitOfWork unitOfWork, CamadaFria camada
         ["item_consumos"] = "item_id",
         ["calendario_lembretes"] = "item_id",
         ["divisao_partes"] = "divisao_id",
+        ["itens_de_preparo"] = "item_id",
+        ["reenvios_de_preparo"] = "acao_id",
     };
 
     public static string ChaveDoArquivo(Guid organizacaoId, DateOnly mes, string tabela) => $"arquivo/{organizacaoId:N}/{Categoria}/{mes:yyyy-MM}/{tabela}";

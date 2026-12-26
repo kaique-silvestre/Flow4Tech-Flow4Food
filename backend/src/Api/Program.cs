@@ -107,11 +107,11 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
 // The operator console verifies the audit chain through this door (F4-0267); Identidade does not reference the audit infrastructure.
 builder.Services.AddSingleton<IVerificadorDeAuditoria, VerificadorDeAuditoria>();
-// Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 2, so a stock warning reaches the screen within 5 s; 0 turns it off), with the application credential, one organization context at a time.
+// Outbox delivery (ADR-003): sweeps every Flow4Tech:Outbox:IntervaloSegundos seconds (default 1, so a round reaches the kitchen screen within 2 s, measured in F4-0334; 0 turns it off), with the application credential, one organization context at a time.
 builder.Services.AddOutboxWorker(provider =>
 {
     var configuration = provider.GetRequiredService<IConfiguration>();
-    var seconds = configuration.GetValue("Flow4Tech:Outbox:IntervaloSegundos", 2);
+    var seconds = configuration.GetValue("Flow4Tech:Outbox:IntervaloSegundos", 1);
     return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
 });
 // Layered settings (ticket 10): the catalog is collected from the modules; the SYSTEM layer of an option is its declared default, overridden by configuration (SettingDefinition.SystemConfigPath,

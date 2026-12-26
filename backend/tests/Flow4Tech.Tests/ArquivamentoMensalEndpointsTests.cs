@@ -19,7 +19,7 @@ public sealed partial class ComandasEndpointsTests
     private static readonly DateOnly Janeiro = new(2026, 1, 1);
 
     /// <summary>Tables the routine archives (children first for reading), counted for one organization.</summary>
-    private static readonly string[] TabelasArquivadas = ["comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "outbox_eventos"];
+    private static readonly string[] TabelasArquivadas = ["comandas", "rodadas", "itens_comanda", "pagamentos", "estornos_pagamento", "descontos_comanda", "divisoes", "divisao_partes", "pedidos_de_preparo", "itens_de_preparo", "transicoes_de_preparo", "reenvios_de_preparo", "trabalhos_de_impressao", "outbox_eventos"];
 
     private async Task<Dictionary<string, long>> ContagensAsync(Guid org, Guid unit)
     {
@@ -54,6 +54,24 @@ public sealed partial class ComandasEndpointsTests
         _ = await PagamentoDaExportacaoAsync(c5, UnitA, "pix", 900, aberta.AddDays(24).AddMinutes(10));
         var outra = await ComandaDaExportacaoAsync(UnitA2, 1, new DateOnly(2026, 1, 10), "fechada", aberta, aberta.AddMinutes(31), Garcom, produto, [777], semTaxa: true);
         _ = await PagamentoDaExportacaoAsync(outra, UnitA2, "pix", 777, aberta.AddMinutes(30));
+
+        // What the kitchen did with each round (F4-0334): one order, its items served, sent again once.
+        await RunAsync(
+            $"""
+            INSERT INTO pedidos_de_preparo (id, organizacao_id, unidade_id, comanda_id, rodada_id, praca_id, enviado_em, versao, reenviado_em)
+              SELECT gen_random_uuid(), r.organizacao_id, r.unidade_id, r.comanda_id, r.id, NULL, r.enviada_em, 1, r.enviada_em + interval '1 minute' FROM rodadas r;
+            INSERT INTO itens_de_preparo (item_id, organizacao_id, unidade_id, comanda_id, pedido_id, produto_id, produto_nome, posicao, quantidade, opcoes, enviado_em, etapa, etapa_em, entregue_em)
+              SELECT i.id, i.organizacao_id, p.unidade_id, i.comanda_id, p.id, i.produto_id, i.produto_nome, i.posicao, i.quantidade, ARRAY['Ao ponto', 'Com "molho"'], p.enviado_em, 'entregue', p.enviado_em, p.enviado_em
+              FROM itens_comanda i JOIN pedidos_de_preparo p ON p.rodada_id = i.rodada_id;
+            INSERT INTO transicoes_de_preparo (id, organizacao_id, unidade_id, acao_id, acao, alvo_id, pedido_id, item_id, de, para, usuario_id, em)
+              SELECT gen_random_uuid(), i.organizacao_id, i.unidade_id, gen_random_uuid(), 'entregue', i.pedido_id, i.pedido_id, i.item_id, 'pronto', 'entregue', '{Garcom:D}', i.enviado_em FROM itens_de_preparo i;
+            INSERT INTO impressoras (id, organizacao_id, unidade_id, nome, largura, criada_em) SELECT gen_random_uuid(), u.organizacao_id, u.unidade_id, 'Quente', 80, now() FROM (SELECT DISTINCT organizacao_id, unidade_id FROM pedidos_de_preparo) u;
+            INSERT INTO trabalhos_de_impressao (id, organizacao_id, unidade_id, impressora_id, pedido_id, tipo, conteudo, largura, estado, estacao_id, criado_em, enfileirado_em, entregue_em, confirmado_em)
+              SELECT gen_random_uuid(), p.organizacao_id, p.unidade_id, i.id, p.id, 'pedido', E'!COZINHA\n 1x "Prato"', 80, 'confirmado', gen_random_uuid(), p.enviado_em, p.enviado_em, p.enviado_em, p.enviado_em
+              FROM pedidos_de_preparo p JOIN impressoras i ON i.organizacao_id = p.organizacao_id AND i.unidade_id = p.unidade_id;
+            INSERT INTO reenvios_de_preparo (organizacao_id, acao_id, unidade_id, pedido_id, usuario_id, em)
+              SELECT p.organizacao_id, gen_random_uuid(), p.unidade_id, p.id, '{Garcom:D}', p.reenviado_em FROM pedidos_de_preparo p;
+            """);
 
         // Events already delivered: two in January, one in February.
         await RunAsync(
@@ -202,10 +220,11 @@ public sealed partial class ComandasEndpointsTests
             Assert.Equal(ResultadoDoArquivamento.SoExportado, await Arquivador(api, pasta, apagar: false).ArquivarMesAsync(org, Janeiro));
             var estornos = await ContarEmAsync("SELECT count(*) FROM estornos_pagamento");
 
-            // Calls: register, freeze, then one batch per table in deletion order (events, refunds, discounts...). Dies on the 5th: events and refunds are already gone, the rest is not.
-            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => Arquivador(api, pasta, apagar: true, quedaNaChamada: 5).ArquivarMesAsync(org, Janeiro));
+            // Calls: register, freeze, then one batch per table in deletion order (events, the five of the kitchen, refunds, discounts...). Dies on the 10th: events, kitchen and refunds are already gone, the rest is not.
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => Arquivador(api, pasta, apagar: true, quedaNaChamada: 10).ArquivarMesAsync(org, Janeiro));
             Assert.Equal(0L, await ContarEmAsync("SELECT count(*) FROM outbox_eventos WHERE tipo = 'teste.arquivo' AND ocorrido_em < '2026-02-01'"));
             Assert.Equal(0L, await ContarEmAsync("SELECT count(*) FROM estornos_pagamento"));
+            Assert.Equal(0L, await ContarEmAsync("SELECT count(*) FROM pedidos_de_preparo p JOIN comandas c ON c.id = p.comanda_id WHERE c.numero NOT IN (4, 5)"));
             Assert.True(estornos > 0);
             Assert.True(await ContarEmAsync("SELECT count(*) FROM pagamentos") > 0);
             Assert.Equal("exportado", (await QueryAsync(OrgA, UnitA, "SELECT estado FROM arquivamentos WHERE mes = '2026-01-01'", r => r.GetString(0))).Single());

@@ -25,6 +25,11 @@ Cenarios: `pico` (3 casas; 3 fases por casa: realista, pico, estresse), `fechame
 ## Metas e limiares (RNF2, p95)
 Lancar item < 300 ms; abrir comanda e pagar < 500 ms; relatorio do dia < 3 s; relatorio longo (12 meses) < 10 s; erros ~0 (`http_req_failed` < 0,1%). **Hipoteses registradas** (RNF2 nao tem numero): fechar comanda e fechar caixa 500 ms; ler a conta 1,5 s; importacao 10 s (provisoria). A fase `estresse` do `pico` so informa (sem meta). Login: cada VU usa uma sessao propria obtida no `setup()` com login real, um por vez com pausa (Argon2id gasta memoria); a protecao de login nao e alterada.
 
+## Cozinha (F4-0334)
+`backend/tools/Carga/run.sh cozinha [minutos]`, depois de `gerar`. Toca 3 horas de servico (900 itens, 40% bar) na casa grande, nesse numero de minutos (padrao 15; menos minutos = mesmo volume, mais rapido). Garcons lancam em ritmo constante; um cozinheiro por praca le a fila quando o fluxo avisa e move os pedidos; cada impressora tem duas estacoes que caem a cada 2 a 7 s; a cada 5 s, dez eventos ja entregues voltam ao outbox sem o recibo da cozinha.
+
+Metas: rodada ate a tela da praca p95 < 2 s; lancamento do garcom p95 < 300 ms. No fim confere no banco que nada se perdeu, duplicou ou imprimiu duas vezes; grava `cozinha.md` em `out/` e sai com 1 se algo falhar. Liga a fila de preparo e a impressao automatica da casa e deixa comandas abertas.
+
 ## Medicao oficial (maquina livre)
 1. Feche tudo o que consome CPU, tampa aberta, na tomada; rode sob `caffeinate -i -s`. Registre a maquina e a carga (o `ambiente.txt` ja traz `uptime`).
 2. `caffeinate -i -s backend/tools/Carga/run.sh subir && caffeinate -i -s backend/tools/Carga/run.sh gerar completo`
