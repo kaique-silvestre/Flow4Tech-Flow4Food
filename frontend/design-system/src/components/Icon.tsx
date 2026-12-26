@@ -38,7 +38,15 @@ export type IconName =
   | "menu-perfis"
   | "menu-configuracoes"
   | "menu-estoque"
-  | "menu-compras";
+  | "menu-compras"
+  | "menu-dashboard"
+  | "menu-ao-vivo"
+  | "menu-calendario"
+  | "menu-financeiro"
+  | "menu-resumo"
+  | "menu-relatorios"
+  | "menu-importacao"
+  | "menu-equipe";
 
 /** A dot of radius `r` as a path, for the icons drawn filled. */
 const ponto = (x: number, y: number, r: number) =>
@@ -103,7 +111,7 @@ const PATHS: Record<IconName, string[]> = {
   "menu-mesas": ["M2 6h12", "M4 6v7", "M12 6v7"],
   "menu-cardapio": ["M4 2h8v12H4z", "M6.5 5.5h3", "M6.5 8h3"],
   "menu-clientes": ["M8 13.5S2.5 10 2.5 6A2.8 2.8 0 0 1 8 5.2 2.8 2.8 0 0 1 13.5 6c0 4-5.5 7.5-5.5 7.5Z"],
-  "menu-reservas": ["M3 4h10v9.5H3z", "M3 7h10", "M5.5 2.5v3", "M10.5 2.5v3"],
+  "menu-reservas": ["M4.5 2.5h7v11L8 10.8l-3.5 2.7z"],
   "menu-caixa": ["M2 5h12v8H2z", "M2 8h12"],
   "menu-promocoes": ["M2.5 8.5 8 3h5v5l-5.5 5.5z", "M10.5 5.5h.01"],
   "menu-usuarios": ["M8 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z", "M3 13.5c.5-2.5 2.5-3.5 5-3.5s4.5 1 5 3.5"],
@@ -111,6 +119,19 @@ const PATHS: Record<IconName, string[]> = {
   "menu-configuracoes": ["M2 4.5h4", "M9 4.5h5", "M2 11.5h7", "M12 11.5h2", "M6 3v3", "M9 10v3"],
   "menu-estoque": ["M2.5 5 8 2l5.5 3v6L8 14l-5.5-3z", "M2.5 5 8 8l5.5-3", "M8 8v6"],
   "menu-compras": ["M2 3h2l1.5 7h6L13 5H5", "M6.5 13h.01", "M11 13h.01"],
+  "menu-dashboard": ["M2.5 2.5h4.5v5.5H2.5z", "M9 2.5h4.5v3H9z", "M9 7.5h4.5v6H9z", "M2.5 9.5h4.5v4H2.5z"],
+  "menu-ao-vivo": ["M1.5 8.5h3l2-5.5 3 10 2-4.5h3"],
+  "menu-calendario": ["M3 4h10v9.5H3z", "M3 7h10", "M5.5 2.5v3", "M10.5 2.5v3"],
+  "menu-financeiro": ["M2 12l4-4 3 3 5-6"],
+  "menu-resumo": ["M5.5 3.5h-2v10h9v-10h-2", "M5.5 2.5h5v2.5h-5z", "M5.8 9.3l1.6 1.6 2.9-3"],
+  "menu-relatorios": ["M3 13V8", "M8 13V3", "M13 13V6"],
+  "menu-importacao": ["M8 2.5v7", "M5 6.7l3 3 3-3", "M2.5 10.5v3h11v-3"],
+  "menu-equipe": [
+    "M5.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+    "M11 7.5a1.7 1.7 0 1 0 0-3.4",
+    "M1.8 13c.3-2 1.8-3 3.7-3s3.4 1 3.7 3",
+    "M10.5 10.2c1.6.1 2.9.9 3.2 2.8",
+  ],
 };
 
 const WEB: ReadonlySet<IconName> = new Set<IconName>([
@@ -131,6 +152,14 @@ const WEB: ReadonlySet<IconName> = new Set<IconName>([
   "menu-configuracoes",
   "menu-estoque",
   "menu-compras",
+  "menu-dashboard",
+  "menu-ao-vivo",
+  "menu-calendario",
+  "menu-financeiro",
+  "menu-resumo",
+  "menu-relatorios",
+  "menu-importacao",
+  "menu-equipe",
 ]);
 
 const CHEIOS: ReadonlySet<IconName> = new Set<IconName>(["dot", "more", "kebab"]);

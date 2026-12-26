@@ -78,7 +78,7 @@ function useContagemDeComandas(enabled: boolean): Contagem | undefined {
 }
 
 /**
- * The frame of the app proper. Tablet and computer: side menu (organization and unit, screens by group, who is signed in), a one-line bar and the breadcrumbs. Phone: the header of the screen, the
+ * The frame of the app proper. Tablet and computer: side menu (organization and unit, screens by group), a one-line bar that never scrolls away (search, day, who is signed in) and the breadcrumbs. Phone: the header of the screen, the
  * tab bar, and no frame at all where the route asks for the whole screen (an open comanda). Reference: .scratch/S-00-novo-sistema/prototipos/index.html (#m=web, #m=mobile).
  */
 export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; tabs?: readonly TabItem[] }) {
@@ -128,7 +128,6 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
             <aside className="app-lateral">
               <Organizacao contexto={contexto} onTrocar={variasUnidades ? () => setTrocando(true) : undefined} />
               <MenuLateral tabs={visiveis} recolhido={recolhido} contagens={contagem ? { "/salao": contagem } : {}} />
-              <Usuario nome={contexto?.usuario} />
             </aside>
           )}
           <div className="app-coluna">
@@ -153,6 +152,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                   </p>
                   {permissoes.pode("notificacao:ver-proprios") ? <Sino /> : null}
                   <BotaoDeTema />
+                  <Usuario nome={contexto?.usuario} />
                 </header>
                 <Migalhas grupo={rota?.grupo} pai={rota?.pai} titulo={titulo} />
                 <div className="app-pagina">{cabecalho}</div>
