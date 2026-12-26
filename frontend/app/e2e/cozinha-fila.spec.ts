@@ -123,6 +123,48 @@ for (const [aparelho, viewport] of [
       };
 
       await page.goto("/gestao/cozinha");
+      if (aparelho === "celular") {
+        // F4-0328: a tab per step, the touch that waits for the connection, and the way in through Mais.
+        await page.getByRole("tab", { name: "Em preparo 2" }).click();
+        await expect(page.getByRole("heading", { name: "Nº 34 · Mesa 12" })).toBeVisible();
+        await conferir("em-preparo", "F4-0328");
+        await page.route(
+          (url) => url.pathname.startsWith("/cozinha/pedidos/"),
+          (route) => route.abort("failed"),
+        );
+        await page.getByRole("tab", { name: "Novos 2" }).click();
+        await conferir("novos", "F4-0328");
+        await page.getByRole("button", { name: "Começar: Nº 36 · Mesa 5" }).click();
+        await expect(page.getByRole("tab", { name: "Em preparo 3" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "1 ação pendente" })).toBeVisible();
+        await conferir("sem-conexao", "F4-0328");
+        await page.getByRole("button", { name: "1 ação pendente" }).click();
+        await page.getByRole("button", { name: /Remover/ }).click();
+        await page.route(
+          (url) => url.pathname === "/cozinha/resumo",
+          (route) =>
+            route.fulfill({
+              json: {
+                usaFila: true,
+                versao: 40,
+                tempoAlvoMinutos: 20,
+                agora: AGORA.toISOString(),
+                naoProntos: [26, 11, 4, 2].map(haMinutos),
+                prontos: 1,
+                comandas: [],
+              },
+            }),
+        );
+        await page.goto("/salao/mais");
+        await expect(page.getByRole("link", { name: "Cozinha e bar 4 pedidos na fila" })).toBeVisible();
+        await conferir("mais", "F4-0328");
+        corpo = fila([], { usaFila: false });
+        await page.goto("/gestao/cozinha");
+        await expect(page.getByRole("heading", { name: /não usa fila de preparo/ })).toBeVisible();
+        await conferir("sem-fila", "F4-0328");
+        return;
+      }
+
       await expect(page.getByRole("heading", { name: "Nº 31 · Mesa 7" })).toBeVisible();
       await expect(page.getByText("Atrasado", { exact: true })).toHaveCount(1);
       await conferir("quadro");
@@ -184,7 +226,8 @@ test("a round the waiter sends shows up in the kitchen and goes all the way to t
   const cozinha = await entrar(browser, "/salao/entrar", "dono@bar-a.test");
   await expect(cozinha.getByRole("button", { name: "Entrar" })).toHaveCount(0);
   await cozinha.goto("/gestao/cozinha");
-  await expect(cozinha.getByRole("heading", { name: "Novos" })).toBeVisible();
+  const aberta = cozinha.getByRole("heading", { name: "Novos" }).or(cozinha.getByRole("tab", { name: "Novos" }));
+  await expect(aberta).toBeVisible();
 
   const garcom = await entrar(browser, "/salao/entrar", "garcom2", seed!.organizacaoA);
   await garcom.getByRole("button", { name: "Nova comanda" }).click();
@@ -198,13 +241,24 @@ test("a round the waiter sends shows up in the kitchen and goes all the way to t
   await expect(garcom.getByText("Rodada enviada", { exact: false })).toBeVisible();
 
   // Nobody reloads the kitchen: the order comes by the stream.
+  const celular = test.info().project.name.startsWith("phone");
   const coluna = (titulo: string) =>
-    cozinha.getByRole("region", { name: titulo }).getByRole("listitem").filter({ hasText: nome });
+    (celular ? cozinha.getByRole("tabpanel") : cozinha.getByRole("region", { name: titulo }))
+      .getByRole("listitem")
+      .filter({ hasText: nome });
+  // The phone shows one step at a time.
+  const abrir = async (aba: string) => {
+    if (celular) {
+      await cozinha.getByRole("tab", { name: aba }).click();
+    }
+  };
   await expect(coluna("Novos").first()).toContainText("Porção de batata");
   await expect(coluna("Novos").first()).toContainText("Cozinha");
   await cozinha.getByRole("button", { name: new RegExp(`^Começar: .*${nome}`) }).click();
+  await abrir("Em preparo");
   await expect(coluna("Em preparo").first()).toBeVisible();
   await cozinha.getByRole("button", { name: new RegExp(`^Marcar pronto: .*${nome}`) }).click();
+  await abrir("Prontos");
   await expect(coluna("Prontos para servir").first()).toBeVisible();
   // The waiter hears of it without reloading, and no longer once it is delivered.
   const pronto = garcom.getByRole("region", { name: "Central de avisos" }).getByText(nome);
@@ -216,6 +270,6 @@ test("a round the waiter sends shows up in the kitchen and goes all the way to t
   await expect(coluna("Prontos para servir")).toHaveCount(0);
   await expect(pronto).toHaveCount(0);
   await cozinha.reload();
-  await expect(cozinha.getByRole("heading", { name: "Novos" })).toBeVisible();
+  await expect(aberta).toBeVisible();
   await expect(cozinha.getByRole("listitem").filter({ hasText: nome })).toHaveCount(0);
 });

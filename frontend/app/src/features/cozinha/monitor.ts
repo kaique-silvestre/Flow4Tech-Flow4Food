@@ -3,10 +3,11 @@ import { usePreferencia } from "../comandas/web/preferencias";
 
 /**
  * The screen of the wall: the board alone, over the whole window and in larger letters, remembered on this device. The browser only goes full screen by a touch, so after a reload the board still
- * covers the page and the touch is needed again only to hide the bars of the browser. Esc leaves both.
+ * covers the page and the touch is needed again only to hide the bars of the browser. Esc leaves both. `cabe`: false on the phone, which has no such mode.
  */
-export function useMonitor() {
-  const [ligado, definir] = usePreferencia("f4t-cozinha-monitor", (guardado) => guardado === true);
+export function useMonitor(cabe: boolean) {
+  const [guardado, definir] = usePreferencia("f4t-cozinha-monitor", (valor) => valor === true);
+  const ligado = guardado && cabe;
   const ref = useRef<HTMLElement>(null);
   const sair = useRef(() => {});
   sair.current = () => definir(false);

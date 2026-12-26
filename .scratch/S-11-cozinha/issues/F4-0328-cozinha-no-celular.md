@@ -12,8 +12,15 @@
 
 **Migrações reservadas:** 0750..0759
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tela igual a `#m=mobile&tab=more&sub=kds`
-- [ ] Ação repetida pela fila do PWA não repete o efeito
-- [ ] Perfil Cozinha e bar abre na fila; axe limpo
+- [x] Tela igual a `#m=mobile&tab=more&sub=kds`
+- [x] Ação repetida pela fila do PWA não repete o efeito
+- [x] Perfil Cozinha e bar abre na fila; axe limpo
+
+**Fechamento:**
+- O botão Ciente não entrou: a rota dele é do F4-0332, que o põe no quadro, na lista e no celular. Até lá o item cancelado aparece riscado.
+- A tela abre em "Novos" (o protótipo abre em "Em preparo"), porque é a única aba de trabalho que existe também nas etapas curtas.
+- "Por comanda" e "Tela cheia" ficam só no tablet e no computador; o botão do som continua no celular.
+- Sem conexão, o passo aparece feito na hora e espera na fila de ações, com o mesmo id: a cozinha segue marcando e nada se repete. Recusa do servidor aparece na fila de ações, com o motivo.
+- O selo da linha em Mais usa o mesmo resumo do cartão "Agora" (F4-0330).

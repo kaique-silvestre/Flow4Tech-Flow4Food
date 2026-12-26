@@ -75,7 +75,8 @@
   text-align: center;
 }
 
-.fp-coluna > ul {
+.fp-coluna > ul,
+.fp-cel ul:not(.fp-itens) {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -134,6 +135,24 @@
 
 .fp-pedido[data-atrasado] .fp-espera > b {
   color: var(--f4-error);
+}
+
+/* Phone: chips, tabs and larger cards. */
+.fp-cel {
+  display: grid;
+  gap: var(--f4-space-3);
+}
+
+.fp-cel > * {
+  min-width: 0;
+}
+
+.fp-cel .fp-barra {
+  justify-content: space-between;
+}
+
+.fp-cel h3 {
+  font-size: 1.125rem;
 }
 
 /* An item is touched to move it alone: as tall as a button on a touch screen. */

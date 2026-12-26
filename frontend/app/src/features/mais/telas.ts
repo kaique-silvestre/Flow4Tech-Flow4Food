@@ -23,6 +23,15 @@ export function podeAbrir(
 
 /** The screens the phone reaches through "Mais" (owner decision, F4-0175 section 8 item 7); the side menu of the other bands lists them like any other. */
 export const telasDoMais = {
+  cozinha: {
+    to: "/gestao/cozinha",
+    label: "Cozinha e bar",
+    icone: "menu-cozinha",
+    iconeNoCelular: "menu-cozinha",
+    permissao: "cozinha:ver-fila",
+    funcionalidade: "cozinha",
+    semCelular: true,
+  },
   aoVivo: {
     to: "/gestao/ao-vivo",
     label: "Painel ao vivo",

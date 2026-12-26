@@ -59,6 +59,40 @@ export function etapaDoPedido(pedido: PedidoDePreparo): Etapa | null {
   return CAMINHO.find((e) => etapas.includes(e)) ?? null;
 }
 
+/** Whether the order still has something to do on the queue: a step to give, a cancellation nobody saw, or a refusal the waiter did not sort out. */
+export const ficaNaFila = (pedido: PedidoDePreparo) =>
+  etapaDoPedido(pedido) !== "entregue" ||
+  pedido.itens.some((i) => recusado(i) || (i.etapa === "cancelado" && i.ciente === false));
+
+/** The queue as it will be when the touches still waiting for a connection arrive, in order. Like the server, a touch only moves what is at the step it was given from. */
+export function comToques(
+  pedidos: readonly PedidoDePreparo[],
+  toques: readonly Toque[],
+  curta: boolean,
+): PedidoDePreparo[] {
+  const antes: Record<Etapa, Etapa> = {
+    novo: "novo",
+    "em-preparo": "novo",
+    pronto: curta ? "novo" : "em-preparo",
+    entregue: "pronto",
+  };
+  const mover = (pedido: PedidoDePreparo, { acao, de, itemId }: Toque): PedidoDePreparo =>
+    // Refusing, and taking it back, never waits.
+    acao === "recusar" || de === "recusado" || (itemId === undefined && etapaDoPedido(pedido) !== de)
+      ? pedido
+      : {
+          ...pedido,
+          itens: pedido.itens.map((i) =>
+            i.etapa === de && (itemId === undefined || i.id === itemId)
+              ? { ...i, etapa: acao === "voltar" ? antes[de] : DEPOIS[acao] }
+              : i,
+          ),
+        };
+  return pedidos
+    .map((p) => toques.filter((t) => t.pedidoId === p.id).reduce(mover, p))
+    .filter((p, i) => p === pedidos[i] || ficaNaFila(p));
+}
+
 /** Where the order is drawn. One that only waits for somebody to see a cancellation, or for the waiter to sort out a refusal, stays where it would be seen first. */
 export function colunaDoPedido(pedido: PedidoDePreparo): (typeof COLUNAS)[number]["etapa"] {
   const etapa = etapaDoPedido(pedido);

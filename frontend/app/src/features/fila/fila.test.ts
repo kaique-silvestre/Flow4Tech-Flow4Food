@@ -7,6 +7,7 @@ import {
   enfileirarCancelamento,
   enfileirarEdicao,
   enfileirarPagamento,
+  enfileirarPreparo,
   enfileirarRepeticao,
   enfileirarRodada,
   iniciarProcessador,
@@ -112,6 +113,60 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   online(true);
+});
+
+describe("steps of the kitchen in the queue", () => {
+  const passo = (acao: "comecar" | "voltar" = "comecar", de: "novo" | "entregue" = "novo") =>
+    enfileirarPreparo({
+      acaoId: "a1",
+      comandaId: "c1",
+      preparo: { pedidoId: "p1", acao, de },
+      titulo: "Começar · Nº 7",
+      detalhe: "Pedido inteiro",
+    });
+  const recusa = (codigo: string, etapaAtual: string | null, status = 409) => json({ codigo, etapaAtual }, { status });
+
+  it("survives a reload, waits for a server in trouble and goes under the same id, without holding the comanda", async () => {
+    let vez = 0;
+    const chamadas = stubRede({
+      "POST /cozinha/pedidos/p1/comecar": () => {
+        vez += 1;
+        return vez === 1 ? new Response(null, { status: 503 }) : recusa("etapa-mudou", "em-preparo");
+      },
+    });
+    online(false);
+    passo();
+    expect(temAcaoViva("c1")).toBe(false);
+    recarregarFilaParaTestes();
+    online(true);
+    await processar();
+    expect(lerFila()[0]).toMatchObject({ estado: "pendente", motivo: "Aguardando o servidor" });
+
+    // A colleague already started it: there is nothing left to do.
+    tentarAgora("a1");
+    await vi.waitFor(() => expect(lerFila()).toEqual([]));
+    expect(chamadas.map((c) => c.body)).toEqual([
+      { acaoId: "a1", de: "novo" },
+      { acaoId: "a1", de: "novo" },
+    ]);
+  });
+
+  it.each([
+    ["etapa-mudou", "pronto", 409, /Outra pessoa já mexeu neste pedido \(agora: pronto\)/],
+    ["nao-encontrado", null, 404, /saiu da fila/],
+    ["", null, 403, /não tem permissão para este passo/],
+  ] as const)("shows a refusal (%s) and lets the rest go", async (codigo, atual, status, motivo) => {
+    stubRede({ "POST /cozinha/pedidos/p1/comecar": recusa(codigo, atual, status) });
+    passo();
+    await vi.waitFor(() => expect(lerFila()[0]?.estado).toBe("falhou"));
+    expect(lerFila()[0]?.motivo).toMatch(motivo);
+  });
+
+  it("says when a delivery is too old to take back", async () => {
+    stubRede({ "POST /cozinha/pedidos/p1/voltar": recusa("nao-permitida", "entregue") });
+    passo("voltar", "entregue");
+    await vi.waitFor(() => expect(lerFila()[0]?.motivo).toBe("Já passou do prazo para voltar esta entrega."));
+  });
 });
 
 describe("pending-actions queue", () => {

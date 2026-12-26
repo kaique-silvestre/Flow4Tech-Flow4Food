@@ -11,7 +11,7 @@ const FONTE = readFileSync(
   "utf8",
 );
 
-function permissoesDe(campo: "Garcom" | "Caixa" | "Gerente" | "Estoquista" | "Financeiro"): string[] {
+function permissoesDe(campo: "Garcom" | "Caixa" | "Gerente" | "Estoquista" | "Financeiro" | "Cozinha"): string[] {
   const corpo = new RegExp(`string\\[\\] ${campo}\\s*=\\s*\\[([^;]*?)\\];`).exec(FONTE)?.[1] ?? "";
   return [...corpo.matchAll(/"([a-z-]+:[a-z-]+)"/g)].map((m) => m[1] as string);
 }
@@ -102,6 +102,30 @@ describe("item 3: every management screen is reachable from Mais on the phone", 
     for (const tela of ["Dashboard", "Resumo do dia", "Relatórios", "Promoções"]) {
       expect(itens).not.toContain(tela);
     }
+  });
+});
+
+describe("the kitchen profile", () => {
+  it.each([390, 1440])("lands on the queue, with no comandas, at %i px", async (largura) => {
+    larguraDaJanela(largura);
+    stubRede({
+      ...pronta(permissoesDe("Cozinha")),
+      "GET /mesas": json([]),
+      "GET /cozinha/fila": json({
+        usaFila: true,
+        versao: 1,
+        tempoAlvoMinutos: 15,
+        etapas: "completa",
+        agora: new Date().toISOString(),
+        pracas: [],
+        pedidos: [],
+        temMais: false,
+      }),
+    });
+    const { router } = await renderEm("/salao");
+    expect(await screen.findByText("Nenhum pedido novo")).toBeVisible();
+    expect(router.state.location.pathname).toBe("/gestao/cozinha");
+    expect(screen.queryByRole("link", { name: "Comandas" })).toBeNull();
   });
 });
 
