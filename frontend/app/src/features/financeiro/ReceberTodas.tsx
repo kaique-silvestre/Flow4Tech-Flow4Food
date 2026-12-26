@@ -17,7 +17,6 @@ import { api } from "../sessao/sessao";
 import { useContasFinanceiras } from "./ContasFinanceiras";
 import { Janela } from "./Janela";
 import { dia, hojeIso } from "./logica";
-import type { Categoria } from "./NovaConta";
 
 type Item = components["schemas"]["ItemAReceberDto"];
 
@@ -29,8 +28,20 @@ const SITUACOES = [
 ] as const;
 const ORIGENS: Record<string, string> = { repasse: "Repasse", avulsa: "Avulsa", fiado: "Fiado" };
 
-function NovaAvulsa({ categorias, onFechar }: { categorias: readonly Categoria[]; onFechar: () => void }) {
-  const receitas = categorias.filter((c) => c.tipo === "receita");
+function NovaAvulsa({ onFechar }: { onFechar: () => void }) {
+  // The screen's own list holds the expense categories only; the revenue ones are asked for here.
+  const consulta = useQuery({
+    queryKey: ["financeiro", "categorias", "receita"],
+    queryFn: async () => {
+      const { data } = await api.GET("/financeiro/categorias", { params: { query: { tipo: "receita" } } });
+      if (!data) {
+        throw new Error("categorias");
+      }
+
+      return data;
+    },
+  });
+  const receitas = (consulta.data ?? []).filter((c) => c.ativo && c.tipo === "receita");
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [vence, setVence] = useState(hojeIso());
@@ -76,6 +87,7 @@ function NovaAvulsa({ categorias, onFechar }: { categorias: readonly Categoria[]
           </option>
         ))}
       </Select>
+      {consulta.isError ? <Notice tone="error">Não foi possível carregar as categorias de receita.</Notice> : null}
     </Janela>
   );
 }
@@ -201,15 +213,7 @@ function CancelarAvulsa({ item, onFechar }: { item: Item; onFechar: () => void }
 }
 
 /** Every receivable (card transfers, one-off, store credit) in one list with totals by situation; filters by situation, origin and due date. */
-export function ReceberTodas({
-  categorias,
-  podeCriar,
-  podeReceber,
-}: {
-  categorias: readonly Categoria[];
-  podeCriar: boolean;
-  podeReceber: boolean;
-}) {
+export function ReceberTodas({ podeCriar, podeReceber }: { podeCriar: boolean; podeReceber: boolean }) {
   const [situacao, setSituacao] = useState("");
   const [origem, setOrigem] = useState("");
   const [de, setDe] = useState("");
@@ -345,7 +349,7 @@ export function ReceberTodas({
           )}
         </>
       ) : null}
-      {janela?.tipo === "nova" ? <NovaAvulsa categorias={categorias} onFechar={fechar} /> : null}
+      {janela?.tipo === "nova" ? <NovaAvulsa onFechar={fechar} /> : null}
       {janela?.tipo === "prazo" ? <PrazoPadrao onFechar={fechar} /> : null}
       {janela?.tipo === "receber" ? <ReceberAvulsa item={janela.item} onFechar={fechar} /> : null}
       {janela?.tipo === "cancelar" ? <CancelarAvulsa item={janela.item} onFechar={fechar} /> : null}

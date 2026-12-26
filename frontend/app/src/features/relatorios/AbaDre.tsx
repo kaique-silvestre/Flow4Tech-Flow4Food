@@ -73,7 +73,7 @@ const periodoDoEsqueleto = (anterior: boolean): PeriodoDoDre => ({
     cmvCentavos: 333_300,
     margemDeContribuicaoCentavos: 888_800,
     despesasCentavos: 1_000_000,
-    grupos: [],
+    grupos: [1, 2, 3].map((n) => ({ grupo: `esqueleto-${n}`, totalCentavos: 333_300, categorias: [] })),
     resultadoCentavos: 111_100,
   },
 });
@@ -90,10 +90,11 @@ const DRE_DO_ESQUELETO = {
 } as unknown as Dre;
 
 /** The loading shape is the loaded screen itself drawn with placeholder figures, blurred and inert: same cards, notice and rows, so nothing moves when the data arrives. */
-function EsqueletoDoDre({ lista }: { lista: boolean }) {
+function EsqueletoDoDre({ lista, intervalo, opcoes }: { lista: boolean; intervalo: Intervalo; opcoes: OpcoesDoDre }) {
   return (
     <div className="relatorios-dre-esqueleto" aria-hidden="true" inert>
       <Conteudo dre={DRE_DO_ESQUELETO} lista={lista} />
+      <Plano dre={DRE_DO_ESQUELETO} intervalo={intervalo} opcoes={opcoes} lista={lista} />
     </div>
   );
 }
@@ -499,7 +500,7 @@ export function AbaDre({
         consulta={consulta}
         carregando="Carregando o DRE"
         falha="Não foi possível carregar o DRE."
-        esqueleto={<EsqueletoDoDre lista={lista} />}
+        esqueleto={<EsqueletoDoDre lista={lista} intervalo={intervalo} opcoes={opcoes} />}
       >
         {(dre) => (
           <>

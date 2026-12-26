@@ -22,7 +22,31 @@ if (pasta) {
   mkdirSync(pasta, { recursive: true });
 }
 
-const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) => ({
+/** The same figures read by the chart of accounts (F4-0304); a cost nobody may see, or that is incomplete, comes null. */
+const plano = (p: Record<string, unknown>) => ({
+  receitaBrutaCentavos: p["receitaBrutaCentavos"],
+  descontosCentavos: 0,
+  cortesiasCentavos: 0,
+  estornosCentavos: p["estornosCentavos"],
+  taxasDeOperadoraCentavos: 0,
+  outrasDeducoesCentavos: 0,
+  deducoesCentavos: p["estornosCentavos"],
+  receitaLiquidaCentavos: p["receitaLiquidaCentavos"],
+  cmvCentavos: p["cmvCentavos"] ?? null,
+  margemDeContribuicaoCentavos: p["lucroBrutoCentavos"] ?? null,
+  despesasCentavos: p["despesasCentavos"],
+  grupos: [
+    { grupo: "ocupacao", totalCentavos: 402_000 },
+    { grupo: "pessoal", totalCentavos: 250_000 },
+    { grupo: "marketing", totalCentavos: 50_000 },
+  ],
+  resultadoCentavos: p["resultadoCentavos"] ?? null,
+});
+const periodo = (de: string, ate: string, extra: Record<string, unknown> = {}) => {
+  const p = numeros(de, ate, extra);
+  return { ...p, plano: plano(p) };
+};
+const numeros = (de: string, ate: string, extra: Record<string, unknown>): Record<string, unknown> => ({
   de,
   ate,
   origem: { origem: "novo", diasImportados: 0, incluiLegado: false, completo: true, motivo: null },
@@ -70,6 +94,9 @@ const dre = (atual: Record<string, unknown> = {}, anterior: Record<string, unkno
     despesasCentavos: 744_000,
     ...anterior,
   }),
+  anoAnterior: periodo("2025-12-09", "2025-12-09", anterior),
+  unidades: [],
+  porUnidade: [],
 });
 
 type Cenario = { permissoes: string[]; corpo?: unknown; lento?: boolean; erro?: boolean };

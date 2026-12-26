@@ -207,7 +207,6 @@ export function Receber({ categorias }: { categorias: readonly Categoria[] }) {
   return (
     <>
       <ReceberTodas
-        categorias={categorias}
         podeCriar={permissoes.pode("conta-receber:criar")}
         podeReceber={permissoes.pode("conta-receber:baixar")}
       />

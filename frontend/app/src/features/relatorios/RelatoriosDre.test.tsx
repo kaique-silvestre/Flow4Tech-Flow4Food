@@ -11,6 +11,7 @@ afterEach(() => {
 type Dre = components["schemas"]["DreDto"];
 
 const UNIDADE = "0197e2e0-0000-7000-8000-0000000000a1";
+const OUTRA = "0197e2e0-0000-7000-8000-0000000000a2";
 const ORIGEM_NOVA = {
   origem: "novo",
   diasImportados: 0,
@@ -92,7 +93,7 @@ const rede = (permissoes: string[], corpo: Dre | Response) => ({
   "GET /contas": json([]),
   "GET /unidades": json([
     { id: UNIDADE, nome: "Centro" },
-    { id: "0197e2e0-0000-7000-8000-0000000000a2", nome: "Praia" },
+    { id: OUTRA, nome: "Praia" },
   ]),
   "GET /relatorios/dre/composicao": jsonDoContrato("get", "/relatorios/dre/composicao", 200, {
     linha: "despesas:Ocupação",
@@ -208,6 +209,36 @@ describe("DRE tab", () => {
         true,
       );
     });
+  });
+
+  it("puts the chosen units side by side with the consolidated statement", async () => {
+    const corpo = dre();
+    const unidade = (id: string, nome: string) => ({
+      unidadeId: id,
+      nome,
+      atual: corpo.atual,
+      anterior: corpo.anterior,
+    });
+    stubRede(
+      rede([...DRE, "relatorio:ver-todas-unidades", "relatorio:ver-custos"], {
+        ...corpo,
+        porUnidade: [unidade(UNIDADE, "Centro"), unidade(OUTRA, "Praia")],
+      } as unknown as Dre),
+    );
+    await renderEm("/gestao/relatorios");
+    const pessoa = userEvent.setup();
+    await pessoa.click(await screen.findByRole("checkbox", { name: "Centro" }));
+    await pessoa.click(screen.getByRole("checkbox", { name: "Praia" }));
+    await waitFor(() => {
+      const pedidos = vi.mocked(fetch).mock.calls.map(([r]) => new URL((r as Request).url));
+      const ultimo = pedidos.filter((u) => u.pathname === "/relatorios/dre").at(-1);
+      expect(ultimo?.search).toContain(UNIDADE);
+      expect(ultimo?.search).toContain(OUTRA);
+    });
+    const tabela = within(await screen.findByRole("table", { name: /Unidades lado a lado/ }));
+    expect(tabela.getByText("Centro")).toBeVisible();
+    expect(tabela.getByText("Praia")).toBeVisible();
+    expect(tabela.getAllByText(/29,00/)).toHaveLength(2);
   });
 
   it("does not offer units without the all-units right", async () => {

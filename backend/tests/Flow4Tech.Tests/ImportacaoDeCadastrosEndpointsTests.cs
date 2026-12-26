@@ -289,7 +289,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(new IcResumo(0, 1, 1, 100_000), await IcApplyAsync(client, t.Dono, ImpContas, cab + "Distribuidora Boa Safra;NF 4521;01/10/2026;1000,00;Insumos e mercadorias (CMV);\r\nImobiliária Centro;ALUGUEL-12;05/01/2027;4800,00;Aluguel e condomínio;Aluguel de janeiro\r\n", id: corrigida));
         var abertas = (await BodyAsync<IcContas>(await SendAsync(client, HttpMethod.Get, "/financeiro/contas-a-pagar", t.Dono), HttpStatusCode.OK)).Contas.Where(c => c.Situacao is "aberta" or "atrasada").ToList();
         var paga = abertas.Single(c => c.Descricao.StartsWith("Distribuidora", StringComparison.Ordinal));
-        using (var pagamento = await SendAsync(client, HttpMethod.Post, $"/financeiro/contas-a-pagar/{paga.Id:D}/pagamentos", t.Dono, new { valorCentavos = 100_000, metodo = "pix", pagoEm = new DateOnly(2026, 12, 1) }))
+        using (var pagamento = await SendAsync(client, HttpMethod.Post, $"/financeiro/contas-a-pagar/{paga.Id:D}/pagamentos", t.Dono, new { valorCentavos = 100_000, contaFinanceiraId = await ContaCaixaDaUnidadeAsync(client, t.Dono), metodo = "pix", pagoEm = new DateOnly(2026, 12, 1) }))
         {
             Assert.Equal(HttpStatusCode.OK, pagamento.StatusCode);
         }
