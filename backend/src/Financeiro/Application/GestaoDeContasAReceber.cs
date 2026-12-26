@@ -36,23 +36,7 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
             request,
             async ct =>
             {
-                var itens = new List<ItemAReceber>();
-                foreach (var c in await store.ListarAsync(org.OrganizationId, org.UnitId, null, null, null, null, ct))
-                {
-                    var saldo = c.Situacao == RegrasDeRepasse.Aberta ? (c.Origem == RegrasDeContaAReceber.Avulsa ? RegrasDeContaAReceber.Saldo(c.BrutoCentavos, c.RecebidoCentavos) : c.LiquidoCentavos) : 0;
-                    var valor = c.Origem == RegrasDeContaAReceber.Avulsa ? c.BrutoCentavos : c.LiquidoCentavos;
-                    var recebido = c.Origem == RegrasDeContaAReceber.Avulsa ? c.RecebidoCentavos : (c.Situacao == RegrasDeRepasse.Baixada ? c.LiquidoCentavos : 0);
-                    var s = RegrasDeContaAReceber.Situacao(c.Situacao, saldo, c.PrevistoEm, hoje);
-                    var descricao = c.Origem == RegrasDeContaAReceber.Avulsa ? c.Descricao ?? "" : $"Repasse {c.Operadora ?? c.MetodoNome}".Trim();
-                    itens.Add(new ItemAReceber(c.Origem, c.Id, descricao, c.PrevistoEm, valor, recebido, saldo, s, RegrasDeContaAReceber.DiasDeAtraso(s, c.PrevistoEm, hoje), null, null));
-                }
-
-                foreach (var f in await fiado.ListarAsync(org, ct))
-                {
-                    var s = RegrasDeContaAReceber.Situacao(RegrasDeRepasse.Aberta, f.EmAbertoCentavos, f.VencimentoEm, hoje);
-                    itens.Add(new ItemAReceber(RegrasDeContaAReceber.Fiado, f.VendaId, $"Fiado de {f.ClienteNome}".Trim(), f.VencimentoEm, f.ValorCentavos, f.ValorCentavos - f.EmAbertoCentavos, f.EmAbertoCentavos, s, RegrasDeContaAReceber.DiasDeAtraso(s, f.VencimentoEm, hoje), f.ClienteId, f.ClienteNome));
-                }
-
+                var itens = await ItensAsync(org, hoje, ct);
                 var filtrados = itens
                     .Where(i => (situacao is null || i.Situacao == situacao) && (origem is null || i.Origem == origem) && (de is null || i.VenceEm >= de) && (ate is null || i.VenceEm <= ate))
                     .OrderBy(i => i.VenceEm)
@@ -62,6 +46,30 @@ public sealed class GestaoDeContasAReceber(IUnitOfWork unitOfWork, IContaReceber
                 return new ListaDeContasAReceber(filtrados, RegrasDeContaAReceber.Totais(filtrados));
             },
             cancellationToken);
+    }
+
+    /// <summary>Every receivable of the unit as list items (operator payouts, hand-entered, credit sales), unfiltered. Runs inside the caller's unit of work.</summary>
+    public async Task<List<ItemAReceber>> ItensAsync(OrganizationContext org, DateOnly hoje, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(org);
+        var itens = new List<ItemAReceber>();
+        foreach (var c in await store.ListarAsync(org.OrganizationId, org.UnitId, null, null, null, null, ct))
+        {
+            var saldo = c.Situacao == RegrasDeRepasse.Aberta ? (c.Origem == RegrasDeContaAReceber.Avulsa ? RegrasDeContaAReceber.Saldo(c.BrutoCentavos, c.RecebidoCentavos) : c.LiquidoCentavos) : 0;
+            var valor = c.Origem == RegrasDeContaAReceber.Avulsa ? c.BrutoCentavos : c.LiquidoCentavos;
+            var recebido = c.Origem == RegrasDeContaAReceber.Avulsa ? c.RecebidoCentavos : (c.Situacao == RegrasDeRepasse.Baixada ? c.LiquidoCentavos : 0);
+            var s = RegrasDeContaAReceber.Situacao(c.Situacao, saldo, c.PrevistoEm, hoje);
+            var descricao = c.Origem == RegrasDeContaAReceber.Avulsa ? c.Descricao ?? "" : $"Repasse {c.Operadora ?? c.MetodoNome}".Trim();
+            itens.Add(new ItemAReceber(c.Origem, c.Id, descricao, c.PrevistoEm, valor, recebido, saldo, s, RegrasDeContaAReceber.DiasDeAtraso(s, c.PrevistoEm, hoje), null, null));
+        }
+
+        foreach (var f in await fiado.ListarAsync(org, ct))
+        {
+            var s = RegrasDeContaAReceber.Situacao(RegrasDeRepasse.Aberta, f.EmAbertoCentavos, f.VencimentoEm, hoje);
+            itens.Add(new ItemAReceber(RegrasDeContaAReceber.Fiado, f.VendaId, $"Fiado de {f.ClienteNome}".Trim(), f.VencimentoEm, f.ValorCentavos, f.ValorCentavos - f.EmAbertoCentavos, f.EmAbertoCentavos, s, RegrasDeContaAReceber.DiasDeAtraso(s, f.VencimentoEm, hoje), f.ClienteId, f.ClienteNome));
+        }
+
+        return itens;
     }
 
     /// <summary>Enters a receivable by hand: an amount, a due date, a description and a revenue category of the chart. Nothing is posted to an account until money comes in.</summary>

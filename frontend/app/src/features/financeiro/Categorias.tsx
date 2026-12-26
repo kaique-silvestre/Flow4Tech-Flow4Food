@@ -6,7 +6,7 @@ import { Janela } from "./Janela";
 import type { Categoria } from "./NovaConta";
 
 /** The fixed DRE groups of each type (the codes the server accepts). */
-export const GRUPOS: Record<string, readonly (readonly [string, string])[]> = {
+const GRUPOS: Record<string, readonly (readonly [string, string])[]> = {
   despesa: [
     ["deducoes", "Deduções"],
     ["cmv", "Custo das mercadorias"],

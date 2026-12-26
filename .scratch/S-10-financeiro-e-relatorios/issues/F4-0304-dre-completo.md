@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Com o regime padrão os números de antes continuam iguais
 - [ ] Competência usa a data de competência da conta; caixa a do pagamento (teste com conta paga em outro mês)

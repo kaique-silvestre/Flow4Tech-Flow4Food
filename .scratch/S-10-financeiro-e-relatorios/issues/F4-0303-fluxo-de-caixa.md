@@ -10,7 +10,7 @@
 
 **tdd-scope:** required
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Totais de um período conhecido batem em centavos (realizado e projetado)
 - [ ] Saldo inicial = saldo das contas na data

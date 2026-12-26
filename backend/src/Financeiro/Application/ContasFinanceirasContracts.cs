@@ -47,6 +47,9 @@ public interface IContaFinanceiraStore
     /// <summary>Keeps the event that found no account; false when it was already kept. Append-only.</summary>
     Task<bool> PendenciarAsync(Guid organizationId, Guid unitId, string origem, Guid origemId, long valorCentavos, string motivo, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Makes the rest of the unit of work read-only with a 15 s statement limit (the cash flow only reads).</summary>
+    Task LimitarLeituraAsync(Guid organizationId, CancellationToken cancellationToken);
+
     /// <summary>The check sum x balance: ids of accounts whose materialized balance differs from initial balance plus the sum of their postings. Empty when all agree.</summary>
     Task<IReadOnlyList<Guid>> DivergentesAsync(Guid organizationId, CancellationToken cancellationToken);
 }

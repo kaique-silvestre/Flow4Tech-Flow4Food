@@ -11,7 +11,7 @@ type SemFicha = components["schemas"]["ProdutoSemFichaDto"];
 
 const dinheiro = (centavos: number | string) => formatBRL(Number(centavos));
 
-export const QUADRANTES = {
+const QUADRANTES = {
   estrela: { rotulo: "Estrela", tom: "success" },
   "vaca-leiteira": { rotulo: "Vaca leiteira", tom: "neutral" },
   abacaxi: { rotulo: "Abacaxi", tom: "warning" },

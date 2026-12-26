@@ -41,6 +41,8 @@ import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
 import { AbaUnidades } from "./AbaUnidades";
 import { AbaArquivo, OfertaDeRestauracao } from "./ArquivoDosMeses";
 import {
+  DRE_PADRAO,
+  type OpcoesDoDre,
   Recusado,
   useCategoriasDoFiltro,
   useCmvPorProduto,
@@ -340,7 +342,9 @@ export function RelatoriosPage() {
   const caixa = useFechamentoDeCaixa(intervalo, podeCaixa && aba === "caixa");
   const perdas = usePerdasECortesias(intervalo, podePerdas && aba === "perdas");
   const cmv = useCmvPorProduto(intervalo, podeVer && aba === "cmv");
-  const dre = useDre(intervalo, podeDre && aba === "dre");
+  const [opcoesDoDre, setOpcoesDoDre] = useState<OpcoesDoDre>(DRE_PADRAO);
+  const podeTodasUnidades = permissoes.pode("relatorio:ver-todas-unidades");
+  const dre = useDre(intervalo, opcoesDoDre, podeDre && aba === "dre");
   const cardapio = useEngenhariaDeCardapio(intervalo, podeCustos && aba === "cardapio");
   const contas = useNomesDasContas(abas.length > 0);
   const nomes = contas.data ?? new Map<string, string>();
@@ -720,7 +724,14 @@ export function RelatoriosPage() {
 
         <TabPanel value="dre" className="relatorios-painel">
           {barraDePeriodo}
-          <AbaDre consulta={dre} lista={faixa !== "computador"} />
+          <AbaDre
+            consulta={dre}
+            lista={faixa !== "computador"}
+            intervalo={intervalo}
+            opcoes={opcoesDoDre}
+            aoMudar={setOpcoesDoDre}
+            podeUnidades={podeTodasUnidades}
+          />
         </TabPanel>
         <TabPanel value="cardapio" className="relatorios-painel">
           {barraDePeriodo}

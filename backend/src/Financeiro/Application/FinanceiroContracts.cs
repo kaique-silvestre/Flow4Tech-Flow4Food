@@ -28,6 +28,9 @@ public static class FinanceiroPermissions
     /// <summary>See the management income statement (DRE) of a period and unit. The cost lines of it ask for <c>relatorio:ver-custos</c> besides (F4-0230).</summary>
     public const string VerDre = "financeiro:ver-dre";
 
+    /// <summary>See the cash flow: realized by the ledger, projected by the open bills and receivables, with the opening and closing balance (F4-0303).</summary>
+    public const string VerFluxoDeCaixa = "financeiro:ver";
+
     /// <summary>Import the open bills of the old system from a spreadsheet (preview, apply and undo): books debts the house owes, so it is its own permission.</summary>
     public const string ImportarContas = "conta-pagar:importar";
 
@@ -135,6 +138,9 @@ public interface IContaPagarStore
 {
     Task<IReadOnlyList<ContaAPagar>> ListarAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
 
+    /// <summary>Every open bill of the unit due up to <paramref name="ate"/> (late ones included), not capped: the projection of the cash flow cannot lose a bill.</summary>
+    Task<IReadOnlyList<ContaAPagar>> AbertasAteAsync(Guid organizationId, Guid unitId, DateOnly ate, CancellationToken cancellationToken);
+
     Task<TotaisDeContas> TotaisAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken);
 
     Task<ContaAPagar?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
@@ -190,7 +196,22 @@ public sealed record DespesaPaga(Guid CategoriaId, string Categoria, long TotalC
 public interface IDespesasPagasStore
 {
     Task<IReadOnlyList<DespesaPaga>> PorCategoriaAsync(Guid organizationId, Guid unitId, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The expense lines of the DRE by chart-of-accounts category (F4-0304), already split among the units by the bill's split (the remainder, in cents, to the first shares); only the shares of <paramref name="unitIds"/> come back.
+    /// Cash basis (<paramref name="competencia"/> false): one line per payment on the day paid, reversed payments out. Accrual: one line per bill that is not cancelled, on its accrual date (the bill's own, else the due date).
+    /// </summary>
+    Task<IReadOnlyList<DespesaAlocada>> LinhasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, bool competencia, CancellationToken cancellationToken);
+
+    /// <summary>The fees the card operators keep (F4-0301), one line per receivable of the units created in the period, by the day of the sale.</summary>
+    Task<IReadOnlyList<TaxaDeOperadora>> TaxasAsync(Guid organizationId, IReadOnlyList<Guid> unitIds, DateOnly de, DateOnly ate, CancellationToken cancellationToken);
 }
+
+/// <summary>One expense line of the DRE after the split among units. <c>Grupo</c> is the fixed DRE group of the category.</summary>
+public sealed record DespesaAlocada(Guid UnidadeId, Guid ContaId, Guid CategoriaId, string Categoria, string Grupo, string Descricao, DateOnly Data, long ValorCentavos);
+
+/// <summary>The fee an operator kept on one receivable.</summary>
+public sealed record TaxaDeOperadora(Guid UnidadeId, Guid ContaReceberId, string Operadora, string Metodo, DateOnly Dia, long TaxaCentavos);
 
 /// <summary>Port: which bills an import created and their natural key (supplier + document + due date, normalized). Runs inside a unit of work.</summary>
 public interface IContasImportadasStore
