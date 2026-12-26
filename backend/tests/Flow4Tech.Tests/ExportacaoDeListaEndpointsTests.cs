@@ -53,6 +53,30 @@ public sealed partial class InsumosEndpointsTests
     }
 
     [Fact]
+    public async Task The_period_and_category_filters_select_the_exported_bills_and_an_unreadable_one_is_refused()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var dono = (await SeedAsync(api)).Dono;
+        await UmaContaAsync(client, dono, 4_000, Passado, "Conta antiga");
+        await UmaContaAsync(client, dono, 9_000, Futuro, "Conta futura");
+        async Task<List<string>> DescricoesAsync(string filtros)
+        {
+            using var csv = await SendAsync(client, HttpMethod.Get, Exportar + "&formato=csv" + filtros, dono);
+            Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
+            return [.. (await csv.Content.ReadAsStringAsync()).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(l => l.Split(';')[0])];
+        }
+
+        Assert.Equal(["Conta antiga"], await DescricoesAsync($"&ate={Passado:yyyy-MM-dd}"));
+        Assert.Equal(["Conta futura"], await DescricoesAsync($"&de={Passado.AddDays(1):yyyy-MM-dd}"));
+        Assert.Empty(await DescricoesAsync($"&categoriaId={Guid.NewGuid():D}"));
+        foreach (var filtro in new[] { "&de=01/02/2026", "&ate=2026-02-30", "&categoriaId=insumos" })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, HttpMethod.Get, Exportar + "&formato=csv" + filtro, dono)).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task A_volume_above_the_threshold_raises_a_critical_notice_to_the_owner_only_and_a_small_one_does_not()
     {
         await using var api = new Api(_appConnection);
