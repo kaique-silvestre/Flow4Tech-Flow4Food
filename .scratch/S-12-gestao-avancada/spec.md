@@ -1,4 +1,4 @@
-# Gestão avançada: margem e simulador, chope e doses, resultado por evento, compras avançadas e assistente de IA (Fase 8)
+# Gestão avançada: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA (Fase 8)
 
 Fatia: S-12
 Aberta: 2026-12-27
@@ -10,7 +10,7 @@ Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e va
 ## Problem Statement
 O sistema já registra venda, ficha, estoque, compra e financeiro, mas o dono ainda precisa cruzar tudo de cabeça:
 - Quando a cachaça ou a batata sobe de preço, ninguém avisa que o prato passou a dar pouco lucro. O dono descobre no fim do mês, e não sabe por quanto deveria vender.
-- O barril de chope acaba e ninguém sabe se rendeu o que devia. Espuma, copo errado, chope sem lançar e vazamento ficam misturados. Com a garrafa de destilado acontece o mesmo.
+- A dose já baixa os ml da garrafa pela ficha, mas na contagem alguém precisa converter "três fechadas e uma pela metade" em ml de cabeça.
 - O pagode de sexta enche a casa, mas o dono não sabe se pagou o cachê.
 - Para comprar, alguém olha o estoque, lembra do fornecedor e escreve a lista no WhatsApp. O pedido não fica no sistema, então ninguém confere o que chegou contra o que foi pedido, nem vê quem está cobrando mais caro.
 - Não há limite de gasto por categoria: o estouro aparece no DRE, quando já aconteceu.
@@ -18,7 +18,7 @@ O sistema já registra venda, ficha, estoque, compra e financeiro, mas o dono ai
 
 ## Solution
 - **Margem:** cada produto tem uma margem-alvo (própria, da categoria ou da casa). Quando o custo de um insumo muda, o sistema recalcula os produtos que o usam e avisa quais ficaram abaixo do alvo, com um preço sugerido. Um simulador responde "e se eu subir 5%?" com margem, CMV% e resultado, e aplica o preço para quem pode.
-- **Chope, doses e garrafas:** o bar registra a abertura e o fim de cada barril e garrafa. O sistema compara o que saiu do recipiente com o que foi vendido, lança a perda no estoque e avisa quando ela passa do normal.
+- **Doses:** na contagem do estoque, a pessoa informa as garrafas fechadas e o nível da aberta, e o sistema converte.
 - **Resultado por evento:** o evento do calendário ganha cachê, custos e couvert. Depois dele, o sistema mostra vendas, custo, lucro e a comparação com o previsto e com dias parecidos sem evento.
 - **Compras:** a aba "A pedir" monta a lista por fornecedor, vira pedido em PDF para baixar ou compartilhar, e o recebimento é conferido contra o pedido. Preço que subiu e melhor fornecedor ficam visíveis. Cada categoria de despesa pode ter um orçamento mensal, com aviso em 80% e 100%.
 - **Assistente de IA:** um chat, com a chave de IA do próprio cliente, que tira dúvidas do sistema, consulta os dados que a pessoa já pode ver e a leva até a tela certa. Também abre comanda, lança itens, dá desconto e cancela item, sempre com um cartão de confirmação e dentro do que a pessoa já pode fazer.
@@ -51,118 +51,101 @@ Simulador e preço
 22. Como dono, quero o histórico de preços de cada produto (quem, quando, de quanto para quanto e por qual caminho), para entender o passado.
 23. Como contador, quero simular sem poder aplicar, para analisar sem risco.
 
-Barris
-24. Como dono, quero marcar um insumo como controlado por barril e dizer a capacidade, a espuma prevista e o desvio aceito, para o sistema saber o que é normal.
-25. Como barman, quero registrar a troca de barril em poucos toques no celular, para não atrasar o serviço.
-26. Como barman, quero dizer em qual torneira o barril entrou, para achar a chopeira com problema.
-27. Como barman, quero que abrir um barril encerre o anterior do mesmo chope, para registrar a troca numa ação só.
-28. Como barman, quero informar o que sobrou no barril ao encerrar antes do fim, para o desvio não contar volume que ainda existe.
-29. Como dono, quero ver quantos copos o barril deveria render e quantos rendeu, para saber se estou perdendo.
-30. Como dono, quero que a perda do barril saia do estoque sozinha ao encerrar, para o saldo bater com a câmara fria.
-31. Como dono, quero ser avisado quando a perda passa do desvio aceito, para agir no mesmo dia.
-32. Como gerente, quero ver o barril aberto agora, com volume estimado restante, para trocar na hora certa.
-33. Como dono, quero que vender mais do que a capacidade apareça como divergência, e não como perda negativa, para corrigir ficha ou contagem.
-34. Como gerente, quero desfazer uma troca registrada por engano, para não sujar o relatório.
-
-Garrafas e doses
-35. Como dono, quero marcar um insumo como controlado por garrafa, com a capacidade dela, para acompanhar as doses.
-36. Como barman, quero registrar a abertura de uma garrafa, para o sistema saber qual está em uso.
-37. Como barman, quero que o sistema passe para a próxima garrafa quando a atual acabar pelas vendas, para não parar o serviço.
-38. Como estoquista, quero contar garrafas fechadas e abertas no inventário, a aberta em ml ou por nível, para a contagem ser rápida e certa.
-39. Como dono, quero o custo por dose, para conferir o preço dos drinques.
-40. Como dono, quero relatórios de rendimento por barril, perda por torneira e por quem trocou, e desvio por garrafa, para achar a causa.
-41. Como dono, quero que essas perdas apareçam no CMV teórico × real como perda conhecida, para a diferença sem explicação ficar menor.
+Doses e garrafas
+24. Como estoquista, quero contar garrafas fechadas e a aberta por nível (cheia, 3/4, metade, 1/4) ou em ml, para a contagem ser rápida e certa.
+25. Como estoquista, quero ver o total em ml ou litros antes de salvar, para conferir a conversão.
+26. Como dono de casa que não vende dose, quero não ver nada disso, para a contagem continuar simples.
 
 Resultado por evento
-42. Como dono, quero informar no evento o cachê e os custos previstos (som, segurança, divulgação), para saber quanto preciso vender.
-43. Como dono, quero informar o valor do couvert e o produto que o representa no cardápio, para ele entrar na conta sem lançar duas vezes.
-44. Como dono, quero dizer o tipo do evento e a atração, para comparar pagode com jogo e uma banda com outra.
-45. Como dono, quero que um evento que se repete herde os valores, e que eu mude só uma data, para não digitar toda semana.
-46. Como dono, quero registrar o custo real, para comparar com o previsto.
-47. Como dono, quero gerar a conta a pagar do cachê a partir do evento, para não digitar de novo no financeiro.
-48. Como dono, quero ver vendas, CMV, custos e resultado do evento, para saber se valeu.
-49. Como dono, quero que a conta use o que foi lançado durante o evento, mesmo depois da meia-noite, para bater com a noite.
-50. Como dono, quero comparar com os mesmos dias da semana sem evento, para saber quanto o evento trouxe a mais.
-51. Como dono, quero o ranking por tipo e por atração, para decidir quem chamar de novo.
-52. Como dono, quero saber quanto preciso vender para empatar, para combinar o cachê.
-53. Como gerente, quero ver quando dois eventos ocupam a mesma hora, para não somar a mesma venda duas vezes sem saber.
-54. Como garçom, quero continuar vendo o evento no calendário sem ver cachê nem resultado, para manter o sigilo.
+27. Como dono, quero informar no evento o cachê e os custos previstos (som, segurança, divulgação), para saber quanto preciso vender.
+28. Como dono, quero informar o valor do couvert e o produto que o representa no cardápio, para ele entrar na conta sem lançar duas vezes.
+29. Como dono, quero dizer o tipo do evento e a atração, para comparar pagode com jogo e uma banda com outra.
+30. Como dono, quero que um evento que se repete herde os valores, e que eu mude só uma data, para não digitar toda semana.
+31. Como dono, quero registrar o custo real, para comparar com o previsto.
+32. Como dono, quero gerar a conta a pagar do cachê a partir do evento, para não digitar de novo no financeiro.
+33. Como dono, quero ver vendas, CMV, custos e resultado do evento, para saber se valeu.
+34. Como dono, quero que a conta use o que foi lançado durante o evento, mesmo depois da meia-noite, para bater com a noite.
+35. Como dono, quero comparar com os mesmos dias da semana sem evento, para saber quanto o evento trouxe a mais.
+36. Como dono, quero o ranking por tipo e por atração, para decidir quem chamar de novo.
+37. Como dono, quero saber quanto preciso vender para empatar, para combinar o cachê.
+38. Como gerente, quero ver quando dois eventos ocupam a mesma hora, para não somar a mesma venda duas vezes sem saber.
+39. Como garçom, quero continuar vendo o evento no calendário sem ver cachê nem resultado, para manter o sigilo.
 
 Preços de compra e fornecedores
-55. Como comprador, quero ver os insumos que subiram além do limite, com a média anterior e o último preço, para negociar.
-56. Como dono, quero ser avisado do aumento quando a compra é recebida, para saber na hora.
-57. Como comprador, quero o ranking de fornecedores por insumo, com selo de melhor preço, para escolher.
-58. Como comprador, quero a comparação na mesma unidade (kg, L, un), para caixa e fardo não confundirem.
-59. Como dono, quero cadastrar a rotina do fornecedor (dias de entrega, horário limite, antecedência) e a condição de pagamento, para o sistema dizer até quando pedir.
-60. Como dono, quero dizer o fornecedor preferido de cada insumo, para o pedido ir ao lugar certo.
+40. Como comprador, quero ver os insumos que subiram além do limite, com a média anterior e o último preço, para negociar.
+41. Como dono, quero ser avisado do aumento quando a compra é recebida, para saber na hora.
+42. Como comprador, quero o ranking de fornecedores por insumo, com selo de melhor preço, para escolher.
+43. Como comprador, quero a comparação na mesma unidade (kg, L, un), para caixa e fardo não confundirem.
+44. Como dono, quero cadastrar a rotina do fornecedor (dias de entrega, horário limite, antecedência) e a condição de pagamento, para o sistema dizer até quando pedir.
+45. Como dono, quero dizer o fornecedor preferido de cada insumo, para o pedido ir ao lugar certo.
 
 A pedir e pedido ao fornecedor
-61. Como comprador, quero a lista do que está abaixo do mínimo, agrupada por fornecedor, para não esquecer nada.
-62. Como comprador, quero a quantidade sugerida pelo consumo recente, arredondada para a embalagem, para pedir o que o fornecedor vende.
-63. Como comprador, quero ver quanto tempo o estoque ainda dura, para saber o que é urgente.
-64. Como comprador, quero ver o prazo para pedir a cada fornecedor, para não perder a entrega.
-65. Como comprador, quero que o que já foi pedido apareça como "já pedido", para não comprar em dobro.
-66. Como comprador, quero ver à parte os insumos sem fornecedor, para completar o cadastro.
-67. Como comprador, quero criar o pedido a partir da sugestão ou do zero e mudar itens enquanto for rascunho, para ajustar antes de mandar.
-68. Como comprador, quero baixar o pedido em PDF, para mandar do meu jeito.
-69. Como comprador no celular, quero compartilhar o PDF direto no WhatsApp, para o fornecedor receber na hora.
-70. Como comprador, quero marcar o pedido como enviado e depois como confirmado, para todos saberem em que pé está.
-71. Como dono, quero que preços só saiam no PDF se eu quiser, para não entregar minha referência ao fornecedor.
-72. Como estoquista, quero receber a mercadoria a partir do pedido, para conferir o que veio contra o que foi pedido.
-73. Como comprador, quero que a NF-e do fornecedor encontre o pedido enviado, para receber sem digitar.
-74. Como dono, quero que mudar um pedido já enviado o devolva a rascunho, para o fornecedor não ficar com versão antiga sem ninguém notar.
+46. Como comprador, quero a lista do que está abaixo do mínimo, agrupada por fornecedor, para não esquecer nada.
+47. Como comprador, quero a quantidade sugerida pelo consumo recente, arredondada para a embalagem, para pedir o que o fornecedor vende.
+48. Como comprador, quero ver quanto tempo o estoque ainda dura, para saber o que é urgente.
+49. Como comprador, quero ver o prazo para pedir a cada fornecedor, para não perder a entrega.
+50. Como comprador, quero que o que já foi pedido apareça como "já pedido", para não comprar em dobro.
+51. Como comprador, quero ver à parte os insumos sem fornecedor, para completar o cadastro.
+52. Como comprador, quero criar o pedido a partir da sugestão ou do zero e mudar itens enquanto for rascunho, para ajustar antes de mandar.
+53. Como comprador, quero baixar o pedido em PDF, para mandar do meu jeito.
+54. Como comprador no celular, quero compartilhar o PDF direto no WhatsApp, para o fornecedor receber na hora.
+55. Como comprador, quero marcar o pedido como enviado e depois como confirmado, para todos saberem em que pé está.
+56. Como dono, quero que preços só saiam no PDF se eu quiser, para não entregar minha referência ao fornecedor.
+57. Como estoquista, quero receber a mercadoria a partir do pedido, para conferir o que veio contra o que foi pedido.
+58. Como comprador, quero que a NF-e do fornecedor encontre o pedido enviado, para receber sem digitar.
+59. Como dono, quero que mudar um pedido já enviado o devolva a rascunho, para o fornecedor não ficar com versão antiga sem ninguém notar.
 
 Orçamento
-75. Como dono, quero definir um orçamento mensal por categoria de despesa e unidade, para ter um teto.
-76. Como dono, quero copiar o orçamento do mês anterior, para não digitar tudo de novo.
-77. Como dono, quero ver previsto × realizado com o que falta, para acompanhar durante o mês.
-78. Como dono, quero ser avisado em 80% e em 100%, uma vez por faixa e mês, para agir antes do estouro.
-79. Como dono, quero que o orçamento avise e não bloqueie, para a casa não parar.
+60. Como dono, quero definir um orçamento mensal por categoria de despesa e unidade, para ter um teto.
+61. Como dono, quero copiar o orçamento do mês anterior, para não digitar tudo de novo.
+62. Como dono, quero ver previsto × realizado com o que falta, para acompanhar durante o mês.
+63. Como dono, quero ser avisado em 80% e em 100%, uma vez por faixa e mês, para agir antes do estouro.
+64. Como dono, quero que o orçamento avise e não bloqueie, para a casa não parar.
 
 Assistente de IA: uso
-80. Como gerente, quero perguntar como se faz algo no sistema, para não procurar no manual.
-81. Como dono, quero perguntar "quanto vendi ontem?" e receber o número certo com o link da tela de origem, para conferir.
-82. Como gerente, quero dizer "me leve ao DRE", para chegar à tela sem decorar o menu.
-83. Como garçom com acesso, quero que o assistente só use o que eu posso ver, para não vazar dado.
-84. Como pessoa em uma unidade, quero respostas da unidade em que estou, para não misturar as casas.
-85. Como pessoa, quero que o assistente diga quando não tem permissão ou não encontrou, para não receber número inventado.
-86. Como pessoa, quero ver a resposta chegando aos poucos e poder parar, para não esperar no escuro.
-87. Como pessoa, quero continuar, rever e apagar minhas conversas, para controlar meu histórico.
-88. Como pessoa no celular, quero o assistente sem cobrir os botões do salão, para não atrapalhar o serviço.
-89. Como pessoa, quero que um erro do provedor seja explicado em linguagem simples, para saber o que fazer.
-90. Como pessoa que pede algo que o assistente não faz (estornar pagamento, mudar preço), quero que ele diga isso e abra a tela certa, para eu mesmo fazer.
+65. Como gerente, quero perguntar como se faz algo no sistema, para não procurar no manual.
+66. Como dono, quero perguntar "quanto vendi ontem?" e receber o número certo com o link da tela de origem, para conferir.
+67. Como gerente, quero dizer "me leve ao DRE", para chegar à tela sem decorar o menu.
+68. Como garçom com acesso, quero que o assistente só use o que eu posso ver, para não vazar dado.
+69. Como pessoa em uma unidade, quero respostas da unidade em que estou, para não misturar as casas.
+70. Como pessoa, quero que o assistente diga quando não tem permissão ou não encontrou, para não receber número inventado.
+71. Como pessoa, quero ver a resposta chegando aos poucos e poder parar, para não esperar no escuro.
+72. Como pessoa, quero continuar, rever e apagar minhas conversas, para controlar meu histórico.
+73. Como pessoa no celular, quero o assistente sem cobrir os botões do salão, para não atrapalhar o serviço.
+74. Como pessoa, quero que um erro do provedor seja explicado em linguagem simples, para saber o que fazer.
+75. Como pessoa que pede algo que o assistente não faz (estornar pagamento, mudar preço), quero que ele diga isso e abra a tela certa, para eu mesmo fazer.
 
 Assistente de IA: configuração e segurança
-91. Como dono, quero cadastrar, testar, trocar e remover a chave de IA, para usar minha própria conta.
-92. Como dono, quero que a chave nunca apareça de novo inteira, para ninguém copiar.
-93. Como dono, quero escolher provedor e modelo, para controlar custo e qualidade.
-94. Como dono, quero uma chave diferente por unidade ou a mesma para todas, para separar o gasto.
-95. Como dono, quero aceitar um aviso claro de que dados serão enviados ao provedor, para decidir sabendo.
-96. Como dono, quero ligar e desligar categorias de dado para a IA, com dados pessoais de clientes sempre fora, para proteger a casa.
-97. Como dono, quero limitar mensagens por pessoa por dia e um teto mensal da organização, para não ter susto na conta.
-98. Como dono, quero ver o consumo por pessoa e unidade, para saber quem usa.
-99. Como dono, quero escolher por quanto tempo as conversas ficam guardadas, para seguir minha política.
-100. Como dono sem chave, quero ver o convite para configurar, e os demais não verem nada, para a tela não oferecer o que não funciona.
+76. Como dono, quero cadastrar, testar, trocar e remover a chave de IA, para usar minha própria conta.
+77. Como dono, quero que a chave nunca apareça de novo inteira, para ninguém copiar.
+78. Como dono, quero escolher provedor e modelo, para controlar custo e qualidade.
+79. Como dono, quero uma chave diferente por unidade ou a mesma para todas, para separar o gasto.
+80. Como dono, quero aceitar um aviso claro de que dados serão enviados ao provedor, para decidir sabendo.
+81. Como dono, quero ligar e desligar categorias de dado para a IA, com dados pessoais de clientes sempre fora, para proteger a casa.
+82. Como dono, quero limitar mensagens por pessoa por dia e um teto mensal da organização, para não ter susto na conta.
+83. Como dono, quero ver o consumo por pessoa e unidade, para saber quem usa.
+84. Como dono, quero escolher por quanto tempo as conversas ficam guardadas, para seguir minha política.
+85. Como dono sem chave, quero ver o convite para configurar, e os demais não verem nada, para a tela não oferecer o que não funciona.
 
 Assistente de IA: ações com confirmação
-101. Como garçom, quero dizer "abre a mesa 12 e lança 3 chopes", para atender sem procurar nos menus.
-102. Como garçom, quero ver um cartão com a comanda, os itens, as quantidades e os valores antes de gravar, para conferir o que ele entendeu.
-103. Como gerente, quero pedir um desconto em percentual ou valor e ver quanto a conta passa a dar, para confirmar com segurança.
-104. Como gerente, quero pedir o cancelamento de um item, com motivo e o aviso de que já foi para a cozinha, para saber a consequência.
-105. Como pessoa, quero que nada seja gravado sem eu tocar em Confirmar, para um engano da IA não virar prejuízo.
-106. Como dono, quero que o assistente respeite a permissão e o limite de desconto de quem pede, para ninguém passar do combinado por outro caminho.
-107. Como pessoa, quero que o cartão perca a validade se a comanda mudar ou o tempo passar, para não confirmar algo velho.
-108. Como pessoa em rede ruim, quero que tocar duas vezes em Confirmar grave uma vez só, para não duplicar item.
-109. Como pessoa, quero que, havendo dúvida sobre a comanda ou o produto, ele pergunte em vez de escolher, para não lançar na mesa errada.
-110. Como dono, quero ver na auditoria quem confirmou e que foi pelo assistente, com o pedido original e o modelo, para rastrear.
-111. Como dono, quero desligar as ações e manter as consultas, para começar com calma.
+86. Como garçom, quero dizer "abre a mesa 12 e lança 3 chopes", para atender sem procurar nos menus.
+87. Como garçom, quero ver um cartão com a comanda, os itens, as quantidades e os valores antes de gravar, para conferir o que ele entendeu.
+88. Como gerente, quero pedir um desconto em percentual ou valor e ver quanto a conta passa a dar, para confirmar com segurança.
+89. Como gerente, quero pedir o cancelamento de um item, com motivo e o aviso de que já foi para a cozinha, para saber a consequência.
+90. Como pessoa, quero que nada seja gravado sem eu tocar em Confirmar, para um engano da IA não virar prejuízo.
+91. Como dono, quero que o assistente respeite a permissão e o limite de desconto de quem pede, para ninguém passar do combinado por outro caminho.
+92. Como pessoa, quero que o cartão perca a validade se a comanda mudar ou o tempo passar, para não confirmar algo velho.
+93. Como pessoa em rede ruim, quero que tocar duas vezes em Confirmar grave uma vez só, para não duplicar item.
+94. Como pessoa, quero que, havendo dúvida sobre a comanda ou o produto, ele pergunte em vez de escolher, para não lançar na mesa errada.
+95. Como dono, quero ver na auditoria quem confirmou e que foi pelo assistente, com o pedido original e o modelo, para rastrear.
+96. Como dono, quero desligar as ações e manter as consultas, para começar com calma.
 
 Plataforma
-112. Como plataforma, quero que nenhuma margem, barril, evento, pedido, orçamento, chave ou conversa de uma organização apareça para outra, para manter o isolamento.
-113. Como plataforma, quero que texto de cadastro não consiga mandar no assistente, para um nome de produto malicioso não virar ordem.
-114. Como plataforma, quero ligar e desligar cada área por cliente na Control Tower, para seguir o plano contratado.
-115. Como plataforma, quero que recalcular margem e barril não deixe o lançamento do garçom mais lento, para manter a meta do salão.
-116. Como plataforma, quero que o suporte, ao entrar como cliente, não use o assistente nem veja conversas ou chave, para respeitar o sigilo.
+97. Como plataforma, quero que nenhuma margem, evento, pedido, orçamento, chave ou conversa de uma organização apareça para outra, para manter o isolamento.
+98. Como plataforma, quero que texto de cadastro não consiga mandar no assistente, para um nome de produto malicioso não virar ordem.
+99. Como plataforma, quero ligar e desligar cada área por cliente na Control Tower, para seguir o plano contratado.
+100. Como plataforma, quero que recalcular a margem não deixe o lançamento do garçom mais lento, para manter a meta do salão.
+101. Como plataforma, quero que o suporte, ao entrar como cliente, não use o assistente nem veja conversas ou chave, para respeitar o sigilo.
 
 ## Implementation Decisions
 Reaproveitamento (nada é refeito)
@@ -170,7 +153,7 @@ Reaproveitamento (nada é refeito)
 
 Simplicidade (vale para toda tela da fase)
 - O dono quer um sistema simples de usar. Cada área funciona com os valores padrão, sem configurar nada antes; o ajuste fino fica atrás de "Mais opções".
-- Nenhum item novo no menu principal: as telas entram como abas das que já existem. Área desligada ou sem permissão não aparece, e bebidas, resultado de evento, orçamento e assistente nascem desligados.
+- Nenhum item novo no menu principal: as telas entram como abas das que já existem. Área desligada ou sem permissão não aparece, e margem, resultado de evento, orçamento e assistente nascem desligados: a casa liga o que quiser usar.
 - Cada tela abre com a resposta em uma frase ("4 produtos dão menos lucro do que deveriam") e uma ação principal; tabela e detalhe vêm depois. Palavras do dia a dia: "lucro por venda" antes de "margem", e nada de "CMV" fora dos relatórios.
 - Quem trabalha no salão não ganha passo novo por causa desta fase.
 
@@ -187,18 +170,10 @@ Simulador e preço
 - Aplicar vai pelo caminho de preço que já existe no `Cardapio`, com `cardapio:preco-alterar` e seu limite. A permissão `preco:aplicar_sugestao` de `02d` **não** é criada, porque seria uma segunda porta para o mesmo ato *(proposta)*. Até 100 produtos por vez, tudo ou nada, com a versão de cada produto: quem mudou no meio recebe conflito.
 - **Histórico de preços** no `Cardapio`: tabela append-only escrita por todo caminho que muda preço (base, promoção, preço da unidade, planilha e simulador), com origem. Começa vazio; não se reconstrói o passado pela auditoria.
 
-Chope, doses e garrafas (em `Estoque`)
-- **Frente em espera:** o dono achou esta parte específica demais (2026-12-27) e ainda vai dizer se ela fica na fase. Vai por último, e nada depende dela.
-- Insumo em ml ganha **recipiente**: `nenhum | barril | garrafa`, capacidade, espuma prevista (só barril) e desvio aceito. Copo de 300 e de 500 ml continuam sendo **produtos com ficha própria**; não se cria variante de produto *(proposta)*.
-- `recipientes_abertos`: unidade, insumo, tipo, capacidade e custo no momento da abertura, torneira (texto escolhido entre as já usadas), quem abriu e encerrou, instantes, sobra e a **apuração congelada**. Um aberto por insumo e unidade na primeira versão; abrir outro encerra o anterior na mesma ação *(proposta)*.
-- **Volume servido** = consumos congelados nos itens, pelo instante do lançamento, sem os cancelados. `Estoque` não pode depender de `Comandas` (haveria ciclo): declara a porta de leitura em Application e `Comandas` a implementa.
-- **Apuração ao encerrar:** perda total = capacidade − sobra − volume servido; perda esperada = capacidade × espuma prevista; desvio = perda total − esperada. Perda total positiva vira `saida-perda` pelo `LivroDeEstoque`, com origem no recipiente e chave própria. Negativa não gera movimento: fica como "vendeu mais que o barril" e pede revisão da ficha ou contagem.
-- Perda no preparo da ficha já entra no volume servido, então nada sai duas vezes do estoque. A tela avisa quando o insumo tem espuma prevista **e** perda na ficha, porque aí o desvio fica menor do que é.
-- Item cancelado, transferido ou estornado depois do encerramento **não** reabre a apuração *(proposta)*.
-- **Garrafa:** abre à mão ou sozinha. Um consumidor de `estoque.reserva-alterada` encerra a garrafa esgotada pelo volume servido e abre a próxima, levando o excedente, se houver saldo. O esgotamento automático tem perda zero por definição; desvio de garrafa aparece no inventário.
-- **Inventário:** a linha de um insumo com garrafa aceita fechadas + aberta (ml ou nível em quartos), convertidas para a unidade base; o resto do fluxo de contagem não muda.
-- Desfazer troca: só a última do insumo, por quem tem `barril:encerrar`, estornando a perda lançada.
-- Avisos: `bebida.desvio-do-barril` (Ação, atenção). Relatórios em `Relatorios`: rendimento por barril, perda por torneira e por quem encerrou, garrafas e custo por dose. No CMV teórico × real a perda do barril entra na coluna de perdas que já existe.
+Doses e garrafas (em `Estoque`)
+- **Já existe:** insumo em ml, embalagem ("garrafa 750 ml"), ficha da dose em ml, baixa na venda e custo da dose pela ficha. Nada disso muda.
+- **Entra só a contagem:** a linha do inventário de um insumo em ml com embalagem aceita fechadas + aberta (nível em quartos ou ml), convertidas para a unidade base numa regra pura. O campo da garrafa aberta fica recolhido atrás de "Tem garrafa aberta?"; quem não usa conta como hoje. Sem configuração, permissão ou tabela nova.
+- **Controle de barril fora**, por decisão do dono. Sem ele, registrar a abertura de cada garrafa também sai: daria trabalho ao barman e quase nenhuma informação, porque o consumo já vem das vendas e a perda aparece no inventário e no CMV teórico × real, que já existe *(proposta)*.
 
 Resultado por evento
 - `Calendario` guarda o **financeiro do evento**: tipo, atração, custos (descrição, previsto, real), couvert (valor e produto do cardápio) e consumação mínima, só informativa *(proposta)*. A série guarda o padrão e cada ocorrência pode ter o seu, no modelo de exceção existente. Vale só para `evento` com hora de início e fim e unidade definida.
@@ -246,7 +221,7 @@ Assistente de IA (módulo novo `Assistente`)
 - **Front:** painel lateral na web e tela cheia no celular em Mais; no salão do celular não há botão flutuante, para não cobrir as ações. Visual pelo protótipo do assistente. Carregado sob demanda.
 
 Permissões novas (kebab-case, com a distribuição de `02d`)
-- `margem:ver`, `margem:configurar-alvo` [A], `margem:simular`; `bebida:ver-rendimento`, `barril:trocar` [A], `barril:encerrar` [A], `garrafa:abrir`, `bebida:configurar-perdas` [A]; `evento:ver-resultado`, `evento:editar-financeiro` [A]; `pedido-compra:criar`, `pedido-compra:enviar` [A]; `orcamento:ver`, `orcamento:gerenciar` [A]; `ia:usar`, `ia:configurar-chave` [A], `ia:configurar-dados` [A], `ia:configurar-limites` [A], `ia:ver-consumo`.
+- `margem:ver`, `margem:configurar-alvo` [A], `margem:simular`; `evento:ver-resultado`, `evento:editar-financeiro` [A]; `pedido-compra:criar`, `pedido-compra:enviar` [A]; `orcamento:ver`, `orcamento:gerenciar` [A]; `ia:usar`, `ia:configurar-chave` [A], `ia:configurar-dados` [A], `ia:configurar-limites` [A], `ia:ver-consumo`.
 - Histórico e ranking de preços usam `compra:ver-precos`, que já existe.
 - Cada uma entra no catálogo, na matriz, nos perfis modelo, no seed, nos rótulos e nas listas fechadas dos testes, no ticket que a usa. Perfis já criados pelas organizações só mudam por ação do dono.
 
@@ -255,37 +230,37 @@ Transversal
 - Toda rota com sessão, permissão, nome e resposta tipada; contrato regenerado e isolamento declarado no mesmo ticket. Prefixo de rota novo entra no proxy de desenvolvimento, no Vercel e nos dois Caddyfiles.
 - Toda mudança de estado audita na mesma unidade de trabalho; dinheiro em centavos, quantidade em decimal exato, `IClock`, UUID v7 e RLS desde a criação.
 - Tabelas novas guardam ids de comanda e item **sem FK**, porque uma FK impediria o arquivamento mensal.
-- Áreas ligáveis na Control Tower: `margem`, `bebidas`, `resultado-de-evento`, `orcamento` e `assistente`. O pedido ao fornecedor segue a área de compras.
-- **ADRs novos:** 040 margem-alvo e histórico de preços; 041 recipientes abertos e apuração; 042 resultado por evento; 043 pedido ao fornecedor; 044 assistente de IA.
-- Telas novas em Estoque (Bebidas), Cardápio (Margem), Compras (A pedir, Preços), Financeiro (Orçamento) e Calendário (aba Financeiro do evento). Onde o protótipo não tem a tela (margem, bebidas, resultado do evento e orçamento), usa-se o design system e os padrões das telas vizinhas, com imagens para o dono ver antes de fechar o ticket.
+- Áreas ligáveis na Control Tower: `margem`, `resultado-de-evento`, `orcamento` e `assistente`. O pedido ao fornecedor segue a área de compras.
+- **ADRs novos:** 040 margem-alvo e histórico de preços; 041 resultado por evento; 042 pedido ao fornecedor; 043 assistente de IA.
+- Telas novas em Cardápio (Margem), Compras (A pedir, Preços), Financeiro (Orçamento) e Calendário (aba Financeiro do evento). Onde o protótipo não tem a tela (margem, resultado do evento e orçamento), usa-se o design system e os padrões das telas vizinhas, com imagens para o dono ver antes de fechar o ticket.
 
 ## Decisões do dono
 1. **Alcance do assistente. Decidido em 2026-12-27:** além de responder e navegar, também executa ações (lança itens, dá desconto e cancela), sempre pedindo confirmação. A recomendação era só responder e navegar.
 2. **Limite de tamanho do app. A pedir quando houver medida.** O app usa cerca de 473 dos 500 kB de código permitidos e esta fase deve passar disso. O aumento da cozinha valia só para ela.
-3. **Chope, doses e garrafas nesta fase. Aguardando resposta.** Se sair, saem a seção, as histórias, as permissões, a área `bebidas` e o ADR 041; o resto não muda.
+3. **Controle de barril. Decidido em 2026-12-27:** fora da fase, por ser específico demais. As outras frentes ficam, como opcionais: quem não usa não vê.
 4. **Já informadas ao dono, valem até veto:** pedido ao fornecedor em PDF, sem e-mail por enquanto; painel de exceções (F18.5) e documentos com vencimento (F18.6) fora da fase, como o plano já dizia.
 
 ## Testing Decisions
 - **Bom teste** olha só comportamento externo: o que a rota responde, o que ficou gravado, o saldo e o aviso depois do evento, o arquivo que sai. Nunca a classe interna.
 - **Seams**, do mais alto para o mais baixo. Todos já existem, menos o 4:
   1. **Rota HTTP autenticada contra PostgreSQL real** (padrão `*EndpointsTests` com `*EndpointsDatabase`, `DoisTenantsEndpointsTests` e `IsolamentoPorContrato`): é o principal, em todo ticket de back. Cada rota com caso permitido, negado e de outra organização.
-  2. **Caminho real do outbox** (prior art: consumidores de estoque, financeiro e cozinha): compra recebida muda custo, abre a margem abaixo do alvo e avisa uma vez; venda esgota a garrafa e abre a próxima; conta lançada cruza 80%. Sempre com entrega repetida e fora de ordem.
-  3. **Regras puras com FsCheck:** o preço sugerido nunca fica abaixo do alvo e sempre tem a terminação pedida; resolução do alvo; capacidade = servido + sobra + perda; janela do evento com virada do dia; sugestão de compra nunca abaixo do necessário e múltipla da embalagem; faixas do orçamento.
+  2. **Caminho real do outbox** (prior art: consumidores de estoque, financeiro e cozinha): compra recebida muda custo, abre a margem abaixo do alvo e avisa uma vez; conta lançada cruza 80%. Sempre com entrega repetida e fora de ordem.
+  3. **Regras puras com FsCheck:** o preço sugerido nunca fica abaixo do alvo e sempre tem a terminação pedida; resolução do alvo; conversão de fechadas + aberta para a unidade base; janela do evento com virada do dia; sugestão de compra nunca abaixo do necessário e múltipla da embalagem; faixas do orçamento.
   4. **Provedor de IA simulado (novo):** um servidor HTTP local no lugar do provedor, na ponta de `IProvedorDeIa`, com roteiro de respostas, streaming, chamada de ferramenta, erro, lentidão e queda. Os testes entram pela rota HTTP do assistente; nenhum teste do CI chama provedor real nem precisa de chave.
-  5. **Front:** componente e estado (Vitest e Testing Library), axe nas telas novas e e2e só do caminho crítico: custo sobe → produto na lista → aplica preço; troca de barril; a pedir → pedido → receber; pergunta ao assistente → abre a tela; pedido de lançamento → cartão → confirmar → item na comanda.
+  5. **Front:** componente e estado (Vitest e Testing Library), axe nas telas novas e e2e só do caminho crítico: custo sobe → produto na lista → aplica preço; contagem com garrafa aberta; a pedir → pedido → receber; pergunta ao assistente → abre a tela; pedido de lançamento → cartão → confirmar → item na comanda.
 - **Segurança do assistente:** a mesma pergunta feita por dono, garçom e contador só devolve o que cada um vê na rota equivalente; categoria desligada; outra unidade e outra organização; nome de produto com instrução escondida não muda ferramentas nem permissões; a chave não aparece em resposta, log, auditoria ou erro; ferramenta desconhecida ou com argumento inválido é recusada.
 - **Ações do assistente:** sem confirmar, nada muda no banco; confirmar duas vezes grava uma vez; proposta de outra pessoa, sessão, unidade ou organização, vencida ou com a comanda alterada é recusada; permissão ou limite retirado entre o cartão e o toque é respeitado; o efeito, o estoque e os eventos são iguais aos da rota da tela; um texto escondido em nome de produto não consegue confirmar nada.
-- **Concorrência:** duas trocas do mesmo barril; encerrar enquanto o garçom lança; dois aplicarem preço no mesmo produto; receber e editar o mesmo pedido; duas perguntas no fim do teto.
-- **Arquivamento:** mês com barril, evento e venda arquiva e volta; o resultado congelado continua legível com o mês arquivado.
-- **Critério de saída (testes `R11_`):** uma simulação de um mês (compras com aumento, barris, garrafas, eventos semanais, pedidos e orçamento) confere margem, perda, resultado e realizado contra valores calculados à parte; o envio da rodada mantém a meta de latência com os consumidores novos ligados. A validação com um mês de operação real, pedida pelo roadmap, depende do piloto e fica registrada como pendência, sem segurar o fechamento.
+- **Concorrência:** dois aplicarem preço no mesmo produto; receber e editar o mesmo pedido; duas perguntas no fim do teto.
+- **Arquivamento:** mês com evento e venda arquiva e volta; o resultado congelado continua legível com o mês arquivado.
+- **Critério de saída (testes `R11_`):** uma simulação de um mês (compras com aumento, eventos semanais, pedidos e orçamento) confere margem, resultado e realizado contra valores calculados à parte; o envio da rodada mantém a meta de latência com os consumidores novos ligados. A validação com um mês de operação real, pedida pelo roadmap, depende do piloto e fica registrada como pendência, sem segurar o fechamento.
 - Por ticket roda só a área alterada; suíte completa e CI no fechamento.
 
 ## Out of Scope
-Outras ações do assistente (pagamento, estorno, fechar comanda, caixa, preço, estoque, cadastro), ação sem confirmação e em lote, voz, dados pessoais de clientes e ver conversas de outras pessoas; envio automático por e-mail ou WhatsApp; painel de exceções (F18.5) e documentos e manutenção (F18.6); variantes de produto; dois barris do mesmo chope abertos ao mesmo tempo; sensor de vazão ou balança; cobrança automática de couvert ou consumação mínima por pessoa; venda de ingresso; previsão de demanda e elasticidade de preço; mudança automática de preço; cotação com vários fornecedores e portal do fornecedor; lote e validade; orçamento de receita e de CMV; bloqueio de gasto pelo orçamento; Fase 10 (NFC-e, maquininha e Pix automático).
+Outras ações do assistente (pagamento, estorno, fechar comanda, caixa, preço, estoque, cadastro), ação sem confirmação e em lote, voz, dados pessoais de clientes e ver conversas de outras pessoas; envio automático por e-mail ou WhatsApp; painel de exceções (F18.5) e documentos e manutenção (F18.6); variantes de produto; controle de barril (abertura, troca, rendimento, espuma e torneira) e registro de garrafa aberta fora da contagem; sensor de vazão ou balança; cobrança automática de couvert ou consumação mínima por pessoa; venda de ingresso; previsão de demanda e elasticidade de preço; mudança automática de preço; cotação com vários fornecedores e portal do fornecedor; lote e validade; orçamento de receita e de CMV; bloqueio de gasto pelo orçamento; Fase 10 (NFC-e, maquininha e Pix automático).
 
 ## Further Notes
 - IDs: F4-0354 é a spec; os tickets começam em F4-0355. Migrações reservadas a partir de 0820, dez por ticket.
-- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; evento; compras; orçamento; assistente. Bebidas vem por último, se ficar. Pontos de contato: o assistente ganha ferramentas de margem e evento só depois que cada uma existir, e a de barris nasce dentro da frente de bebidas; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
+- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; evento; compras; orçamento; assistente. A contagem de garrafas é um ticket solto e pequeno. Pontos de contato: o assistente ganha ferramentas de margem e evento só depois que cada uma existir; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
 - `02d` escreve permissões com sublinhado e o código usa hífen; vale o código.
-- Ações do dono, só para ligar em uso real: criar a chave no provedor de IA e definir `ASSISTENTE_MASTER_KEY` no servidor; dizer a capacidade dos barris e a espuma normal da casa; criar o produto do couvert.
-- Detalhe para agentes vai para `docs/agents/` (arquivo novo do assistente; margem e bebidas junto de estoque e salão), sem crescer o `CLAUDE.md`, que está no limite.
+- Ações do dono, só para ligar em uso real: criar a chave no provedor de IA e definir `ASSISTENTE_MASTER_KEY` no servidor; criar o produto do couvert.
+- Detalhe para agentes vai para `docs/agents/` (arquivo novo do assistente; margem junto de estoque e salão), sem crescer o `CLAUDE.md`, que está no limite.

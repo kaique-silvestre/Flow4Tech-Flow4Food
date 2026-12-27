@@ -378,4 +378,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0351 | O arquivamento mensal respeita o prazo definido por plano e nos parâmetros globais da Control Tower | governanca | - | - | `dev-v2` | - | done |
 | F4-0352 | O mesmo recebimento enviado duas vezes ao mesmo tempo devolve o recibo gravado, e não "sem saldo" | governanca | - | [F4-0352](../.scratch/governanca/issues/F4-0352-recebimento-repetido-ao-mesmo-tempo.md) | `claude/project-thread-8t1n5y` | #76 | done |
 | F4-0353 | Limite de tamanho do app para as telas da cozinha (JS total 500 kB, CSS 34 kB; aprovado pelo dono) | governanca | - | - | `dev-v2` | - | done |
-| F4-0354 | Spec da Fase 8: margem e simulador, chope e doses, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | em revisao |
+| F4-0354 | Spec da Fase 8: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | em revisao |
