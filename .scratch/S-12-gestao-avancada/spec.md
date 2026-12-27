@@ -21,7 +21,7 @@ O sistema já registra venda, ficha, estoque, compra e financeiro, mas o dono ai
 - **Chope, doses e garrafas:** o bar registra a abertura e o fim de cada barril e garrafa. O sistema compara o que saiu do recipiente com o que foi vendido, lança a perda no estoque e avisa quando ela passa do normal.
 - **Resultado por evento:** o evento do calendário ganha cachê, custos e couvert. Depois dele, o sistema mostra vendas, custo, lucro e a comparação com o previsto e com dias parecidos sem evento.
 - **Compras:** a aba "A pedir" monta a lista por fornecedor, vira pedido em PDF para baixar ou compartilhar, e o recebimento é conferido contra o pedido. Preço que subiu e melhor fornecedor ficam visíveis. Cada categoria de despesa pode ter um orçamento mensal, com aviso em 80% e 100%.
-- **Assistente de IA:** um chat, com a chave de IA do próprio cliente, que tira dúvidas do sistema, consulta os dados que a pessoa já pode ver e a leva até a tela certa. Nesta fase ele não altera nada.
+- **Assistente de IA:** um chat, com a chave de IA do próprio cliente, que tira dúvidas do sistema, consulta os dados que a pessoa já pode ver e a leva até a tela certa. Também abre comanda, lança itens, dá desconto e cancela item, sempre com um cartão de confirmação e dentro do que a pessoa já pode fazer.
 
 ## User Stories
 Margem-alvo e alerta
@@ -130,7 +130,7 @@ Assistente de IA: uso
 87. Como pessoa, quero continuar, rever e apagar minhas conversas, para controlar meu histórico.
 88. Como pessoa no celular, quero o assistente sem cobrir os botões do salão, para não atrapalhar o serviço.
 89. Como pessoa, quero que um erro do provedor seja explicado em linguagem simples, para saber o que fazer.
-90. Como pessoa que pede uma ação ("cancele o item"), quero que o assistente diga que ainda não faz isso e abra a tela certa, para eu mesmo fazer.
+90. Como pessoa que pede algo que o assistente não faz (estornar pagamento, mudar preço), quero que ele diga isso e abra a tela certa, para eu mesmo fazer.
 
 Assistente de IA: configuração e segurança
 91. Como dono, quero cadastrar, testar, trocar e remover a chave de IA, para usar minha própria conta.
@@ -144,12 +144,25 @@ Assistente de IA: configuração e segurança
 99. Como dono, quero escolher por quanto tempo as conversas ficam guardadas, para seguir minha política.
 100. Como dono sem chave, quero ver o convite para configurar, e os demais não verem nada, para a tela não oferecer o que não funciona.
 
+Assistente de IA: ações com confirmação
+101. Como garçom, quero dizer "abre a mesa 12 e lança 3 chopes", para atender sem procurar nos menus.
+102. Como garçom, quero ver um cartão com a comanda, os itens, as quantidades e os valores antes de gravar, para conferir o que ele entendeu.
+103. Como gerente, quero pedir um desconto em percentual ou valor e ver quanto a conta passa a dar, para confirmar com segurança.
+104. Como gerente, quero pedir o cancelamento de um item, com motivo e o aviso de que já foi para a cozinha, para saber a consequência.
+105. Como pessoa, quero que nada seja gravado sem eu tocar em Confirmar, para um engano da IA não virar prejuízo.
+106. Como dono, quero que o assistente respeite a permissão e o limite de desconto de quem pede, para ninguém passar do combinado por outro caminho.
+107. Como pessoa, quero que o cartão perca a validade se a comanda mudar ou o tempo passar, para não confirmar algo velho.
+108. Como pessoa em rede ruim, quero que tocar duas vezes em Confirmar grave uma vez só, para não duplicar item.
+109. Como pessoa, quero que, havendo dúvida sobre a comanda ou o produto, ele pergunte em vez de escolher, para não lançar na mesa errada.
+110. Como dono, quero ver na auditoria quem confirmou e que foi pelo assistente, com o pedido original e o modelo, para rastrear.
+111. Como dono, quero desligar as ações e manter as consultas, para começar com calma.
+
 Plataforma
-101. Como plataforma, quero que nenhuma margem, barril, evento, pedido, orçamento, chave ou conversa de uma organização apareça para outra, para manter o isolamento.
-102. Como plataforma, quero que texto de cadastro não consiga mandar no assistente, para um nome de produto malicioso não virar ordem.
-103. Como plataforma, quero ligar e desligar cada área por cliente na Control Tower, para seguir o plano contratado.
-104. Como plataforma, quero que recalcular margem e barril não deixe o lançamento do garçom mais lento, para manter a meta do salão.
-105. Como plataforma, quero que o suporte, ao entrar como cliente, não use o assistente nem veja conversas ou chave, para respeitar o sigilo.
+112. Como plataforma, quero que nenhuma margem, barril, evento, pedido, orçamento, chave ou conversa de uma organização apareça para outra, para manter o isolamento.
+113. Como plataforma, quero que texto de cadastro não consiga mandar no assistente, para um nome de produto malicioso não virar ordem.
+114. Como plataforma, quero ligar e desligar cada área por cliente na Control Tower, para seguir o plano contratado.
+115. Como plataforma, quero que recalcular margem e barril não deixe o lançamento do garçom mais lento, para manter a meta do salão.
+116. Como plataforma, quero que o suporte, ao entrar como cliente, não use o assistente nem veja conversas ou chave, para respeitar o sigilo.
 
 ## Implementation Decisions
 Reaproveitamento (nada é refeito)
@@ -206,15 +219,21 @@ Orçamento (em `Financeiro`)
 Assistente de IA (módulo novo `Assistente`)
 - **Módulo fundo e isolado:** `Assistente` conhece conversas, chave, limites, consumo e duas portas: `IProvedorDeIa` e `IFerramentaDoAssistente`. Só depende de `Organizacao`. As ferramentas são adaptadores compostos na `Api`, que já enxerga todos os módulos; assim ele não vira dependente do sistema inteiro.
 - **Permissão dentro da ferramenta.** Hoje quem autoriza é a rota, e os serviços de Application confiam nela. Cada ferramenta declara as permissões da rota equivalente e o executor chama `IAuthorizationEngine.DecidirAsync` **antes** de executar, com a sessão da pessoa. Ferramenta sem permissão declarada não sobe (teste de arquitetura). A IA nunca recebe organização, unidade ou pessoa como parâmetro.
-- **Só leitura e navegação.** O registro só aceita ferramentas de leitura. Ferramentas iniciais: ajuda do sistema, telas, vendas e comparação, produtos mais vendidos, comandas abertas, fila da cozinha, estoque baixo, compras e a pedir, situação do caixa, contas a pagar e receber, DRE, margem, barris e resultado de evento.
+- **Ferramentas de leitura e navegação** iniciais: ajuda do sistema, telas, vendas e comparação, produtos mais vendidos, comandas abertas, fila da cozinha, estoque baixo, compras e a pedir, situação do caixa, contas a pagar e receber, DRE, margem, barris e resultado de evento.
+- **Ações: abrir comanda, lançar itens, dar desconto e cancelar item.** São as únicas nesta fase. O modelo **nunca grava**: a ferramenta de ação só cria uma **proposta**, e quem grava é a rota de confirmação, chamada pelo toque da pessoa e fora do alcance do modelo.
+- **Proposta** (`propostas_do_assistente`): pessoa, sessão, unidade, tipo, dados já resolvidos pelo servidor, versão da comanda, valores antes e depois, pedido original, modelo e validade de 5 minutos. O cartão é montado pelo servidor a partir desses dados, nunca do texto do modelo. Uma ação por cartão; lançar itens é uma rodada, até 20 linhas. Comanda ou produto ambíguo não gera proposta: a ferramenta devolve as opções e o assistente pergunta.
+- **Confirmar** só vale para a mesma pessoa, na mesma sessão e unidade. Pede de novo a decisão ao motor, com os limites e valores do momento, confere a versão da comanda (mudou: proposta vencida, com novo cartão) e chama o **mesmo serviço de Application** da tela. O id da proposta é a chave de idempotência. Nenhuma regra de desconto, estoque, caixa ou cozinha é repetida no assistente.
+- **Toda ação pede confirmação**, sem opção de dispensar; `ia:acao-sem-confirmacao` e lote ficam fora. Se a pessoa não tem a permissão ou passa do limite, não há cartão e o assistente explica. Confirmar exige rede: não entra na fila de ações do PWA.
+- **Auditoria dupla:** a linha normal da ação, no nome da pessoa, leva a marca de que foi via assistente, com a proposta, o pedido original e o modelo, na mesma unidade de trabalho. O pedido original passa pela regra de `SensitiveData`.
+- Configuração `assistente.acoes` (organização e unidade, padrão desligada) separa consultar de agir, sob `ia:configurar-dados` *(proposta)*.
 - **O que a IA vê** = categoria ligada ∩ permissão da pessoa. Categorias: vendas e comandas, cozinha, estoque e compras, caixa, financeiro, cardápio e custos, equipe. **Dados pessoais de clientes não existem** em nenhuma ferramenta nesta fase, nem como opção; nome da comanda, observações livres e contato saem do retorno.
-- **Texto não confiável:** resultado de ferramenta vai separado das instruções e marcado como dado. Como não há escrita, internet nem link externo, o pior caso de uma instrução escondida é uma resposta errada. O app mostra a resposta como texto simples com formatação mínima: sem HTML, sem imagem e com navegação só para rotas do registro de telas que a pessoa pode abrir.
+- **Texto não confiável:** resultado de ferramenta vai separado das instruções e marcado como dado. Não há internet nem link externo, e nenhuma ferramenta grava: o pior caso de uma instrução escondida é uma resposta errada ou um cartão indevido, que mostra os dados reais e só vale se a pessoa confirmar. O app mostra a resposta como texto simples com formatação mínima: sem HTML, sem imagem e com navegação só para rotas do registro de telas que a pessoa pode abrir.
 - **Provedores:** Anthropic, OpenAI e Google por adaptador, sobre `HttpClient`, com endereço fixo por provedor (a pessoa nunca digita URL). A lista de modelos vem do próprio provedor ao testar a chave, para não envelhecer no código. Começa por Anthropic; os outros dois entram em ticket próprio *(proposta)*. Cada adaptador é escrito com a documentação atual do provedor aberta.
 - **Chave:** AES-256-GCM com chave por organização derivada de `ASSISTENTE_MASTER_KEY` (variável nova, separada da camada fria), com versão no envelope. Rotas devolvem só provedor e os quatro últimos caracteres. Entra em `SensitiveData`; nunca em log, auditoria ou erro. Sem a variável, a configuração diz que o recurso não está disponível.
 - Chave da organização vale para as unidades; a unidade pode ter a sua ou ser marcada "sem IA". Ativar exige aceitar o aviso, auditado com a versão do texto; trocar de provedor pede novo aceite.
 - **Conversa:** resposta por SSE, com cancelamento. Até 8 chamadas de ferramenta por pergunta, tempo e tamanho de resultado limitados; histórico enviado com teto. Resposta interrompida fica marcada.
 - **Limites:** mensagens por pessoa por dia (padrão 50) e teto mensal de tokens da organização, com aviso em 80% e recusa em 100%. Reserva antes da chamada e acerto depois, para duas perguntas simultâneas não furarem o teto. Consumo em tokens, sem converter em reais, porque preço de provedor muda *(proposta)*.
-- **Conversas** visíveis só para a própria pessoa; a permissão de ver as de outros fica fora *(proposta)*. Retenção `assistente.retencao-dias` (padrão 90). Conversas não vão para a camada fria. Auditoria registra configuração, aceite e cada ferramenta usada (nome e resultado permitido ou negado), sem o texto da conversa.
+- **Conversas** visíveis só para a própria pessoa; a permissão de ver as de outros fica fora *(proposta)*. Retenção `assistente.retencao-dias` (padrão 90). Conversas não vão para a camada fria. Auditoria registra configuração, aceite e cada ferramenta usada (nome e resultado permitido ou negado), sem o texto da conversa; só a ação confirmada leva o pedido que a originou.
 - **Ajuda:** as respostas sobre o sistema saem de um conjunto fechado, os guias de uso e o registro de telas, empacotados na publicação. O registro de telas continua com uma fonte só, no app, exportada para a `Api` por geração conferida no CI.
 - **Impersonação:** sessão de suporte não usa o assistente nem vê conversas, consumo por pessoa ou configuração.
 - **Front:** painel lateral na web e tela cheia no celular em Mais; no salão do celular não há botão flutuante, para não cobrir as ações. Visual pelo protótipo do assistente. Carregado sob demanda.
@@ -234,7 +253,7 @@ Transversal
 - Telas novas em Estoque (Bebidas), Cardápio (Margem), Compras (A pedir, Preços), Financeiro (Orçamento) e Calendário (aba Financeiro do evento). Onde o protótipo não tem a tela (margem, bebidas, resultado do evento e orçamento), usa-se o design system e os padrões das telas vizinhas, com imagens para o dono ver antes de fechar o ticket.
 
 ## Decisões do dono
-1. **Alcance do assistente. Aguardando resposta.** A spec segue a recomendação: responder e navegar, sem alterar nada, que é a etapa 1 do plano. Se o dono quiser ações agora, entram o cartão de confirmação e a auditoria dupla de F19.3 em tickets próprios, sem refazer a base. Se quiser deixar a IA para depois, a seção sai inteira e o resto não muda.
+1. **Alcance do assistente. Decidido em 2026-12-27:** além de responder e navegar, também executa ações (lança itens, dá desconto e cancela), sempre pedindo confirmação. A recomendação era só responder e navegar.
 2. **Limite de tamanho do app. A pedir quando houver medida.** O app usa cerca de 473 dos 500 kB de código permitidos e esta fase deve passar disso. O aumento da cozinha valia só para ela.
 3. **Já informadas ao dono, valem até veto:** pedido ao fornecedor em PDF, sem e-mail por enquanto; painel de exceções (F18.5) e documentos com vencimento (F18.6) fora da fase, como o plano já dizia.
 
@@ -245,19 +264,20 @@ Transversal
   2. **Caminho real do outbox** (prior art: consumidores de estoque, financeiro e cozinha): compra recebida muda custo, abre a margem abaixo do alvo e avisa uma vez; venda esgota a garrafa e abre a próxima; conta lançada cruza 80%. Sempre com entrega repetida e fora de ordem.
   3. **Regras puras com FsCheck:** o preço sugerido nunca fica abaixo do alvo e sempre tem a terminação pedida; resolução do alvo; capacidade = servido + sobra + perda; janela do evento com virada do dia; sugestão de compra nunca abaixo do necessário e múltipla da embalagem; faixas do orçamento.
   4. **Provedor de IA simulado (novo):** um servidor HTTP local no lugar do provedor, na ponta de `IProvedorDeIa`, com roteiro de respostas, streaming, chamada de ferramenta, erro, lentidão e queda. Os testes entram pela rota HTTP do assistente; nenhum teste do CI chama provedor real nem precisa de chave.
-  5. **Front:** componente e estado (Vitest e Testing Library), axe nas telas novas e e2e só do caminho crítico: custo sobe → produto na lista → aplica preço; troca de barril; a pedir → pedido → receber; pergunta ao assistente → abre a tela.
+  5. **Front:** componente e estado (Vitest e Testing Library), axe nas telas novas e e2e só do caminho crítico: custo sobe → produto na lista → aplica preço; troca de barril; a pedir → pedido → receber; pergunta ao assistente → abre a tela; pedido de lançamento → cartão → confirmar → item na comanda.
 - **Segurança do assistente:** a mesma pergunta feita por dono, garçom e contador só devolve o que cada um vê na rota equivalente; categoria desligada; outra unidade e outra organização; nome de produto com instrução escondida não muda ferramentas nem permissões; a chave não aparece em resposta, log, auditoria ou erro; ferramenta desconhecida ou com argumento inválido é recusada.
+- **Ações do assistente:** sem confirmar, nada muda no banco; confirmar duas vezes grava uma vez; proposta de outra pessoa, sessão, unidade ou organização, vencida ou com a comanda alterada é recusada; permissão ou limite retirado entre o cartão e o toque é respeitado; o efeito, o estoque e os eventos são iguais aos da rota da tela; um texto escondido em nome de produto não consegue confirmar nada.
 - **Concorrência:** duas trocas do mesmo barril; encerrar enquanto o garçom lança; dois aplicarem preço no mesmo produto; receber e editar o mesmo pedido; duas perguntas no fim do teto.
 - **Arquivamento:** mês com barril, evento e venda arquiva e volta; o resultado congelado continua legível com o mês arquivado.
 - **Critério de saída (testes `R11_`):** uma simulação de um mês (compras com aumento, barris, garrafas, eventos semanais, pedidos e orçamento) confere margem, perda, resultado e realizado contra valores calculados à parte; o envio da rodada mantém a meta de latência com os consumidores novos ligados. A validação com um mês de operação real, pedida pelo roadmap, depende do piloto e fica registrada como pendência, sem segurar o fechamento.
 - Por ticket roda só a área alterada; suíte completa e CI no fechamento.
 
 ## Out of Scope
-Assistente que altera dados, ações em lote, voz, dados pessoais de clientes e ver conversas de outras pessoas; envio automático por e-mail ou WhatsApp; painel de exceções (F18.5) e documentos e manutenção (F18.6); variantes de produto; dois barris do mesmo chope abertos ao mesmo tempo; sensor de vazão ou balança; cobrança automática de couvert ou consumação mínima por pessoa; venda de ingresso; previsão de demanda e elasticidade de preço; mudança automática de preço; cotação com vários fornecedores e portal do fornecedor; lote e validade; orçamento de receita e de CMV; bloqueio de gasto pelo orçamento; Fase 10 (NFC-e, maquininha e Pix automático).
+Outras ações do assistente (pagamento, estorno, fechar comanda, caixa, preço, estoque, cadastro), ação sem confirmação e em lote, voz, dados pessoais de clientes e ver conversas de outras pessoas; envio automático por e-mail ou WhatsApp; painel de exceções (F18.5) e documentos e manutenção (F18.6); variantes de produto; dois barris do mesmo chope abertos ao mesmo tempo; sensor de vazão ou balança; cobrança automática de couvert ou consumação mínima por pessoa; venda de ingresso; previsão de demanda e elasticidade de preço; mudança automática de preço; cotação com vários fornecedores e portal do fornecedor; lote e validade; orçamento de receita e de CMV; bloqueio de gasto pelo orçamento; Fase 10 (NFC-e, maquininha e Pix automático).
 
 ## Further Notes
 - IDs: F4-0354 é a spec; os tickets começam em F4-0355. Migrações reservadas a partir de 0820, dez por ticket.
-- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; bebidas; evento; compras; orçamento; assistente. Pontos de contato: o assistente ganha ferramentas de margem, barris e evento só depois que cada uma existir; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
+- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; bebidas; evento; compras; orçamento; assistente. Pontos de contato: o assistente ganha ferramentas de margem, barris e evento só depois que cada uma existir; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
 - `02d` escreve permissões com sublinhado e o código usa hífen; vale o código.
 - Ações do dono, só para ligar em uso real: criar a chave no provedor de IA e definir `ASSISTENTE_MASTER_KEY` no servidor; dizer a capacidade dos barris e a espuma normal da casa; criar o produto do couvert.
 - Detalhe para agentes vai para `docs/agents/` (arquivo novo do assistente; margem e bebidas junto de estoque e salão), sem crescer o `CLAUDE.md`, que está no limite.
