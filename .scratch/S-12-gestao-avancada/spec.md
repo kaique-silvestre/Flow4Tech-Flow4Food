@@ -168,6 +168,12 @@ Plataforma
 Reaproveitamento (nada é refeito)
 - **Fichas e custo** (`Estoque`, ADR-023): custo pela ficha, custo incompleto, margem e o limite `estoque.margem-minima`. **Compras** (à vista, a prazo e agendada, recebimento em partes, NF-e, histórico de preços pagos). **Alertas de estoque** como modelo de aviso que só dispara na transição. **Calendário** com recorrência e exceção por ocorrência. **Plano de contas, contas a pagar e DRE**. **Base de leitura de relatórios** (ADR-025), engenharia de cardápio e CMV teórico × real. **Central de avisos** (ADR-027), **outbox** (ADR-003), **configurações em camadas** (ADR-013), **funcionalidades por cliente** da Control Tower, **registro de telas e busca** do app, **envelope AES-256-GCM** com chave por organização da camada fria.
 
+Simplicidade (vale para toda tela da fase)
+- O dono quer um sistema simples de usar. Cada área funciona com os valores padrão, sem configurar nada antes; o ajuste fino fica atrás de "Mais opções".
+- Nenhum item novo no menu principal: as telas entram como abas das que já existem. Área desligada ou sem permissão não aparece, e bebidas, resultado de evento, orçamento e assistente nascem desligados.
+- Cada tela abre com a resposta em uma frase ("4 produtos dão menos lucro do que deveriam") e uma ação principal; tabela e detalhe vêm depois. Palavras do dia a dia: "lucro por venda" antes de "margem", e nada de "CMV" fora dos relatórios.
+- Quem trabalha no salão não ganha passo novo por causa desta fase.
+
 Margem-alvo e monitor (em `Estoque`)
 - Alvo por produto e por categoria em tabela própria; a régua da casa é a configuração existente `estoque.margem-minima`, que passa a se chamar "margem-alvo da casa" na tela, sem trocar a chave. Resolução pura: produto > categoria (subindo ao pai) > casa. Só margem, não CMV-alvo: um é o complemento do outro *(proposta)*.
 - Um consumidor idempotente de `estoque.movimentado` guarda o último custo de referência por insumo e unidade. Se o custo médio mudou além de `margem.variacao-minima-percentual` (padrão 3), recalcula os produtos cuja ficha, direta ou por sub-receita, usa o insumo. Mudança de ficha, de preço ou de alvo também reavalia o produto.
@@ -182,6 +188,7 @@ Simulador e preço
 - **Histórico de preços** no `Cardapio`: tabela append-only escrita por todo caminho que muda preço (base, promoção, preço da unidade, planilha e simulador), com origem. Começa vazio; não se reconstrói o passado pela auditoria.
 
 Chope, doses e garrafas (em `Estoque`)
+- **Frente em espera:** o dono achou esta parte específica demais (2026-12-27) e ainda vai dizer se ela fica na fase. Vai por último, e nada depende dela.
 - Insumo em ml ganha **recipiente**: `nenhum | barril | garrafa`, capacidade, espuma prevista (só barril) e desvio aceito. Copo de 300 e de 500 ml continuam sendo **produtos com ficha própria**; não se cria variante de produto *(proposta)*.
 - `recipientes_abertos`: unidade, insumo, tipo, capacidade e custo no momento da abertura, torneira (texto escolhido entre as já usadas), quem abriu e encerrou, instantes, sobra e a **apuração congelada**. Um aberto por insumo e unidade na primeira versão; abrir outro encerra o anterior na mesma ação *(proposta)*.
 - **Volume servido** = consumos congelados nos itens, pelo instante do lançamento, sem os cancelados. `Estoque` não pode depender de `Comandas` (haveria ciclo): declara a porta de leitura em Application e `Comandas` a implementa.
@@ -219,7 +226,7 @@ Orçamento (em `Financeiro`)
 Assistente de IA (módulo novo `Assistente`)
 - **Módulo fundo e isolado:** `Assistente` conhece conversas, chave, limites, consumo e duas portas: `IProvedorDeIa` e `IFerramentaDoAssistente`. Só depende de `Organizacao`. As ferramentas são adaptadores compostos na `Api`, que já enxerga todos os módulos; assim ele não vira dependente do sistema inteiro.
 - **Permissão dentro da ferramenta.** Hoje quem autoriza é a rota, e os serviços de Application confiam nela. Cada ferramenta declara as permissões da rota equivalente e o executor chama `IAuthorizationEngine.DecidirAsync` **antes** de executar, com a sessão da pessoa. Ferramenta sem permissão declarada não sobe (teste de arquitetura). A IA nunca recebe organização, unidade ou pessoa como parâmetro.
-- **Ferramentas de leitura e navegação** iniciais: ajuda do sistema, telas, vendas e comparação, produtos mais vendidos, comandas abertas, fila da cozinha, estoque baixo, compras e a pedir, situação do caixa, contas a pagar e receber, DRE, margem, barris e resultado de evento.
+- **Ferramentas de leitura e navegação** iniciais: ajuda do sistema, telas, vendas e comparação, produtos mais vendidos, comandas abertas, fila da cozinha, estoque baixo, compras e a pedir, situação do caixa, contas a pagar e receber, DRE, margem e resultado de evento.
 - **Ações: abrir comanda, lançar itens, dar desconto e cancelar item.** São as únicas nesta fase. O modelo **nunca grava**: a ferramenta de ação só cria uma **proposta**, e quem grava é a rota de confirmação, chamada pelo toque da pessoa e fora do alcance do modelo.
 - **Proposta** (`propostas_do_assistente`): pessoa, sessão, unidade, tipo, dados já resolvidos pelo servidor, versão da comanda, valores antes e depois, pedido original, modelo e validade de 5 minutos. O cartão é montado pelo servidor a partir desses dados, nunca do texto do modelo. Uma ação por cartão; lançar itens é uma rodada, até 20 linhas. Comanda ou produto ambíguo não gera proposta: a ferramenta devolve as opções e o assistente pergunta.
 - **Confirmar** só vale para a mesma pessoa, na mesma sessão e unidade. Pede de novo a decisão ao motor, com os limites e valores do momento, confere a versão da comanda (mudou: proposta vencida, com novo cartão) e chama o **mesmo serviço de Application** da tela. O id da proposta é a chave de idempotência. Nenhuma regra de desconto, estoque, caixa ou cozinha é repetida no assistente.
@@ -255,7 +262,8 @@ Transversal
 ## Decisões do dono
 1. **Alcance do assistente. Decidido em 2026-12-27:** além de responder e navegar, também executa ações (lança itens, dá desconto e cancela), sempre pedindo confirmação. A recomendação era só responder e navegar.
 2. **Limite de tamanho do app. A pedir quando houver medida.** O app usa cerca de 473 dos 500 kB de código permitidos e esta fase deve passar disso. O aumento da cozinha valia só para ela.
-3. **Já informadas ao dono, valem até veto:** pedido ao fornecedor em PDF, sem e-mail por enquanto; painel de exceções (F18.5) e documentos com vencimento (F18.6) fora da fase, como o plano já dizia.
+3. **Chope, doses e garrafas nesta fase. Aguardando resposta.** Se sair, saem a seção, as histórias, as permissões, a área `bebidas` e o ADR 041; o resto não muda.
+4. **Já informadas ao dono, valem até veto:** pedido ao fornecedor em PDF, sem e-mail por enquanto; painel de exceções (F18.5) e documentos com vencimento (F18.6) fora da fase, como o plano já dizia.
 
 ## Testing Decisions
 - **Bom teste** olha só comportamento externo: o que a rota responde, o que ficou gravado, o saldo e o aviso depois do evento, o arquivo que sai. Nunca a classe interna.
@@ -277,7 +285,7 @@ Outras ações do assistente (pagamento, estorno, fechar comanda, caixa, preço,
 
 ## Further Notes
 - IDs: F4-0354 é a spec; os tickets começam em F4-0355. Migrações reservadas a partir de 0820, dez por ticket.
-- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; bebidas; evento; compras; orçamento; assistente. Pontos de contato: o assistente ganha ferramentas de margem, barris e evento só depois que cada uma existir; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
+- **Frentes independentes**, para trabalhar em paralelo: margem e simulador; evento; compras; orçamento; assistente. Bebidas vem por último, se ficar. Pontos de contato: o assistente ganha ferramentas de margem e evento só depois que cada uma existir, e a de barris nasce dentro da frente de bebidas; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
 - `02d` escreve permissões com sublinhado e o código usa hífen; vale o código.
 - Ações do dono, só para ligar em uso real: criar a chave no provedor de IA e definir `ASSISTENTE_MASTER_KEY` no servidor; dizer a capacidade dos barris e a espuma normal da casa; criar o produto do couvert.
 - Detalhe para agentes vai para `docs/agents/` (arquivo novo do assistente; margem e bebidas junto de estoque e salão), sem crescer o `CLAUDE.md`, que está no limite.
