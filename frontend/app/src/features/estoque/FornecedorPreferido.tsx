@@ -4,6 +4,21 @@ import { useState } from "react";
 import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 
+/** Every supplier of the organization, also the inactive ones. */
+export const useFornecedores = (enabled = true) =>
+  useQuery({
+    queryKey: ["compras", "fornecedores"],
+    enabled,
+    queryFn: async () => {
+      const { data } = await api.GET("/compras/fornecedores");
+      if (!data) {
+        throw new Error("fornecedores");
+      }
+
+      return data;
+    },
+  });
+
 /** Whom an item is bought from (F4-0366): the choice, or what holds without one. Saved as soon as it changes, like the switch beside it. */
 export function FornecedorPreferido({ insumoId, permissoes }: { insumoId: string; permissoes: Permissoes }) {
   const cache = useQueryClient();
@@ -23,17 +38,7 @@ export function FornecedorPreferido({ insumoId, permissoes }: { insumoId: string
       return data;
     },
   });
-  const fornecedores = useQuery({
-    queryKey: ["compras", "fornecedores"],
-    queryFn: async () => {
-      const { data } = await api.GET("/compras/fornecedores");
-      if (!data) {
-        throw new Error("fornecedores");
-      }
-
-      return data;
-    },
-  });
+  const fornecedores = useFornecedores();
   const ativos = (fornecedores.data ?? []).filter((f) => f.ativo);
   // Optional and secondary: while it loads, if it fails or without any supplier registered, the item opens as always.
   if (!preferido.data || ativos.length === 0) {

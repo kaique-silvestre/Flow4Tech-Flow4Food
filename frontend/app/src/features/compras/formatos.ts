@@ -61,16 +61,11 @@ export function sugestao({ quantidade: quantas, medida, quantidadeNaBase, unidad
     : `${Number(quantas).toLocaleString("pt-BR")} × ${medida} (${total})`;
 }
 
-const diaEMes = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
-
 /** What an open purchase still brings of an item, and when; one past its day may have been forgotten, and it hides the need. */
 export function jaPedido(c: ItemAPedir["aChegar"][number], unidadeBase: string, agora: Date): string {
   const previsto = c.previstoPara === null ? null : new Date(c.previstoPara);
-  const quando =
-    previsto === null
-      ? ""
-      : previsto < agora
-        ? `, devia ter chegado em ${diaEMes.format(previsto)}`
-        : `, chega em ${diaEMes.format(previsto)}`;
+  const quando = previsto
+    ? `, ${previsto < agora ? "devia ter chegado" : "chega"} em ${data.format(previsto).slice(0, 5)}`
+    : "";
   return `Já pedido: ${quantidade(Number(c.quantidadeNaBase), unidadeBase)} na compra #${c.numero}${quando}`;
 }

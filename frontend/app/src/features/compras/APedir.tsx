@@ -11,7 +11,7 @@ import {
   ToneBadge,
 } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FornecedorPreferido } from "../estoque/FornecedorPreferido";
 import { comSinal, quantidade } from "../estoque/logica";
 import type { Permissoes } from "../sessao/permissoes";
@@ -56,6 +56,30 @@ function Linha({ item, onEscolher }: { item: Item; onEscolher?: (() => void) | u
       }
       end={item.quantidade === null ? null : <strong className="f4-num">{sugestao(item)}</strong>}
     />
+  );
+}
+
+function Secao({
+  titulo,
+  descricao,
+  prazo,
+  itens,
+  onEscolher,
+}: {
+  titulo: string;
+  descricao: string;
+  prazo?: ReactNode;
+  itens: readonly Item[];
+  onEscolher?: ((item: Item) => void) | undefined;
+}) {
+  return itens.length === 0 ? null : (
+    <SectionCard title={titulo} description={descricao} actions={prazo}>
+      <LogList label={titulo}>
+        {itens.map((i) => (
+          <Linha key={i.insumoId} item={i} onEscolher={onEscolher && (() => onEscolher(i))} />
+        ))}
+      </LogList>
+    </SectionCard>
   );
 }
 
@@ -120,47 +144,27 @@ export function APedir({
         </p>
       )}
       {fornecedores.map((f) => (
-        <SectionCard
+        <Secao
           key={f.fornecedorId}
-          title={f.fornecedor}
-          description={f.proximoPedido ? `Para chegar ${chegaEm(f.proximoPedido)}` : "Sem dia fixo de entrega"}
-          actions={
+          titulo={f.fornecedor}
+          descricao={f.proximoPedido ? `Para chegar ${chegaEm(f.proximoPedido)}` : "Sem dia fixo de entrega"}
+          prazo={
             f.proximoPedido ? (
               <ToneBadge tone={(["alert", "warning"] as const)[Number(f.proximoPedido.emDias)] ?? "neutral"}>
                 {pedirAte(f.proximoPedido)}
               </ToneBadge>
             ) : null
           }
-        >
-          <LogList label={`Pedir a ${f.fornecedor}`}>
-            {f.itens.map((i) => (
-              <Linha key={i.insumoId} item={i} />
-            ))}
-          </LogList>
-        </SectionCard>
+          itens={f.itens}
+        />
       ))}
-      {semFornecedor.length > 0 ? (
-        <SectionCard title="Sem fornecedor" description="Escolha de quem comprar para o pedido ir ao lugar certo.">
-          <LogList label="Sem fornecedor">
-            {semFornecedor.map((i) => (
-              <Linha
-                key={i.insumoId}
-                item={i}
-                onEscolher={gerencia ? () => (temFornecedor ? setEscolhendo(i) : onNovoFornecedor()) : undefined}
-              />
-            ))}
-          </LogList>
-        </SectionCard>
-      ) : null}
-      {jaPedidos.length > 0 ? (
-        <SectionCard title="Já pedido" description="Não precisa fazer nada: está para chegar.">
-          <LogList label="Já pedido">
-            {jaPedidos.map((i) => (
-              <Linha key={i.insumoId} item={i} />
-            ))}
-          </LogList>
-        </SectionCard>
-      ) : null}
+      <Secao
+        titulo="Sem fornecedor"
+        descricao="Escolha de quem comprar para o pedido ir ao lugar certo."
+        itens={semFornecedor}
+        onEscolher={gerencia ? (i) => (temFornecedor ? setEscolhendo(i) : onNovoFornecedor()) : undefined}
+      />
+      <Secao titulo="Já pedido" descricao="Não precisa fazer nada: está para chegar." itens={jaPedidos} />
       {escolhendo ? (
         <BottomSheet
           open

@@ -20,6 +20,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
 import { uuidv7 } from "../comandas/uuid";
+import { useFornecedores } from "../estoque/FornecedorPreferido";
 import { type Insumo, lerQuantidade, medidasDe } from "../estoque/logica";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
@@ -330,18 +331,7 @@ export function ComprasPage() {
     },
     getNextPageParam: (pagina) => (pagina.proxima === null ? undefined : Number(pagina.proxima)),
   });
-  const fornecedores = useQuery({
-    queryKey: ["compras", "fornecedores"],
-    enabled: pode,
-    queryFn: async () => {
-      const { data } = await api.GET("/compras/fornecedores");
-      if (!data) {
-        throw new Error("fornecedores");
-      }
-
-      return data;
-    },
-  });
+  const fornecedores = useFornecedores(pode);
   const insumos = useQuery({
     queryKey: ["estoque", "insumos"],
     enabled: verInsumos,
