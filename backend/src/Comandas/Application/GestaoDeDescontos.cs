@@ -198,7 +198,7 @@ public sealed class GestaoDeDescontos(
                     return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ValorJaRecebido);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }
@@ -330,7 +330,7 @@ public sealed class GestaoDeDescontos(
                         return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ValorJaRecebido);
                     }
 
-                    if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                    if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                     {
                         return await FalhaDeVersaoAsync(org, comandaId, ct);
                     }

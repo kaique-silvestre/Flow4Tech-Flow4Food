@@ -305,7 +305,7 @@ public sealed class GestaoDeRodadas(
             escolhas[i] = escolha.Opcoes;
         }
 
-        if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+        if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
         {
             // Lost the race on the row lock (or the caller is stale). A concurrent repeat of THIS round id is not a conflict: it gets the stored result.
             var agora = await rodadas.AcharRodadaAsync(org.OrganizationId, rodadaId, ct);
@@ -507,7 +507,7 @@ public sealed class GestaoDeRodadas(
                     return new ResultadoDeEscrita(ResultadoDeRodada.ValorJaRecebido);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }

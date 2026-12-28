@@ -250,7 +250,7 @@ public sealed class GestaoDoRecebimento(
             });
         }
 
-        if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comanda.Id, versao, ct))
+        if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
         {
             // Lost the race on the row lock (or the caller is stale).
             return await FalhaDeVersaoAsync(org, comanda.Id, ct);
@@ -352,7 +352,7 @@ public sealed class GestaoDoRecebimento(
                     return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.ValorJaRecebido);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }
@@ -408,7 +408,7 @@ public sealed class GestaoDoRecebimento(
                     return new ResultadoDoRecebimentoComConta(ResultadoDoRecebimento.SaldoPendente, Conta: conta, Versao: comanda.Versao);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }

@@ -211,7 +211,7 @@ public sealed class GestaoDaDivisaoDaConta(
             return new ResultadoDaDivisaoDaContaCompleto(ResultadoDaDivisaoDaConta.ComandaNaoAberta);
         }
 
-        if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+        if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
         {
             // Lost the race on the row lock (or the caller is stale). A concurrent repeat of THIS id is not a conflict: it gets the stored split.
             var gravada = await divisoes.AcharAsync(org.OrganizationId, divisaoId, ct);

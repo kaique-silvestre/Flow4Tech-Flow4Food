@@ -104,7 +104,7 @@ public sealed class GestaoDaTransferenciaDeItens(
                     return erro;
                 }
 
-                await TravarAsync(request, [(origemId, origemVersao), (destinoId, destinoVersao)], ct);
+                await TravarAsync(request, [(origem!, origemVersao), (destino!, destinoVersao)], ct);
                 var (itens, dados, pago) = await EstadoAsync(request, origemId, ct);
                 Recusar(RegrasDeTransferencia.Itens(itemIds!, itens, dados, origem!.TaxaServicoPercentual, origem.TaxaServicoRemovida, pago));
 
@@ -136,7 +136,7 @@ public sealed class GestaoDaTransferenciaDeItens(
                     return erro;
                 }
 
-                await TravarAsync(request, [(origemId, origemVersao), (destinoId, destinoVersao)], ct);
+                await TravarAsync(request, [(origem!, origemVersao), (destino!, destinoVersao)], ct);
                 var (itens, dados, pago) = await EstadoAsync(request, origemId, ct);
                 Recusar(RegrasDeTransferencia.Juncao(itens, dados, pago));
 
@@ -183,7 +183,7 @@ public sealed class GestaoDaTransferenciaDeItens(
                     return Falha(ResultadoDoMovimento.ComandaNaoAberta, origemId);
                 }
 
-                await TravarAsync(request, [(origemId, origemVersao)], ct);
+                await TravarAsync(request, [(origem, origemVersao)], ct);
                 var (itens, dados, pago) = await EstadoAsync(request, origemId, ct);
                 Recusar(RegrasDeTransferencia.Itens(itemIds!, itens, dados, origem.TaxaServicoPercentual, origem.TaxaServicoRemovida, pago));
 
@@ -259,13 +259,17 @@ public sealed class GestaoDaTransferenciaDeItens(
         return destino.Estado != EstadoDaComanda.Aberta ? (null, null, Falha(ResultadoDoMovimento.ComandaNaoAberta, destinoId)) : (origem, destino, null);
     }
 
-    /// <summary>Locks the comandas in id order by bumping their versions against what the caller saw; the first stale one undoes everything and answers with its current version.</summary>
-    private async Task TravarAsync(IRequestContext request, (Guid Id, int Versao)[] alvos, CancellationToken ct)
+    /// <summary>
+    /// Locks the comandas in id order by bumping their versions against what the caller saw AND what this unit of work read (F4-0382); the first stale one undoes everything and answers with its
+    /// current version.
+    /// </summary>
+    private async Task TravarAsync(IRequestContext request, (Comanda Lida, int Versao)[] alvos, CancellationToken ct)
     {
         var org = request.Organization;
-        foreach (var (id, versao) in alvos.OrderBy(a => a.Id))
+        foreach (var (lida, versao) in alvos.OrderBy(a => a.Lida.Id))
         {
-            if (await comandas.AvancarVersaoAsync(org.OrganizationId, id, versao, ct))
+            var id = lida.Id;
+            if (await comandas.AvancarAsync(org.OrganizationId, lida, versao, ct))
             {
                 continue;
             }

@@ -135,7 +135,7 @@ public sealed class GestaoDaEdicaoDaComanda(
                     return new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.ValorJaRecebido);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }
@@ -221,7 +221,7 @@ public sealed class GestaoDaEdicaoDaComanda(
                     }
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }
@@ -286,14 +286,14 @@ public sealed class GestaoDaEdicaoDaComanda(
                         return new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.ComandaNaoAberta);
                     }
 
-                    // A payment changes the comanda version, so a payment that committed after the caller last saw the comanda also fails the version check below. What counts is what is still paid (refunds taken off).
+                    // A payment changes the comanda version, so one that committed after this read fails the version check below (the version sent must be the one read here, F4-0382). What counts is what is still paid (refunds taken off).
                     var comPagamento = await pagamentos.SomaAplicadaAsync(request, comandaId, ct) > 0;
                     if (comPagamento && motivoDoEstorno is null)
                     {
                         return new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.ComPagamentos);
                     }
 
-                    if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                    if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                     {
                         return await FalhaDeVersaoAsync(org, comandaId, ct);
                     }
@@ -383,7 +383,7 @@ public sealed class GestaoDaEdicaoDaComanda(
                     return new ResultadoDaEdicaoDaComanda(ResultadoDaEdicao.GarcomInvalido);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }

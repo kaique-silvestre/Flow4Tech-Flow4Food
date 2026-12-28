@@ -86,7 +86,7 @@ public sealed class GestaoDaTrocaDeMesa(
                     return new ResultadoDaTroca(ResultadoDaTrocaDeMesa.MesaNaoEncontrada);
                 }
 
-                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                if (!await comandas.AvancarAsync(org.OrganizationId, comanda, versao, ct))
                 {
                     var atual = await comandas.AcharAsync(org.OrganizationId, org.UnitId, comandaId, ct);
                     return atual is null || atual.Estado != EstadoDaComanda.Aberta
