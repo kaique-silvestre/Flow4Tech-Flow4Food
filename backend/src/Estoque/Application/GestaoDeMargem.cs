@@ -45,8 +45,8 @@ public interface IMargemStore
 /// <summary>What a target is set for: a product, or a category with everything inside it.</summary>
 public sealed record AlvoConfigurado(Guid Id, bool EhCategoria);
 
-/// <summary>A product on sale in the active unit. <paramref name="Herdado"/> is the target it would have without one of its own.</summary>
-public sealed record MargemDoProduto(Guid ProdutoId, string Codigo, string Nome, Guid CategoriaId, long PrecoCentavos, AlvoDeMargem Alvo, AlvoDeMargem Herdado, AvaliacaoDaMargem Avaliacao);
+/// <summary>A product on sale in the active unit. <paramref name="Herdado"/> is the target it would have without one of its own; <paramref name="PrecoDaUnidade"/>: the price is the unit's own.</summary>
+public sealed record MargemDoProduto(Guid ProdutoId, string Codigo, string Nome, Guid CategoriaId, long PrecoCentavos, AlvoDeMargem Alvo, AlvoDeMargem Herdado, AvaliacaoDaMargem Avaliacao, int Versao, bool PrecoDaUnidade);
 
 public sealed record MargemDaCategoria(Guid Id, string Nome, Guid? CategoriaPaiId, bool Ativa, AlvoDeMargem Alvo, AlvoDeMargem Herdado);
 
@@ -87,7 +87,7 @@ public sealed class CalculoDeMargem(IMargemStore store, IFichaStore fichas, IIns
         var pais = categorias.ToDictionary(c => c.Id, c => c.CategoriaPaiId);
         var consumos = produtos.Where(p => receitas.ContainsKey(p.Id)).ToDictionary(p => p.Id, p => RegrasDeFicha.Explodir(receitas[p.Id], receitas));
 
-        var linhas = produtos.Select(p => DoProduto(p.Id, p.Codigo, p.Nome, p.CategoriaId, p.PrecoDaUnidadeCentavos ?? p.PrecoCentavos)).ToList();
+        var linhas = produtos.Select(p => DoProduto(p.Id, p.Codigo, p.Nome, p.CategoriaId, p.PrecoDaUnidadeCentavos ?? p.PrecoCentavos, p.Versao, p.PrecoDaUnidadeCentavos is not null)).ToList();
         var nomes = lista.ToDictionary(i => i.Id, i => i.Nome);
         var painel = new PainelDeMargem(
             daCasa,
@@ -99,11 +99,11 @@ public sealed class CalculoDeMargem(IMargemStore store, IFichaStore fichas, IIns
         AlvoDeMargem Resolver(int? doProduto, Guid? categoria) => RegrasDeMargem.Resolver(doProduto, categoria, definidos.Categorias, pais, daCasa);
 
         // The price is the unit's; a promotion is a choice for some days and does not count.
-        MargemDoProduto DoProduto(Guid id, string codigo, string nome, Guid categoria, long preco)
+        MargemDoProduto DoProduto(Guid id, string codigo, string nome, Guid categoria, long preco, int versao, bool daUnidade)
         {
             var herdado = Resolver(null, categoria);
             var alvo = definidos.Produtos.TryGetValue(id, out var proprio) ? Resolver(proprio, categoria) : herdado;
-            return new MargemDoProduto(id, codigo, nome, categoria, preco, alvo, herdado, RegrasDeMargem.Avaliar(preco, consumos.GetValueOrDefault(id), estoque, alvo.Percentual));
+            return new MargemDoProduto(id, codigo, nome, categoria, preco, alvo, herdado, RegrasDeMargem.Avaliar(preco, consumos.GetValueOrDefault(id), estoque, alvo.Percentual), versao, daUnidade);
         }
     }
 }

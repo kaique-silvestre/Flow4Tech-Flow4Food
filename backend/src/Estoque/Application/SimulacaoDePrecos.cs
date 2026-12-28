@@ -33,8 +33,8 @@ public static class ModosDeSimulacao
 /// <summary>Which products (a list OR a category with what is under it) and what to do to their prices. <paramref name="Terminacao"/> null: the one of the house.</summary>
 public sealed record PedidoDePrecos(IReadOnlyList<Guid>? ProdutoIds, Guid? CategoriaId, string? Modo, decimal? Percentual, long? PrecoCentavos, string? Terminacao);
 
-/// <summary>A product with its price now and in the simulation. Cost and margins are null while the cost is not known in full.</summary>
-public sealed record PrecoSimulado(Guid ProdutoId, string Codigo, string Nome, int AlvoPercentual, long PrecoAntesCentavos, long PrecoDepoisCentavos, long? CustoCentavos, decimal? MargemAntes, decimal? MargemDepois);
+/// <summary>A product with its price now and in the simulation. Cost and margins are null while the cost is not known in full. <paramref name="Versao"/> goes back with the price to apply.</summary>
+public sealed record PrecoSimulado(Guid ProdutoId, string Codigo, string Nome, int AlvoPercentual, long PrecoAntesCentavos, long PrecoDepoisCentavos, long? CustoCentavos, decimal? MargemAntes, decimal? MargemDepois, int Versao, bool PrecoDaUnidade);
 
 public enum ResultadoDaSimulacao
 {
@@ -110,6 +110,6 @@ public sealed class SimulacaoDePrecos(GestaoDeMargem margem, ISettings settings,
             _ when custo is { } c && produto.Avaliacao.Situacao is SituacaoDaMargem.Abaixo or SituacaoDaMargem.SemPreco => RegrasDePrecoSimulado.PrecoParaOAlvo(c, produto.Alvo.Percentual, terminacao) ?? antes,
             _ => antes,
         };
-        return new PrecoSimulado(produto.ProdutoId, produto.Codigo, produto.Nome, produto.Alvo.Percentual, antes, depois, custo, produto.Avaliacao.Margem, custo is { } x ? RegrasDeFicha.Margem(depois, x) : null);
+        return new PrecoSimulado(produto.ProdutoId, produto.Codigo, produto.Nome, produto.Alvo.Percentual, antes, depois, custo, produto.Avaliacao.Margem, custo is { } x ? RegrasDeFicha.Margem(depois, x) : null, produto.Versao, produto.PrecoDaUnidade);
     }
 }

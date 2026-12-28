@@ -26,6 +26,9 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 - **Antes e depois usam o mesmo volume, o preço e o custo de hoje.** O volume vem das vendas do período (30 dias por padrão, até 92), sem cortesia nem brinde. Assim a diferença é só a do preço. Sem venda, mostra preço e margem e nenhum lucro.
 - **A queda de vendas é informada pela pessoa**, nunca prevista, e vale só para o que mudou de preço. A tela diz também a maior queda que ainda compensa, arredondada para baixo.
 - **O preço simulado mora no `Estoque` e o resultado no `Relatorios`**, que já lê as vendas e já depende do `Estoque`.
+- **Aplicar (F4-0359) é o mesmo ato do cadastro, em lote.** `POST /cardapio/margem/precos` passa cada produto pelo caminho que já existia (`GestaoDoCardapio`), numa unidade de trabalho só: permissão, limite, histórico, auditoria e eventos iguais, com a origem `simulador`. Não há permissão nova. Um recusado desfaz todos, e a resposta diz quais e por quê, também no 403, porque a pessoa já vê esses preços.
+- **Muda o preço que vale ali:** o da unidade, quando ela tem um; senão o normal, que vale em todas as unidades sem preço próprio. A tela diz isso antes de confirmar.
+- **O pedido leva a versão e o preço que a pessoa viu.** O preço da unidade não muda a versão do produto, então só a versão não pegaria essa troca. Os produtos são travados sempre na mesma ordem.
 
 ## Consequences
 - Um caminho novo que mude preço precisa chamar `IHistoricoDePrecosStore.RegistrarAsync`; nada no banco obriga.
