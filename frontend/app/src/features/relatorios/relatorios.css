@@ -33,6 +33,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The answer of a report in one sentence, before its tables. */
+.relatorios-resposta {
+  font-size: var(--f4-text-total);
+  font-weight: 700;
+}
+
 .relatorios-duas {
   display: grid;
   gap: var(--f4-space-6);

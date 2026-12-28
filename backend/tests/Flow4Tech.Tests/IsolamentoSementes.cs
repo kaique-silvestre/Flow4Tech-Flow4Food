@@ -373,6 +373,14 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             await Ok(HttpMethod.Put, $"/calendario/itens/{roda}/financeiro", new { data = diaDoEvento, tipo = "B-Samba" });
         }
 
+        // F4-0364: one that is over, for the ranking of events. Read once here, so the reading that freezes its sales is not a change of the test.
+        var diaPassado = DateTime.UtcNow.Date.AddDays(-2).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "evento", titulo = "B-Passado", data = diaPassado, horaInicio = "10:00", horaFim = "11:00" }) is { } passado)
+        {
+            await Ok(HttpMethod.Put, $"/calendario/itens/{passado}/financeiro", new { tipo = "B-Samba", atracao = "B-Trio", custos = new[] { new { descricao = "B-Som", previstoCentavos = 20_000L } } });
+            await Ok(HttpMethod.Get, "/relatorios/eventos", null);
+        }
+
         await Criar(HttpMethod.Post, "/perfis/modelos", new { });
         await Criar(HttpMethod.Post, "/convites", new { email = $"{marcador.ToUpperInvariant()}-{Guid.NewGuid():N}@exemplo.test", nome = "B-Convidado" });
 

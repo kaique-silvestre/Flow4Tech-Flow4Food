@@ -80,10 +80,12 @@ internal sealed class PostgresFinanceiroDoEventoStore : IFinanceiroDoEventoStore
         return (await context.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM calendario_itens WHERE id = {itemId} AND excluido_em IS NULL FOR UPDATE").ToListAsync(cancellationToken)).Count == 1;
     }
 
-    public async Task<IReadOnlyList<FinanceiroDoEvento>> ListarAsync(Guid organizationId, Guid itemId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<FinanceiroDoEvento>> ListarAsync(Guid organizationId, Guid itemId, CancellationToken cancellationToken) => ListarDosItensAsync(organizationId, [itemId], cancellationToken);
+
+    public async Task<IReadOnlyList<FinanceiroDoEvento>> ListarDosItensAsync(Guid organizationId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken)
     {
         await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
-        var rows = await context.Financeiros.AsNoTracking().Where(f => f.ItemId == itemId).ToListAsync(cancellationToken);
+        var rows = await context.Financeiros.AsNoTracking().Where(f => itemIds.Contains(f.ItemId)).ToListAsync(cancellationToken);
         var ids = rows.Select(r => r.Id).ToArray();
         var custos = (await context.Custos.AsNoTracking().Where(c => ids.Contains(c.FinanceiroId)).OrderBy(c => c.Ordem).ToListAsync(cancellationToken)).ToLookup(c => c.FinanceiroId);
         return

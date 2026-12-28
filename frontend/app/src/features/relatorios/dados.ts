@@ -167,6 +167,25 @@ export function useTemposDaCozinha(i: Intervalo) {
   });
 }
 
+/** Which act and which kind of event leave the most (F4-0364). */
+export function useRankingDeEventos(i: Intervalo) {
+  return useQuery({
+    queryKey: ["relatorios", "eventos", i.de, i.ate],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/relatorios/eventos", { params: { query: consulta(i) } });
+      if (response.status === 403) {
+        throw new Recusado();
+      }
+
+      if (!data) {
+        throw new Error("eventos");
+      }
+
+      return data;
+    },
+  });
+}
+
 /** Sales of each waiter in the period, with the comparison against the previous one. */
 export function useVendasPorGarcom(i: Intervalo, f: FiltrosDeVendas, enabled: boolean) {
   return useQuery({
@@ -283,13 +302,13 @@ export type RelatorioExportavel = "vendas-por-garcom" | "vendas-por-produto" | "
 export type ResultadoDaExportacao = "ok" | "negado" | "falhou";
 
 /** Downloads the CSV of a report with the period and filters on the screen. Needs relatorio:exportar; the server audits it. */
-export async function exportarRelatorio(
+export function exportarRelatorio(
   relatorio: RelatorioExportavel,
   i: Intervalo,
   f: FiltrosDeVendas,
 ): Promise<ResultadoDaExportacao> {
-  try {
-    const { data, response } = await api.GET("/relatorios/exportar", {
+  return baixarCsv(relatorio, () =>
+    api.GET("/relatorios/exportar", {
       params: {
         query: {
           relatorio,
@@ -298,7 +317,22 @@ export async function exportarRelatorio(
         },
       },
       parseAs: "blob",
-    });
+    }),
+  );
+}
+
+/** The ranking of events has an export of its own: it belongs to the area of the event results. */
+export const exportarRankingDeEventos = (i: Intervalo): Promise<ResultadoDaExportacao> =>
+  baixarCsv("ranking-de-eventos", () =>
+    api.GET("/relatorios/eventos/exportar", { params: { query: consulta(i) }, parseAs: "blob" }),
+  );
+
+async function baixarCsv(
+  nome: string,
+  pedir: () => Promise<{ data?: unknown; response: Response }>,
+): Promise<ResultadoDaExportacao> {
+  try {
+    const { data, response } = await pedir();
     if (response.status === 403) {
       return "negado";
     }
@@ -307,7 +341,7 @@ export async function exportarRelatorio(
       return "falhou";
     }
 
-    baixar(data as Blob, response, `${relatorio}.csv`);
+    baixar(data as Blob, response, `${nome}.csv`);
     return "ok";
   } catch {
     return "falhou";

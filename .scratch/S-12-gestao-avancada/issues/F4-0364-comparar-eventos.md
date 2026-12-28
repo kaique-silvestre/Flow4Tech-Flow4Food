@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0910..0919
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Média das últimas quatro datas comparáveis, com a casa aberta; menos de duas: diz que não há base
-- [ ] Sem margem conhecida, o ponto de empate não é mostrado
-- [ ] Ranking marca eventos sobrepostos e exporta em CSV
-- [ ] Permitido, negado, outra organização; axe limpo
+- [x] Média das últimas quatro datas comparáveis, com a casa aberta; menos de duas: diz que não há base
+- [x] Sem margem conhecida, o ponto de empate não é mostrado
+- [x] Ranking marca eventos sobrepostos e exporta em CSV
+- [x] Permitido, negado, outra organização; axe limpo

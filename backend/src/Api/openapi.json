@@ -16640,6 +16640,116 @@
         "x-permission": "evento:editar-financeiro"
       }
     },
+    "/relatorios/eventos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getRankingDeEventos",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingDeEventos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "evento:ver-resultado"
+      }
+    },
+    "/relatorios/eventos/exportar": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "exportarRankingDeEventos",
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "relatorio:exportar"
+      }
+    },
     "/cozinha/pracas": {
       "get": {
         "tags": [
@@ -31818,6 +31928,50 @@
           }
         }
       },
+      "ComparacaoDoEventoDto": {
+        "required": [
+          "datas",
+          "vendasMediaCentavos",
+          "vendasAMaisCentavos",
+          "resultadoAMaisCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "datas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "vendasMediaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "vendasAMaisCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "resultadoAMaisCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ComparativoDeUnidades": {
         "required": [
           "de",
@@ -38159,6 +38313,85 @@
           }
         }
       },
+      "EventoDoRanking": {
+        "required": [
+          "itemId",
+          "dia",
+          "titulo",
+          "tipo",
+          "atracao",
+          "naMesmaHora",
+          "vendasCentavos",
+          "custoDoVendidoCentavos",
+          "custosCentavos",
+          "resultadoCentavos",
+          "faltaCusto"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "atracao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "naMesmaHora": {
+            "type": "boolean"
+          },
+          "vendasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoDoVendidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custosCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "resultadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "faltaCusto": {
+            "type": "boolean"
+          }
+        }
+      },
       "ExcecaoDeComissaoDto": {
         "required": [
           "colaboradorId",
@@ -42746,6 +42979,92 @@
           },
           "grande": {
             "type": "boolean"
+          }
+        }
+      },
+      "LinhaDoRanking": {
+        "required": [
+          "nome",
+          "eventos",
+          "naMesmaHora",
+          "vendasCentavos",
+          "custoDoVendidoCentavos",
+          "custosCentavos",
+          "resultadoCentavos",
+          "vendasMediaCentavos",
+          "resultadoMedioCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eventos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "naMesmaHora": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "vendasCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoDoVendidoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custosCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "resultadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "vendasMediaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "resultadoMedioCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -49041,6 +49360,62 @@
           }
         }
       },
+      "RankingDeEventos": {
+        "required": [
+          "de",
+          "ate",
+          "porAtracao",
+          "porTipo",
+          "eventos",
+          "provisorios",
+          "semVendas"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "porAtracao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "porTipo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDoRanking"
+            }
+          },
+          "eventos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventoDoRanking"
+            }
+          },
+          "provisorios": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "semVendas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RatearContaRequest": {
         "required": [
           "partilhas"
@@ -50149,7 +50524,10 @@
           "comandas",
           "comandasAbertas",
           "naMesmaHora",
-          "podeRecalcular"
+          "podeRecalcular",
+          "comparacao",
+          "empateCentavos",
+          "empateFaltaCusto"
         ],
         "type": "object",
         "properties": {
@@ -50228,6 +50606,28 @@
             }
           },
           "podeRecalcular": {
+            "type": "boolean"
+          },
+          "comparacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComparacaoDoEventoDto"
+              }
+            ]
+          },
+          "empateCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "empateFaltaCusto": {
             "type": "boolean"
           }
         }

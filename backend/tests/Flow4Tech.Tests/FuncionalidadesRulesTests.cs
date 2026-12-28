@@ -50,6 +50,8 @@ public sealed class FuncionalidadesRulesTests
         Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("GET", "/calendario/itens/{id:guid}/financeiro"));
         Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("PUT", "/calendario/itens/{id:guid}/financeiro"));
         Assert.Equal(CatalogoDeFuncionalidades.Calendario, FuncionalidadesDasRotas.De("GET", "/calendario/itens/{id:guid}"));
+        Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("GET", "/relatorios/eventos"));
+        Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("GET", "/relatorios/eventos/exportar"));
     }
 
     [Fact]
