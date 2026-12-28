@@ -16,7 +16,7 @@ public sealed record ModeloDePerfil(string Chave, string Nome, IReadOnlyList<str
 public static class ModelosDePerfil
 {
     // Stock keeper (F4-0197, 02d column E): the stock items, with cost. Later stock tickets add their permissions here.
-    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:marcar-indisponivel", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe"];
+    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:marcar-indisponivel", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "ia:usar"];
 
     // Finance (F4-0232, decision of the agent, owner has not confirmed): payables, categories, suppliers' prices, sales and cash reports, the dashboard and commission payout. No salão operation.
     private static readonly string[] Financeiro =
@@ -29,6 +29,7 @@ public static class ModelosDePerfil
         "comissao:ver", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "margem:ver", "margem:simular",
         "calendario:ver", "calendario:concluir-tarefa", "evento:ver-resultado",
+        "ia:usar",
     ];
 
     private static readonly string[] Garcom =
@@ -56,6 +57,7 @@ public static class ModelosDePerfil
         "fiado:ver", "fiado:vender", "fiado:receber", "voucher:ver",
         "calendario:ver", "calendario:concluir-tarefa",
         "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "cardapio:marcar-indisponivel",
+        "ia:usar",
     ];
 
     // Store credit and vouchers (F4-0149, assumption to be confirmed by the owner): the cashier and the manager sell on credit, settle debts and see both; only the manager sets a customer's limit and issues
@@ -86,6 +88,7 @@ public static class ModelosDePerfil
         "conta-receber:ver",
         "orcamento:ver",
         "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical", "calendario:ver-recebiveis", "calendario:ver-promocoes", "calendario:ver-caixa", "calendario:configurar-camadas", "calendario:configurar-notificacoes", "evento:ver-resultado", "evento:editar-financeiro",
+        "ia:usar",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

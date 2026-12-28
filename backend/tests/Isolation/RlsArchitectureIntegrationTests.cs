@@ -32,6 +32,7 @@ public sealed class RlsArchitectureIntegrationTests(PostgresFixture postgres)
         ["calendario_assinatura_hashes"] = "registry of iCal subscription token hashes (F4-0312): hash -> organization for the public feed; no privilege for the application role, reached only through a SECURITY DEFINER function",
         ["estoque_alerta_organizacoes"] = "registry of organizations with stock warning rules; no privilege for the application role, reached only through SECURITY DEFINER functions",
         // F4-0236: ids of the units that ever sold, for the daily summary job; same shape of exception.
+        ["assistente_unidades"] = "registry of units with conversations for the round that deletes the expired ones; no privilege for the application role, reached only through SECURITY DEFINER functions",
         ["resumo_do_dia_unidades"] = "registry of units with sales for the daily summary job; no privilege for the application role, reached only through SECURITY DEFINER functions",
         // F4-0331: ids of the units with a kitchen printer, for the round that finds the papers nobody confirmed; same shape of exception.
         ["impressao_unidades"] = "registry of units with a kitchen printer; no privilege for the application role, reached only through SECURITY DEFINER functions",

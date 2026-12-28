@@ -12,11 +12,11 @@
 
 **Migrações reservadas:** 1000..1009
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Só oferece telas que a pessoa pode abrir; o registro de telas tem uma fonte só, com a cópia conferida no CI
-- [ ] Resposta mostrada como texto simples: HTML, imagem e link externo não são interpretados
-- [ ] Parar, queda do provedor e recarregar no meio deixam a conversa marcada, sem travar
-- [ ] Conversa de outra pessoa, unidade ou organização é negada, também para o dono; vencidas são apagadas no prazo
-- [ ] No salão do celular não há botão flutuante
-- [ ] Carregado sob demanda; axe limpo; imagens para o dono ver
+- [x] Só oferece telas que a pessoa pode abrir; o registro de telas tem uma fonte só, com a cópia conferida no CI
+- [x] Resposta mostrada como texto simples: HTML, imagem e link externo não são interpretados
+- [x] Parar, queda do provedor e recarregar no meio deixam a conversa marcada, sem travar
+- [x] Conversa de outra pessoa, unidade ou organização é negada, também para o dono; vencidas são apagadas no prazo
+- [x] No salão do celular não há botão flutuante
+- [x] Carregado sob demanda; axe limpo; imagens para o dono ver

@@ -2,8 +2,10 @@ using Flow4Tech.Assistente.Application;
 using Flow4Tech.Assistente.Domain;
 using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel;
+using Flow4Tech.Kernel.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Flow4Tech.Assistente.Infrastructure;
 
@@ -83,9 +85,11 @@ internal sealed class PostgresChavesDeIaStore : IChavesDeIaStore
 
 public static class AssistenteServices
 {
-    /// <summary><paramref name="chaveMestra"/> reads <c>ASSISTENTE_MASTER_KEY</c> late, after every configuration source is loaded. Missing or malformed: the assistant is unavailable and everything else works.</summary>
-    public static IServiceCollection AddAssistente(this IServiceCollection services, Func<IServiceProvider, string?> chaveMestra)
+    /// <summary><paramref name="chaveMestra"/> reads <c>ASSISTENTE_MASTER_KEY</c> late, after every configuration source is loaded. Missing or malformed: the assistant is unavailable and everything else works.
+    /// <paramref name="limpeza"/>: how often the expired conversations are deleted; null turns the round off.</summary>
+    public static IServiceCollection AddAssistente(this IServiceCollection services, Func<IServiceProvider, string?> chaveMestra, Func<IServiceProvider, TimeSpan?> limpeza)
     {
+        ArgumentNullException.ThrowIfNull(limpeza);
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(chaveMestra);
         services.AddSingleton<ICofreDeChaves>(provider => new CofreDeChaves(chaveMestra(provider)));
@@ -93,6 +97,14 @@ public static class AssistenteServices
         services.AddSingleton<IProvedorDeIa, ProvedorAnthropic>();
         services.AddSingleton<IChavesDeIaStore, PostgresChavesDeIaStore>();
         services.AddSingleton<ChaveDoAssistente>();
+        services.AddSingleton(_ => ConhecimentoGerado.Ler());
+        services.TryAddSingleton<AssistantUnitsDatabase>();
+        services.AddSingleton<IConversasStore, PostgresConversasStore>();
+        services.AddSingleton<IUnidadesComConversas, UnidadesComConversas>();
+        services.AddSingleton<IFerramentaDoAssistente, FerramentaAbrirTela>();
+        services.AddSingleton<ExecutorDeFerramentas>();
+        services.AddSingleton<ConversasDoAssistente>();
+        services.AddHostedService(provider => new RodadaDasConversas(provider.GetRequiredService<ConversasDoAssistente>, provider.GetRequiredService<ITechnicalLog>(), () => limpeza(provider)));
         return services;
     }
 }

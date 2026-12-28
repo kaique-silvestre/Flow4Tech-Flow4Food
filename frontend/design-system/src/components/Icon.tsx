@@ -1,4 +1,5 @@
 export type IconName =
+  | "chat"
   | "search"
   | "list"
   | "grid"
@@ -61,6 +62,7 @@ const ponto = (x: number, y: number, r: number) =>
 
 /** Stroke paths drawn once here so a screen never ships its own SVG: a 24x24 grid, or the 16x16 grid of the prototype's web (`WEB`). */
 const PATHS: Record<IconName, string[]> = {
+  chat: ["M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
   search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M21 21l-4.3-4.3"],
   list: ["M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01"],
   grid: ["M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z"],

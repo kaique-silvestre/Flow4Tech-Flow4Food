@@ -297,7 +297,7 @@ export function RelatoriosPage() {
   const faixa = useFaixa();
   const celular = faixa === "celular";
   const unidade = useContextoDaSessao()?.unidade;
-  const { dia, pedido, mes } = rota.useSearch();
+  const { dia, pedido, mes, aba: abaDoEndereco } = rota.useSearch();
   const navigate = rota.useNavigate();
   const queryClient = useQueryClient();
   const podeVer = permissoes.carregado && permissoes.pode("relatorio:ver-vendas");
@@ -324,6 +324,12 @@ export function RelatoriosPage() {
     ] as const
   ).filter((a): a is Aba => a !== false);
   const [abaEscolhida, setAbaEscolhida] = useState<Aba>(pedido || mes ? "periodo" : "vendas");
+  // The address opens a report also when the screen is already open on another one.
+  useEffect(() => {
+    if (abaDoEndereco) {
+      setAbaEscolhida(abaDoEndereco);
+    }
+  }, [abaDoEndereco]);
   const aba = abas.includes(abaEscolhida) ? abaEscolhida : (abas[0] ?? "vendas");
   const podeExportar = permissoes.pode("relatorio:exportar");
   const [filtrosDeVendas, setFiltrosDeVendas] = useState(SEM_FILTROS);
@@ -501,7 +507,16 @@ export function RelatoriosPage() {
 
       {permissoes.carregado ? null : <EsqueletoDoRelatorio />}
 
-      <Tabs value={aba} onValueChange={(v) => setAbaEscolhida(v as Aba)} className="relatorios-abas">
+      <Tabs
+        value={aba}
+        onValueChange={(v) => {
+          setAbaEscolhida(v as Aba);
+          if (abaDoEndereco) {
+            void navigate({ search: ({ aba: _, ...resto }) => resto, replace: true });
+          }
+        }}
+        className="relatorios-abas"
+      >
         {abas.length > 1 ? (
           <TabList aria-label="Relatórios">
             {abas.map((a) => (

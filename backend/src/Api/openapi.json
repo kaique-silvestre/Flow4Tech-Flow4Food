@@ -18070,6 +18070,262 @@
         "x-permission": "ia:configurar-chave"
       }
     },
+    "/assistente/situacao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getSituacaoDoAssistente",
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoAssistenteDto"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
+    "/assistente/conversas": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listConversasDoAssistente",
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversaDoAssistenteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:usar"
+      },
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "iniciarConversaDoAssistente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaAoAssistenteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
+    "/assistente/conversas/{conversaId}": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getConversaDoAssistente",
+        "parameters": [
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaCompletaDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "ia:usar"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "apagarConversaDoAssistente",
+        "parameters": [
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
+    "/assistente/conversas/{conversaId}/perguntas": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "continuarConversaDoAssistente",
+        "parameters": [
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaAoAssistenteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -33786,6 +34042,50 @@
           }
         }
       },
+      "ConversaCompletaDoAssistenteDto": {
+        "required": [
+          "id",
+          "titulo",
+          "trocas"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "trocas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrocaDoAssistenteDto"
+            }
+          }
+        }
+      },
+      "ConversaDoAssistenteDto": {
+        "required": [
+          "id",
+          "titulo",
+          "usadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "usadaEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ConviteRequest": {
         "required": [
           "email",
@@ -45728,6 +46028,20 @@
           }
         }
       },
+      "PerguntaAoAssistenteRequest": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PeriodoDoDreDto": {
         "required": [
           "de",
@@ -50696,6 +51010,17 @@
           }
         }
       },
+      "SituacaoDoAssistenteDto": {
+        "required": [
+          "pronto"
+        ],
+        "type": "object",
+        "properties": {
+          "pronto": {
+            "type": "boolean"
+          }
+        }
+      },
       "SolicitarRecuperacaoRequest": {
         "required": [
           "email"
@@ -50724,6 +51049,21 @@
             "items": {
               "$ref": "#/components/schemas/RegraDto"
             }
+          }
+        }
+      },
+      "TelaDoAssistenteDto": {
+        "required": [
+          "nome",
+          "caminho"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "caminho": {
+            "type": "string"
           }
         }
       },
@@ -51219,6 +51559,44 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "TrocaDoAssistenteDto": {
+        "required": [
+          "id",
+          "pergunta",
+          "resposta",
+          "telas",
+          "estado",
+          "falha"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pergunta": {
+            "type": "string"
+          },
+          "resposta": {
+            "type": "string"
+          },
+          "telas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TelaDoAssistenteDto"
+            }
+          },
+          "estado": {
+            "type": "string"
+          },
+          "falha": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
