@@ -1,4 +1,4 @@
-import { MoneyField, Select, TextField } from "@flow4tech/design-system";
+import { MoneyField, Select, Textarea, TextField } from "@flow4tech/design-system";
 import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
 import { type Insumo, lerQuantidade } from "../estoque/logica";
@@ -35,6 +35,7 @@ export function Pedido({
   const [fornecedorId, setFornecedorId] = useState(compra?.fornecedorId ?? doFornecedor);
   const [previsto, setPrevisto] = useState(compra ? diaNoCampo(compra.previstoPara) : entregaDe(doFornecedor));
   const [vence, setVence] = useState(compra?.venceEm ?? "");
+  const [observacao, setObservacao] = useState(compra?.observacao ?? "");
   const [linhas, setLinhas] = useState<Linha[]>(() => {
     const iniciais = compra
       ? compra.itens.map((i) => ({
@@ -76,6 +77,7 @@ export function Pedido({
       // A day is enough for an order; noon is the same day wherever it is read in the country.
       previstoPara: previsto ? new Date(`${previsto}T12:00`).toISOString() : null,
       venceEm: vence || null,
+      observacao: observacao.trim() || null,
     };
     return compra
       ? api.PUT("/compras/{id}/pedido", {
@@ -140,6 +142,14 @@ export function Pedido({
       <details className="est-mais">
         <summary>Mais opções</summary>
         <div className="est-campos">
+          <Textarea
+            label="Observação"
+            hint="O fornecedor lê no PDF do pedido."
+            rows={3}
+            maxLength={500}
+            value={observacao}
+            onChange={(e) => mudando(setObservacao)(e.target.value)}
+          />
           <TextField label="Vencimento" type="date" value={vence} onChange={(e) => mudando(setVence)(e.target.value)} />
           {permissoes.pode("compra:ver-precos")
             ? linhas.map((l, n) => (

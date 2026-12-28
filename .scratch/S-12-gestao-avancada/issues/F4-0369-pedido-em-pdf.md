@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0960..0969
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Abre em leitor comum, com acentos e mais de uma página; texto conferido no teste
-- [ ] Sem preço quando o fornecedor não permite, e nunca para quem não tem `compra:ver-precos`
-- [ ] Aparelho sem compartilhamento cai no download
-- [ ] Compartilhar não marca como enviado sozinho: a tela pergunta
+- [x] Abre em leitor comum, com acentos e mais de uma página; texto conferido no teste
+- [x] Sem preço quando o fornecedor não permite, e nunca para quem não tem `compra:ver-precos`
+- [x] Aparelho sem compartilhamento cai no download
+- [x] Compartilhar não marca como enviado sozinho: a tela pergunta

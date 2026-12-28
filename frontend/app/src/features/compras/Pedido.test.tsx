@@ -1,7 +1,7 @@
 import type { components } from "@flow4tech/api-client";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../test-utils";
 
 afterEach(() => {
@@ -94,6 +94,7 @@ const rascunho: Compra = {
   pedido: "rascunho",
   versao: 3,
   enviadoEm: null,
+  observacao: null,
 };
 const enviado: Compra = { ...rascunho, situacao: "aguardando", pedido: "enviado", enviadoEm: "2026-12-28T12:00:00Z" };
 
@@ -158,6 +159,7 @@ describe("Pedido ao fornecedor", () => {
       chave: expect.any(String),
       previstoPara: new Date("2026-12-29T12:00").toISOString(),
       venceEm: null,
+      observacao: null,
       itens: [{ insumoId: "i1", quantidade: 2, medida: "Saco", valorTotalCentavos: null }],
     });
   });
@@ -206,6 +208,7 @@ describe("Pedido ao fornecedor", () => {
     expect(folha.queryByLabelText("Fornecedor")).not.toBeInTheDocument();
     await pessoa.clear(folha.getByLabelText("Quantidade 1"));
     await pessoa.type(folha.getByLabelText("Quantidade 1"), "3");
+    await pessoa.type(folha.getByLabelText("Observação"), " Portão lateral ");
     fireEvent.change(folha.getByLabelText("Vencimento"), { target: { value: "2027-01-10" } });
     await pessoa.click(folha.getByRole("button", { name: "Salvar rascunho" }));
 
@@ -214,6 +217,7 @@ describe("Pedido ao fornecedor", () => {
       versao: 3,
       previstoPara: rascunho.previstoPara,
       venceEm: "2027-01-10",
+      observacao: "Portão lateral",
       itens: [{ insumoId: "i1", quantidade: 3, medida: "Saco", valorTotalCentavos: null }],
     });
   });
@@ -287,7 +291,126 @@ describe("Pedido ao fornecedor", () => {
   it("only shows the order to who may neither write nor send one", async () => {
     await abrir([rascunho], VER);
     const folha = await dialogo("Pedido #7");
-    expect(folha.getAllByRole("button").map((b) => b.textContent)).toEqual(["Fechar"]);
+    expect(folha.getAllByRole("button").map((b) => b.textContent)).toEqual(["Baixar PDF", "Fechar"]);
     expect(screen.queryByRole("button", { name: "Novo pedido" })).not.toBeInTheDocument();
+  });
+});
+
+describe("PDF do pedido", () => {
+  const PDF = { "GET /compras/c1/pedido/pdf": () => new Response(new Blob(["%PDF"]), { status: 200 }) };
+  const baixados: string[] = [];
+
+  beforeEach(() => {
+    baixados.length = 0;
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:pdf");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      baixados.push(this.download);
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, "share");
+    Reflect.deleteProperty(navigator, "canShare");
+  });
+
+  /** A phone, with what its sharing sheet does each time it is opened. */
+  function noCelular(...respostas: (string | null)[]) {
+    vi.stubGlobal("matchMedia", (consulta: string) => ({
+      matches: consulta === "(pointer: coarse)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const share = vi.fn(async (_: ShareData) => {
+      const erro = respostas.shift();
+      if (erro) {
+        throw new DOMException("", erro);
+      }
+    });
+    Object.assign(navigator, { share, canShare: () => true });
+    return share;
+  }
+
+  it("downloads on a computer and asks before marking the order as sent", async () => {
+    const { chamadas, pessoa } = await abrir([rascunho], TUDO, {
+      ...PDF,
+      "POST /compras/c1/pedido/envio": jsonDoContrato("post", "/compras/{id}/pedido/envio", 200, enviado),
+    });
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Baixar PDF" }));
+
+    expect(await folha.findByText("O pedido já foi para o fornecedor?")).toBeInTheDocument();
+    expect(baixados).toEqual(["pedido-7.pdf"]);
+    expect(chamadas.some((c) => c.method === "POST" && c.path.startsWith("/compras"))).toBe(false);
+
+    await pessoa.click(folha.getByRole("button", { name: "Ainda não" }));
+    expect(folha.getByText(/Ainda é um rascunho/)).toBeInTheDocument();
+    await pessoa.click(folha.getByRole("button", { name: "Baixar PDF" }));
+    await pessoa.click(await folha.findByRole("button", { name: "Sim, marcar como enviado" }));
+    expect(await folha.findByText(/O fornecedor já tem o pedido/)).toBeInTheDocument();
+    expect(chamadas.find((c) => c.path === "/compras/c1/pedido/envio")?.body).toEqual({ versao: 3 });
+  });
+
+  it("asks nothing of an order already sent", async () => {
+    const { pessoa } = await abrir([enviado], TUDO, PDF);
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Baixar PDF" }));
+    await vi.waitFor(() => expect(baixados).toHaveLength(1));
+    expect(folha.queryByText("O pedido já foi para o fornecedor?")).not.toBeInTheDocument();
+  });
+
+  it("shares the file on a phone, and giving up asks nothing", async () => {
+    const share = noCelular("AbortError", null);
+    const { pessoa } = await abrir([rascunho], TUDO, PDF);
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Compartilhar PDF" }));
+    await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(folha.queryByText("O pedido já foi para o fornecedor?")).not.toBeInTheDocument();
+
+    await pessoa.click(await folha.findByRole("button", { name: "Compartilhar PDF" }));
+    expect(await folha.findByText("O pedido já foi para o fornecedor?")).toBeInTheDocument();
+    expect(share.mock.calls[1]?.[0].files?.[0]).toMatchObject({ name: "pedido-7.pdf", type: "application/pdf" });
+    expect(baixados).toEqual([]);
+  });
+
+  it("asks for another touch when the phone forgot the first, without reading the file again", async () => {
+    const share = noCelular("NotAllowedError", null);
+    const { chamadas, pessoa } = await abrir([rascunho], TUDO, PDF);
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Compartilhar PDF" }));
+    expect(await folha.findByText(/O PDF está pronto/)).toBeInTheDocument();
+    await pessoa.click(folha.getByRole("button", { name: "Compartilhar PDF" }));
+    expect(await folha.findByText("O pedido já foi para o fornecedor?")).toBeInTheDocument();
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(chamadas.filter((c) => c.path.endsWith("/pdf"))).toHaveLength(1);
+  });
+
+  it("downloads when the phone refuses to share the file", async () => {
+    noCelular("NotAllowedError", "NotAllowedError");
+    const { pessoa } = await abrir([rascunho], TUDO, PDF);
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Compartilhar PDF" }));
+    await folha.findByText(/O PDF está pronto/);
+    await pessoa.click(folha.getByRole("button", { name: "Compartilhar PDF" }));
+    await vi.waitFor(() => expect(baixados).toEqual(["pedido-7.pdf"]));
+  });
+
+  it("says when the order changed meanwhile", async () => {
+    const { pessoa } = await abrir([rascunho], TUDO, {
+      "GET /compras/c1/pedido/pdf": jsonDoContrato("get", "/compras/{id}/pedido/pdf", 409, {
+        codigo: "situacao-nao-permite",
+      }),
+    });
+    const folha = await dialogo("Pedido #7");
+    await pessoa.click(folha.getByRole("button", { name: "Baixar PDF" }));
+    expect(await folha.findByRole("alert")).toHaveTextContent("O pedido mudou. Feche e abra de novo.");
+    expect(folha.queryByText("O pedido já foi para o fornecedor?")).not.toBeInTheDocument();
+  });
+
+  it("shows the note, and has no PDF of an order cancelled", async () => {
+    await abrir([{ ...rascunho, situacao: "cancelada", observacao: "Portão lateral" }]);
+    const folha = await dialogo("Pedido #7");
+    expect(folha.getByText("Observação: Portão lateral")).toBeInTheDocument();
+    expect(folha.queryByRole("button", { name: "Baixar PDF" })).not.toBeInTheDocument();
   });
 });

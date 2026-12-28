@@ -7,14 +7,14 @@ using Flow4Tech.Kernel.Audit;
 namespace Flow4Tech.Compras.Application;
 
 /// <summary>The new contents of an order. <paramref name="Versao"/> is the one they were changed from.</summary>
-public sealed record AlteracaoDoPedido(int Versao, IReadOnlyList<LinhaPedida>? Itens, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null);
+public sealed record AlteracaoDoPedido(int Versao, IReadOnlyList<LinhaPedida>? Itens, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null, string? Observacao = null);
 
 /// <summary>The order to the supplier (F4-0368, ADR-042): a scheduled purchase that is written, sent and confirmed before it is received. Each action locks the purchase first, like the receipt.</summary>
 public sealed partial class GestaoDeCompras
 {
     /// <summary>A new draft. The same key again answers the first one.</summary>
-    public Task<RespostaDaCompra> CriarPedidoAsync(IRequestContext request, Guid fornecedorId, IReadOnlyList<LinhaPedida>? itens, Guid chave, DateTimeOffset? previstoPara = null, DateOnly? venceEm = null, CancellationToken cancellationToken = default) =>
-        RegistrarAsync(request, new PedidoDeCompra(fornecedorId, itens, chave, Compra.Agendada, previstoPara, venceEm) { Rascunho = true }, cancellationToken);
+    public Task<RespostaDaCompra> CriarPedidoAsync(IRequestContext request, Guid fornecedorId, IReadOnlyList<LinhaPedida>? itens, Guid chave, DateTimeOffset? previstoPara = null, DateOnly? venceEm = null, string? observacao = null, CancellationToken cancellationToken = default) =>
+        RegistrarAsync(request, new PedidoDeCompra(fornecedorId, itens, chave, Compra.Agendada, previstoPara, venceEm) { Rascunho = true, Observacao = observacao }, cancellationToken);
 
     /// <summary>Changes the contents while nothing arrived; an order already sent goes back to draft. The same contents again write nothing.</summary>
     public Task<RespostaDaCompra> AlterarPedidoAsync(IRequestContext request, Guid compraId, AlteracaoDoPedido alteracao, CancellationToken cancellationToken = default)
@@ -22,7 +22,8 @@ public sealed partial class GestaoDeCompras
         ArgumentNullException.ThrowIfNull(alteracao);
         if (alteracao.Itens is not { Count: > 0 and <= Compra.MaximoDeItens }
             || alteracao.Itens.Any(i => i is null || i.ValorTotalCentavos is < 0 or > LivroDeEstoque.MaximoDeCentavos)
-            || !AnoValido(alteracao.PrevistoPara, alteracao.VenceEm))
+            || !AnoValido(alteracao.PrevistoPara, alteracao.VenceEm)
+            || !RegrasDeFornecedor.Opcional(alteracao.Observacao, Compra.MaximoDaObservacao, out var observacao))
         {
             return Task.FromResult(new RespostaDaCompra(ResultadoDaCompra.Invalido));
         }
@@ -44,7 +45,7 @@ public sealed partial class GestaoDeCompras
                 }
 
                 var previsto = EmSegundos(alteracao.PrevistoPara);
-                if (compra.Itens.SequenceEqual(itens) && compra.PrevistoPara == previsto && compra.VenceEm == alteracao.VenceEm)
+                if (compra.Itens.SequenceEqual(itens) && compra.PrevistoPara == previsto && compra.VenceEm == alteracao.VenceEm && compra.Observacao == observacao)
                 {
                     return await RespostaAsync(request, ResultadoDaCompra.Repetida, compra, ct);
                 }
@@ -59,6 +60,7 @@ public sealed partial class GestaoDeCompras
                     Itens = itens,
                     PrevistoPara = previsto,
                     VenceEm = alteracao.VenceEm,
+                    Observacao = observacao,
                     Situacao = Compra.Rascunho,
                     Pedido = EstadoDoPedido.Rascunho,
                     Versao = compra.Versao + 1,
@@ -102,6 +104,24 @@ public sealed partial class GestaoDeCompras
                 await store.AtualizarAsync(request.Organization.OrganizationId, depois, null, ct);
                 await AuditarPedidoAsync(request, ComprasAuditActions.PedidoDescartar, compra, depois, ct);
                 return await RespostaAsync(request, ResultadoDaCompra.Ok, depois, ct);
+            },
+            cancellationToken);
+
+    /// <summary>The order as the supplier may read it: prices only when the supplier's record allows them and the caller sees them. One cancelled is no longer sent.</summary>
+    public Task<RespostaDaCompra> ParaOFornecedorAsync(IRequestContext request, Guid compraId, CancellationToken cancellationToken = default) =>
+        NoPedidoAsync(
+            request,
+            compraId,
+            async (compra, ct) =>
+            {
+                if (compra.Situacao == Compra.Cancelada)
+                {
+                    return new RespostaDaCompra(ResultadoDaCompra.SituacaoNaoPermite);
+                }
+
+                var mostra = (await fornecedores.AcharAsync(request.Organization.OrganizationId, compra.FornecedorId, ct))!.Rotina.MostraPrecosNoPedido;
+                var lida = await ComNomesAsync(request, [compra], null, ct);
+                return new RespostaDaCompra(ResultadoDaCompra.Ok, lida with { VePrecos = lida.VePrecos && mostra });
             },
             cancellationToken);
 

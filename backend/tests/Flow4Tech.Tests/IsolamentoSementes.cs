@@ -120,7 +120,7 @@ internal static class IsolamentoRegistroCorpos
             "criarFornecedor" or "alterarFornecedor" => new { nome = "B-Fornecedor", cnpj = NfeDeExemplo.Cnpj, insumoIds = new[] { Id("insumo") }, versao = 1 },
             "escolherFornecedorPreferido" => new { fornecedorId = Id("fornecedor") },
             "registrarCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m, valorTotalCentavos = 1_000L } } },
-            "criarPedidoDeCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m } } },
+            "criarPedidoDeCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m } }, observacao = "B-Observacao" },
             // Not the contents of the seed: the same contents write nothing.
             "alterarPedidoDeCompra" => new { versao = 1, itens = new[] { new { insumoId = Id("insumo"), quantidade = 7m } } },
             "enviarPedidoDeCompra" or "confirmarPedidoDeCompra" or "descartarPedidoDeCompra" => new { versao = 1 },

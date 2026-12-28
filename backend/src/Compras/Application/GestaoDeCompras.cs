@@ -36,6 +36,9 @@ public static class Compra
 
     public const int MaximoDeItens = 100;
 
+    /// <summary>Of the note to the supplier.</summary>
+    public const int MaximoDaObservacao = 500;
+
     /// <summary>The idempotency key of the stock entry of one line (1-based).</summary>
     public static string ChaveDoMovimento(Guid compraId, int linha) => $"compra:{compraId:N}:{linha}";
 
@@ -64,6 +67,9 @@ public sealed record PedidoDeCompra(Guid FornecedorId, IReadOnlyList<LinhaPedida
 {
     /// <summary>An order to the supplier, born as a draft (always scheduled; the date may come later).</summary>
     public bool Rascunho { get; init; }
+
+    /// <summary>What the supplier reads in the order.</summary>
+    public string? Observacao { get; init; }
 }
 
 /// <summary>What came of one line, in the measure the line was bought in. <paramref name="ValorTotalCentavos"/> null: the ordered price of that quantity.</summary>
@@ -112,11 +118,14 @@ public sealed record CompraRegistrada(
     /// <summary>One of <see cref="EstadoDoPedido"/>; null: not an order to the supplier.</summary>
     public string? Pedido { get; init; }
 
-    /// <summary>Of the contents (lines and dates).</summary>
+    /// <summary>Of the contents (lines, dates and note to the supplier).</summary>
     public int Versao { get; init; } = 1;
 
     /// <summary>Last time it was marked as sent; in a draft, the supplier still holds that version.</summary>
     public DateTimeOffset? EnviadoEm { get; init; }
+
+    /// <summary>What the supplier reads in the order.</summary>
+    public string? Observacao { get; init; }
 
     /// <summary>The order went out without a price for this line, so whoever receives it says what was charged.</summary>
     public bool SemPreco(LinhaDaCompra linha)
@@ -162,7 +171,7 @@ public interface ICompraStore
     /// <summary>One purchase, locked until the unit of work ends: receipt, cancel and reversal wait for each other.</summary>
     Task<CompraRegistrada?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Writes the state of an order, its version, dates and lines (replaced only while it is a draft).</summary>
+    /// <summary>Writes the state of an order, its version, dates, note and lines (replaced only while it is a draft).</summary>
     Task AtualizarPedidoAsync(Guid organizationId, CompraRegistrada compra, bool trocaItens, CancellationToken cancellationToken);
 
     /// <summary>The last price above zero paid for each item at one unit, the one of <paramref name="fornecedorId"/> first; reversed purchases left out. An item never paid is not there.</summary>
@@ -325,13 +334,14 @@ public sealed partial class GestaoDeCompras(
         if (pedido.Chave == Guid.Empty
             || pedido.Itens is not { Count: > 0 and <= Compra.MaximoDeItens }
             || pedido.Itens.Any(i => i is null || i.ValorTotalCentavos is < 0 or > LivroDeEstoque.MaximoDeCentavos || (i.ValorTotalCentavos is null && !pedido.Rascunho))
-            || !DatasValidas(pedido))
+            || !DatasValidas(pedido)
+            || !RegrasDeFornecedor.Opcional(pedido.Observacao, Compra.MaximoDaObservacao, out var observacao))
         {
             return new RespostaDaCompra(ResultadoDaCompra.Invalido);
         }
 
         // The database keeps microseconds: drop what would make a repeat look different.
-        pedido = pedido with { PrevistoPara = EmSegundos(pedido.PrevistoPara) };
+        pedido = pedido with { PrevistoPara = EmSegundos(pedido.PrevistoPara), Observacao = observacao };
         try
         {
             return await unitOfWork.ExecuteAsync(request, ct => GravarAsync(request, pedido, ct), cancellationToken);
@@ -411,6 +421,7 @@ public sealed partial class GestaoDeCompras(
             Pedido = pedido.Rascunho ? EstadoDoPedido.Rascunho : null,
             PrevistoPara = pedido.PrevistoPara,
             VenceEm = pedido.VenceEm,
+            Observacao = pedido.Observacao,
             RecebidaEm = recebe ? agora : null,
         };
         await store.InserirAsync(org, compra, ct);
@@ -431,6 +442,7 @@ public sealed partial class GestaoDeCompras(
         && (gravada.Pedido is not null) == pedido.Rascunho
         && gravada.PrevistoPara == pedido.PrevistoPara
         && gravada.VenceEm == pedido.VenceEm
+        && gravada.Observacao == pedido.Observacao
         && gravada.Itens.Count == pedido.Itens!.Count
         && gravada.Itens.Zip(pedido.Itens, (g, p) => p with { Medida = Medida(p.Medida), ValorTotalCentavos = p.ValorTotalCentavos ?? g.ValorTotalCentavos } == new LinhaPedida(g.InsumoId, g.Quantidade, g.Medida, g.ValorTotalCentavos)).All(igual => igual);
 
@@ -464,6 +476,7 @@ public sealed partial class GestaoDeCompras(
         ["tipo"] = compra.Tipo,
         ["previstoPara"] = compra.PrevistoPara?.ToString("O", CultureInfo.InvariantCulture),
         ["venceEm"] = compra.VenceEm?.ToString("O", CultureInfo.InvariantCulture),
+        ["observacao"] = compra.Observacao,
         ["totalCentavos"] = compra.TotalCentavos,
         ["itens"] = new JsonArray([.. compra.Itens.Select(i => (JsonNode)new JsonObject
         {

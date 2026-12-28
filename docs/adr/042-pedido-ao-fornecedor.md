@@ -18,7 +18,8 @@ A S-12 quer o caminho do que falta até o que chegou: ver o que pedir, escrever 
 - **"A pedir" conta o rascunho como já pedido**, marcado à parte, para ninguém pedir duas vezes nem esquecer de enviar.
 
 ## Consequences
-- "Enviar" registra que o pedido foi passado ao fornecedor; o sistema ainda não manda nada (PDF, compartilhar e observação ficam no F4-0369).
+- "Enviar" registra que o pedido foi passado ao fornecedor; o sistema não manda nada sozinho. O PDF (F4-0369) sai por download ou pelo compartilhar do aparelho, e a tela **pergunta** se foi: compartilhar não prova que chegou.
+- A observação ao fornecedor (`compras.observacao`, migração 0960) é conteúdo: mudá-la muda a versão. Preço só sai no PDF se o cadastro do fornecedor permitir **e** quem baixa tiver `compra:ver-precos`.
 - Perfis que cada casa já criou não ganham as permissões novas sozinhos; o dono as distribui.
 - Leitura nova de compras que use outro filtro de `situacao` precisa decidir o que faz com o rascunho.
 - O número do rascunho sai da mesma sequência das compras: um rascunho descartado deixa o número usado.

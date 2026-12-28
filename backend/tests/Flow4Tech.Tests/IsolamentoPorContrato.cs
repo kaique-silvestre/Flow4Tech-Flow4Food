@@ -617,6 +617,7 @@ internal static class IsolamentoRegistro
     {
         ["alterarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-propria", ["categoria"] = "categoria-despesa" },
         ["alterarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-de-compra" },
+        ["baixarPdfDoPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-de-compra" },
         ["enviarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-a-enviar" },
         ["confirmarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-enviado" },
         ["descartarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-a-descartar" },

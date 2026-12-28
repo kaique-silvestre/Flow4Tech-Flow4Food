@@ -50,11 +50,11 @@ internal sealed record MotivoDaCompraRequest([property: JsonRequired] string Mot
 /// <summary><c>Medida</c> as in a purchase. <c>ValorTotalCentavos</c> null: worked out from the last price of the item; never bought: no price, to be said when it arrives.</summary>
 internal sealed record ItemDoPedidoRequest([property: JsonRequired] Guid InsumoId, [property: JsonRequired] decimal Quantidade, string? Medida = null, long? ValorTotalCentavos = null);
 
-/// <summary>A draft. <c>Chave</c> makes a repeat harmless.</summary>
-internal sealed record CriarPedidoRequest([property: JsonRequired] Guid FornecedorId, [property: JsonRequired] Guid Chave, List<ItemDoPedidoRequest>? Itens = null, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null);
+/// <summary>A draft. <c>Chave</c> makes a repeat harmless. <c>Observacao</c>: for the supplier, printed in the order.</summary>
+internal sealed record CriarPedidoRequest([property: JsonRequired] Guid FornecedorId, [property: JsonRequired] Guid Chave, List<ItemDoPedidoRequest>? Itens = null, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null, string? Observacao = null);
 
 /// <summary>All the contents, changed from <c>Versao</c>.</summary>
-internal sealed record AlterarPedidoRequest([property: JsonRequired] int Versao, List<ItemDoPedidoRequest>? Itens = null, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null);
+internal sealed record AlterarPedidoRequest([property: JsonRequired] int Versao, List<ItemDoPedidoRequest>? Itens = null, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null, string? Observacao = null);
 
 /// <summary>The version of the order the person was looking at.</summary>
 internal sealed record VersaoDoPedidoRequest([property: JsonRequired] int Versao);
@@ -70,7 +70,7 @@ internal sealed record RecebimentoDaCompraDto(string Quem, DateTimeOffset Quando
 /// <c>Situacao</c>: rascunho, aguardando, parcial, recebida, cancelada or estornada. <c>TotalCentavos</c> is what was ordered, <c>RecebidoCentavos</c> what came in.
 /// <c>Pedido</c>: rascunho, enviado or confirmado; null: not an order to the supplier. A draft with <c>EnviadoEm</c> changed after it was sent.
 /// </summary>
-internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<ItemDaCompraDto> Itens, DateTimeOffset? PrevistoPara, DateOnly? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoDaCompraDto> Recebimentos, string? Pedido, int Versao, DateTimeOffset? EnviadoEm);
+internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<ItemDaCompraDto> Itens, DateTimeOffset? PrevistoPara, DateOnly? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoDaCompraDto> Recebimentos, string? Pedido, int Versao, DateTimeOffset? EnviadoEm, string? Observacao);
 
 /// <summary><c>PrecoCentavos</c> is per <c>Por</c> (un, kg or L).</summary>
 internal sealed record PrecoPagoDto(long Numero, Guid FornecedorId, string Fornecedor, Guid InsumoId, string Insumo, DateTimeOffset Quando, decimal QuantidadeNaBase, long ValorCentavos, long PrecoCentavos, string Por);
@@ -228,7 +228,7 @@ internal static class ComprasEndpoints
 
         app.MapPost("/compras/pedidos", async (CriarPedidoRequest body, RequestContextAccessor request, GestaoDeCompras compras, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
             {
-                var r = await compras.CriarPedidoAsync(request, body.FornecedorId, Itens(body.Itens), body.Chave, body.PrevistoPara?.ToUniversalTime(), body.VenceEm, cancellationToken);
+                var r = await compras.CriarPedidoAsync(request, body.FornecedorId, Itens(body.Itens), body.Chave, body.PrevistoPara?.ToUniversalTime(), body.VenceEm, body.Observacao, cancellationToken);
                 if (r.Compra is not { } feita)
                 {
                     return Erro(r.Resultado);
@@ -250,13 +250,39 @@ internal static class ComprasEndpoints
             .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
         Acao(app, "pedido", "alterarPedidoDeCompra", ComprasPermissions.CriarPedido, (AlterarPedidoRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
-            compras.AlterarPedidoAsync(request, id, new AlteracaoDoPedido(body.Versao, Itens(body.Itens), body.PrevistoPara?.ToUniversalTime(), body.VenceEm), ct), HttpMethods.Put);
+            compras.AlterarPedidoAsync(request, id, new AlteracaoDoPedido(body.Versao, Itens(body.Itens), body.PrevistoPara?.ToUniversalTime(), body.VenceEm, body.Observacao), ct), HttpMethods.Put);
         Acao(app, "pedido/envio", "enviarPedidoDeCompra", ComprasPermissions.EnviarPedido, (VersaoDoPedidoRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
             compras.EnviarPedidoAsync(request, id, body.Versao, ct), sensitive: true);
         Acao(app, "pedido/confirmacao", "confirmarPedidoDeCompra", ComprasPermissions.EnviarPedido, (VersaoDoPedidoRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
             compras.ConfirmarPedidoAsync(request, id, body.Versao, ct), sensitive: true);
         Acao(app, "pedido/descarte", "descartarPedidoDeCompra", ComprasPermissions.CriarPedido, (VersaoDoPedidoRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
             compras.DescartarPedidoAsync(request, id, body.Versao, ct));
+
+        app.MapGet("/compras/{id:guid}/pedido/pdf", async (Guid id, RequestContextAccessor request, GestaoDeCompras compras, ContextoDaSessao contexto, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
+            {
+                var r = await compras.ParaOFornecedorAsync(request, id, cancellationToken);
+                if (r.Compra is not { } pedido)
+                {
+                    return Erro(r.Resultado);
+                }
+
+                if (await contexto.LerAsync(request, cancellationToken) is not { } casa)
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                var (_, fuso) = await RelogioAsync(request, agenda, clock, cancellationToken);
+                return Results.Bytes(PdfDoPedido.Gerar(pedido, casa.Organizacao, casa.Unidade, fuso), "application/pdf", $"pedido-{pedido.Itens[0].Numero}.pdf");
+            })
+            .WithName("baixarPdfDoPedidoDeCompra")
+            .RequireSession()
+            .DenyDuringImpersonation()
+            .RequirePermission(ComprasPermissions.VerFornecedores)
+            .Produces<byte[]>(StatusCodes.Status200OK, "application/pdf")
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<ComprasErro>(StatusCodes.Status404NotFound)
+            .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
         app.MapGet("/compras/a-pedir", async (RequestContextAccessor request, ListaAPedir lista, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
             {
@@ -443,7 +469,8 @@ internal static class ComprasEndpoints
         [.. c.Recebimentos.Select(r => new RecebimentoDaCompraDto(pessoas.GetValueOrDefault(r.UsuarioId, "Sistema"), r.Quando, r.Observacao, r.Encerrou, [.. r.Itens.Select(i => new ItemRecebidoDaCompraDto(i.Linha, i.QuantidadeNaBase, lista.VePrecos ? i.ValorCentavos : null))]))],
         c.Pedido,
         c.Versao,
-        c.EnviadoEm);
+        c.EnviadoEm,
+        c.Observacao);
 
     private static IResult Erro(ResultadoDoFornecedor resultado)
     {

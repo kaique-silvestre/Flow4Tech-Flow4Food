@@ -256,7 +256,7 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record LinhaNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque, decimal QuantidadeRecebidaNaBase, long? ValorRecebidoCentavos, bool SemPreco);
 
-    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens, DateTimeOffset? PrevistoPara, string? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoNaTela> Recebimentos, string? Pedido, int Versao, DateTimeOffset? EnviadoEm);
+    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens, DateTimeOffset? PrevistoPara, string? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoNaTela> Recebimentos, string? Pedido, int Versao, DateTimeOffset? EnviadoEm, string? Observacao);
 
     private sealed record ComprasNaTela(List<CompraNaTela> Compras, long? Proxima);
 

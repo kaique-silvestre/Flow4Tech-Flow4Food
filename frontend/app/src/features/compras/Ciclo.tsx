@@ -1,4 +1,4 @@
-import { BottomSheet, Button, LogItem, LogList, MoneyField, Switch, TextField } from "@flow4tech/design-system";
+import { BottomSheet, Button, LogItem, LogList, MoneyField, Notice, Switch, TextField } from "@flow4tech/design-system";
 import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
 import { type Insumo, lerQuantidade, quantidade } from "../estoque/logica";
@@ -17,6 +17,7 @@ import {
   TIPOS,
 } from "./formatos";
 import { Janela, useEnvio } from "./Janela";
+import { BotaoDoPdf } from "./PdfDoPedido";
 import { Pedido } from "./Pedido";
 
 /** What is still to come of a line, in the measure it was bought in. */
@@ -154,7 +155,7 @@ function proximoPasso(compra: Compra) {
   if (compra.situacao === "rascunho") {
     return compra.enviadoEm
       ? "O pedido mudou depois de enviado: o fornecedor ainda tem a versão antiga. Envie de novo e marque aqui."
-      : "Ainda é um rascunho. Passe o pedido ao fornecedor e marque como enviado.";
+      : "Ainda é um rascunho. Mande o PDF ao fornecedor e marque como enviado.";
   }
 
   return compra.situacao !== "aguardando"
@@ -180,6 +181,9 @@ export function Detalhe({
 }) {
   const permissoes = usePermissoes();
   const [acao, setAcao] = useState<"receber" | "cancelar" | "estornar" | "editar" | "descartar">();
+  /** The version whose PDF left the app: only the person knows whether it reached the supplier. */
+  const [entregue, setEntregue] = useState<Compra["versao"]>();
+  const pergunta = entregue === compra.versao;
   const { falha, enviando, mandar } = useEnvio(onMudou);
   const versao = { params: { path: { id: compra.id } }, body: { versao: Number(compra.versao) } };
   if (acao === "receber") {
@@ -225,6 +229,7 @@ export function Detalhe({
   const muda = !!compra.pedido && (rascunho || compra.situacao === "aguardando");
   const escreve = muda && permissoes.pode("pedido-compra:criar");
   const envia = muda && permissoes.pode("pedido-compra:enviar");
+  const marcarEnviado = () => void mandar(api.POST("/compras/{id}/pedido/envio", versao));
   const passo = compra.pedido ? proximoPasso(compra) : null;
   const quando = [
     `${compra.fornecedor} · ${compra.pedido ? "" : `${TIPOS[compra.tipo]}, `}${situacaoDe(compra)?.toLowerCase()}`,
@@ -259,17 +264,36 @@ export function Detalhe({
           {aberta && permissoes.pode("compra:receber") ? (
             <Button onClick={() => setAcao("receber")}>Receber</Button>
           ) : null}
-          {envia && rascunho ? (
-            <Button loading={enviando} onClick={() => void mandar(api.POST("/compras/{id}/pedido/envio", versao))}>
+          {envia && rascunho && !pergunta ? (
+            <Button loading={enviando} onClick={marcarEnviado}>
               Marcar como enviado
             </Button>
           ) : null}
         </>
       }
     >
-      {passo ? <p>{passo}</p> : null}
-      {escreve || (envia && compra.pedido === "enviado") ? (
+      {pergunta && envia && rascunho ? (
+        <Notice
+          tone="info"
+          action={
+            <div className="cmp-acoes">
+              <Button size="sm" loading={enviando} onClick={marcarEnviado}>
+                Sim, marcar como enviado
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setEntregue(undefined)}>
+                Ainda não
+              </Button>
+            </div>
+          }
+        >
+          O pedido já foi para o fornecedor?
+        </Notice>
+      ) : passo ? (
+        <p>{passo}</p>
+      ) : null}
+      {compra.pedido && compra.situacao !== "cancelada" ? (
         <div className="cmp-acoes">
+          <BotaoDoPdf key={Number(compra.versao)} compra={compra} onEntregue={() => setEntregue(compra.versao)} />
           {envia && compra.pedido === "enviado" ? (
             <Button
               variant="secondary"
@@ -292,6 +316,7 @@ export function Detalhe({
           ) : null}
         </div>
       ) : null}
+      {compra.observacao ? <p className="cmp-observacao">Observação: {compra.observacao}</p> : null}
       <LogList label="Itens da compra">
         {compra.itens.map((i) => (
           <LogItem
