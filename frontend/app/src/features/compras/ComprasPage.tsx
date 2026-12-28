@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
@@ -263,7 +264,15 @@ export function ComprasPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("fornecedor:ver");
   const verInsumos = pode && permissoes.pode("estoque:ver");
-  const [aba, setAba] = useState("compras");
+  // A notice opens the screen on its tab (?aba=precos), also when the screen is already open on another one.
+  const { aba: abaDaUrl } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [abaLocal, setAbaLocal] = useState("compras");
+  const aba = abaDaUrl === "precos" && permissoes.pode("compra:ver-precos") ? "precos" : abaLocal;
+  const setAba = (nova: string) => {
+    setAbaLocal(nova === "precos" ? "compras" : nova);
+    void navigate({ to: "/gestao/compras", search: nova === "precos" ? { aba: nova } : {}, replace: true });
+  };
   /** A purchase, a supplier, "compra" or "fornecedor" (new ones), the start of an order, "nfe" (import), or nothing open. */
   const [aberto, setAberto] = useState<
     Compra | Fornecedor | { pedirA: string; itens: readonly ItemAPedir[] } | "compra" | "fornecedor" | "nfe"
@@ -448,7 +457,7 @@ export function ComprasPage() {
           </TabPanel>
         ) : null}
         {permissoes.pode("compra:ver-precos") ? (
-          <TabPanel value="precos">
+          <TabPanel value="precos" className="cdp">
             <Precos fornecedores={fornecedores.data} insumos={insumos.data ?? []} />
           </TabPanel>
         ) : null}

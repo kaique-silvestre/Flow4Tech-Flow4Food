@@ -107,6 +107,13 @@ function rede(permissoes: string[], compras = [compra], extra: Parameters<typeof
   });
 }
 
+const SEM_AUMENTO = {
+  "GET /compras/precos/aumentos": jsonDoContrato("get", "/compras/precos/aumentos", 200, {
+    limitePercentual: 10,
+    itens: [],
+  }),
+};
+
 describe("Compras", () => {
   it("registers an immediate purchase with the line typed in a package", async () => {
     const chamadas = rede(TUDO, [], {
@@ -230,6 +237,8 @@ describe("Compras", () => {
 
   it("shows the price history of an item to who may see prices", async () => {
     rede(TUDO, [], {
+      ...SEM_AUMENTO,
+      "GET /compras/precos/ranking": jsonDoContrato("get", "/compras/precos/ranking", 200, []),
       "GET /compras/precos": jsonDoContrato("get", "/compras/precos", 200, [
         {
           numero: 7,
@@ -252,6 +261,101 @@ describe("Compras", () => {
     await pessoa.selectOptions(screen.getByLabelText("Insumo"), "i1");
 
     expect(await screen.findByText(/0,80\/kg/)).toBeTruthy();
+  });
+
+  it("opens on the prices from a notice, says what rose and ranks the suppliers of the item touched", async () => {
+    const chamadas = rede(TUDO, [], {
+      "GET /compras/precos/aumentos": jsonDoContrato("get", "/compras/precos/aumentos", 200, {
+        limitePercentual: 10,
+        itens: [
+          {
+            insumoId: "i1",
+            insumo: "Farinha",
+            fornecedorId: "f1",
+            fornecedor: "Alvorada",
+            mediaCentavos: 500,
+            ultimoCentavos: 625,
+            por: "kg",
+            variacaoPercentual: 25,
+            numero: 7,
+            quando: "2026-12-08T15:00:00Z",
+          },
+        ],
+      }),
+      "GET /compras/precos/ranking": jsonDoContrato("get", "/compras/precos/ranking", 200, [
+        {
+          fornecedorId: "f2",
+          fornecedor: "Sul",
+          ultimoCentavos: 450,
+          menorCentavos: 450,
+          por: "kg",
+          variacaoPercentual: null,
+          compras: 1,
+          quando: "2026-12-07T15:00:00Z",
+          melhorPreco: true,
+        },
+        {
+          fornecedorId: "f1",
+          fornecedor: "Alvorada",
+          ultimoCentavos: 625,
+          menorCentavos: 400,
+          por: "kg",
+          variacaoPercentual: 25,
+          compras: 3,
+          quando: "2026-12-08T15:00:00Z",
+          melhorPreco: false,
+        },
+      ]),
+      "GET /compras/precos": jsonDoContrato("get", "/compras/precos", 200, []),
+    });
+    await renderEm("/gestao/compras?aba=precos");
+    const pessoa = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "1 insumo ficou mais caro" })).toBeTruthy();
+    expect(screen.getByText(/média R\$\s5,00\/kg, agora R\$\s6,25\/kg/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mudar limite" })).toBeNull();
+    await pessoa.click(screen.getByRole("button", { name: "Comparar fornecedores de Farinha" }));
+
+    const linhas = within(await screen.findByRole("list", { name: /do mais barato/ })).getAllByRole("listitem");
+    expect(linhas.map((l) => within(l).queryByText("Melhor preço") !== null)).toEqual([true, false]);
+    expect(linhas[1]).toHaveTextContent("+25%");
+    expect(chamadas.some((c) => c.path === "/compras/precos/ranking")).toBe(true);
+
+    await pessoa.click(screen.getByRole("tab", { name: "Compras" }));
+    expect(await screen.findByText("Nenhuma compra nesta unidade")).toBeTruthy();
+  });
+
+  it("changes the limit of the unit for who configures it, and refuses what is not a percentage", async () => {
+    const chamadas = rede([...TUDO, "organizacao:configurar"], [], {
+      ...SEM_AUMENTO,
+      "PUT /configuracoes/compras.aumento-percentual": () => new Response(null, { status: 204 }),
+    });
+    await renderEm("/gestao/compras?aba=precos");
+    const pessoa = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "Nenhum insumo ficou mais caro" })).toBeTruthy();
+    await pessoa.click(screen.getByRole("button", { name: "Mudar limite" }));
+    const folha = within(await screen.findByRole("dialog"));
+    const campo = folha.getByLabelText(/Avisar quando subir/);
+    await pessoa.clear(campo);
+    await pessoa.type(campo, "0");
+    await pessoa.click(folha.getByRole("button", { name: "Salvar" }));
+    expect((await folha.findByRole("alert")).textContent).toBe("Informe um número de 1 a 100.");
+    await pessoa.clear(campo);
+    await pessoa.type(campo, "15");
+    await pessoa.click(folha.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({ camada: "unidade", valor: "15" });
+  });
+
+  it("never shows the prices to who may not see them, also by the address", async () => {
+    const chamadas = rede(VER);
+    await renderEm("/gestao/compras?aba=precos");
+
+    expect(await screen.findByRole("button", { name: /Compra #7/ })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Preços" })).toBeNull();
+    expect(chamadas.some((c) => c.path.startsWith("/compras/precos"))).toBe(false);
   });
 
   it("registers a supplier with the items it supplies and says what the server refused", async () => {

@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0920..0929
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Comparação sempre na unidade base (kg, L, un), qualquer que seja a embalagem
-- [ ] Média do mesmo fornecedor e insumo em até 180 dias, com pelo menos uma compra anterior; estornada não conta
-- [ ] Um aviso por compra, também com entrega repetida do evento
-- [ ] Só com `compra:ver-precos`; permitido, negado, outra organização; axe limpo
+- [x] Comparação sempre na unidade base (kg, L, un), qualquer que seja a embalagem
+- [x] Média do mesmo fornecedor e insumo em até 180 dias, com pelo menos uma compra anterior; estornada não conta
+- [x] Um aviso por compra, também com entrega repetida do evento
+- [x] Só com `compra:ver-precos`; permitido, negado, outra organização; axe limpo

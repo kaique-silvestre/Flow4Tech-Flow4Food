@@ -6,7 +6,7 @@
   "Cardapio": [],
   "Caixa": [],
   "Estoque": ["Cardapio"],
-  "Compras": ["Estoque", "Cardapio"],
+  "Compras": ["Estoque", "Cardapio", "Notificacoes"],
   "Financeiro": ["Compras", "Cardapio", "Notificacoes", "Caixa", "Pagamentos"],
   "Pagamentos": ["Caixa", "Clientes"],
   "Clientes": ["Cardapio"],
