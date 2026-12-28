@@ -8,8 +8,8 @@ interface TelaDoMais {
   permissao: string;
   /** Other permissions that open the screen too (any one of them, or `permissao`). */
   ouPermissoes?: readonly string[];
-  /** A part of the screen in an area born off (F4-0356): its permission opens the screen only while that area is known to be on. */
-  ouNaArea?: { permissao: string; funcionalidade: string };
+  /** A part of the screen in an area born off (F4-0356): any of its permissions opens the screen only while that area is known to be on. */
+  ouNaArea?: { permissoes: readonly string[]; funcionalidade: string };
   /** The switchable area of the screen (F4-0283): absent when the platform has it off for this organization or unit. */
   funcionalidade?: string;
   semCelular: true;
@@ -24,7 +24,7 @@ export function podeAbrir(
   return (
     pode(tela.permissao) ||
     (tela.ouPermissoes?.some(pode) ?? false) ||
-    (tela.ouNaArea !== undefined && pode(tela.ouNaArea.permissao) && comCerteza(tela.ouNaArea.funcionalidade))
+    (tela.ouNaArea !== undefined && tela.ouNaArea.permissoes.some(pode) && comCerteza(tela.ouNaArea.funcionalidade))
   );
 }
 
@@ -54,7 +54,7 @@ export const telasDoMais = {
     icone: "menu-cardapio",
     iconeNoCelular: "book",
     permissao: "produto:gerenciar",
-    ouNaArea: { permissao: "margem:ver", funcionalidade: "margem" },
+    ouNaArea: { permissoes: ["margem:ver"], funcionalidade: "margem" },
     funcionalidade: "cardapio",
     semCelular: true,
   },

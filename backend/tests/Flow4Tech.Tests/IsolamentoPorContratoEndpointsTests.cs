@@ -108,6 +108,9 @@ internal static partial class Normalizador
 /// </summary>
 internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
 {
+    /// <summary>One day for each instant of a body: drawn at random, two reservations of the same table sometimes met (409).</summary>
+    private static int _diasUsados;
+
     private static readonly string[] Tecnicas = ["outbox_eventos", "outbox_consumos", "outbox_organizacoes_pendentes", "auditoria_verificacao"];
 
     private static readonly Regex Destroi = new("cancel|excluir|anonimizar|revogar|desfazer|estorno|fechar|enviar|recusar|aprovar|juntar", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
@@ -356,7 +359,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
                     // An instant of the body (a reservation) moves to a free day each call, so what collides is the text under test and not the agenda of A.
                     foreach (var instante in InstantesDoCorpo(contrato, rota).Where(i => copia[i] is not null))
                     {
-                        copia[instante] = DateTime.UtcNow.AddDays(30 + System.Security.Cryptography.RandomNumberGenerator.GetInt32(3000)).ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+                        copia[instante] = DateTime.UtcNow.AddDays(400 + Interlocked.Increment(ref _diasUsados)).ToString("O", System.Globalization.CultureInfo.InvariantCulture);
                     }
 
                     copia[campo] = valor;

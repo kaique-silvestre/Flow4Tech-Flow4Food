@@ -51,6 +51,10 @@ O estorno fica registrado. O dinheiro no banco é com você.
 
 Só funciona sem pagamento. Se já pagou algo, estorne antes.
 
+## Acompanhar o orçamento
+
+Se a aba **Orçamento** aparece em **Financeiro**, ela mostra quanto cada categoria já gastou do que foi definido para o mês. O sistema avisa em 80% e em 100%.
+
 ## Conferir o caixa
 
 1. Entre em **Caixa** e abra **Turnos**.

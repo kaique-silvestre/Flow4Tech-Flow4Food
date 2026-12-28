@@ -14,6 +14,13 @@ Você cuida de insumos, entradas, perdas, contagens e compras. Ao entrar, aparec
 
 O estoque sobe na hora.
 
+## Fazer o pedido ao fornecedor
+
+1. Em **Compras**, abra **A pedir**. Ela mostra o que está acabando, separado por fornecedor, e já desconta o que está para chegar.
+2. Toque em **Criar pedido** e confira as quantidades.
+3. Envie com **Compartilhar PDF** ou **Baixar PDF** e toque em **Marcar como enviado**.
+4. Quando chegar, receba como uma compra agendada.
+
 ## Registrar uma compra
 
 1. Em **Compras**, toque em **Nova compra**.

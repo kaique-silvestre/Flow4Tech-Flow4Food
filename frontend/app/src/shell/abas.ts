@@ -18,8 +18,10 @@ export interface TabItem {
   permissao: string;
   /** Other permissions that open the screen too: it shows when the caller holds `permissao` or any of these. */
   ouPermissoes?: readonly string[];
-  /** A part of the screen in an area born off: its permission shows the tab only while that area is known to be on. */
-  ouNaArea?: { permissao: string; funcionalidade: string };
+  /** A part of the screen in an area born off: any of its permissions shows the tab only while that area is known to be on. */
+  ouNaArea?: { permissoes: readonly string[]; funcionalidade: string };
+  /** The name while the area of `ouNaArea` is off: the screen is then only what it was before that area existed. */
+  labelSemArea?: string;
   /** The switchable area of the tab (F4-0283): absent when the platform has it off for this organization or unit. The server refuses the area's routes either way. */
   funcionalidade?: string;
   /** Absent too when the unit has no tables to show (it does not use them, or none is registered). */
@@ -104,7 +106,11 @@ export const abas: readonly TabItem[] = [
     icone: "menu-configuracoes",
     grupo: "Administração",
     permissao: "organizacao:configurar",
-    ouPermissoes: ["ia:configurar-chave", "ia:configurar-limites", "ia:ver-consumo"],
+    labelSemArea: "Horário de funcionamento",
+    ouNaArea: {
+      permissoes: ["ia:configurar-chave", "ia:configurar-limites", "ia:ver-consumo"],
+      funcionalidade: "assistente",
+    },
     semCelular: true,
   },
   {
@@ -126,15 +132,21 @@ export function abasVisiveis(
   temMesas: boolean,
   faixa?: Faixa,
   ligada: (funcionalidade: string) => boolean = () => true,
-  comCerteza?: (funcionalidade: string) => boolean,
+  comCerteza: (funcionalidade: string) => boolean = () => false,
 ): readonly TabItem[] {
-  return tabs.filter(
-    (tab) =>
-      podeAbrir(tab, pode, comCerteza) &&
-      (!tab.requerMesas || temMesas) &&
-      !(tab.semCelular && faixa === "celular") &&
-      (tab.funcionalidade === undefined || ligada(tab.funcionalidade)),
-  );
+  return tabs
+    .filter(
+      (tab) =>
+        podeAbrir(tab, pode, comCerteza) &&
+        (!tab.requerMesas || temMesas) &&
+        !(tab.semCelular && faixa === "celular") &&
+        (tab.funcionalidade === undefined || ligada(tab.funcionalidade)),
+    )
+    .map((tab) =>
+      tab.labelSemArea && !(tab.ouNaArea && comCerteza(tab.ouNaArea.funcionalidade))
+        ? { ...tab, label: tab.labelSemArea }
+        : tab,
+    );
 }
 
 /** Whether the address belongs to the tab: the screen itself and what opens inside it (an open comanda belongs to Comandas). */

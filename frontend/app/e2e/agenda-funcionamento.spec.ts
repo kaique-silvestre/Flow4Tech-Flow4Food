@@ -97,7 +97,10 @@ for (const tema of ["light", "dark"] as const) {
       await page.goto("/gestao/agenda");
 
       await expect(page.getByRole("heading", { name: "Horário de funcionamento" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Configurações" })).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("link", { name: "Horário de funcionamento" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       await semAnimacao(page);
       await shoot(page, `agenda-${tema}`);
       await axe(page);

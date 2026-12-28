@@ -4,6 +4,7 @@ Guias curtos, um por função. Cada um se lê em até 5 minutos. Leia só o seu.
 
 | Se você é... | Leia |
 |---|---|
+| Dono | [dono.md](dono.md) |
 | Garçom | [garcom.md](garcom.md) |
 | Caixa | [caixa.md](caixa.md) |
 | Gerente | [gerente.md](gerente.md) |
