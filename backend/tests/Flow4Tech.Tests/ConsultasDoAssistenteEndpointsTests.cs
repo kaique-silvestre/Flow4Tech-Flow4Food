@@ -318,7 +318,7 @@ public sealed partial class AssistenteEndpointsTests
         Assert.Equal(esperado, resposta.StatusCode);
     }
 
-    private static string[] Pede(string ferramenta, object entrada) => Passo([(ferramenta, entrada)]);
+    internal static string[] Pede(string ferramenta, object entrada) => Passo([(ferramenta, entrada)]);
 
     private static string[] PedeVarias(int vezes, string ferramenta) => Passo([.. Enumerable.Repeat((ferramenta, (object)new { }), vezes)]);
 

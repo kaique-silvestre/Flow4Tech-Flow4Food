@@ -616,7 +616,7 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
     }
 
     /// <summary>The host disposes its transport; the provider of the test outlives it.</summary>
-    private sealed class Repasse(ProvedorSimulado provedor) : HttpMessageHandler
+    internal sealed class Repasse(ProvedorSimulado provedor) : HttpMessageHandler
     {
         private readonly HttpMessageInvoker _interno = new(provedor, disposeHandler: false);
 

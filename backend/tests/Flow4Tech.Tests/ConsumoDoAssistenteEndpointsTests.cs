@@ -430,7 +430,7 @@ public sealed partial class AssistenteEndpointsTests
     // ---- support ----
 
     /// <summary>An answer that says exactly what it used.</summary>
-    private static string[] ComUso(long entrada, long saida) =>
+    internal static string[] ComUso(long entrada, long saida) =>
     [
         Linha(new { type = "message_start", message = new { id = "msg_1", type = "message", role = "assistant", content = Array.Empty<object>(), usage = new { input_tokens = entrada, output_tokens = 0 } } }),
         Linha(new { type = "content_block_start", index = 0, content_block = new { type = "text", text = "" } }),

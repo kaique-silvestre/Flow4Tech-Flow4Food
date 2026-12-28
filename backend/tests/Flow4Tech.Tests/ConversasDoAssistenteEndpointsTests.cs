@@ -419,7 +419,7 @@ public sealed partial class AssistenteEndpointsTests
         _provedor.Roteiro = r => Task.FromResult<HttpResponseMessage?>(r.Method == HttpMethod.Post ? Sse(fila.Count > 1 ? fila.Dequeue() : fila.Peek()) : null);
     }
 
-    private static HttpResponseMessage Sse(string[] linhas) => new(HttpStatusCode.OK) { Content = new StringContent(string.Concat(linhas), Encoding.UTF8, "text/event-stream") };
+    internal static HttpResponseMessage Sse(string[] linhas) => new(HttpStatusCode.OK) { Content = new StringContent(string.Concat(linhas), Encoding.UTF8, "text/event-stream") };
 
     private static string Linha(object dados)
     {
@@ -434,7 +434,7 @@ public sealed partial class AssistenteEndpointsTests
         Linha(new { type = "message_stop" }),
     ];
 
-    private static string[] Fala(params string[] pedacos) =>
+    internal static string[] Fala(params string[] pedacos) =>
     [
         Linha(new { type = "message_start", message = new { id = "msg_1", type = "message", role = "assistant", content = Array.Empty<object>(), usage = new { input_tokens = 10 } } }),
         Linha(new { type = "content_block_start", index = 0, content_block = new { type = "text", text = "" } }),

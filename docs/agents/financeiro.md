@@ -39,3 +39,5 @@ O que não está no código: as regras que atravessam módulos. Detalhe e motivo
 
 ## Testes
 Critério de saída da fase: `dotnet test backend/tests/Flow4Tech.Tests --filter "FullyQualifiedName~R10_"`. Medição de volume: `docs/runbooks/carga.md`.
+
+Critério de saída da fase 8: `--filter "FullyQualifiedName~R11_"` (`CriterioDeSaidaR11EndpointsTests.cs`): novembro de 2026 vivido num relógio próprio pelas rotas reais, conferido contra um caderno à parte. As quantidades fecham o custo médio em centavos inteiros; mude-as juntas, senão o caderno e o sistema divergem por arredondamento. Menu com as áreas desligadas: `frontend/app/src/shell/abas.test.ts`.

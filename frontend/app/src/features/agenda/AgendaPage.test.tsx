@@ -74,7 +74,10 @@ describe("agenda de funcionamento", () => {
   it("shows the menu item to who may configure", async () => {
     stubRede(base());
     await renderEm("/gestao/agenda");
-    expect(await screen.findByRole("link", { name: "Configurações" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("link", { name: "Horário de funcionamento" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("has no menu item for who may not, and the route says no", async () => {

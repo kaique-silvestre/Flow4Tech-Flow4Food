@@ -11,6 +11,7 @@ using Flow4Tech.Permissoes.Application;
 using Flow4Tech.Permissoes.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -462,7 +463,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
         public OrganizationContext Organization => organization;
     }
 
-    private sealed class Api(string connection, string? intervalo = "0", bool frio = false) : WebApplicationFactory<Program>
+    private sealed class Api(string connection, string? intervalo = "0", bool frio = false, Action<IServiceCollection>? servicos = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -474,7 +475,13 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
                     ["Flow4Tech:Tokens:AppKey"] = Key,
                     ["Flow4Tech:Identidade:TempoMinimoDeLoginMs"] = "0",
                     ["Flow4Tech:Outbox:IntervaloSegundos"] = intervalo,
+                    ["ASSISTENTE_MASTER_KEY"] = Convert.ToBase64String(new byte[32]),
                 }));
+            if (servicos is not null)
+            {
+                builder.ConfigureTestServices(servicos);
+            }
+
             if (frio)
             {
                 // A host setting, not app configuration: Program.cs decides on the cold layer while it registers the services. The background round is off, so only the test prepares the packages.

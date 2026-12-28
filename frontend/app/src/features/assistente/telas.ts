@@ -17,7 +17,7 @@ function daAba({ to, label, permissao, ouPermissoes = [], ouNaArea, funcionalida
     caminho: to,
     aberturas: [
       ...[permissao, ...ouPermissoes].map((p) => ({ permissao: p })),
-      ...(ouNaArea ? [{ permissao: ouNaArea.permissao, area: ouNaArea.funcionalidade }] : []),
+      ...(ouNaArea?.permissoes ?? []).map((p) => ({ permissao: p, area: ouNaArea?.funcionalidade })),
     ],
     ...(funcionalidade ? { area: funcionalidade } : {}),
     ...(tambem ? { tambem } : {}),
