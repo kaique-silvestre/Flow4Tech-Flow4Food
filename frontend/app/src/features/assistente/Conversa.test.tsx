@@ -13,6 +13,8 @@ import {
   TODAS_AS_PERMISSOES,
 } from "../../test-utils";
 
+import { lerFila } from "../fila/fila";
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -28,6 +30,7 @@ const trocaDe = (extra: Partial<Troca> = {}): Troca => ({
   pergunta: "Como fecho o caixa?",
   resposta: "Abra o Caixa.",
   telas: [],
+  propostas: [],
   estado: "completa",
   falha: null,
   ...extra,
@@ -251,5 +254,138 @@ describe("quem vê o assistente", () => {
     await renderEm("/salao/assistente");
     expect(await screen.findByText(/permissão/)).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});
+
+type Proposta = components["schemas"]["PropostaDoAssistenteDto"];
+const ABRIR = "0197e2e0-0000-7000-8000-0000000000a1";
+const LANCAR = "0197e2e0-0000-7000-8000-0000000000a2";
+const abrir: Proposta = {
+  id: ABRIR,
+  titulo: "Abrir comanda",
+  comanda: "Mesa 12",
+  itens: [],
+  totalCentavos: null,
+  antesCentavos: null,
+  depoisCentavos: null,
+  avisos: ["Esta mesa já tem uma comanda aberta."],
+  estado: "pendente",
+  venceEm: "2030-01-01T00:00:00Z",
+  dependeDe: null,
+  comandaId: ABRIR,
+};
+const lancar: Proposta = {
+  ...abrir,
+  id: LANCAR,
+  titulo: "Lançar itens",
+  comanda: "Mesa 12 · comanda nova",
+  itens: [{ quantidade: 3, nome: "Chopp <b>300ml</b>", detalhe: "bem gelado", valorCentavos: 3000 }],
+  totalCentavos: 3000,
+  antesCentavos: 0,
+  depoisCentavos: 3300,
+  avisos: [],
+  dependeDe: ABRIR,
+};
+const tocar = (id: string, verbo: string) => `POST /assistente/propostas/${id}/${verbo}`;
+const feita = (p: Proposta, estado: string) =>
+  jsonDoContrato("post", "/assistente/propostas/{propostaId}/confirmar", 200, { ...p, estado });
+const negada = (codigo: string) =>
+  jsonDoContrato("post", "/assistente/propostas/{propostaId}/confirmar", 409, { codigo });
+const cartao = async (nome: string) => within(await screen.findByRole("region", { name: new RegExp(`^${nome}`) }));
+
+describe("cartões do assistente", () => {
+  it("does each thing only when the person confirms it, the opening first", async () => {
+    const usuario = userEvent.setup();
+    const fluxo = fluxoControlavel();
+    const chamadas = stubRede(
+      base({
+        "POST /assistente/conversas": fluxo.resposta,
+        [`GET /assistente/conversas/${ID}`]: conversa(trocaDe({ propostas: [abrir, lancar] })),
+        [tocar(ABRIR, "confirmar")]: feita(abrir, "confirmada"),
+        [tocar(LANCAR, "confirmar")]: feita(lancar, "confirmada"),
+      }),
+    );
+    const { router } = await renderEm("/salao/assistente");
+    await enviar(usuario, "abre a mesa 12 e lança 3 chopes");
+    await act(async () => fluxo.enviar(inicio + evento("proposta", abrir) + evento("proposta", lancar)));
+
+    const abertura = await cartao("Abrir comanda");
+    const itens = await cartao("Lançar itens");
+    expect(abertura.getByText("Esta mesa já tem uma comanda aberta.")).toBeVisible();
+    expect(itens.getByText(/3x Chopp <b>300ml<\/b>/)).toBeVisible();
+    expect(itens.getByText("R$ 33,00")).toBeVisible();
+    // Nothing to tap while it is still writing.
+    expect(abertura.getByRole("button", { name: "Confirmar" })).toBeDisabled();
+    await act(async () => fluxo.enviar(evento("fim", { estado: "completa", falha: null })));
+
+    await waitFor(() => expect(abertura.getByRole("button", { name: "Confirmar" })).toBeEnabled());
+    expect(itens.getByRole("button", { name: "Confirmar" })).toBeDisabled();
+    expect(itens.getByText("Confirme primeiro a abertura da comanda.")).toBeVisible();
+    expect(chamadas.some((c) => c.path.includes("/propostas/"))).toBe(false);
+
+    await usuario.click(abertura.getByRole("button", { name: "Confirmar" }));
+    expect(await abertura.findByText("✓ Feito.")).toBeVisible();
+    await usuario.click(itens.getByRole("button", { name: "Confirmar" }));
+    expect(await itens.findByText("✓ Feito.")).toBeVisible();
+    expect(chamadas.filter((c) => c.path.includes("/propostas/")).map((c) => c.path)).toEqual([
+      `/assistente/propostas/${ABRIR}/confirmar`,
+      `/assistente/propostas/${LANCAR}/confirmar`,
+    ]);
+    await usuario.click(itens.getByRole("button", { name: "Ver comanda" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/salao/comanda/${ABRIR}`));
+  });
+
+  it("said no to the opening, the launch falls with it", async () => {
+    const usuario = userEvent.setup();
+    stubRede(
+      base({
+        [`GET /assistente/conversas/${ID}`]: conversa(trocaDe({ propostas: [abrir, lancar] })),
+        [tocar(ABRIR, "descartar")]: feita(abrir, "descartada"),
+      }),
+    );
+    await renderEm(TELA);
+
+    const abertura = await cartao("Abrir comanda");
+    await usuario.click(abertura.getByRole("button", { name: "Cancelar" }));
+    expect(await abertura.findByText("Cancelado. Nada foi gravado.")).toBeVisible();
+    const itens = await cartao("Lançar itens");
+    expect(itens.queryByRole("button", { name: "Confirmar" })).toBeNull();
+    expect(itens.getByRole("button", { name: "Pedir de novo" })).toBeVisible();
+  });
+
+  it.each([
+    ["mudou", /mudou depois deste cartão/, false],
+    ["vencida", /passou do tempo/, false],
+    ["sem-estoque", /não cobre mais/, true],
+    ["nao-permitida", /acesso ou uma escolha/, true],
+  ])(
+    "refused with %s it says why, and a card that is over can only be asked for again",
+    async (codigo, frase, continua) => {
+      const usuario = userEvent.setup();
+      const guardadas = conversa(trocaDe({ propostas: [{ ...lancar, dependeDe: null }] }));
+      stubRede(base({ [`GET /assistente/conversas/${ID}`]: guardadas, [tocar(LANCAR, "confirmar")]: negada(codigo) }));
+      await renderEm(TELA);
+
+      const itens = await cartao("Lançar itens");
+      await usuario.click(itens.getByRole("button", { name: "Confirmar" }));
+      expect(await itens.findByText(frase)).toBeVisible();
+      expect(itens.queryByRole("button", { name: "Confirmar" }) !== null).toBe(continua);
+      expect(itens.queryByRole("button", { name: "Pedir de novo" }) !== null).toBe(!continua);
+    },
+  );
+
+  it("without a connection it waits for one: nothing goes to the queue", async () => {
+    stubRede(
+      base({ [`GET /assistente/conversas/${ID}`]: conversa(trocaDe({ propostas: [{ ...lancar, dependeDe: null }] })) }),
+    );
+    await renderEm(TELA);
+    const itens = await cartao("Lançar itens");
+
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(itens.getByRole("button", { name: "Confirmar" })).toBeDisabled();
+    expect(itens.getByText("Sem conexão. Confirme quando ela voltar.")).toBeVisible();
+    expect(lerFila()).toEqual([]);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(itens.getByRole("button", { name: "Confirmar" })).toBeEnabled();
   });
 });

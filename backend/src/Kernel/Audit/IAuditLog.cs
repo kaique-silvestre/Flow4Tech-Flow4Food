@@ -88,5 +88,19 @@ public static class AuditLogExtensions
             AdministratorId = entry.AdministratorId ?? request.ImpersonatedBy,
             // A session that has not chosen a unit yet carries Guid.Empty: the record has no unit then (it would break the foreign key).
             UnitId = entry.UnitId ?? (request.Organization.UnitId == Guid.Empty ? null : request.Organization.UnitId),
+            After = request.Assistida is { } assistida ? ComAMarca(entry.After, assistida) : entry.After,
         };
+
+    /// <summary>The ordinary record of the action, plus how it was asked for. What the person typed may hold anything: what looks like a secret is masked, as in any free text.</summary>
+    private static JsonObject ComAMarca(JsonObject? depois, AcaoAssistida assistida)
+    {
+        var marcado = depois?.DeepClone().AsObject() ?? [];
+        marcado["assistente"] = new JsonObject
+        {
+            ["proposta"] = assistida.PropostaId.ToString("D"),
+            ["pedido"] = SensitiveData.MaskText(assistida.Pedido),
+            ["modelo"] = assistida.Modelo,
+        };
+        return marcado;
+    }
 }

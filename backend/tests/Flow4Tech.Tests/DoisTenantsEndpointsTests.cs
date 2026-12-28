@@ -1517,6 +1517,24 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         return id;
     }
 
+    /// <summary>A card of the assistant that waits for the owner, made in a session that is not the one the tests use.</summary>
+    internal async Task<Guid> NewProposalAsync(Tenant tenant, Guid conversa, string mesa)
+    {
+        var (id, troca) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await using var source = NpgsqlDataSource.Create(_db.AppConnection);
+        await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
+        await ExecAsync(tx, "INSERT INTO assistente_trocas (id, organizacao_id, conversa_id, pergunta, resposta, estado, criada_em) VALUES (@i, @o, @c, 'abra', 'ok', 'completa', now())", ("i", troca), ("o", tenant.Id), ("c", conversa));
+        await ExecAsync(
+            tx,
+            """
+            INSERT INTO propostas_do_assistente (id, organizacao_id, unidade_id, conta_id, sessao_id, troca_id, acao, comanda_id, dados, cartao, pedido, modelo, estado, criada_em, vence_em)
+            VALUES (@i, @o, @u, @c, gen_random_uuid(), @t, 'abrir_comanda', @i, '{"naMesa":0}', jsonb_build_object('titulo', 'Abrir comanda', 'comanda', @m::text, 'itens', '[]'::jsonb, 'avisos', '[]'::jsonb), 'abra', 'modelo', 'pendente', now(), now() + interval '5 minutes')
+            """,
+            ("i", id), ("o", tenant.Id), ("u", tenant.Unit), ("c", tenant.Owner), ("t", troca), ("m", mesa));
+        await tx.CommitAsync();
+        return id;
+    }
+
     internal async Task<Guid> NewUnitAsync(Tenant tenant, string nome)
     {
         var unit = Guid.CreateVersion7();

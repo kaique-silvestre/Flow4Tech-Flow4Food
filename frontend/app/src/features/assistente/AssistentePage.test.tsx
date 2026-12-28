@@ -123,6 +123,31 @@ describe("assistente de IA", () => {
     expect(screen.getByRole("switch", { name: "Vendas e comandas" })).toBeChecked();
   });
 
+  it("prepares actions only after somebody turns them on, where the choice in force is", async () => {
+    const usuario = userEvent.setup();
+    let ligada = false;
+    const chamadas = stubRede(
+      base(configuracao(), {
+        "GET /sessao/permissoes": json({
+          permissoes: [...TODAS_AS_PERMISSOES, "ia:configurar-chave", "ia:configurar-dados"],
+        }),
+        "GET /assistente/dados": jsonDoContrato("get", "/assistente/dados", 200, []),
+        "GET /assistente/acoes": () => jsonDoContrato("get", "/assistente/acoes", 200, { ligada, daUnidade: true }),
+        "PUT /assistente/acoes": () => {
+          ligada = true;
+          return vazio();
+        },
+      }),
+    );
+    await renderEm(TELA);
+
+    const acoes = await screen.findByRole("switch", { name: "Abrir comanda e lançar itens" });
+    expect(acoes).not.toBeChecked();
+    await usuario.click(acoes);
+    await waitFor(() => expect(acoes).toBeChecked());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({ ligada: true, camada: "unidade" });
+  });
+
   it("does not show the choice of data to who may only set the key", async () => {
     const chamadas = stubRede(base());
     await renderEm(TELA);

@@ -105,6 +105,8 @@ public static class AssistenteServices
         services.AddSingleton<IUnidadesComConversas, UnidadesComConversas>();
         services.AddSingleton<IFerramentaDoAssistente, FerramentaAbrirTela>();
         services.AddSingleton<ExecutorDeFerramentas>();
+        services.AddSingleton<IPropostasStore, PostgresPropostasStore>();
+        services.AddSingleton<PropostasDoAssistente>();
         services.AddSingleton<IConsumoStore, PostgresConsumoStore>();
         services.AddSingleton<ConsumoDoAssistente>();
         services.AddSingleton<ConversasDoAssistente>();

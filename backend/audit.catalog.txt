@@ -214,6 +214,7 @@ ia:conversa-apagar
 ia:ferramenta-usar
 ia:limites-alterar
 ia:modelo-trocar
+ia:proposta-descartar
 ia:unidade-desligar
 ia:unidade-ligar
 impersonacao:conceder

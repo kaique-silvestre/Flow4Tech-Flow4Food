@@ -29,8 +29,10 @@ public sealed class ConsultasDoAssistenteTests
         Assert.All(ferramentas.SelectMany(f => f.Permissoes), p => Assert.Contains(p, catalogo));
         Assert.Equal(ferramentas.Count, ferramentas.Select(f => f.Nome).Distinct().Count());
 
-        // A tool that takes data of the house to the AI is a query, with a kind of data the owner can turn off.
-        Assert.All(ferramentas.Where(f => f is not FerramentaAbrirTela), f => Assert.IsAssignableFrom<ConsultaDaCasa>(f));
+        // A tool that takes data of the house to the AI is a query or prepares a card, with a kind of data the owner can turn off.
+        Assert.All(ferramentas.Where(f => f is not FerramentaAbrirTela), f => Assert.True(f is ConsultaDaCasa or AcaoNaCasa, f.Nome));
+        Assert.All(ferramentas.OfType<IAcaoDoAssistente>(), a => Assert.IsAssignableFrom<AcaoNaCasa>(a));
+        Assert.All(ferramentas.OfType<AcaoNaCasa>(), a => Assert.Contains(a.Categoria, CategoriasDeDados.Todas));
         Assert.All(ferramentas.OfType<ConsultaDaCasa>(), c => Assert.Contains(c.Categoria, CategoriasDeDados.Todas));
     }
 
@@ -49,6 +51,34 @@ public sealed class ConsultasDoAssistenteTests
             Assert.Equal(declaradas, consulta.Permissoes.Order());
             Assert.Equal(consulta.Rotas.Select(r => FuncionalidadesDasRotas.De("GET", r)).Distinct(), consulta.Areas);
             Assert.Contains(consulta.Caminho, telas);
+        }
+    }
+
+    [Fact]
+    public void Every_action_asks_for_the_same_permissions_and_areas_as_the_routes_of_the_screen_it_stands_for()
+    {
+        using var api = new Host();
+        var rotas = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(v => (Rota: $"{v} {e.RoutePattern.RawText}", Endpoint: e)))
+            .ToLookup(r => r.Rota, r => r.Endpoint);
+        var acoes = api.Services.GetServices<IFerramentaDoAssistente>().OfType<AcaoNaCasa>().ToList();
+        Assert.Equal(["abrir_comanda", "lancar_itens"], acoes.Select(a => a.Nome));
+        foreach (var acao in acoes)
+        {
+            var declaradas = acao.Rotas.SelectMany(r => Assert.Single(rotas[r]).Metadata.GetOrderedMetadata<PermissionDeclaration>()).Select(m => m.Name).Distinct().Order().ToList();
+            Assert.Equal(declaradas, acao.Permissoes.Order());
+            Assert.NotEmpty(acao.Areas);
+        }
+    }
+
+    /// <summary>The only door to doing an action is the route of the person's tap: nothing the model reaches holds it.</summary>
+    [Fact]
+    public void Only_the_confirm_route_reaches_the_service_that_does_an_action()
+    {
+        using var api = new Host();
+        foreach (var ferramenta in api.Services.GetServices<IFerramentaDoAssistente>().Select(f => f.GetType()).Append(typeof(ConversasDoAssistente)).Append(typeof(ExecutorDeFerramentas)))
+        {
+            Assert.DoesNotContain(ferramenta.GetConstructors().SelectMany(c => c.GetParameters()), p => p.ParameterType == typeof(PropostasDoAssistente));
         }
     }
 }

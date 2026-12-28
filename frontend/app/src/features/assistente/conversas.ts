@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { lerEventos } from "../comandas/fluxo";
 import { api } from "../sessao/sessao";
+import type { Proposta } from "./CartaoDaAcao";
 
 type Troca = components["schemas"]["TrocaDoAssistenteDto"];
 type Conversa = components["schemas"]["ConversaCompletaDoAssistenteDto"];
@@ -43,10 +44,25 @@ export function useConversas() {
   });
 }
 
+/** A card that waits for another one falls with it, as on the server. */
+function comAsMudadas(troca: Troca, mudadas: Record<string, Proposta>): Troca {
+  const propostas: Proposta[] = [];
+  for (const guardada of troca.propostas) {
+    const p = mudadas[guardada.id] ?? guardada;
+    const mae = propostas.find((m) => m.id === p.dependeDe)?.estado;
+    const caiu = p.estado === "pendente" && (mae === "descartada" || mae === "vencida");
+    propostas.push(caiu ? { ...p, estado: "vencida" } : p);
+  }
+
+  return { ...troca, propostas };
+}
+
 /** One conversation: what is kept, and the answer being written now. `atual` is the open one, `abrir` says that another one is. */
 export function useConversa(atual: string | null, abrir: (id: string | null) => void) {
   const cliente = useQueryClient();
   const [viva, setViva] = useState<{ conversa: string | null; troca: Troca } | null>(null);
+  /** The cards the person already acted on here, over what was read before. */
+  const [mudadas, setMudadas] = useState<Record<string, Proposta>>({});
   const controle = useRef<AbortController>(null);
   const aberta = useRef(atual);
   aberta.current = atual;
@@ -82,7 +98,15 @@ export function useConversa(atual: string | null, abrir: (id: string | null) => 
     const parar = new AbortController();
     controle.current = parar;
     let conversa = aberta.current;
-    let troca: Troca = { id: "", pergunta: texto, resposta: "", telas: [], estado: "andamento", falha: null };
+    let troca: Troca = {
+      id: "",
+      pergunta: texto,
+      resposta: "",
+      telas: [],
+      propostas: [],
+      estado: "andamento",
+      falha: null,
+    };
     const mostrar = (mudou: Partial<Troca>) => {
       troca = { ...troca, ...mudou };
       if (controle.current === parar) {
@@ -128,6 +152,8 @@ export function useConversa(atual: string | null, abrir: (id: string | null) => 
             mostrar({ resposta: troca.resposta + evento["texto"] });
           } else if (nome === "tela") {
             mostrar({ telas: [...troca.telas, { nome: evento["nome"] ?? "", caminho: evento["caminho"] ?? "" }] });
+          } else if (nome === "proposta") {
+            mostrar({ propostas: [...troca.propostas, dados as Proposta] });
           } else if (nome === "fim") {
             mostrar({ estado: evento["estado"] ?? "completa", falha: evento["falha"] ?? null });
           }
@@ -153,11 +179,15 @@ export function useConversa(atual: string | null, abrir: (id: string | null) => 
   const agora = viva?.conversa === atual ? viva.troca : null;
   const trocas = (guardada.data?.trocas ?? []).filter((t) => t.id !== agora?.id);
   return {
-    trocas: agora ? [...trocas, agora] : trocas,
+    trocas: (agora ? [...trocas, agora] : trocas).map((t) => comAsMudadas(t, mudadas)),
     respondendo: agora?.estado === "andamento",
     carregando: atual !== null && guardada.isPending,
     falhou: guardada.isError || guardada.data === null,
     perguntar,
+    mudarProposta: (nova: Proposta) => {
+      setMudadas((m) => ({ ...m, [nova.id]: nova }));
+      void cliente.invalidateQueries({ queryKey: chaveDa(atual) });
+    },
     parar: () => controle.current?.abort(),
     /** Opens another one (null: a new one); an answer being written stops. */
     trocar: (id: string | null) => {

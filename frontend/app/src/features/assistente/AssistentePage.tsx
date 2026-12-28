@@ -16,6 +16,7 @@ import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AbasDeConfiguracoes, CONFIGURAR_CHAVE, CONFIGURAR_LIMITES, VER_CONSUMO } from "./AbasDeConfiguracoes";
+import { AcoesDaIa } from "./AcoesDaIa";
 import { ConsumoDoMes } from "./ConsumoDoMes";
 import { DadosParaAIa } from "./DadosParaAIa";
 import { type Camada, type ChaveDeIa, type Configuracao, chamar, useConfiguracaoDoAssistente } from "./dados";
@@ -192,6 +193,7 @@ function Configurado({ dados, unidade }: { dados: Configuracao; unidade: string 
         </SectionCard>
       </details>
       <DadosParaAIa />
+      <AcoesDaIa />
       {aberta?.tipo === "chave" ? (
         <JanelaDaChave
           dados={dados}

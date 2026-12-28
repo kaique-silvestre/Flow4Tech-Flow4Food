@@ -19165,6 +19165,163 @@
         "x-permission": "ia:ver-consumo"
       }
     },
+    "/assistente/propostas/{propostaId}/confirmar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "confirmarPropostaDoAssistente",
+        "parameters": [
+          {
+            "name": "propostaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
+    "/assistente/propostas/{propostaId}/descartar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "descartarPropostaDoAssistente",
+        "parameters": [
+          {
+            "name": "propostaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "ia:usar"
+      }
+    },
+    "/assistente/acoes": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getAcoesDoAssistente",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcoesDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-dados"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarAcoesDoAssistente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigarAcoesDoAssistenteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-dados"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -27635,6 +27792,21 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "AcoesDoAssistenteDto": {
+        "required": [
+          "ligada",
+          "daUnidade"
+        ],
+        "type": "object",
+        "properties": {
+          "ligada": {
+            "type": "boolean"
+          },
+          "daUnidade": {
+            "type": "boolean"
           }
         }
       },
@@ -41638,6 +41810,42 @@
           }
         }
       },
+      "ItemDaPropostaDto": {
+        "required": [
+          "quantidade",
+          "nome",
+          "detalhe",
+          "valorCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "detalhe": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ItemDePreparoDto": {
         "required": [
           "id",
@@ -42860,6 +43068,24 @@
           "arquivo": {
             "type": "string",
             "format": "byte"
+          }
+        }
+      },
+      "LigarAcoesDoAssistenteRequest": {
+        "required": [
+          "ligada",
+          "camada"
+        ],
+        "type": "object",
+        "properties": {
+          "ligada": {
+            "type": "boolean"
+          },
+          "camada": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -49319,6 +49545,92 @@
           }
         }
       },
+      "PropostaDoAssistenteDto": {
+        "required": [
+          "id",
+          "titulo",
+          "comanda",
+          "itens",
+          "totalCentavos",
+          "antesCentavos",
+          "depoisCentavos",
+          "avisos",
+          "estado",
+          "venceEm",
+          "dependeDe",
+          "comandaId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "comanda": {
+            "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaPropostaDto"
+            }
+          },
+          "totalCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "antesCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "depoisCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "estado": {
+            "type": "string"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dependeDe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "comandaId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ProvedorDeIaDto": {
         "required": [
           "id",
@@ -52976,6 +53288,7 @@
           "pergunta",
           "resposta",
           "telas",
+          "propostas",
           "estado",
           "falha"
         ],
@@ -52995,6 +53308,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TelaDoAssistenteDto"
+            }
+          },
+          "propostas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropostaDoAssistenteDto"
             }
           },
           "estado": {

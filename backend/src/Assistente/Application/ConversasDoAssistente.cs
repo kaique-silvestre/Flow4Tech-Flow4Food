@@ -31,6 +31,8 @@ public sealed record TextoDaResposta(string Texto) : EventoDaResposta;
 
 public sealed record TelaDaResposta(TelaDoSistema Tela) : EventoDaResposta;
 
+public sealed record PropostaDaResposta(Proposta Proposta) : EventoDaResposta;
+
 public sealed record EsperaDaResposta : EventoDaResposta;
 
 public sealed record RespostaEncerrada(EstadoDaTroca Estado, string? Falha) : EventoDaResposta;
@@ -38,8 +40,8 @@ public sealed record RespostaEncerrada(EstadoDaTroca Estado, string? Falha) : Ev
 /// <summary><c>Limite</c>: only when <c>Limitada</c>. <c>Eventos</c>: only when <c>Ok</c>. Whoever reads them to the end, or stops in the middle, leaves the exchange closed.</summary>
 public sealed record Pergunta(ResultadoDaPergunta Resultado, IAsyncEnumerable<EventoDaResposta>? Eventos = null, string? Limite = null);
 
-/// <summary><c>Telas</c> of each exchange: those the person may still open today.</summary>
-public sealed record TrocaLida(Troca Troca, IReadOnlyList<TelaDoSistema> Telas);
+/// <summary><c>Telas</c> of each exchange: those the person may still open today. <c>Propostas</c>: its cards, each in the state it is in now for this session.</summary>
+public sealed record TrocaLida(Troca Troca, IReadOnlyList<TelaDoSistema> Telas, IReadOnlyList<Proposta> Propostas);
 
 public sealed record ConversaLida(Conversa Conversa, IReadOnlyList<TrocaLida> Trocas);
 
@@ -50,6 +52,7 @@ public sealed record ConversaLida(Conversa Conversa, IReadOnlyList<TrocaLida> Tr
 public sealed class ConversasDoAssistente(
     IUnitOfWork unitOfWork,
     IConversasStore store,
+    IPropostasStore propostas,
     ChaveDoAssistente chaves,
     ICofreDeChaves cofre,
     ExecutorDeFerramentas ferramentas,
@@ -84,9 +87,11 @@ public sealed class ConversasDoAssistente(
     public async Task<ConversaLida?> LerAsync(IRequestContext request, Guid conversaId, CancellationToken cancellationToken = default)
     {
         var dono = DonoDaConversa.De(request);
-        var (conversa, trocas) = await unitOfWork.ExecuteAsync(
+        var (conversa, trocas, cartoes) = await unitOfWork.ExecuteAsync(
             request,
-            async ct => await store.LerAsync(dono, conversaId, await DesdeAsync(request.Organization, ct), ct) is { } c ? (c, await store.TrocasAsync(dono, conversaId, MaximoDeTrocas, ct)) : ((Conversa?)null, (IReadOnlyList<Troca>)[]),
+            async ct => await store.LerAsync(dono, conversaId, await DesdeAsync(request.Organization, ct), ct) is { } c
+                ? (c, await store.TrocasAsync(dono, conversaId, MaximoDeTrocas, ct), await propostas.DaConversaAsync(dono, conversaId, ct))
+                : ((Conversa?)null, (IReadOnlyList<Troca>)[], (IReadOnlyList<Proposta>)[]),
             cancellationToken);
         if (conversa is null)
         {
@@ -94,10 +99,11 @@ public sealed class ConversasDoAssistente(
         }
 
         var agora = clock.UtcNow;
+        var atuais = PropostasLidas.Atuais(cartoes, request.SessionId, agora);
         var abertas = trocas.Any(t => t.Telas.Count > 0) ? await telas.ListarAsync(request, cancellationToken) : [];
         return new ConversaLida(
             conversa,
-            [.. trocas.Select(t => new TrocaLida(t with { Estado = RegrasDaConversa.Estado(t.Estado, t.CriadaEm, agora) }, [.. t.Telas.Select(c => abertas.FirstOrDefault(a => a.Caminho == c)).OfType<TelaDoSistema>()]))]);
+            [.. trocas.Select(t => new TrocaLida(t with { Estado = RegrasDaConversa.Estado(t.Estado, t.CriadaEm, agora) }, [.. t.Telas.Select(c => abertas.FirstOrDefault(a => a.Caminho == c)).OfType<TelaDoSistema>()], [.. atuais.Where(p => p.TrocaId == t.Id)]))]);
     }
 
     public Task<bool> ApagarAsync(IRequestContext request, Guid conversaId, CancellationToken cancellationToken = default)
@@ -185,7 +191,7 @@ public sealed class ConversasDoAssistente(
             },
             cancellationToken);
         return gravada
-            ? new Pergunta(ResultadoDaPergunta.Ok, ResponderAsync(request, dono, hoje, ia, conversa, troca, pedido, passo, mensagens, CancellationToken.None))
+            ? new Pergunta(ResultadoDaPergunta.Ok, ResponderAsync(request, dono, hoje, ia, new OrigemDaProposta(conversa, troca, texto, ia.Modelo), pedido, passo, mensagens, CancellationToken.None))
             : limite is not null ? new Pergunta(ResultadoDaPergunta.Limitada, Limite: limite)
             : new Pergunta(ResultadoDaPergunta.NaoEncontrada);
     }
@@ -203,10 +209,12 @@ public sealed class ConversasDoAssistente(
     }
 
     private async IAsyncEnumerable<EventoDaResposta> ResponderAsync(
-        IRequestContext request, DonoDaConversa dono, DateOnly dia, Ia ia, Guid conversaId, Guid trocaId, PassoPedido pedido, PassoReservado reservado, List<MensagemDoPasso> mensagens, [EnumeratorCancellation] CancellationToken cancellationToken)
+        IRequestContext request, DonoDaConversa dono, DateOnly dia, Ia ia, OrigemDaProposta origem, PassoPedido pedido, PassoReservado reservado, List<MensagemDoPasso> mensagens, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var resposta = new StringBuilder();
         var oferecidas = new List<TelaDoSistema>();
+        var temCartao = false;
+        var (conversaId, trocaId) = (origem.ConversaId, origem.TrocaId);
         var estado = EstadoDaTroca.Interrompida; // what it is if nobody gets to the end
         string? falha = null;
         var encerrada = false;
@@ -267,7 +275,7 @@ public sealed class ConversasDoAssistente(
                 passo.Fim = fim;
                 if (fim.Motivo != MotivoDoFim.PedeFerramentas || fim.Chamadas.Count == 0 || !pedido.UsarFerramentas)
                 {
-                    (estado, falha) = Desfecho(fim, resposta.Length > 0 || oferecidas.Count > 0);
+                    (estado, falha) = Desfecho(fim, resposta.Length > 0 || oferecidas.Count > 0 || temCartao);
                     break;
                 }
 
@@ -280,9 +288,15 @@ public sealed class ConversasDoAssistente(
                         continue;
                     }
 
-                    var (enviado, tela) = await ferramentas.ExecutarAsync(request, chamada, cancellationToken);
-                    resultados.Add(enviado);
-                    if (tela is not null && oferecidas.All(o => o.Caminho != tela.Caminho))
+                    var feita = await ferramentas.ExecutarAsync(request, origem, chamada, cancellationToken);
+                    resultados.Add(feita.Enviado);
+                    if (feita.Proposta is { } cartao)
+                    {
+                        temCartao = true;
+                        yield return new PropostaDaResposta(cartao);
+                    }
+
+                    if (feita.Tela is { } tela && oferecidas.All(o => o.Caminho != tela.Caminho))
                     {
                         oferecidas.Add(tela);
                         yield return new TelaDaResposta(tela);

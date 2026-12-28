@@ -5,6 +5,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import { gravar } from "../cozinha/dados";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { CartaoDaAcao } from "./CartaoDaAcao";
 import { acabouOUso, CHAVE_DAS_CONVERSAS, motivoDaFalha, useConversa, useConversas } from "./conversas";
 import "./assistente.css";
 
@@ -31,7 +32,10 @@ interface Props {
 /** The chat with the assistant, the same in the side panel and on the whole screen of the phone. Whatever the assistant writes is shown as plain text. Reference: prototipos/index.html (.ai-p). */
 export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
   const [lista, setLista] = useState(false);
-  const { trocas, respondendo, carregando, falhou, perguntar, parar, trocar } = useConversa(conversa, onConversa);
+  const { trocas, respondendo, carregando, falhou, perguntar, mudarProposta, parar, trocar } = useConversa(
+    conversa,
+    onConversa,
+  );
   const { pode } = usePermissoes();
   const router = useRouter();
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -43,7 +47,7 @@ export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
   useEffect(() => {
     // In braces: newer browsers answer with a promise, which React would take for the cleanup.
     fim.current?.scrollIntoView?.({ block: "end" });
-  }, [trocas.length, ultima?.resposta, ultima?.estado]);
+  }, [trocas.length, ultima?.resposta, ultima?.propostas.length, ultima?.estado]);
 
   function enviar(e?: FormEvent) {
     e?.preventDefault();
@@ -118,6 +122,21 @@ export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
               <div key={t.id || "nova"} className="cv-troca">
                 <p className="cv-pergunta">{t.pergunta}</p>
                 {t.resposta ? <p className="cv-resposta">{t.resposta}</p> : null}
+                {t.propostas.map((p) => (
+                  <CartaoDaAcao
+                    key={p.id}
+                    proposta={p}
+                    esperar={
+                      respondendo
+                        ? "resposta"
+                        : trocas.some((o) => o.propostas.some((m) => m.id === p.dependeDe && m.estado === "pendente"))
+                          ? "abertura"
+                          : null
+                    }
+                    onMudou={mudarProposta}
+                    onPedirDeNovo={() => void perguntar(t.pergunta)}
+                  />
+                ))}
                 {t.telas.map(({ nome, caminho }) => (
                   <Button key={caminho} variant="secondary" size="sm" onClick={() => router.history.push(caminho)}>
                     Abrir {nome}

@@ -15,7 +15,7 @@ internal sealed record ConversaDoAssistenteDto(Guid Id, string Titulo, DateTimeO
 internal sealed record TelaDoAssistenteDto(string Nome, string Caminho);
 
 /// <summary><c>Estado</c>: <c>andamento</c>, <c>completa</c>, <c>interrompida</c> or <c>falhou</c> (then <c>Falha</c> has the code). <c>Resposta</c> is plain text.</summary>
-internal sealed record TrocaDoAssistenteDto(Guid Id, string Pergunta, string Resposta, List<TelaDoAssistenteDto> Telas, string Estado, string? Falha);
+internal sealed record TrocaDoAssistenteDto(Guid Id, string Pergunta, string Resposta, List<TelaDoAssistenteDto> Telas, List<PropostaDoAssistenteDto> Propostas, string Estado, string? Falha);
 
 internal sealed record ConversaCompletaDoAssistenteDto(Guid Id, string Titulo, List<TrocaDoAssistenteDto> Trocas);
 
@@ -23,7 +23,7 @@ internal sealed record PerguntaAoAssistenteRequest(string? Texto);
 
 /// <summary>
 /// Talking to the assistant (F4-0373). The conversations are the caller's own, in the active unit; anybody else's answers 404, the owner included. A question is answered as Server-Sent Events: <c>inicio</c>
-/// (<c>conversaId</c>, <c>trocaId</c>), then <c>texto</c> (<c>texto</c>) and <c>tela</c> (<c>nome</c>, <c>caminho</c>) as they come, and <c>fim</c> (<c>estado</c>, <c>falha</c>). Closing the connection stops the answer.
+/// (<c>conversaId</c>, <c>trocaId</c>), then <c>texto</c> (<c>texto</c>) and <c>tela</c> (<c>nome</c>, <c>caminho</c>) and <c>proposta</c> (<see cref="PropostaDoAssistenteDto"/>) as they come, and <c>fim</c> (<c>estado</c>, <c>falha</c>). Closing the connection stops the answer.
 /// </summary>
 internal static class ConversasDoAssistenteEndpoints
 {
@@ -51,7 +51,7 @@ internal static class ConversasDoAssistenteEndpoints
                     ? Results.Ok(new ConversaCompletaDoAssistenteDto(
                         lida.Conversa.Id,
                         lida.Conversa.Titulo,
-                        [.. lida.Trocas.Select(t => new TrocaDoAssistenteDto(t.Troca.Id, t.Troca.Pergunta, t.Troca.Resposta, [.. t.Telas.Select(Dto)], Nome(t.Troca.Estado), t.Troca.Falha))]))
+                        [.. lida.Trocas.Select(t => new TrocaDoAssistenteDto(t.Troca.Id, t.Troca.Pergunta, t.Troca.Resposta, [.. t.Telas.Select(Dto)], [.. t.Propostas.Select(PropostaDoAssistenteDto.De)], Nome(t.Troca.Estado), t.Troca.Falha))]))
                     : Results.NotFound())
             .WithName("getConversaDoAssistente")
             .DaPropriaPessoa()
@@ -120,6 +120,7 @@ internal static class ConversasDoAssistenteEndpoints
                         RespostaIniciada i => Sse.Evento("inicio", new { i.ConversaId, i.TrocaId }),
                         TextoDaResposta t => Sse.Evento("texto", new { t.Texto }),
                         TelaDaResposta t => Sse.Evento("tela", Dto(t.Tela)),
+                        PropostaDaResposta p => Sse.Evento("proposta", PropostaDoAssistenteDto.De(p.Proposta)),
                         RespostaEncerrada f => Sse.Evento("fim", new { Estado = Nome(f.Estado), f.Falha }),
                         _ => Sse.Comentario("pensando"),
                     },

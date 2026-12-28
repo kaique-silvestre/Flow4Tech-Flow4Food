@@ -498,6 +498,10 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
         await cliente.DeleteAsync(new Uri($"/assistente/conversas/{Guid.CreateVersion7():D}", UriKind.Relative)),
         await cliente.PostAsJsonAsync("/assistente/conversas", new { texto = "oi" }),
         await cliente.PostAsJsonAsync($"/assistente/conversas/{Guid.CreateVersion7():D}/perguntas", new { texto = "oi" }),
+        await cliente.GetAsync(new Uri("/assistente/acoes", UriKind.Relative)),
+        await cliente.PutAsJsonAsync("/assistente/acoes", new { ligada = true, camada = "organizacao" }),
+        await cliente.PostAsync(new Uri($"/assistente/propostas/{Guid.CreateVersion7():D}/confirmar", UriKind.Relative), null),
+        await cliente.PostAsync(new Uri($"/assistente/propostas/{Guid.CreateVersion7():D}/descartar", UriKind.Relative), null),
     ];
 
     private sealed record ChaveBody(string Provedor, string Final, string Modelo, string ModeloNome, DateTimeOffset AceitoEm, bool AceitarDeNovo);

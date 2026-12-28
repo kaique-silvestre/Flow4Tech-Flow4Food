@@ -164,6 +164,73 @@ a.f4-tab {
   font-size: var(--f4-text-meta);
 }
 
+/* What waits for the person's tap. Prototype .ai-card. */
+.cv-cartao {
+  display: grid;
+  gap: var(--f4-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--f4-space-3);
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.cv-cartao > .f4-btn {
+  justify-self: start;
+}
+
+.cv-cartao h3 {
+  margin: 0;
+  color: var(--f4-ink-muted);
+  font-size: var(--f4-text-meta);
+}
+
+.cv .cv-alvo {
+  font-weight: 600;
+}
+
+.cv-cartao ul {
+  display: grid;
+  gap: var(--f4-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-cartao li,
+.cv-conta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-3);
+}
+
+.cv-cartao b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cv-cartao small {
+  display: block;
+  color: var(--f4-ink-muted);
+}
+
+.cv-conta {
+  padding-top: var(--f4-space-2);
+  border-top: 1px solid var(--f4-border);
+}
+
+.cv-feito {
+  color: var(--f4-success);
+  font-weight: 600;
+}
+
+.cv-botoes {
+  display: flex;
+  gap: var(--f4-space-2);
+}
+
 .cv-form {
   display: flex;
   align-items: flex-end;

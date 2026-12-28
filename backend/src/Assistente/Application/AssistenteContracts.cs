@@ -40,6 +40,16 @@ public static class AssistenteSettings
         Minimum = 1,
         Maximum = 365,
     };
+
+    public static readonly SettingDefinition Acoes = new(
+        "assistente.acoes",
+        SettingType.Booleano,
+        "false",
+        SettingLayers.OrganizacaoEUnidade,
+        "O assistente de IA pode preparar acoes na comanda (abrir e lancar itens). Nada e gravado sem a pessoa confirmar.")
+    {
+        Permissao = AssistentePermissions.ConfigurarDados,
+    };
 }
 
 [AuditCatalog]
@@ -65,6 +75,9 @@ public static class AssistenteAuditActions
     public const string ApagarConversa = "ia:conversa-apagar";
 
     public const string AlterarLimites = "ia:limites-alterar";
+
+    /// <summary>The person said no to a card. A yes is audited by the action itself, with the mark of the assistant.</summary>
+    public const string DescartarProposta = "ia:proposta-descartar";
 }
 
 public sealed record ModeloDeIa(string Id, string Nome);
@@ -258,7 +271,11 @@ public interface IFerramentaDoAssistente
 }
 
 /// <summary><c>Texto</c>: what the model reads, always as data; <c>Dados</c> goes in its place when there is any. <c>Permitida</c> false: refused, for the person may not have it or the model asked wrongly. <c>Tela</c>: a screen to offer with a button.</summary>
-public sealed record ResultadoDaFerramenta(string Texto, bool Permitida = true, TelaDoSistema? Tela = null, JsonObject? Dados = null);
+public sealed record ResultadoDaFerramenta(string Texto, bool Permitida = true, TelaDoSistema? Tela = null, JsonObject? Dados = null)
+{
+    /// <summary>The card an action asks the person to confirm. Only an <see cref="IAcaoDoAssistente"/> has one.</summary>
+    public PropostaNova? Proposta { get; init; }
+}
 
 /// <summary>Port: the stored conversations. Every call joins the caller's unit of work and names the person: there is no way to ask for somebody else's.</summary>
 public interface IConversasStore
