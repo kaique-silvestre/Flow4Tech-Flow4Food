@@ -1972,6 +1972,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/margem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMargemDosProdutos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cardapio/margem/alvos/produtos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirAlvoDeMargemDeProduto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cardapio/margem/alvos/categorias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["definirAlvoDeMargemDeCategoria"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/insumos": {
         parameters: {
             query?: never;
@@ -6461,6 +6509,13 @@ export interface components {
             horaInicio: null | string;
             horaFim: null | string;
         };
+        AlvoDeMargemDto: {
+            /** Format: int32 */
+            percentual: number | string;
+            origem: string;
+            /** Format: uuid */
+            categoriaId: null | string;
+        };
         AnexarArquivoRequest: {
             nome: null | string;
             conteudoBase64: null | string;
@@ -8189,6 +8244,10 @@ export interface components {
             ideal?: null | number | string;
             medida?: null | string;
         };
+        DefinirAlvoDeMargemRequest: {
+            /** Format: int32 */
+            percentual: null | number | string;
+        };
         DefinirAreaDaMesaRequest: {
             /** Format: uuid */
             areaId: null | string;
@@ -9160,6 +9219,13 @@ export interface components {
             /** Format: int64 */
             naoExplicadaCentavos: null | number | string;
         };
+        InsumoQueMaisPesaDto: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            /** Format: int64 */
+            custoCentavos: number | string;
+        };
         InventarioAbertoDto: {
             /** Format: uuid */
             id: string;
@@ -9762,6 +9828,36 @@ export interface components {
         };
         MarcarAvisosLidosRequest: {
             ids?: null | string[];
+        };
+        MargemDaCategoriaDto: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: uuid */
+            categoriaPaiId: null | string;
+            ativa: boolean;
+            alvo: components["schemas"]["AlvoDeMargemDto"];
+            herdado: components["schemas"]["AlvoDeMargemDto"];
+        };
+        MargemDoProdutoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            codigo: string;
+            nome: string;
+            /** Format: uuid */
+            categoriaId: string;
+            situacao: string;
+            /** Format: int64 */
+            precoCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: int64 */
+            lucroCentavos: null | number | string;
+            /** Format: double */
+            margemPercentual: null | number | string;
+            alvo: components["schemas"]["AlvoDeMargemDto"];
+            herdado: components["schemas"]["AlvoDeMargemDto"];
+            maisPesa: null | components["schemas"]["InsumoQueMaisPesaDto"];
         };
         MatrizDeFuncionalidadesResponse: {
             catalogo: components["schemas"]["CatalogoItemResponse"][];
@@ -10367,6 +10463,12 @@ export interface components {
             comandas: null | components["schemas"]["ComandasDoPainel"];
             caixa: null | components["schemas"]["CaixaDoPainel"];
             estoque: null | components["schemas"]["EstoqueCriticoDoPainel"];
+        };
+        PainelDeMargemDto: {
+            /** Format: int32 */
+            alvoDaCasa: number | string;
+            produtos: components["schemas"]["MargemDoProdutoDto"][];
+            categorias: components["schemas"]["MargemDaCategoriaDto"][];
         };
         PapelDto: {
             /** Format: uuid */
@@ -19540,6 +19642,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviaDaImportacaoDto"];
+                };
+            };
+        };
+    };
+    getMargemDosProdutos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelDeMargemDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirAlvoDeMargemDeProduto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirAlvoDeMargemRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    definirAlvoDeMargemDeCategoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirAlvoDeMargemRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
                 };
             };
         };

@@ -143,9 +143,9 @@ public static class RegrasDeFicha
         var completo = true;
         foreach (var (insumo, quantidade) in consumos)
         {
-            if (estoque.GetValueOrDefault(insumo) is { } tem && (!tem.Controla || tem.Quantidade > 0))
+            if (CustoDoInsumo(quantidade, estoque.GetValueOrDefault(insumo)) is { } custo)
             {
-                total += tem.Controla ? tem.ValorCentavos * quantidade / tem.Quantidade : 0;
+                total += custo;
             }
             else
             {
@@ -155,6 +155,15 @@ public static class RegrasDeFicha
 
         return new CustoDaFicha((long)Math.Round(total, MidpointRounding.AwayFromZero), completo);
     }
+
+    /// <summary>What <paramref name="quantidade"/> of an item costs at its average, not rounded; null when a controlled item has no average (nothing in stock). An item without stock control costs nothing.</summary>
+    public static decimal? CustoDoInsumo(decimal quantidade, EstoqueDoInsumo? estoque) => estoque switch
+    {
+        null => null,
+        { Controla: false } => 0,
+        { Quantidade: > 0 } => estoque.ValorCentavos * quantidade / estoque.Quantidade,
+        _ => null,
+    };
 
     /// <summary>Percent of the price left after the cost, one decimal; null without a price.</summary>
     public static decimal? Margem(long precoCentavos, long custoCentavos) =>

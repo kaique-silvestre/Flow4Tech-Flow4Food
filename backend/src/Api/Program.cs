@@ -444,6 +444,7 @@ app.MapAcesso();
 app.MapConfiguracao();
 app.MapAgenda();
 app.MapCardapio();
+app.MapMargem();
 app.MapEstoque();
 app.MapCompras();
 app.MapEquipe();
