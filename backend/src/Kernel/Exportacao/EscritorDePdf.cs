@@ -43,9 +43,7 @@ public sealed class EscritorDePdf
 
     private readonly string _titulo;
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>Starts a document with one empty page.</summary>
     /// <param name="titulo">What the reader shows as the name of the document.</param>
     public EscritorDePdf(string titulo)
     {

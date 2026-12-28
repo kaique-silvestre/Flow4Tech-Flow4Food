@@ -22,9 +22,7 @@ public static class PdfDoPedido
 
     private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>The file, ready to be downloaded or shared.</summary>
     /// <param name="pedido">One order, as <see cref="GestaoDeCompras.ParaOFornecedorAsync"/> answers it: without <c>VePrecos</c> no price is written.</param>
     /// <param name="organizacao">The company that orders.</param>
     /// <param name="unidade">The place that receives.</param>
