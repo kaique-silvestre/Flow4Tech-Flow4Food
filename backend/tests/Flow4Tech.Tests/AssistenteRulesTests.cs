@@ -59,6 +59,20 @@ public sealed class AssistenteRulesTests
         return RegrasDaChave.PrecisaAceitar(Chave("a", aceita.Get), mesmo ? "a" : "b", vigente.Get) == (!mesmo || aceita.Get < vigente.Get);
     }
 
+    /// <summary>F4-0376: a card can be confirmed only while it waits, in the session it was made in, inside its five minutes, and with the card before it not refused; and what is over never comes back.</summary>
+    [Property]
+    public bool A_card_waits_only_in_its_session_in_its_time_and_while_the_one_before_it_stands(int gravado, bool daSessao, int segundos, int? antes)
+    {
+        var agora = DateTimeOffset.UnixEpoch;
+        var (estado, mae) = (Um(gravado), antes is { } a ? Um(a) : (EstadoDaProposta?)null);
+        var visto = RegrasDaProposta.Estado(estado, daSessao, agora.AddSeconds(segundos), agora, mae);
+        return estado != EstadoDaProposta.Pendente
+            ? visto == estado
+            : visto == (daSessao && segundos > 0 && mae is null or EstadoDaProposta.Pendente or EstadoDaProposta.Confirmada ? EstadoDaProposta.Pendente : EstadoDaProposta.Vencida);
+
+        static EstadoDaProposta Um(int n) => (EstadoDaProposta)((uint)n % 4);
+    }
+
     [Fact]
     public void Without_a_key_the_notice_is_always_asked() => Assert.True(RegrasDaChave.PrecisaAceitar(null, "a", 1));
 

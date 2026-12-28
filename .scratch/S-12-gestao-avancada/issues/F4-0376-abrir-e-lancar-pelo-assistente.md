@@ -12,11 +12,11 @@
 
 **Migrações reservadas:** 1030..1039
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Sem confirmar, nada muda no banco; o modelo não tem como confirmar, nem por texto escondido em cadastro
-- [ ] O cartão é montado pelo servidor; confirmar duas vezes grava uma vez
-- [ ] Recusada: outra pessoa, sessão, unidade ou organização, vencida (5 minutos), comanda alterada, permissão retirada no meio
-- [ ] Mesmo efeito da tela em estoque, cozinha, caixa e eventos, pelo mesmo serviço
-- [ ] Auditoria com a pessoa, a marca do assistente, o pedido original e o modelo
-- [ ] Confirmar não entra na fila offline; e2e: pedido, cartão, confirmar, item na comanda
+- [x] Sem confirmar, nada muda no banco; o modelo não tem como confirmar, nem por texto escondido em cadastro
+- [x] O cartão é montado pelo servidor; confirmar duas vezes grava uma vez
+- [x] Recusada: outra pessoa, sessão, unidade ou organização, vencida (5 minutos), comanda alterada, permissão retirada no meio
+- [x] Mesmo efeito da tela em estoque, cozinha, caixa e eventos, pelo mesmo serviço
+- [x] Auditoria com a pessoa, a marca do assistente, o pedido original e o modelo
+- [x] Confirmar não entra na fila offline; e2e: pedido, cartão, confirmar, item na comanda

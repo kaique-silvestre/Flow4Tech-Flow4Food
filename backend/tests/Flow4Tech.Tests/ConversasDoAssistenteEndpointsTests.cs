@@ -26,7 +26,7 @@ public sealed partial class AssistenteEndpointsTests
 
     private sealed record TelaBody(string Nome, string Caminho);
 
-    private sealed record TrocaBody(Guid Id, string Pergunta, string Resposta, List<TelaBody> Telas, string Estado, string? Falha);
+    private sealed record TrocaBody(Guid Id, string Pergunta, string Resposta, List<TelaBody> Telas, string Estado, string? Falha, List<CartaoBody>? Propostas = null);
 
     private sealed record ConversaBody(Guid Id, string Titulo, List<TrocaBody> Trocas);
 
@@ -407,7 +407,7 @@ public sealed partial class AssistenteEndpointsTests
 
     private sealed record Pedinte(Guid UserId, Guid Org, Guid Unidade) : IRequestContext
     {
-        public Guid SessionId { get; } = Guid.NewGuid();
+        public Guid SessionId { get; init; } = Guid.NewGuid();
 
         public OrganizationContext Organization => new(Org, Unidade);
     }

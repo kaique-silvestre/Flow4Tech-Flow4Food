@@ -65,6 +65,7 @@ internal static class IsolamentoRegistroCorpos
                 ? new { nome = "B-Receita", medida = "un", rendimento = 1.0, itens = new[] { new { insumoId = (Guid?)null, receitaId = (Guid?)Id("receita"), quantidade = 1.0, medida = "un" } }, versao = 1 }
                 : new { nome = "B-Receita", medida = "un", rendimento = 1.0, itens = new[] { new { insumoId = (Guid?)Id("insumo"), receitaId = (Guid?)null, quantidade = 1.0, medida = "un" } }, versao = 1 },
             "definirLimitesDoAssistente" => new { mensagensPorDia = 40, tetoMensal = 1_000_000 },
+            "alterarAcoesDoAssistente" => new { ligada = false, camada = "organizacao" },
             "testarChaveDoAssistente" or "salvarChaveDoAssistente" => new { camada = "organizacao", provedor = "anthropic", chave = "chave-inventada-do-teste-0001", modelo = "modelo", avisoVersao = 1 },
             "registrarPerda" => foco == "produto"
                 ? new { quantidade = 1m, motivo = "quebra", chave = Id("chave:chave"), insumoId = (Guid?)null, produtoId = (Guid?)Id("produto") }
@@ -451,7 +452,10 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Ok(HttpMethod.Put, "/assistente/unidade/sem-ia", null);
         await Ok(HttpMethod.Put, "/assistente/dados/caixa", new { ligada = false });
         // Written straight to the tables: with no AI key in this host no question is answered.
-        _ids["conversa-do-assistente"] = (await suporte.NewConversationAsync(tenant, marcador + "-Conversa")).ToString("D");
+        await Ok(HttpMethod.Put, "/assistente/acoes", new { ligada = true, camada = "organizacao" });
+        var conversa = await suporte.NewConversationAsync(tenant, marcador + "-Conversa");
+        _ids["conversa-do-assistente"] = conversa.ToString("D");
+        _ids["proposta-do-assistente"] = (await suporte.NewProposalAsync(tenant, conversa, marcador + "-Mesa")).ToString("D");
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
         if (credito.Count > 0)

@@ -16,7 +16,13 @@ public interface IRequestContext
 
     /// <summary>The platform administrator behind the session when it is an impersonation (F4-0288): the real actor of every act of the request. Null for a normal session.</summary>
     Guid? ImpersonatedBy => null;
+
+    /// <summary>Set only while an action the person confirmed on a card of the AI assistant runs (F4-0376): every audit record of the request carries it. Null when the person acts by the screen.</summary>
+    AcaoAssistida? Assistida => null;
 }
+
+/// <summary>What the assistant had to do with an action: the card (<c>PropostaId</c>), what the person asked for, in their words, and the model that understood it. The person is still the one who acted.</summary>
+public sealed record AcaoAssistida(Guid PropostaId, string Pedido, string Modelo);
 
 public static class RequestContextUnitOfWorkExtensions
 {

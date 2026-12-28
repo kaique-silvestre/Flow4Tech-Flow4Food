@@ -38,3 +38,14 @@ Arestas `Assistente -> Organizacao` e `Assistente -> Notificacoes`. Decisões: A
 - **Recusas**: 409 `limite-do-dia`, `teto-do-mes` ou `muitos-pedidos` (caberia sem as respostas em andamento). Teto no meio de uma pergunta com ferramentas: a troca termina `falhou` com `teto-do-mes`.
 - **Avisos** `assistente.perto-do-teto` (80%) e `assistente.no-teto`, para quem tem `ia:ver-consumo`. "No teto" é quando o que sobra não paga nem a pergunta mais curta.
 - **Permissões** `ia:configurar-limites` e `ia:ver-consumo`, só do dono nos perfis modelo. O total é da casa toda; as pessoas, só das unidades que quem olha pode ver.
+
+## Ações com confirmação (F4-0376, migração 1030)
+- **Ação nova**: herde `AcaoNaCasa` (`Api/AcoesDoAssistente.cs`) e registre em `AddAcoesDoAssistente`. `ProporAsync` só devolve um cartão ou o que falta perguntar; `ConfirmarAsync` chama o serviço da tela e só é alcançado por `POST /assistente/propostas/{id}/confirmar`. `ConsultasDoAssistenteTests` compara permissões e áreas com as `Rotas` declaradas.
+- **Ensaio**: `PecasDaAcao.EnsaiarAsync` roda o serviço real e sempre desfaz tudo. Os valores do cartão saem daí, nunca de conta refeita no assistente nem do texto do modelo.
+- **O id do cartão** é o id da comanda aberta ou da rodada lançada: confirmar de novo encontra feito. `DependeDe` liga o lançamento ao cartão de abertura da mesma conversa.
+- **Na confirmação** tudo é decidido outra vez: permissão, área, `assistente.acoes`, assunto, sessão, prazo, versão da comanda e valores. Recusa `mudou` encerra o cartão; `sem-estoque`, `fora-do-horario`, `indisponivel` e `nao-permitida` o deixam aberto até vencer.
+- **Tirar uma permissão** encerra a sessão da pessoa, e o cartão morre com ela.
+- **Auditoria**: `IRequestContext.Assistida` põe `depois.assistente` (cartão, pedido, modelo) em todo registro que a ação gera; não há ação de auditoria própria para confirmar.
+- **O modelo recebe** só produtos, preços, opções, mesas e números de comanda. Nome dado à comanda aparece no cartão da pessoa e nunca volta ao modelo.
+- **`assistente.acoes`**: organização ou unidade, desligada por padrão, `ia:configurar-dados`. A tela muda a camada que está valendo; escolher por unidade pela primeira vez é pela rota `PUT /assistente/acoes`.
+- **App**: `CartaoDaAcao.tsx` pede sempre direto ao servidor; sem conexão o botão espera, e nada vai para a fila.

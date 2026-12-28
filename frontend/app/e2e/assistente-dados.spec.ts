@@ -78,6 +78,10 @@ async function preparar(page: Page, tema: "light" | "dark", viewport: { width: n
         return route.fulfill({ json: [...ligadas, { id: "financeiro", ligada: financeiro }] });
       }
 
+      if (pedido.url().endsWith("/acoes")) {
+        return route.fulfill({ json: { ligada: false, daUnidade: false } });
+      }
+
       return route.fulfill({ json: pedido.url().endsWith("/configuracao") ? LIGADO : [] });
     },
   );
