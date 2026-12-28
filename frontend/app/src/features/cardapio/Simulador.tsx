@@ -2,7 +2,6 @@ import {
   BottomSheet,
   Button,
   Checkbox,
-  formatBRL,
   MoneyField,
   Notice,
   Pagination,
@@ -14,6 +13,7 @@ import { type ReactNode, useState } from "react";
 import { gravar } from "../cozinha/dados";
 import { OrigemDoNumero } from "../relatorios/OrigemDoNumero";
 import { usePermissoes } from "../sessao/permissoes";
+import { AplicarPrecos, DePara, reais } from "./AplicarPrecos";
 import { OpcoesDeCategoria } from "./comum";
 import { gravarOpcao, type LucroDoProduto, lerOpcao, type PainelDoLucro, porcento } from "./lucro";
 import {
@@ -21,6 +21,7 @@ import {
   fraseDaSimulacao,
   fraseDoRisco,
   lerAumento,
+  MAXIMO_POR_VEZ,
   mudou,
   type PedidoDeSimulacao,
   type ProdutoSimulado,
@@ -34,17 +35,6 @@ const ABAIXO = "abaixo";
 const ESCOLHER = "escolher";
 const POR_PAGINA = 10;
 
-/** "de A para B", drawn as an arrow. */
-function DePara({ de, para }: { de: string; para: string }) {
-  return (
-    <span className="f4-num">
-      {de} <span aria-hidden="true">→</span>
-      <span className="f4-visually-hidden">para</span> <strong>{para}</strong>
-    </span>
-  );
-}
-
-const reais = (centavos: number | string) => formatBRL(Number(centavos));
 const parte = (pontosBase: number | string | null) => (pontosBase === null ? "–" : porcento(Number(pontosBase) / 100));
 
 /** What each product becomes: price, what is left of a sale and, when it sold, the profit of the period. */
@@ -149,14 +139,18 @@ interface Props {
   /** Opened on one product; null = from the list. */
   produto: LucroDoProduto | null;
   onFechar: () => void;
+  onAplicado: (alterados: number) => void;
 }
 
-/** "What if I charge more?": which products, what to do to the price, and the answer right below. It changes no price. */
-export function Simulador({ painel, produto, onFechar }: Props) {
+/** "What if I charge more?": which products, what to do to the price, and the answer right below. No price changes before the review of {@link AplicarPrecos}. */
+export function Simulador({ painel, produto, onFechar, onAplicado }: Props) {
   const abaixo = painel.produtos.filter((p) => p.situacao === "abaixo").map((p) => p.id);
   const porNome = [...painel.produtos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  const podeConfigurar = usePermissoes().pode("organizacao:configurar");
-  const [quais, setQuais] = useState(abaixo.length > 0 ? ABAIXO : ESCOLHER);
+  const permissoes = usePermissoes();
+  const podeConfigurar = permissoes.pode("organizacao:configurar");
+  const podeAplicar = permissoes.pode("produto:gerenciar") && permissoes.pode("cardapio:preco-alterar");
+  const [aplicando, setAplicando] = useState<ProdutoSimulado[] | null>(null);
+  const [escolha, setQuais] = useState(abaixo.length > 0 ? ABAIXO : ESCOLHER);
   const [marcados, setMarcados] = useState<string[]>([]);
   // A product already at its target has nothing to reach: it opens on the question a person would ask.
   const [modo, setModo] = useState(
@@ -168,6 +162,8 @@ export function Simulador({ painel, produto, onFechar }: Props) {
   const [dias, setDias] = useState("30");
   const [terminacao, setTerminacao] = useState<string | null>(null);
   const [padrao, setPadrao] = useState<{ salvando?: boolean; feito?: string; falha?: string }>({});
+  // The list can empty while the sheet is open, after somebody else changes the prices.
+  const quais = escolha === ABAIXO && abaixo.length === 0 ? ESCOLHER : escolha;
 
   const ids = produto ? [produto.id] : quais === ABAIXO ? abaixo : quais === ESCOLHER ? marcados : null;
   const percentual = lerAumento(aumento);
@@ -196,6 +192,8 @@ export function Simulador({ painel, produto, onFechar }: Props) {
       };
   const simulacao = useSimulacao(pedido);
   const daCasa = simulacao.data?.terminacaoDaCasa;
+  const mudam = falta || simulacao.isError ? [] : (simulacao.data?.produtos.filter(mudou) ?? []);
+  const demais = mudam.length > MAXIMO_POR_VEZ;
 
   async function usarSempre(valor: string) {
     setPadrao({ salvando: true });
@@ -205,14 +203,32 @@ export function Simulador({ painel, produto, onFechar }: Props) {
     setPadrao(falha === null ? { feito: valor } : { falha });
   }
 
+  if (aplicando) {
+    return <AplicarPrecos produtos={aplicando} onVoltar={() => setAplicando(null)} onAplicado={onAplicado} />;
+  }
+
   return (
     <BottomSheet
       open
       onOpenChange={(continua) => !continua && onFechar()}
       title={produto ? `Simular preço de ${produto.nome}` : "Simular preço"}
-      description="É só uma simulação: nenhum preço do cardápio muda."
+      description={
+        podeAplicar
+          ? "Nenhum preço do cardápio muda antes de você aplicar."
+          : "É só uma simulação: nenhum preço do cardápio muda."
+      }
       size="lg"
       closeButton
+      footer={
+        podeAplicar ? (
+          <Button
+            disabled={mudam.length === 0 || demais || simulacao.atrasada || simulacao.isFetching}
+            onClick={() => setAplicando(mudam)}
+          >
+            Aplicar preços
+          </Button>
+        ) : undefined
+      }
     >
       <div className="cdp-simulador">
         <div className="cdp-campos">
@@ -333,6 +349,9 @@ export function Simulador({ painel, produto, onFechar }: Props) {
                 {simulacao.atrasada ? "Calculando de novo…" : "Resultado"}
               </p>
               <Resultado simulacao={simulacao.data} modo={modo} />
+              {podeAplicar && demais ? (
+                <p className="cdp-nota">{`Dá para aplicar até ${MAXIMO_POR_VEZ} produtos por vez. Escolha uma categoria ou menos produtos.`}</p>
+              ) : null}
             </>
           ) : (
             <Skeleton rows={4} label="Calculando a simulação" />

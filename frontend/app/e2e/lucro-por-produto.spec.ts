@@ -6,7 +6,7 @@ import { semAnimacao, simularApi } from "./api-simulada";
 import { axe, permitir, semRolagemLateral } from "./capturas";
 
 /**
- * F4-0356 and F4-0358 (the simulator): the tab "Lucro por produto" of the menu and the sheet of the target, at the computer, the tablet and the phone, light and dark, with axe. The API is answered inside the browser.
+ * F4-0356, F4-0358 (the simulator) and F4-0359 (applying its prices): the tab "Lucro por produto" of the menu and the sheet of the target, at the computer, the tablet and the phone, light and dark, with axe. The API is answered inside the browser.
  * `CAPTURAS=1` also keeps the pictures in `.scratch/S-12-gestao-avancada/shots/<ticket>/`.
  */
 test.use({ serviceWorkers: "block", locale: "pt-BR", timezoneId: "America/Sao_Paulo", deviceScaleFactor: 2 });
@@ -98,6 +98,8 @@ const simulado = (nome: string, alvo: number, antes: number, depois: number, cus
   margemAntesPercentual: Math.round((1 - custo / antes) * 1000) / 10,
   margemDepoisPercentual: Math.round((1 - custo / depois) * 1000) / 10,
   quantidade: qtd,
+  versao: 1,
+  precoDaUnidade: false,
   efeito: qtd === 0 ? null : EFEITO(qtd, [antes * qtd, custo * qtd], [depois * qtd, custo * qtd], 10),
 });
 /** The prices the server's rule gives for the four products below their target. */
@@ -136,19 +138,21 @@ async function preparar(page: Page, tema: "light" | "dark", viewport: { width: n
     "margem:ver",
     "margem:configurar-alvo",
     "margem:simular",
+    "cardapio:preco-alterar",
     "organizacao:configurar",
   ]);
-  for (const [caminho, json] of [
+  for (const [caminho, json, status = 200] of [
     ["/funcionalidades", { ligadas: ["comandas", "mesas", "caixa", "cardapio", "estoque", "margem"] }],
     ["/cardapio/categorias", []],
     ["/cardapio/produtos/gestao", []],
     ["/cardapio/margem", PAINEL],
     ["/cardapio/margem/simulacao", SIMULACAO],
     ["/configuracoes", [OPCAO]],
+    ["/cardapio/margem/precos", { codigo: "limite", recusados: [{ produtoId: "Gin tônica", motivo: "limite" }] }, 403],
   ] as const) {
     await page.route(
       (url) => url.pathname === caminho,
-      (route) => route.fulfill({ json }),
+      (route) => route.fulfill({ json, status }),
     );
   }
 }
@@ -182,6 +186,13 @@ for (const [aparelho, viewport] of [
       await page.getByRole("button", { name: "Simular preço", exact: true }).click();
       await expect(page.getByRole("heading", { name: /a mais de lucro no período/ })).toBeVisible();
       await conferir("simulador", "F4-0358");
+      await page.getByRole("button", { name: "Aplicar preços" }).click();
+      await expect(page.getByText(/^4 produtos mudam de preço/)).toBeVisible();
+      await conferir("aplicar", "F4-0359");
+      await page.getByRole("button", { name: "Aplicar preços" }).click();
+      await expect(page.getByText("Passa do limite que você pode mudar.")).toBeVisible();
+      await conferir("recusado", "F4-0359");
+      await page.getByRole("button", { name: "Voltar à simulação" }).click();
       await page.getByText("Mais opções").click();
       await page.getByRole("combobox", { name: "Preço termina em" }).selectOption("99");
       await page.getByRole("combobox", { name: "Quais produtos" }).selectOption("escolher");

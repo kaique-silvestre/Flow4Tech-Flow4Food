@@ -1136,6 +1136,7 @@ public static class CardapioServices
         services.AddSingleton<IHistoricoDePrecosStore, PostgresHistoricoDePrecosStore>();
         services.AddSingleton<HistoricoDePrecos>();
         services.AddSingleton<GestaoDoCardapio>();
+        services.AddSingleton<AplicacaoDePrecos>();
         services.AddSingleton<IOpcoesStore, PostgresOpcoesStore>();
         services.AddSingleton<GestaoDeOpcoes>();
         services.AddSingleton<IImportacoesDoCardapioStore, PostgresImportacoesStore>();
