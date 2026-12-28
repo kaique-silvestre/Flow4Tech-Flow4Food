@@ -1,16 +1,33 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Domain;
 using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
+using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Api;
 
-internal sealed record FornecedorDto(Guid Id, string Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, int Versao, List<Guid> InsumoIds);
+/// <summary><c>DiasDeEntrega</c>: 0 Sunday to 6 Saturday. <c>HorarioLimite</c>: "HH:mm", the unit's local time; null: the whole day. <c>AntecedenciaDias</c> counts back from the delivery (0: the same day).</summary>
+internal sealed record RotinaDoFornecedorDto(List<int> DiasDeEntrega, string? HorarioLimite, int AntecedenciaDias, string? CondicaoDePagamento, bool MostraPrecosNoPedido);
 
-/// <summary><c>Ativo</c> and <c>Versao</c> only matter when changing an existing supplier.</summary>
-internal sealed record SalvarFornecedorRequest(string? Nome, string? Cnpj = null, string? Contato = null, string? Telefone = null, string? Email = null, List<Guid>? InsumoIds = null, bool Ativo = true, int Versao = 0);
+/// <summary>The next deadline, on the calendar of the active unit: order by <c>PedirAte</c> (<c>EmDias</c> days from today, until <c>HorarioLimite</c> when there is one) to receive on <c>EntregaEm</c>.</summary>
+internal sealed record ProximoPedidoDto(DateTimeOffset PrazoEm, DateOnly PedirAte, string? HorarioLimite, int EmDias, DateOnly EntregaEm);
+
+/// <summary><c>ProximoPedido</c> is null for an inactive supplier and for one without delivery days.</summary>
+internal sealed record FornecedorDto(Guid Id, string Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, int Versao, List<Guid> InsumoIds, RotinaDoFornecedorDto Rotina, ProximoPedidoDto? ProximoPedido);
+
+internal sealed record RotinaDoFornecedorRequest(List<int>? DiasDeEntrega = null, string? HorarioLimite = null, int? AntecedenciaDias = null, string? CondicaoDePagamento = null, bool MostraPrecosNoPedido = false);
+
+/// <summary><c>Origem</c>: escolhido, unico (nobody chose, only one active supplier brings it), varios (no preferred one) or nenhum. The supplier is null in the last two.</summary>
+internal sealed record FornecedorPreferidoDto(string Origem, Guid? FornecedorId, string? Fornecedor);
+
+/// <summary>Null clears the choice.</summary>
+internal sealed record PreferirFornecedorRequest([property: JsonRequired] Guid? FornecedorId);
+
+/// <summary><c>Ativo</c> and <c>Versao</c> only matter when changing an existing supplier. Without <c>Rotina</c> a change keeps the stored one.</summary>
+internal sealed record SalvarFornecedorRequest(string? Nome, string? Cnpj = null, string? Contato = null, string? Telefone = null, string? Email = null, List<Guid>? InsumoIds = null, bool Ativo = true, int Versao = 0, RotinaDoFornecedorRequest? Rotina = null);
 
 /// <summary><c>Medida</c>: blank for the base unit, kg, L or the name of a package. <c>ValorTotalCentavos</c> is what the whole line cost.</summary>
 internal sealed record ItemDaCompraRequest([property: JsonRequired] Guid InsumoId, [property: JsonRequired] decimal Quantidade, [property: JsonRequired] long ValorTotalCentavos, string? Medida = null);
@@ -54,8 +71,11 @@ internal static class ComprasEndpoints
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        app.MapGet("/compras/fornecedores", async (RequestContextAccessor request, GestaoDeFornecedores fornecedores, CancellationToken cancellationToken) =>
-                Results.Ok((await fornecedores.ListarAsync(request, cancellationToken)).Select(Dto).ToList()))
+        app.MapGet("/compras/fornecedores", async (RequestContextAccessor request, GestaoDeFornecedores fornecedores, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
+            {
+                var (agora, fuso) = await RelogioAsync(request, agenda, clock, cancellationToken);
+                return Results.Ok((await fornecedores.ListarAsync(request, cancellationToken)).Select(f => Dto(f, agora, fuso)).ToList());
+            })
             .WithName("listFornecedores")
             .RequireSession()
             .RequirePermission(ComprasPermissions.VerFornecedores)
@@ -63,10 +83,11 @@ internal static class ComprasEndpoints
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-        app.MapPost("/compras/fornecedores", async (SalvarFornecedorRequest body, RequestContextAccessor request, GestaoDeFornecedores fornecedores, CancellationToken cancellationToken) =>
+        app.MapPost("/compras/fornecedores", async (SalvarFornecedorRequest body, RequestContextAccessor request, GestaoDeFornecedores fornecedores, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
             {
+                var (agora, fuso) = await RelogioAsync(request, agenda, clock, cancellationToken);
                 var r = await fornecedores.CriarAsync(request, Dados(body), cancellationToken);
-                return r.Resultado == ResultadoDoFornecedor.Ok ? Results.Json(Dto(r.Fornecedor!), statusCode: StatusCodes.Status201Created) : Erro(r.Resultado);
+                return r.Resultado == ResultadoDoFornecedor.Ok ? Results.Json(Dto(r.Fornecedor!, agora, fuso), statusCode: StatusCodes.Status201Created) : Erro(r.Resultado);
             })
             .WithName("criarFornecedor")
             .RequireSession()
@@ -78,16 +99,43 @@ internal static class ComprasEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<ComprasErro>(StatusCodes.Status409Conflict);
 
-        app.MapPut("/compras/fornecedores/{id:guid}", async (Guid id, SalvarFornecedorRequest body, RequestContextAccessor request, GestaoDeFornecedores fornecedores, CancellationToken cancellationToken) =>
+        app.MapPut("/compras/fornecedores/{id:guid}", async (Guid id, SalvarFornecedorRequest body, RequestContextAccessor request, GestaoDeFornecedores fornecedores, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
             {
+                var (agora, fuso) = await RelogioAsync(request, agenda, clock, cancellationToken);
                 var r = await fornecedores.AlterarAsync(request, id, Dados(body), body.Versao, cancellationToken);
-                return r.Resultado == ResultadoDoFornecedor.Ok ? Results.Ok(Dto(r.Fornecedor!)) : Erro(r.Resultado);
+                return r.Resultado == ResultadoDoFornecedor.Ok ? Results.Ok(Dto(r.Fornecedor!, agora, fuso)) : Erro(r.Resultado);
             })
             .WithName("alterarFornecedor")
             .RequireSession()
             .WithBodyLimit(Body)
             .RequirePermission(ComprasPermissions.GerenciarFornecedores)
             .Produces<FornecedorDto>()
+            .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<ComprasErro>(StatusCodes.Status404NotFound)
+            .Produces<ComprasErro>(StatusCodes.Status409Conflict);
+
+        app.MapGet("/compras/insumos/{insumoId:guid}/fornecedor-preferido", async (Guid insumoId, RequestContextAccessor request, GestaoDeFornecedores fornecedores, CancellationToken cancellationToken) =>
+                await fornecedores.PreferidoAsync(request, insumoId, cancellationToken) is { } preferido ? Results.Ok(Dto(preferido)) : Erro(ResultadoDoFornecedor.NaoEncontrado))
+            .WithName("lerFornecedorPreferido")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerFornecedores)
+            .Produces<FornecedorPreferidoDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<ComprasErro>(StatusCodes.Status404NotFound);
+
+        app.MapPut("/compras/insumos/{insumoId:guid}/fornecedor-preferido", async (Guid insumoId, PreferirFornecedorRequest body, RequestContextAccessor request, GestaoDeFornecedores fornecedores, CancellationToken cancellationToken) =>
+            {
+                var r = await fornecedores.PreferirAsync(request, insumoId, body.FornecedorId, cancellationToken);
+                return r.Preferido is { } preferido ? Results.Ok(Dto(preferido)) : Erro(r.Resultado);
+            })
+            .WithName("escolherFornecedorPreferido")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(ComprasPermissions.GerenciarFornecedores)
+            .Produces<FornecedorPreferidoDto>()
             .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
@@ -181,9 +229,43 @@ internal static class ComprasEndpoints
     internal static Task<Dictionary<Guid, string>> NomesAsync(RequestContextAccessor request, IContaStore contas, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteAsync(request, async ct => (await contas.ListarAsync(request.Organization.OrganizationId, ct)).ToDictionary(c => c.Id, c => c.Nome), cancellationToken);
 
-    private static DadosDoFornecedor Dados(SalvarFornecedorRequest b) => new(b.Nome, b.Cnpj, b.Contato, b.Telefone, b.Email, b.Ativo, b.InsumoIds);
+    private static DadosDoFornecedor Dados(SalvarFornecedorRequest b) => new(b.Nome, b.Cnpj, b.Contato, b.Telefone, b.Email, b.Ativo, b.InsumoIds)
+    {
+        Rotina = b.Rotina is { } r ? new RotinaInformada(r.DiasDeEntrega, r.HorarioLimite, r.AntecedenciaDias, r.CondicaoDePagamento, r.MostraPrecosNoPedido) : null,
+    };
 
-    private static FornecedorDto Dto(Fornecedor f) => new(f.Id, f.Nome, f.Cnpj, f.Contato, f.Telefone, f.Email, f.Ativo, f.Versao, [.. f.InsumoIds]);
+    /// <summary>Now and the time zone of the active unit: a deadline is judged on its wall clock.</summary>
+    private static async Task<(DateTimeOffset Agora, TimeZoneInfo Fuso)> RelogioAsync(RequestContextAccessor request, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken)
+    {
+        var agora = clock.UtcNow;
+        return (agora, await agenda.FusoAsync(request.Organization.OrganizationId, request.Organization.UnitId, agora, cancellationToken));
+    }
+
+    private static FornecedorDto Dto(Fornecedor f, DateTimeOffset agora, TimeZoneInfo fuso) => new(
+        f.Id,
+        f.Nome,
+        f.Cnpj,
+        f.Contato,
+        f.Telefone,
+        f.Email,
+        f.Ativo,
+        f.Versao,
+        [.. f.InsumoIds],
+        new RotinaDoFornecedorDto([.. f.Rotina.Dias], Hora(f.Rotina.HorarioLimite), f.Rotina.AntecedenciaDias, f.Rotina.CondicaoDePagamento, f.Rotina.MostraPrecosNoPedido),
+        f.Ativo && f.Rotina.Proximo(agora, fuso) is { } p ? new ProximoPedidoDto(p.PrazoEm, p.PedirAte, Hora(p.HorarioLimite), p.EmDias, p.EntregaEm) : null);
+
+    private static string? Hora(TimeOnly? hora) => hora?.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static FornecedorPreferidoDto Dto(FornecedorPreferido p) => new(
+        p.Origem switch
+        {
+            OrigemDoPreferido.Escolhido => "escolhido",
+            OrigemDoPreferido.Unico => "unico",
+            OrigemDoPreferido.Varios => "varios",
+            _ => "nenhum",
+        },
+        p.Fornecedor?.Id,
+        p.Fornecedor?.Nome);
 
     internal static CompraDto Dto(CompraRegistrada c, ComprasComNomes lista, Dictionary<Guid, string> pessoas) => new(
         c.Id,
@@ -210,6 +292,7 @@ internal static class ComprasEndpoints
             ResultadoDoFornecedor.NomeEmUso => (StatusCodes.Status409Conflict, "nome-em-uso"),
             ResultadoDoFornecedor.CnpjEmUso => (StatusCodes.Status409Conflict, "cnpj-em-uso"),
             ResultadoDoFornecedor.VersaoDesatualizada => (StatusCodes.Status409Conflict, "versao-desatualizada"),
+            ResultadoDoFornecedor.Inativo => (StatusCodes.Status409Conflict, "fornecedor-inativo"),
             _ => (StatusCodes.Status400BadRequest, "invalido"),
         };
         return Results.Json(new ComprasErro(codigo), statusCode: status);

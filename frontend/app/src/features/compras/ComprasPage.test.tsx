@@ -21,6 +21,20 @@ const fornecedor: components["schemas"]["FornecedorDto"] = {
   ativo: true,
   versao: 1,
   insumoIds: ["i1"],
+  rotina: {
+    diasDeEntrega: [2, 5],
+    horarioLimite: "16:00",
+    antecedenciaDias: 1,
+    condicaoDePagamento: "Boleto em 28 dias",
+    mostraPrecosNoPedido: false,
+  },
+  proximoPedido: {
+    prazoEm: "2026-12-28T19:00:00Z",
+    pedirAte: "2026-12-28",
+    horarioLimite: "16:00",
+    emDias: 1,
+    entregaEm: "2026-12-29",
+  },
 };
 
 const farinha: components["schemas"]["InsumoDto"] = {
@@ -260,7 +274,51 @@ describe("Compras", () => {
       insumoIds: ["i1"],
       ativo: true,
       versao: 0,
+      rotina: {
+        diasDeEntrega: [],
+        horarioLimite: null,
+        antecedenciaDias: 1,
+        condicaoDePagamento: null,
+        mostraPrecosNoPedido: false,
+      },
     });
+  });
+
+  it("says until when to order and saves the routine changed under the optional part", async () => {
+    const chamadas = rede(TUDO, [], {
+      "PUT /compras/fornecedores/f1": jsonDoContrato("put", "/compras/fornecedores/{id}", 200, fornecedor),
+    });
+    await renderEm("/gestao/compras");
+    const pessoa = userEvent.setup();
+
+    await pessoa.click(await screen.findByRole("tab", { name: "Fornecedores" }));
+    expect(screen.getByText(/^Pedir até amanhã, 16h · /)).toBeVisible();
+    await pessoa.click(screen.getByRole("button", { name: "Alvorada" }));
+    const folha = within(await screen.findByRole("dialog"));
+    expect(folha.getByText("Pedir até amanhã, 16h").parentElement).toHaveTextContent("para chegar terça, 29/12.");
+
+    await pessoa.click(folha.getByText("Entrega e pagamento (opcional)"));
+    const dias = within(folha.getByRole("group", { name: "Dias de entrega" }));
+    expect(dias.getByRole("checkbox", { name: "ter" })).toBeChecked();
+    await pessoa.click(dias.getByRole("checkbox", { name: "ter" }));
+    await pessoa.click(dias.getByRole("checkbox", { name: "dom" }));
+    await pessoa.selectOptions(folha.getByLabelText("Pedir com antecedência"), "2 dias antes");
+    fireEvent.change(folha.getByLabelText(/Horário limite/), { target: { value: "" } });
+    await pessoa.click(folha.getByRole("switch", { name: "Mostrar preços no pedido" }));
+    await pessoa.click(folha.getByRole("button", { name: "Salvar" }));
+
+    await vi.waitFor(() =>
+      expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({
+        versao: 1,
+        rotina: {
+          diasDeEntrega: [5, 0],
+          horarioLimite: null,
+          antecedenciaDias: 2,
+          condicaoDePagamento: "Boleto em 28 dias",
+          mostraPrecosNoPedido: true,
+        },
+      }),
+    );
   });
 });
 
