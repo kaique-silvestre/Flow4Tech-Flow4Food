@@ -88,6 +88,7 @@ const COMPRAS: components["schemas"]["ListaDeComprasDto"] = {
       pedido: null,
       versao: 1,
       enviadoEm: null,
+      observacao: null,
     },
   ],
   proxima: null,
@@ -538,6 +539,10 @@ for (const tamanho of tamanhos) {
               });
             }
 
+            if (caminho.endsWith("/pdf")) {
+              return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4" });
+            }
+
             if (route.request().method() === "GET") {
               return route.fulfill({ json: { compras: pedido ? [pedido] : [], proxima: null } });
             }
@@ -575,6 +580,20 @@ for (const tamanho of tamanhos) {
           }
         };
 
+        // F4-0369: the touch screens share the file, the computer downloads it.
+        const celular = tamanho.width < 1000;
+        await page.addInitScript((toque) => {
+          const original = window.matchMedia.bind(window);
+          window.matchMedia = (consulta) =>
+            consulta === "(pointer: coarse)" ? ({ matches: toque } as MediaQueryList) : original(consulta);
+          Object.assign(navigator, {
+            canShare: () => true,
+            share: async (dados: ShareData) => {
+              document.documentElement.dataset.compartilhado = dados.files?.[0]?.name ?? "";
+            },
+          });
+        }, celular);
+
         await permitir(page, [...TUDO, "pedido-compra:criar", "pedido-compra:enviar"]);
         await page.goto("/gestao/compras");
         await page.getByRole("tab", { name: "A pedir" }).click();
@@ -604,7 +623,20 @@ for (const tamanho of tamanhos) {
         await foto(page, "pedido-3-a-pedir");
         await page.getByRole("button", { name: /Abrir rascunho #131/ }).click();
 
-        await folha.getByRole("button", { name: "Marcar como enviado" }).click();
+        if (celular) {
+          await folha.getByRole("button", { name: "Compartilhar PDF" }).click();
+          await expect(page.locator("html")).toHaveAttribute("data-compartilhado", "pedido-131.pdf");
+        } else {
+          const baixado = page.waitForEvent("download");
+          await folha.getByRole("button", { name: "Baixar PDF" }).click();
+          expect((await baixado).suggestedFilename()).toBe("pedido-131.pdf");
+        }
+
+        await expect(folha).toContainText("O pedido já foi para o fornecedor?");
+        expect(enviados.map(([caminho]) => caminho)).toEqual(["/compras/pedidos"]);
+        await foto(page, "pedido-3-pdf");
+        await alvos(folha);
+        await folha.getByRole("button", { name: "Sim, marcar como enviado" }).click();
         await expect(folha).toContainText("O fornecedor já tem o pedido.");
         await foto(page, "pedido-4-enviado");
         await folha.getByRole("button", { name: "Editar" }).click();

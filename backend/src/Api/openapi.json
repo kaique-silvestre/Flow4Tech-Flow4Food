@@ -10479,6 +10479,65 @@
         "x-permission": "pedido-compra:criar"
       }
     },
+    "/compras/{id}/pedido/pdf": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "baixarPdfDoPedidoDeCompra",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprasErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "fornecedor:ver"
+      }
+    },
     "/compras/a-pedir": {
       "get": {
         "tags": [
@@ -28119,6 +28178,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32107,7 +32172,8 @@
           "recebimentos",
           "pedido",
           "versao",
-          "enviadoEm"
+          "enviadoEm",
+          "observacao"
         ],
         "type": "object",
         "properties": {
@@ -32213,6 +32279,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -35507,6 +35579,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "observacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

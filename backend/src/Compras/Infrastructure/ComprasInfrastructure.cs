@@ -108,6 +108,8 @@ internal sealed class CompraRow
     public int Versao { get; set; }
 
     public DateTimeOffset? EnviadoEm { get; set; }
+
+    public string? Observacao { get; set; }
 }
 
 internal sealed class RecebimentoRow
@@ -169,7 +171,7 @@ internal sealed class CompraItemRow
     public long ValorRecebidoCentavos { get; set; }
 }
 
-/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c>, <c>0076_compras.sql</c>, <c>0078_compras_ciclo.sql</c>, <c>0930_rotina_do_fornecedor.sql</c> and <c>0950_pedido_ao_fornecedor.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
+/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c>, <c>0076_compras.sql</c>, <c>0078_compras_ciclo.sql</c>, <c>0930_rotina_do_fornecedor.sql</c>, <c>0950_pedido_ao_fornecedor.sql</c> and <c>0960_observacao_do_pedido.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
 internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<FornecedorRow> Fornecedores => Set<FornecedorRow>();
@@ -250,6 +252,7 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.Pedido).HasColumnName("pedido");
             e.Property(x => x.Versao).HasColumnName("versao");
             e.Property(x => x.EnviadoEm).HasColumnName("enviado_em");
+            e.Property(x => x.Observacao).HasColumnName("observacao");
         });
         modelBuilder.Entity<RecebimentoRow>(e =>
         {
@@ -498,6 +501,7 @@ public sealed class PostgresCompraStore : ICompraStore
             Pedido = compra.Pedido,
             Versao = compra.Versao,
             EnviadoEm = compra.EnviadoEm,
+            Observacao = compra.Observacao,
         });
         await Repetidos.RecusandoAsync(() => context.SaveChangesAsync(cancellationToken));
         context.Itens.AddRange(Linhas(organizationId, compra));
@@ -514,7 +518,8 @@ public sealed class PostgresCompraStore : ICompraStore
                 .SetProperty(c => c.Versao, compra.Versao)
                 .SetProperty(c => c.EnviadoEm, compra.EnviadoEm)
                 .SetProperty(c => c.PrevistoPara, compra.PrevistoPara)
-                .SetProperty(c => c.VenceEm, compra.VenceEm),
+                .SetProperty(c => c.VenceEm, compra.VenceEm)
+                .SetProperty(c => c.Observacao, compra.Observacao),
             cancellationToken);
         if (trocaItens)
         {
@@ -737,6 +742,7 @@ public sealed class PostgresCompraStore : ICompraStore
             Pedido = r.Pedido,
             Versao = r.Versao,
             EnviadoEm = r.EnviadoEm,
+            Observacao = r.Observacao,
         })];
     }
 }

@@ -317,4 +317,83 @@ public sealed partial class InsumosEndpointsTests
         Assert.Equal((null, null, false), (semPreco.TotalCentavos, semPreco.Itens[0].ValorTotalCentavos, semPreco.Itens[0].SemPreco));
         Assert.Equal(1000, Assert.Single((await ListaDeComprasAsync(client, tokens.Dono)).Compras).TotalCentavos);
     }
+
+    private static async Task<List<string>> PdfAsync(HttpClient client, string token, Guid compra)
+    {
+        using var response = await SendAsync(client, HttpMethod.Get, DoPedido(compra, "/pdf"), token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType!.MediaType);
+        return Assert.Single(LeitorDePdf.Paginas(await response.Content.ReadAsByteArrayAsync()));
+    }
+
+    [Fact]
+    public async Task The_PDF_has_the_house_the_supplier_the_day_the_items_and_the_note_and_does_not_send_the_order()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var agua = await CreateAsync(client, tokens.Estoquista, ComCaixa("Água"));
+        var fornecedor = await FornecedorAsync(client, tokens.Estoquista, new { nome = "Alvorada" });
+
+        // Late in the evening of the 19th at the house, already the 20th in UTC.
+        var rascunho = await PedirAsync(client, tokens.Estoquista, new { fornecedorId = fornecedor.Id, chave = Guid.NewGuid(), previstoPara = "2026-12-20T01:00:00Z", observacao = " Entregar até as 10h.\nPortão lateral. ", itens = new[] { ItemPedido(agua.Id, 2, "Fardo", 9600) } });
+
+        Assert.Equal("Entregar até as 10h.\nPortão lateral.", rascunho.Observacao);
+        Assert.Equal(
+            ["Bar · Centro", $"Pedido #{rascunho.Numero}", "Fornecedor: Alvorada", "Entrega prevista: 19/12/2026", "Item", "Quantidade", "Água", "2 × Fardo (48 un)", "Observação", "Entregar até as 10h.", "Portão lateral.", $"Pedido #{rascunho.Numero}", "Página 1 de 1"],
+            await PdfAsync(client, tokens.Estoquista, rascunho.Id));
+        Assert.Equal("rascunho", Assert.Single((await ListaDeComprasAsync(client, tokens.Estoquista)).Compras).Pedido);
+
+        // The note is part of the contents: changing it takes a sent order back to draft; the same one writes nothing.
+        var enviado = await EnviarAsync(client, tokens.Estoquista, rascunho);
+        object Com(string? observacao) => new { versao = 1, previstoPara = "2026-12-20T01:00:00Z", observacao, itens = new[] { ItemPedido(agua.Id, 2, "Fardo", 9600) } };
+        Assert.Equal(("enviado", 1), await AlterarPedidoAsync(client, tokens.Estoquista, enviado.Id, Com(rascunho.Observacao)) is var igual ? (igual.Pedido, igual.Versao) : default);
+        await AssertErrorAsync(client, HttpMethod.Put, DoPedido(enviado.Id), tokens.Estoquista, Com(new string('a', 501)), HttpStatusCode.BadRequest, "invalido");
+        Assert.Equal(("rascunho", 2, null), await AlterarPedidoAsync(client, tokens.Estoquista, enviado.Id, Com("  ")) is var mudado ? (mudado.Pedido, mudado.Versao, mudado.Observacao) : default);
+        Assert.DoesNotContain("Observação", await PdfAsync(client, tokens.Estoquista, enviado.Id));
+    }
+
+    [Fact]
+    public async Task The_PDF_has_prices_only_when_the_supplier_record_allows_and_the_person_sees_them()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var limao = await CreateAsync(client, tokens.Estoquista, Novo("Limão"));
+        var fechado = await FornecedorAsync(client, tokens.Estoquista, new { nome = "Fechado" });
+        var aberto = await FornecedorAsync(client, tokens.Estoquista, new { nome = "Aberto", rotina = new { mostraPrecosNoPedido = true } });
+        var semPrecos = await PerfilAsync(api, SemCusto, "So ve", "fornecedor:ver");
+        var doFechado = await PedirAsync(client, tokens.Estoquista, Pedir(fechado.Id, ItemPedido(limao.Id, 10, null, 12345)));
+        var doAberto = await PedirAsync(client, tokens.Estoquista, Pedir(aberto.Id, ItemPedido(limao.Id, 10, null, 12345)));
+
+        Assert.Contains("Total: R$\u00A0123,45", await PdfAsync(client, tokens.Estoquista, doAberto.Id));
+        foreach (var (token, compra) in new[] { (tokens.Dono, doFechado), (semPrecos, doAberto), (semPrecos, doFechado) })
+        {
+            var textos = await PdfAsync(client, token, compra.Id);
+            Assert.Contains("Limão", textos);
+            Assert.DoesNotContain(textos, t => t.Contains("123,45", StringComparison.Ordinal) || t == "Valor");
+        }
+    }
+
+    [Fact]
+    public async Task The_PDF_is_of_an_order_not_cancelled_of_the_house_and_needs_the_permission_to_see_it()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var limao = await CreateAsync(client, tokens.Estoquista, Novo("Limão"));
+        var fornecedor = await FornecedorAsync(client, tokens.Estoquista, new { nome = "Alvorada" });
+        var pedido = await PedirAsync(client, tokens.Estoquista, Pedir(fornecedor.Id, ItemPedido(limao.Id, 10, null, 500)));
+        var agendada = await ComprarAsync(client, tokens.Estoquista, Agendada(fornecedor.Id, limao.Id, 10m, 500));
+        var naoVe = await PerfilAsync(api, Garcom, "Nao ve", "compra:criar");
+
+        using var anonimo = await SendAsync(client, HttpMethod.Get, DoPedido(pedido.Id, "/pdf"), null);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonimo.StatusCode);
+        using var negado = await SendAsync(client, HttpMethod.Get, DoPedido(pedido.Id, "/pdf"), naoVe);
+        Assert.Equal(HttpStatusCode.Forbidden, negado.StatusCode);
+        await AssertErrorAsync(client, HttpMethod.Get, DoPedido(pedido.Id, "/pdf"), tokens.DonoB, null, HttpStatusCode.NotFound, "nao-encontrado");
+        await AssertErrorAsync(client, HttpMethod.Get, DoPedido(agendada.Id, "/pdf"), tokens.Estoquista, null, HttpStatusCode.Conflict, "situacao-nao-permite");
+        await AcaoAsync(client, tokens.Estoquista, DoPedido(pedido.Id, "/descarte"), new { versao = 1 });
+        await AssertErrorAsync(client, HttpMethod.Get, DoPedido(pedido.Id, "/pdf"), tokens.Estoquista, null, HttpStatusCode.Conflict, "situacao-nao-permite");
+    }
 }

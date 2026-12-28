@@ -446,7 +446,7 @@ public sealed partial class InsumosEndpointsTests : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<List<Item>>())!;
     }
 
-    private static async Task AssertErrorAsync(HttpClient client, HttpMethod method, string path, string token, object body, HttpStatusCode status, string codigo)
+    private static async Task AssertErrorAsync(HttpClient client, HttpMethod method, string path, string token, object? body, HttpStatusCode status, string codigo)
     {
         using var response = await SendAsync(client, method, path, token, body);
         Assert.Equal(status, response.StatusCode);

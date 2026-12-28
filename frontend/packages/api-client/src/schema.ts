@@ -2676,6 +2676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/{id}/pedido/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baixarPdfDoPedidoDeCompra"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/a-pedir": {
         parameters: {
             query?: never;
@@ -6863,6 +6879,7 @@ export interface components {
             previstoPara?: null | string;
             /** Format: date */
             venceEm?: null | string;
+            observacao?: null | string;
         };
         AlterarPracaRequest: {
             nome: null | string;
@@ -7847,6 +7864,7 @@ export interface components {
             versao: number | string;
             /** Format: date-time */
             enviadoEm: null | string;
+            observacao: null | string;
         };
         CompraPendenteDto: {
             /** Format: uuid */
@@ -8645,6 +8663,7 @@ export interface components {
             previstoPara?: null | string;
             /** Format: date */
             venceEm?: null | string;
+            observacao?: null | string;
         };
         CriarPracaRequest: {
             nome: null | string;
@@ -23318,6 +23337,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+        };
+    };
+    baixarPdfDoPedidoDeCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Unauthorized */

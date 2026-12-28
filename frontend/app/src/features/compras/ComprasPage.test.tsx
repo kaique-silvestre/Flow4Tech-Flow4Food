@@ -85,6 +85,7 @@ const compra: components["schemas"]["CompraDto"] = {
   pedido: null,
   versao: 1,
   enviadoEm: null,
+  observacao: null,
 };
 
 const agendada: components["schemas"]["CompraDto"] = {
