@@ -21,6 +21,7 @@ O que não está no código: as regras que atravessam módulos. Detalhe e motivo
 - Um teto por unidade, mês e categoria (`orcamentos`); vazio é ausência de linha, nunca zero. O gasto não é guardado: sai da mesma leitura do DRE por competência (`IDespesasPagasStore.LinhasAsync`), com rateio, e por isso CMV e deduções ficam de fora.
 - `RegrasDeOrcamento.Faixa` (0, 80, 100) decide pelo centavo exato, não pelo percentual arredondado: use-a em aviso e tela.
 - A área `orcamento` nasce desligada (`LigadaPorPadrao: false` no `CatalogoDeFuncionalidades`) e se liga na Control Tower. No app, área que nasce desligada usa `ligadaComCerteza`, que não a mostra enquanto a resposta não chega.
+- Aviso em 80% e 100% (F4-0371): toda escrita de conta a pagar, rateio ou teto publica `financeiro.despesas-mudaram` (unidade e mês, nunca valores) de dentro do store; caminho novo que grave `contas_pagar` por fora dele tem de publicar também. `AvisosDeOrcamento` relê os números e publica ou encerra `orcamento.perto-do-limite` e `orcamento.estourado`: um por faixa, mês e categoria. O que já foi encerrado não volta se a categoria cruzar a mesma faixa outra vez no mês. Unidade com a área desligada não recebe; ligar a área não avisa o passado, só a próxima mudança.
 
 ## Relatórios longos (F4-0307)
 - `relatorio_mes`: uma linha por unidade e mês encerrado, seções em jsonb. `POST /relatorios/periodo` responde 200 até 62 dias e 202 acima disso; o pedido é da pessoa que pediu (outra recebe 404) e expira.
