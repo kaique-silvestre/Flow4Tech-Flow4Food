@@ -15,5 +15,6 @@
   "Equipe": ["Organizacao", "Financeiro", "Comandas", "Pagamentos", "Cardapio"],
   "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque", "Compras", "Financeiro", "Equipe", "Cardapio", "Cozinha", "Notificacoes"],
   "Calendario": ["Organizacao", "Financeiro", "Compras", "Cardapio", "Caixa", "Notificacoes"],
-  "Notificacoes": []
+  "Notificacoes": [],
+  "Assistente": ["Organizacao"]
 }

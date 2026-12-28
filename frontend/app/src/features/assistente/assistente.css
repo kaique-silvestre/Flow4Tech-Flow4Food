@@ -1,0 +1,74 @@
+/* Assistente de IA (/gestao/agenda/assistente). Cards, fields, buttons, badges and windows are the design system's. */
+.ia,
+.ia-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.ia-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
+.ia .f4-section > * + * {
+  margin-top: var(--f4-space-3);
+}
+
+/* The subjects of the settings are links that look like the tabs. */
+a.f4-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.ia-unidade > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-3);
+  min-height: var(--f4-hit-h);
+  color: var(--f4-ink-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* display: flex drops the native disclosure triangle. */
+.ia-unidade > summary::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--f4-ink-muted);
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+
+.ia-unidade[open] > summary::before {
+  rotate: 45deg;
+}
+
+.ia-unidade > summary:focus-visible {
+  outline: var(--f4-focus-w) solid var(--f4-accent);
+  outline-offset: 2px;
+}
+
+.ia-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ia-grupo legend {
+  padding: 0 0 var(--f4-space-2);
+  font-weight: 600;
+}
+
+.ia-grupo p {
+  margin: 0;
+  font-size: var(--f4-text-secondary);
+}

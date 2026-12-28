@@ -1,0 +1,31 @@
+# 043. Assistente de IA: a chave é da casa e nunca volta
+
+- Status: accepted
+- Date: 2026-12-28
+
+## Context
+A S-12 traz um assistente de IA pago pelo próprio cliente: a casa cria uma conta no provedor, cola a chave no sistema e escolhe o modelo (histórias 76 a 80, 97, 99 e 101). A chave gasta dinheiro de terceiro e os dados da casa saem para outra empresa. O F4-0372 liga a chave; a conversa e as ações vêm depois.
+
+## Decision
+- **Módulo `Assistente`**, que só conhece `Organizacao`. Cada provedor é um `IProvedorDeIa`; o resto do módulo não sabe qual é.
+- **Uma linha por camada** (`assistente_chaves`, migração 0990, RLS): sem unidade vale para a organização; com unidade é a chave dela ou "sem IA" (linha sem chave). A unidade vence a organização (`RegrasDaChave.Efetiva`).
+- **A chave é cifrada e só sai para o provedor.** AES-256-GCM, com a chave da organização derivada de `ASSISTENTE_MASTER_KEY` (HKDF) e a organização e a unidade autenticadas junto: linha copiada para outra casa não abre. Resposta, tela e auditoria têm só os quatro últimos caracteres. `SensitiveData` cobre os nomes dos campos e o formato das chaves.
+- **Sem `ASSISTENTE_MASTER_KEY` o servidor sobe** e a tela diz que o recurso não está disponível. Valor malformado vale como ausente e deixa um erro no log, sem o valor.
+- **O endereço do provedor é constante no código**, sem redirecionamento, com prazo de 20 s e resposta limitada. Do erro do provedor fica só o tipo, nunca o texto.
+- **Salvar testa de verdade**: lista os modelos e faz um pedido mínimo ("Oi", 1 token), que é o único jeito de descobrir falta de crédito. O provedor é chamado fora da unidade de trabalho; o que foi lido antes é conferido de novo antes de gravar.
+- **O aviso de envio é versionado no código** (`AvisoDeEnvio`). Trocar de provedor ou de versão do texto pede novo aceite, auditado com a versão.
+- **`ia:configurar-chave`** é a permissão, sem limite por valor. Suporte impersonando não lê nem muda (`DenyDuringImpersonation`).
+- **A área `assistente` nasce desligada** no catálogo da Control Tower (`LigadaPorPadrao = false`): a Flow4Tech a liga por organização, plano ou para todas.
+- **Cliente HTTP próprio, sem SDK**: três chamadas simples, um transporte só para todos os provedores, trocado inteiro pelo provedor simulado nos testes. Nenhum teste chama provedor real.
+
+## Consequences
+- Perder ou trocar a `ASSISTENTE_MASTER_KEY` obriga cada casa a colar a chave de novo; nada mais se perde.
+- Cada salvamento gasta alguns tokens da conta da casa.
+- A versão da API do provedor (`anthropic-version`) é fixa no código; mudar exige ler a documentação e um deploy.
+- Provedor novo (F4-0378) é uma classe com endereço constante, uma linha de registro e o texto de onde criar a chave na tela.
+
+## Alternatives considered
+- Chave da Flow4Tech para todos: a conta e o risco de uso seriam nossos, e o limite de gasto teria de ser nosso.
+- Guardar a chave nas configurações em camadas (`ISettings`): elas têm histórico e voltam inteiras para a tela; segredo não pode ter nenhum dos dois.
+- Endereço configurável por variável: permitiria mandar a chave para outro servidor por engano ou de propósito.
+- `IHttpClientFactory`: registra os pedidos no log e, em Trace, os cabeçalhos.

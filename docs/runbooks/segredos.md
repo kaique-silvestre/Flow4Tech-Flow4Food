@@ -21,6 +21,7 @@ Só nomes; nenhum valor aqui. Inventário tirado do código e da configuração 
 | `OPERATOR_DB_PASSWORD` (dentro de `OPERATOR_DATABASE_URL` / `ConnectionStrings__Operator`, que só existe na sessão do operador) | Railway (migrador), **só enquanto se opera**; cofre do dono | console | só o console |
 | senha do dono do banco (`MIGRATION_DATABASE_URL` / `ConnectionStrings__Migration`, e as variáveis do serviço PostgreSQL) | Railway, serviço PostgreSQL | migrador, backup, operador | banco reinicia |
 | `Flow4Tech__Identidade__Google__ClientSecret` (opcional; sem ClientId o Google fica desligado) | Railway e Google Cloud | API | quem estiver no meio do login com Google |
+| `ASSISTENTE_MASTER_KEY` (opcional; sem ela o assistente de IA fica indisponível; gere com `openssl rand -base64 32`) | Railway, `flow4tech-api` | API | **toda casa cola a chave de IA de novo**; não há janela com as duas |
 | `Flow4Tech__Tokens__ControlKey` (reservada; nenhuma rota usa) | não definir | - | ninguém |
 | `BACKUP_DATABASE_URL`, `BACKUP_AGE_RECIPIENT`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | GitHub, **segredos** do Environment `backup` (ainda não criados) | `backup.yml` (lê as seis de `secrets.*`) | só o backup |
 | chave privada `age` (par de `BACKUP_AGE_RECIPIENT`, chave pública, guardada como segredo do mesmo jeito) | offline, com o dono | quem restaura | cópias antigas continuam presas à chave antiga |

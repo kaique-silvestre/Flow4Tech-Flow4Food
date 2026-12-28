@@ -5,6 +5,8 @@ export interface Tela {
   to: string;
   label: string;
   grupo?: string | undefined;
+  /** Words that also find it, never shown. */
+  tambem?: string | undefined;
 }
 
 export const MAXIMO_DE_COMANDAS = 5;
@@ -35,7 +37,7 @@ export function procurar<T extends Tela>(texto: string, telas: readonly T[], com
           // The number typed is the surest sign: that comanda comes first.
           .sort((a, b) => Number(numeros.has(b.numero)) - Number(numeros.has(a.numero)));
   return {
-    telas: telas.filter((t) => bate(`${t.label} ${t.grupo ?? ""}`)),
+    telas: telas.filter((t) => bate(`${t.label} ${t.grupo ?? ""} ${t.tambem ?? ""}`)),
     comandas: achadas.slice(0, MAXIMO_DE_COMANDAS),
     totalDeComandas: achadas.length,
   };

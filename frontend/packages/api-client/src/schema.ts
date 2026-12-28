@@ -3812,6 +3812,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/itens/{id}/financeiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFinanceiroDoEvento"];
+        put: operations["salvarFinanceiroDoEvento"];
+        post?: never;
+        delete: operations["removerFinanceiroDaData"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cozinha/pracas": {
         parameters: {
             query?: never;
@@ -4222,6 +4238,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["imprimirPedidoDePreparo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConfiguracaoDoAssistente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/chave/testar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testarChaveDoAssistente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/chave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarChaveDoAssistente"];
+        post?: never;
+        delete: operations["removerChaveDoAssistente"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/unidade/sem-ia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["deixarUnidadeSemIa"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6750,6 +6830,9 @@ export interface components {
             modo: null | string;
             motivo: null | string;
         };
+        AssistenteErro: {
+            codigo: string;
+        };
         AtivarInsumoRequest: {
             ativo: boolean;
             /** Format: int32 */
@@ -7007,6 +7090,15 @@ export interface components {
             comandas: components["schemas"]["ComandaDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        ChaveDeIaDto: {
+            provedor: string;
+            final: string;
+            modelo: string;
+            modeloNome: string;
+            /** Format: date-time */
+            aceitoEm: string;
+            aceitarDeNovo: boolean;
         };
         ChegouDaReservaDto: {
             reserva: components["schemas"]["ReservaDto"];
@@ -7560,6 +7652,15 @@ export interface components {
             widgets: string[];
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        ConfiguracaoDoAssistenteDto: {
+            disponivel: boolean;
+            /** Format: int32 */
+            avisoVersao: number | string;
+            provedores: components["schemas"]["ProvedorDeIaDto"][];
+            daOrganizacao: null | components["schemas"]["ChaveDeIaDto"];
+            daUnidade: null | components["schemas"]["ChaveDeIaDto"];
+            unidadeSemIa: boolean;
         };
         ConfiguracaoDoCalendarioDto: {
             camadas: components["schemas"]["CamadaConfiguradaDto"][];
@@ -8195,6 +8296,15 @@ export interface components {
             nome: null | string;
             unidadeIds: null | string[];
             motivo: null | string;
+        };
+        CustoDoEventoDto: {
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            /** Format: int64 */
+            previstoCentavos: null | number | string;
+            /** Format: int64 */
+            realCentavos: null | number | string;
         };
         CustoDoInsumoDto: {
             /** Format: int64 */
@@ -8910,6 +9020,33 @@ export interface components {
             pracas: components["schemas"]["PracaDaFilaDto"][];
             pedidos: components["schemas"]["PedidoDePreparoDto"][];
             temMais: boolean;
+        };
+        FinanceiroDoEventoDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            data: null | string;
+            recorrente: boolean;
+            motivo: null | string;
+            origem: string;
+            tipo: null | string;
+            atracao: null | string;
+            custos: components["schemas"]["CustoDoEventoDto"][];
+            /** Format: int64 */
+            couvertCentavos: null | number | string;
+            /** Format: uuid */
+            produtoId: null | string;
+            produtoNome: null | string;
+            /** Format: int64 */
+            consumacaoMinimaCentavos: null | number | string;
+            /** Format: int64 */
+            previstoCentavos: number | string;
+            /** Format: int64 */
+            realCentavos: null | number | string;
+            /** Format: int32 */
+            versao: number | string;
+            tiposUsados: string[];
+            atracoesUsadas: string[];
         };
         FinanceiroErro: {
             codigo: string;
@@ -10008,6 +10145,10 @@ export interface components {
             /** Format: int32 */
             linhasEmSegundoPlano: number | string;
         };
+        ModeloDeIaDto: {
+            id: string;
+            nome: string;
+        };
         ModeloOferecidoResponse: {
             chave: string;
             nome: string;
@@ -10015,6 +10156,9 @@ export interface components {
             permissoes: number | string;
             /** Format: uuid */
             perfilId: null | string;
+        };
+        ModelosDeIaDto: {
+            modelos: components["schemas"]["ModeloDeIaDto"][];
         };
         MotivoDaCompraRequest: {
             motivo: string;
@@ -11181,6 +11325,11 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        ProvedorDeIaDto: {
+            id: string;
+            nome: string;
+            aviso: string[];
+        };
         ProximoPedidoDto: {
             /** Format: date-time */
             prazoEm: string;
@@ -11665,6 +11814,14 @@ export interface components {
             disponivel: number | string;
             divergente: boolean;
         };
+        SalvarChaveDeIaRequest: {
+            camada: null | string;
+            provedor: null | string;
+            chave: null | string;
+            modelo: null | string;
+            /** Format: int32 */
+            avisoVersao: null | number | string;
+        };
         SalvarColaboradorRequest: {
             nome: null | string;
             funcao: null | string;
@@ -11680,9 +11837,36 @@ export interface components {
              */
             versao: number | string;
         };
+        SalvarCustoDoEventoRequest: {
+            descricao: null | string;
+            /** Format: int64 */
+            previstoCentavos?: null | number | string;
+            /** Format: int64 */
+            realCentavos?: null | number | string;
+            /** Format: uuid */
+            custoId?: null | string;
+        };
         SalvarExcecoesRequest: {
             excecoes: null | components["schemas"]["ExcecaoDto"][];
             motivo: null | string;
+        };
+        SalvarFinanceiroDoEventoRequest: {
+            /** Format: date */
+            data?: null | string;
+            tipo?: null | string;
+            atracao?: null | string;
+            custos?: null | components["schemas"]["SalvarCustoDoEventoRequest"][];
+            /** Format: int64 */
+            couvertCentavos?: null | number | string;
+            /** Format: uuid */
+            produtoId?: null | string;
+            /** Format: int64 */
+            consumacaoMinimaCentavos?: null | number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            versao: number | string;
         };
         SalvarFornecedorRequest: {
             nome: null | string;
@@ -11825,6 +12009,11 @@ export interface components {
             produtoId: string;
             nome: string;
             tempos: components["schemas"]["ResumoDeTempos"];
+        };
+        TestarChaveDeIaRequest: {
+            camada: null | string;
+            provedor: null | string;
+            chave: null | string;
         };
         TipoDeAvisoDto: {
             chave: string;
@@ -26857,6 +27046,195 @@ export interface operations {
             };
         };
     };
+    getFinanceiroDoEvento: {
+        parameters: {
+            query?: {
+                data?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    salvarFinanceiroDoEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarFinanceiroDoEventoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    removerFinanceiroDaData: {
+        parameters: {
+            query: {
+                data: string;
+                versao: number | string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
     listPracas: {
         parameters: {
             query?: never;
@@ -28522,6 +28900,243 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CozinhaErro"];
                 };
+            };
+        };
+    };
+    getConfiguracaoDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testarChaveDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestarChaveDeIaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelosDeIaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+        };
+    };
+    salvarChaveDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarChaveDeIaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+        };
+    };
+    removerChaveDoAssistente: {
+        parameters: {
+            query?: {
+                camada?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deixarUnidadeSemIa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
