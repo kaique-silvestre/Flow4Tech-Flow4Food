@@ -58,6 +58,15 @@ internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string
 /// <summary><c>PrecoCentavos</c> is per <c>Por</c> (un, kg or L).</summary>
 internal sealed record PrecoPagoDto(long Numero, Guid FornecedorId, string Fornecedor, Guid InsumoId, string Insumo, DateTimeOffset Quando, decimal QuantidadeNaBase, long ValorCentavos, long PrecoCentavos, string Por);
 
+/// <summary>Prices per <c>Por</c> (un, kg or L). <c>MediaCentavos</c>: the earlier purchases of the same supplier, up to 180 days before the last one.</summary>
+internal sealed record AumentoDePrecoDto(Guid InsumoId, string Insumo, Guid FornecedorId, string Fornecedor, long MediaCentavos, long UltimoCentavos, string Por, decimal VariacaoPercentual, long Numero, DateTimeOffset Quando);
+
+/// <summary>What rose more than <c>LimitePercentual</c>, the biggest rise first.</summary>
+internal sealed record AumentosDePrecoDto(int LimitePercentual, List<AumentoDePrecoDto> Itens);
+
+/// <summary><c>VariacaoPercentual</c> is null on the first purchase; <c>MelhorPreco</c> only when another supplier charges more.</summary>
+internal sealed record FornecedorNoRankingDto(Guid FornecedorId, string Fornecedor, long UltimoCentavos, long MenorCentavos, string Por, decimal? VariacaoPercentual, int Compras, DateTimeOffset Quando, bool MelhorPreco);
+
 /// <summary>Newest first. <c>Proxima</c> goes in <c>antes</c> to read the older ones.</summary>
 internal sealed record ListaDeComprasDto(List<CompraDto> Compras, long? Proxima);
 
@@ -234,7 +243,45 @@ internal static class ComprasEndpoints
             .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/compras/precos/aumentos", async (RequestContextAccessor request, PrecosDeCompra precos, CancellationToken cancellationToken) =>
+            {
+                var aumentos = await precos.AumentosAsync(request, cancellationToken);
+                return TypedResults.Ok(new AumentosDePrecoDto(aumentos.LimitePercentual, [.. aumentos.Itens.Select(p =>
+                {
+                    var c = p.Comparacao;
+                    return new AumentoDePrecoDto(p.Insumo.Id, p.Insumo.Nome, c.Ultima.FornecedorId, p.Fornecedor, Centavos(c.Media!.Value, p), Centavos(c.Ultima.PorBase, p), CustoMedio.Por(p.Insumo.UnidadeBase), Percentual(c.Variacao!.Value), c.Ultima.Numero, c.Ultima.Quando);
+                })]));
+            })
+            .WithName("listAumentosDePrecoDeCompra")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerPrecos)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/compras/precos/ranking", async (Guid insumoId, RequestContextAccessor request, PrecosDeCompra precos, CancellationToken cancellationToken) =>
+            {
+                var ranking = await precos.RankingAsync(request, insumoId, cancellationToken);
+                var (menor, maior) = ranking.Count == 0 ? (0, 0) : (ranking[0].Comparacao.Ultima.PorBase, ranking[^1].Comparacao.Ultima.PorBase);
+                return TypedResults.Ok(ranking.Select(p =>
+                {
+                    var c = p.Comparacao;
+                    return new FornecedorNoRankingDto(c.Ultima.FornecedorId, p.Fornecedor, Centavos(c.Ultima.PorBase, p), Centavos(c.Menor, p), CustoMedio.Por(p.Insumo.UnidadeBase), c.Variacao is { } v ? Percentual(v) : null, c.Compras, c.Ultima.Quando, menor < maior && c.Ultima.PorBase == menor);
+                }).ToList());
+            })
+            .WithName("rankingDeFornecedoresDoInsumo")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerPrecos)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
+
+    /// <summary>A price per base unit in cents per un, kg or L, as the average cost is shown.</summary>
+    private static long Centavos(decimal porBase, PrecoComparado preco) =>
+        (long)Math.Round(porBase * (preco.Insumo.UnidadeBase == "un" ? 1m : 1000m), MidpointRounding.AwayFromZero);
+
+    private static decimal Percentual(decimal variacao) => Math.Round(variacao, 1, MidpointRounding.AwayFromZero);
 
     private static void Acao<TBody>(IEndpointRouteBuilder app, string caminho, string nome, string permissao, Func<TBody, Guid, GestaoDeCompras, IRequestContext, CancellationToken, Task<RespostaDaCompra>> agir)
         where TBody : class =>
