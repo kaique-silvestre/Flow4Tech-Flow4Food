@@ -66,7 +66,7 @@ internal static class IsolamentoRegistroCorpos
                 : new { nome = "B-Receita", medida = "un", rendimento = 1.0, itens = new[] { new { insumoId = (Guid?)Id("insumo"), receitaId = (Guid?)null, quantidade = 1.0, medida = "un" } }, versao = 1 },
             "definirLimitesDoAssistente" => new { mensagensPorDia = 40, tetoMensal = 1_000_000 },
             "alterarAcoesDoAssistente" => new { ligada = false, camada = "organizacao" },
-            "testarChaveDoAssistente" or "salvarChaveDoAssistente" => new { camada = "organizacao", provedor = "anthropic", chave = "chave-inventada-do-teste-0001", modelo = "modelo", avisoVersao = 1 },
+            "testarChaveDoAssistente" or "salvarChaveDoAssistente" => new { camada = "organizacao", provedor = "anthropic", chave = "chave-inventada-do-teste-0001", modelo = "modelo", avisoVersao = Flow4Tech.Assistente.Domain.AvisoDeEnvio.Versao },
             "registrarPerda" => foco == "produto"
                 ? new { quantidade = 1m, motivo = "quebra", chave = Id("chave:chave"), insumoId = (Guid?)null, produtoId = (Guid?)Id("produto") }
                 : new { quantidade = 1m, motivo = "quebra", chave = Id("chave:chave"), insumoId = Id("insumo"), produtoId = (Guid?)null },

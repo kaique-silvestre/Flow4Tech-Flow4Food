@@ -10,10 +10,10 @@
 
 **tdd-scope:** required
 
-**Migrações reservadas:** 1060..1069
+**Migrações reservadas:** 1060..1069 (nenhuma usada)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Mesmas permissões e áreas ligadas das telas: área desligada, ferramenta ausente
-- [ ] Números iguais aos da tela
-- [ ] Resultado provisório é dito como provisório
+- [x] Mesmas permissões e áreas ligadas das telas: área desligada, ferramenta ausente
+- [x] Números iguais aos da tela
+- [x] Resultado provisório é dito como provisório

@@ -6,7 +6,7 @@ using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Api;
 
-/// <summary><c>Id</c>: <c>vendas</c>, <c>cozinha</c>, <c>estoque</c>, <c>caixa</c> or <c>financeiro</c>. <c>Ligada</c>: the AI may see it, always within what each person may see.</summary>
+/// <summary><c>Id</c>: <c>vendas</c>, <c>cozinha</c>, <c>estoque</c>, <c>caixa</c>, <c>financeiro</c> or <c>cardapio</c>. <c>Ligada</c>: the AI may see it, always within what each person may see.</summary>
 internal sealed record CategoriaDeDadosDto(string Id, bool Ligada);
 
 internal sealed record LigarCategoriaDeDadosRequest([property: JsonRequired] bool Ligada);

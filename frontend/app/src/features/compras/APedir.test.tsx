@@ -77,7 +77,7 @@ const fornecedor: components["schemas"]["FornecedorDto"] = {
 
 const vazia: components["schemas"]["APedirDto"] = { fornecedores: [], semFornecedor: [], jaPedidos: [] };
 
-async function abrir(permissoes: string[], aPedir = lista, fornecedores = [fornecedor]) {
+async function abrir(permissoes: string[], aPedir = lista, fornecedores = [fornecedor], caminho = "/gestao/compras") {
   const chamadas = stubRede({
     "POST /refresh": json(sessaoJson()),
     "GET /sessao/permissoes": json({ permissoes }),
@@ -98,8 +98,11 @@ async function abrir(permissoes: string[], aPedir = lista, fornecedores = [forne
       { origem: "escolhido", fornecedorId: "f1", fornecedor: "Alvorada" },
     ),
   });
-  await renderEm("/gestao/compras");
-  await userEvent.click(await screen.findByRole("tab", { name: "A pedir" }));
+  await renderEm(caminho);
+  if (caminho === "/gestao/compras") {
+    await userEvent.click(await screen.findByRole("tab", { name: "A pedir" }));
+  }
+
   return chamadas;
 }
 
@@ -149,6 +152,14 @@ describe("A pedir", () => {
     expect(screen.getByText(/Nenhum insumo está abaixo do mínimo/)).toBeInTheDocument();
   });
 
+  it("opens by its address, as the assistant offers it, and gives way to another tab", async () => {
+    await abrir(VER, lista, [fornecedor], "/gestao/compras?aba=a-pedir");
+    expect(await screen.findByText("2 insumos para pedir.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Fornecedores" }));
+    expect(await screen.findByRole("list", { name: "Fornecedores" })).toBeInTheDocument();
+    expect(screen.queryByText("2 insumos para pedir.")).not.toBeInTheDocument();
+  });
+
   it("is not offered to who may not buy", async () => {
     stubRede({
       "POST /refresh": json(sessaoJson()),
@@ -157,7 +168,7 @@ describe("A pedir", () => {
       "GET /compras/fornecedores": jsonDoContrato("get", "/compras/fornecedores", 200, []),
       "GET /estoque/insumos": jsonDoContrato("get", "/estoque/insumos", 200, []),
     });
-    await renderEm("/gestao/compras");
+    await renderEm("/gestao/compras?aba=a-pedir");
     expect(await screen.findByRole("tab", { name: "Fornecedores" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "A pedir" })).not.toBeInTheDocument();
   });

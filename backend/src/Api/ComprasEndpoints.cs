@@ -413,7 +413,7 @@ internal static class ComprasEndpoints
     private static ProximoPedidoDto? Prazo(Fornecedor f, DateTimeOffset agora, TimeZoneInfo fuso) =>
         f.Rotina.Proximo(agora, fuso) is { } p ? new ProximoPedidoDto(p.PrazoEm, p.PedirAte, Hora(p.HorarioLimite), p.EmDias, p.EntregaEm) : null;
 
-    private static APedirDto Dto(IReadOnlyList<ItemAPedir> itens, DateTimeOffset agora, TimeZoneInfo fuso)
+    internal static APedirDto Dto(IReadOnlyList<ItemAPedir> itens, DateTimeOffset agora, TimeZoneInfo fuso)
     {
         var aPedir = itens.Where(i => i.Sugestao is not null).ToLookup(i => i.De.Fornecedor?.Id);
         return new APedirDto(

@@ -80,10 +80,10 @@ public sealed class AssistenteRulesTests
     [Fact]
     public void The_text_of_the_notice_is_the_one_of_its_version()
     {
-        Assert.Equal(1, AvisoDeEnvio.Versao);
+        Assert.Equal(2, AvisoDeEnvio.Versao);
         Assert.Equal(
             [
-                "Para responder, o assistente envia à Anthropic a pergunta e os dados da casa usados na resposta, como vendas, estoque e contas.",
+                "Para responder, o assistente envia à Anthropic a pergunta e os dados da casa usados na resposta, como vendas, custos, estoque, contas e resultado de eventos.",
                 "Ele só usa o que a pessoa que pergunta já pode ver. O sistema não envia nome, telefone nem documento de clientes.",
                 "A Anthropic trata esses dados pelas regras dela e cobra o uso direto na conta dona da chave.",
             ],

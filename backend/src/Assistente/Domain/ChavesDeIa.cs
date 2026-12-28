@@ -42,11 +42,11 @@ public static class RegrasDaChave
 /// <summary>The notice the owner accepts before anything is sent. The text lives in the server, so what was accepted is what the version says. Changing the text means a new version, which asks everyone again.</summary>
 public static class AvisoDeEnvio
 {
-    public const int Versao = 1;
+    public const int Versao = 2;
 
     public static IReadOnlyList<string> Texto(string provedor) =>
     [
-        $"Para responder, o assistente envia à {provedor} a pergunta e os dados da casa usados na resposta, como vendas, estoque e contas.",
+        $"Para responder, o assistente envia à {provedor} a pergunta e os dados da casa usados na resposta, como vendas, custos, estoque, contas e resultado de eventos.",
         "Ele só usa o que a pessoa que pergunta já pode ver. O sistema não envia nome, telefone nem documento de clientes.",
         $"A {provedor} trata esses dados pelas regras dela e cobra o uso direto na conta dona da chave.",
     ];
