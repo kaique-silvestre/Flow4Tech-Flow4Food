@@ -299,11 +299,14 @@ public static class EstoqueServiceCollectionExtensions
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDaMargem(gatilho, provider.GetRequiredService<AvisosDeMargem>()));
         }
 
+        services.AddSingleton<SimulacaoDePrecos>();
         services.AddSingleton<IContagemStore, PostgresContagemStore>();
         services.AddSingleton<GestaoDeContagens>();
         services.AddScoped<GestaoDeTransferencias>();
         services.AddSingleton<IBaixaStore, PostgresBaixaStore>();
         services.AddSingleton<ILeituraDeCmvReal, PostgresLeituraDeCmvReal>();
+        services.AddSingleton<ILeituraDeConsumo, PostgresLeituraDeConsumo>();
+        services.AddSingleton<ConsumoDosInsumos>();
         services.AddSingleton<GestaoDeBaixas>();
         return services;
     }

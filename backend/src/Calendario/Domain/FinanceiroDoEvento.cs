@@ -1,7 +1,16 @@
+using System.Globalization;
+
 namespace Flow4Tech.Calendario.Domain;
 
 /// <summary>One cost of an event in cents. <paramref name="Id"/> is stable across the inheritance: an occurrence that gets its own values keeps the ids it had in the series.</summary>
-public sealed record CustoDoEvento(Guid Id, string Descricao, long? PrevistoCentavos, long? RealCentavos);
+public sealed record CustoDoEvento(Guid Id, string Descricao, long? PrevistoCentavos, long? RealCentavos)
+{
+    /// <summary>What is owed for it: what was really spent once it is known, the plan until then; null when that is nothing.</summary>
+    public long? APagarCentavos => (RealCentavos ?? PrevistoCentavos) is > 0 and var valor ? valor : null;
+}
+
+/// <summary>The bill generated from one cost on one occurrence (<paramref name="DataOriginal"/> null = the plain event).</summary>
+public sealed record ContaDoCusto(Guid CustoId, DateOnly? DataOriginal, Guid ContaId);
 
 /// <summary>
 /// The money side of an event (F4-0361). <paramref name="DataOriginal"/> null = the plain event, or the default of the whole series; otherwise the values of that one occurrence (the date the series
@@ -44,6 +53,9 @@ public static class RegrasDoFinanceiroDoEvento
     public const int CustosMaximo = 20;
 
     public const long ValorMaximoCentavos = 100_000_000;
+
+    /// <summary>The longest description a bill takes.</summary>
+    public const int DescricaoDaContaMaxima = 120;
 
     /// <summary>
     /// Why this event (or this occurrence, when it was edited alone) cannot carry money, or null when it can: only an event of the active unit with a start and an end can be matched to what was sold.
@@ -118,6 +130,22 @@ public static class RegrasDoFinanceiroDoEvento
         }
 
         return custos;
+    }
+
+    /// <summary>How the bill of a cost is named in Financeiro: what, of which event and when. A long title is cut, never the day.</summary>
+    public static string DescricaoDaConta(string custo, string titulo, DateOnly dia)
+    {
+        ArgumentNullException.ThrowIfNull(custo);
+        ArgumentNullException.ThrowIfNull(titulo);
+        var quando = dia.ToString(" (dd/MM/yyyy)", CultureInfo.InvariantCulture);
+        var nome = $"{custo}: {titulo}";
+        var cabe = DescricaoDaContaMaxima - quando.Length;
+        if (nome.Length > cabe)
+        {
+            nome = nome[..(char.IsHighSurrogate(nome[cabe - 1]) ? cabe - 1 : cabe)];
+        }
+
+        return nome.TrimEnd() + quando;
     }
 
     /// <summary>The default a series may carry: the same costs without what was really spent (a cost that only had a real value belongs to one date and goes away).</summary>

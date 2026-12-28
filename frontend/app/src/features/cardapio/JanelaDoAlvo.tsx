@@ -8,11 +8,14 @@ import { api } from "../sessao/sessao";
 import { OpcoesDeCategoria } from "./comum";
 import {
   CHAVE_DO_LUCRO,
+  gravarOpcao,
   type LucroDoProduto,
+  lerOpcao,
   lerPercentual,
   origemDoAlvo,
   type PainelDoLucro,
   porcento,
+  soDaUnidade,
 } from "./lucro";
 
 const CASA = "casa";
@@ -50,18 +53,9 @@ export function JanelaDoAlvo({ painel, produto, onFechar }: Props) {
     queryKey: [...CHAVE_DO_LUCRO, "casa"],
     enabled: naCasa,
     gcTime: 0,
-    queryFn: async () => {
-      const achada = (await api.GET("/configuracoes")).data?.find((o) => o.chave === CHAVE_DA_CASA);
-      if (!achada) {
-        throw new Error("configuracoes");
-      }
-
-      return achada;
-    },
+    queryFn: () => lerOpcao(CHAVE_DA_CASA),
   });
-  // The value lives in the organization, unless this unit already has one of its own: then that is the one in force here.
-  const soDaUnidade =
-    opcao.data !== undefined && opcao.data.valorDaUnidade !== null && !opcao.data.travadaPelaOrganizacao;
+  const daUnidade = opcao.data !== undefined && soDaUnidade(opcao.data);
   const atual = naCasa ? painel.alvoDaCasa : alvo?.alvo.percentual;
   const valor = digitado ?? (atual === undefined ? "" : String(atual));
   const percentual = lerPercentual(valor);
@@ -70,17 +64,8 @@ export function JanelaDoAlvo({ painel, produto, onFechar }: Props) {
     setFalha(null);
     setSalvando(true);
     const naoSalvou = await gravar(() => {
-      if (naCasa) {
-        return api.PUT("/configuracoes/{chave}", {
-          params: { path: { chave: CHAVE_DA_CASA } },
-          body: {
-            camada: soDaUnidade ? "unidade" : "organizacao",
-            valor: String(novo),
-            travado: soDaUnidade ? null : (opcao.data?.travadaPelaOrganizacao ?? false),
-            vigenteAPartirDe: null,
-            motivo: null,
-          },
-        });
+      if (naCasa && opcao.data) {
+        return gravarOpcao(opcao.data, String(novo));
       }
 
       const pedido = { params: { path: { id: alvo?.id ?? "" } }, body: { percentual: novo } };
@@ -180,7 +165,7 @@ export function JanelaDoAlvo({ painel, produto, onFechar }: Props) {
             error={erro}
           />
         ) : null}
-        {naCasa && soDaUnidade ? <Notice tone="info">Este valor é só desta unidade.</Notice> : null}
+        {naCasa && daUnidade ? <Notice tone="info">Este valor é só desta unidade.</Notice> : null}
         {alvo && proprio ? (
           <Button variant="ghost" size="sm" disabled={salvando} onClick={() => void enviar(null)}>
             {`Voltar a seguir o alvo ${origemDoAlvo(alvo.herdado, painel.categorias)} (${porcento(alvo.herdado.percentual)})`}

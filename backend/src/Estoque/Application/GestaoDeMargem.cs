@@ -16,6 +16,9 @@ public static class MargemPermissions
 
     /// <summary>Set the target of a product or of a category. The house's is a layered setting (<see cref="FichaSettings.MargemMinima"/>).</summary>
     public const string ConfigurarAlvo = "margem:configurar-alvo";
+
+    /// <summary>Try prices and see what they would leave (sensitive: shows cost, sales and profit). It changes no price: that is <c>cardapio:preco-alterar</c>.</summary>
+    public const string Simular = "margem:simular";
 }
 
 [AuditCatalog]
@@ -120,8 +123,12 @@ public sealed class GestaoDeMargem(
     public Task<PainelDeMargem> PainelAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return unitOfWork.ExecuteAsync(request, async ct => (await calculo.LerAsync(request.Organization.OrganizationId, request.Organization.UnitId, ct)).Painel, cancellationToken);
+        return unitOfWork.ExecuteAsync(request, ct => LerAsync(request.Organization, ct), cancellationToken);
     }
+
+    /// <summary>The same reading for whoever already has a unit of work open (the price simulator).</summary>
+    internal async Task<PainelDeMargem> LerAsync(OrganizationContext organization, CancellationToken ct) =>
+        (await calculo.LerAsync(organization.OrganizationId, organization.UnitId, ct)).Painel;
 
     /// <summary>Sets the target of a product or category for the whole organization. <paramref name="percentual"/> null: inherit again. The same answer again changes nothing and is not audited.</summary>
     public Task<ResultadoDoAlvo> DefinirAlvoAsync(IRequestContext request, AlvoConfigurado alvo, int? percentual, CancellationToken cancellationToken = default)

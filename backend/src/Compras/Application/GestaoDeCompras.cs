@@ -136,6 +136,12 @@ public interface ICompraStore
 
     /// <summary>The lines that came in (reversed purchases left out) of one unit, newest first, by item and/or supplier.</summary>
     Task<IReadOnlyList<PrecoPago>> PrecosAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, int limite, CancellationToken cancellationToken);
+
+    /// <summary>What is still to arrive of these items in the open purchases (aguardando or parcial) of one unit, one per item and purchase, the first expected first.</summary>
+    Task<IReadOnlyList<ItemAChegar>> AChegarAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
+
+    /// <summary>The measure each item was last bought in at one unit (null: the base unit), cancelled and reversed purchases left out. An item never bought is not there.</summary>
+    Task<IReadOnlyDictionary<Guid, string?>> UltimasMedidasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
 }
 
 /// <summary>A scheduled delivery as other modules read it (no prices): the purchase, who delivers and when it is expected.</summary>

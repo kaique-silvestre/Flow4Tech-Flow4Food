@@ -33,7 +33,7 @@ interface Props {
   /** A task the person sees but may not tick: the sheet says why instead of hiding the question. */
   tarefaDeOutro: boolean;
   /** The money tab, for who may see it where the platform turned it on; null = the sheet is the common one and nothing hints at values. */
-  financeiro: { editar: boolean; verProdutos: boolean } | null;
+  financeiro: { editar: boolean; verProdutos: boolean; gerarConta: boolean } | null;
   onFechar: () => void;
   onEditar: (item: ItemDoCalendario, ocorrencia: Ocorrencia) => void;
   /** Something changed on the server (marked, deleted): the page reads the window again and says it. */
@@ -333,8 +333,10 @@ export function DetalheDaOcorrencia({
               <FinanceiroDoEvento
                 itemId={o.itemId}
                 data={o.recorrente ? o.dataOriginal : null}
+                dia={o.data}
                 editar={financeiro.editar}
                 verProdutos={financeiro.verProdutos}
+                gerarConta={financeiro.gerarConta}
                 formId={formId}
                 onEstado={setDoFinanceiro}
               />

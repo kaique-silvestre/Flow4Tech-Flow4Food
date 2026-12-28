@@ -151,6 +151,87 @@ const NOTA: components["schemas"]["NotaDto"] = {
   pendentes: [{ id: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z" }],
 };
 
+const APEDIR_ITEM: components["schemas"]["ItemAPedirDto"] = {
+  insumoId: "i1",
+  insumo: "Farinha de trigo especial para massa de longa fermentação",
+  unidadeBase: "g",
+  disponivel: 12500,
+  minimo: 50000,
+  duraDias: 1,
+  quantidade: 4,
+  medida: "Saco",
+  quantidadeNaBase: 100000,
+  aChegar: [],
+};
+const APEDIR: components["schemas"]["APedirDto"] = {
+  fornecedores: [
+    {
+      fornecedorId: "f1",
+      fornecedor: "Distribuidora Alvorada de Alimentos e Bebidas do Interior",
+      proximoPedido: FORNECEDORES[0]!.proximoPedido,
+      itens: [
+        APEDIR_ITEM,
+        {
+          ...APEDIR_ITEM,
+          insumoId: "i2",
+          insumo: "Água com gás",
+          unidadeBase: "un",
+          disponivel: 0,
+          minimo: 24,
+          duraDias: 0,
+          quantidade: 3,
+          medida: "Fardo",
+          quantidadeNaBase: 36,
+          aChegar: [{ compraId: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z", quantidadeNaBase: 12 }],
+        },
+      ],
+    },
+    {
+      fornecedorId: "f2",
+      fornecedor: "Hortifruti do Zé",
+      proximoPedido: null,
+      itens: [
+        {
+          ...APEDIR_ITEM,
+          insumoId: "i3",
+          insumo: "Limão",
+          minimo: 5000,
+          disponivel: 2000,
+          quantidade: 8,
+          medida: "kg",
+          quantidadeNaBase: 8000,
+          duraDias: null,
+        },
+      ],
+    },
+  ],
+  semFornecedor: [
+    {
+      ...APEDIR_ITEM,
+      insumoId: "i4",
+      insumo: "Guardanapo",
+      unidadeBase: "un",
+      disponivel: 40,
+      minimo: 100,
+      quantidade: 160,
+      medida: null,
+      quantidadeNaBase: 160,
+      duraDias: 6,
+    },
+  ],
+  jaPedidos: [
+    {
+      ...APEDIR_ITEM,
+      insumoId: "i5",
+      insumo: "Gelo",
+      quantidade: null,
+      medida: null,
+      quantidadeNaBase: null,
+      aChegar: [{ compraId: "c3", numero: 130, previstoPara: "2099-01-05T13:00:00Z", quantidadeNaBase: 80000 }],
+    },
+  ],
+};
+
 const tamanhos = [
   { width: 1440, height: 900 },
   { width: 820, height: 1180 },
@@ -182,6 +263,10 @@ for (const tamanho of tamanhos) {
 
             if (route.request().method() !== "GET") {
               return route.fulfill({ status: 409, json: { codigo: "insumo-inativo" } });
+            }
+
+            if (caminho === "/compras/a-pedir") {
+              return route.fulfill({ json: APEDIR });
             }
 
             if (caminho.endsWith("/fornecedor-preferido")) {
@@ -270,6 +355,17 @@ for (const tamanho of tamanhos) {
 
         await page.getByRole("tab", { name: "Preços" }).click();
         await foto(page, "precos");
+
+        await page.getByRole("tab", { name: "A pedir" }).click();
+        await expect(page.getByText("4 insumos para pedir.")).toBeVisible();
+        await foto(page, "a-pedir");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(page.getByRole("tabpanel"))).toEqual([]);
+        }
+        await page.getByRole("button", { name: "Escolher fornecedor de Guardanapo" }).click();
+        await expect(page.getByRole("dialog").getByLabel("Fornecedor preferido")).toBeVisible();
+        await foto(page, "a-pedir-fornecedor");
+        await page.keyboard.press("Escape");
 
         await page.getByRole("tab", { name: "Fornecedores" }).click();
         await foto(page, "fornecedores");

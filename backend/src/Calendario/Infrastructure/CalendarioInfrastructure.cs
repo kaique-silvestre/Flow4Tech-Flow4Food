@@ -112,6 +112,8 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
 
     public DbSet<CustoRow> Custos => Set<CustoRow>();
 
+    public DbSet<ContaDoCustoRow> ContasDosCustos => Set<ContaDoCustoRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -198,6 +200,19 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Descricao).HasColumnName("descricao");
             e.Property(x => x.PrevistoCentavos).HasColumnName("previsto_centavos");
             e.Property(x => x.RealCentavos).HasColumnName("real_centavos");
+        });
+        modelBuilder.Entity<ContaDoCustoRow>(e =>
+        {
+            e.ToTable("eventos_financeiro_contas");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.ItemId).HasColumnName("item_id");
+            e.Property(x => x.DataOriginal).HasColumnName("data_original");
+            e.Property(x => x.CustoId).HasColumnName("custo_id");
+            e.Property(x => x.ContaId).HasColumnName("conta_id");
+            e.Property(x => x.GeradaPor).HasColumnName("gerada_por");
+            e.Property(x => x.GeradaEm).HasColumnName("gerada_em");
         });
     }
 }
