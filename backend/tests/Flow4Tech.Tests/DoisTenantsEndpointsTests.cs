@@ -1505,6 +1505,16 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
     }
 
     /// <summary>A second unit of the tenant, open to its owner (the destination of a stock transfer).</summary>
+    internal async Task<Guid> NewConversationAsync(Tenant tenant, string titulo)
+    {
+        var id = Guid.CreateVersion7();
+        await using var source = NpgsqlDataSource.Create(_db.AppConnection);
+        await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
+        await ExecAsync(tx, "INSERT INTO assistente_conversas (id, organizacao_id, unidade_id, conta_id, titulo, criada_em, usada_em) VALUES (@i, @o, @u, @c, @t, now(), now())", ("i", id), ("o", tenant.Id), ("u", tenant.Unit), ("c", tenant.Owner), ("t", titulo));
+        await tx.CommitAsync();
+        return id;
+    }
+
     internal async Task<Guid> NewUnitAsync(Tenant tenant, string nome)
     {
         var unit = Guid.CreateVersion7();

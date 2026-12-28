@@ -1,3 +1,4 @@
+assistente.retencao-dias|Inteiro|OrganizacaoEUnidade|90
 bloqueio.base-segundos|Numero|SomenteSistema|30
 bloqueio.contas-por-ip|Inteiro|SomenteSistema|10
 bloqueio.falhas-email|Inteiro|SomenteSistema|5

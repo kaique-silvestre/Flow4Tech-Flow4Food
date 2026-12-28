@@ -118,6 +118,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "compra:importar-nfe": "Importar NF-e",
   "compra:receber": "Receber compra",
   "compra:ver-precos": "Ver preços de compra",
+  "ia:usar": "Usar o assistente de IA",
   "ia:configurar-chave": "Configurar a chave do assistente de IA",
   "insumo:criar": "Cadastrar insumo",
   "insumo:desativar": "Desativar insumo",

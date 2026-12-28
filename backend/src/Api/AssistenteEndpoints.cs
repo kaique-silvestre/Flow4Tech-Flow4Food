@@ -152,16 +152,6 @@ internal static class AssistenteEndpoints
         ResultadoDaChave.SemChave => Results.Json(new AssistenteErro("sem-chave"), statusCode: StatusCodes.Status409Conflict),
         ResultadoDaChave.AceiteNecessario => Results.Json(new AssistenteErro("aceite-necessario"), statusCode: StatusCodes.Status409Conflict),
         ResultadoDaChave.Mudou => Results.Json(new AssistenteErro("mudou"), statusCode: StatusCodes.Status409Conflict),
-        _ => Results.Json(
-            new AssistenteErro(falha switch
-            {
-                FalhaDoProvedor.ChaveRecusada => "chave-recusada",
-                FalhaDoProvedor.SemCredito => "sem-credito",
-                FalhaDoProvedor.SemPermissao => "sem-permissao",
-                FalhaDoProvedor.MuitosPedidos => "muitos-pedidos",
-                FalhaDoProvedor.ModeloRecusado => "modelo-recusado",
-                _ => "provedor-fora",
-            }),
-            statusCode: StatusCodes.Status422UnprocessableEntity),
+        _ => Results.Json(new AssistenteErro(CodigoDaFalha.De(falha ?? FalhaDoProvedor.Indisponivel)), statusCode: StatusCodes.Status422UnprocessableEntity),
     };
 }

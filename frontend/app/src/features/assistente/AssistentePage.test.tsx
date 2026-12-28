@@ -51,12 +51,48 @@ const base = (dados: Configuracao = configuracao(), extra: Parameters<typeof stu
     permissoes: [...TODAS_AS_PERMISSOES, "organizacao:configurar", "ia:configurar-chave"],
   }),
   "GET /funcionalidades": json({ ligadas: [...TODAS_AS_FUNCIONALIDADES, "assistente"] }),
+  "GET /configuracoes": retencao("90"),
   "GET /assistente/configuracao": jsonDoContrato("get", "/assistente/configuracao", 200, dados),
   ...extra,
 });
+const retencao = (valor: string) =>
+  jsonDoContrato("get", "/configuracoes", 200, [
+    {
+      chave: "assistente.retencao-dias",
+      tipo: "Inteiro",
+      descricao: "",
+      camadas: ["organizacao", "unidade"],
+      exigeVigencia: false,
+      padrao: "90",
+      valor,
+      origem: "padrao",
+      travadaPelaOrganizacao: false,
+      valorDaOrganizacao: null,
+      valorDaUnidade: null,
+    },
+  ]);
 const vazio = () => new Response(null, { status: 204 });
 
 describe("assistente de IA", () => {
+  it("lets who sets the options of the house choose for how long the conversations are kept", async () => {
+    const usuario = userEvent.setup();
+    const chamadas = stubRede(base(configuracao(), { "PUT /configuracoes/assistente.retencao-dias": vazio() }));
+    await renderEm(TELA);
+
+    const prazo = await screen.findByRole("combobox", { name: "Guardar por" });
+    expect(prazo).toHaveValue("90");
+    await usuario.selectOptions(prazo, "30 dias");
+    await waitFor(() =>
+      expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({
+        camada: "organizacao",
+        valor: "30",
+        travado: false,
+        vigenteAPartirDe: null,
+        motivo: null,
+      }),
+    );
+  });
+
   it("tests the key first, then asks for the model and the notice, and only then saves", async () => {
     const usuario = userEvent.setup();
     const chamadas = stubRede(

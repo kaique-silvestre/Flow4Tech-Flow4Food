@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Flow4Tech.Assistente.Application;
@@ -77,13 +78,19 @@ internal sealed class OutroProvedor : IProvedorDeIa
     public Task<ModelosDoProvedor> ListarModelosAsync(string chave, CancellationToken cancellationToken) => Task.FromResult(new ModelosDoProvedor([new ModeloDeIa("outro-1", "Outro 1")]));
 
     public Task<FalhaDoProvedor?> ConferirAsync(string chave, string modelo, CancellationToken cancellationToken) => Task.FromResult<FalhaDoProvedor?>(null);
+
+    public async IAsyncEnumerable<ParteDoPasso> ConversarAsync(string chave, PassoPedido pedido, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+        yield return FimDoPasso.PorFalha(FalhaDoProvedor.Indisponivel);
+    }
 }
 
 /// <summary>
 /// F4-0372 through the real authenticated routes, on real PostgreSQL with the application credential (RLS on) and the simulated provider: register, test, replace and remove the key, the model, the notice, the unit
 /// with its own key or without AI, what the provider refuses, a server with no master key, denied and cross-organization. The key never comes back, and is in no log, audit record or error.
 /// </summary>
-public sealed class AssistenteEndpointsTests : IAsyncLifetime, IDisposable
+public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposable
 {
     private const string Chave = "chave-de-mentira-para-teste-AbCdEf-1234";
     private const string OutraChave = "chave-de-mentira-para-teste-GhIjKl-5678";
@@ -480,6 +487,12 @@ public sealed class AssistenteEndpointsTests : IAsyncLifetime, IDisposable
         await SalvarAsync(cliente, Chave),
         await cliente.DeleteAsync(new Uri("/assistente/chave?camada=organizacao", UriKind.Relative)),
         await cliente.PutAsync(new Uri("/assistente/unidade/sem-ia", UriKind.Relative), null),
+        await cliente.GetAsync(new Uri("/assistente/situacao", UriKind.Relative)),
+        await cliente.GetAsync(new Uri("/assistente/conversas", UriKind.Relative)),
+        await cliente.GetAsync(new Uri($"/assistente/conversas/{Guid.CreateVersion7():D}", UriKind.Relative)),
+        await cliente.DeleteAsync(new Uri($"/assistente/conversas/{Guid.CreateVersion7():D}", UriKind.Relative)),
+        await cliente.PostAsJsonAsync("/assistente/conversas", new { texto = "oi" }),
+        await cliente.PostAsJsonAsync($"/assistente/conversas/{Guid.CreateVersion7():D}/perguntas", new { texto = "oi" }),
     ];
 
     private sealed record ChaveBody(string Provedor, string Final, string Modelo, string ModeloNome, DateTimeOffset AceitoEm, bool AceitarDeNovo);

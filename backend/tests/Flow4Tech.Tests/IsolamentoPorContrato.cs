@@ -136,6 +136,7 @@ internal static class Recursos
         ["turno"] = "turno",
         ["camada"] = "camada-do-calendario",
         ["custo"] = "custo-do-evento",
+        ["conversa"] = "conversa-do-assistente",
     };
 
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
@@ -518,6 +519,7 @@ internal static class IsolamentoRegistro
         ("Age so sobre a conta (ou a impersonacao) da propria sessao: sem identificador de recurso, nada de B a tentar.", ["trocarSenha", "iniciarVinculoGoogle", "desvincularGoogle", "impersonacaoEncerrar", "gerarAssinaturaIcal", "revogarAssinaturaIcal"]),
         ("Grava a configuracao da organizacao da sessao (agenda ou comissao padrao): o corpo nao nomeia registro existente; o que grava e do chamador e o snapshot de B prova que nada de B muda.", ["salvarAgendaSemana", "salvarAgendaExcecoes", "estenderAgendaHoje", "alterarComissao"]),
         ("A chave de IA e a escolha da unidade sao da organizacao e da unidade ativas da sessao: a camada e uma constante e o corpo nao nomeia registro; o snapshot de B prova que nada de B muda. Prova: AssistenteEndpointsTests, Another_organization_neither_sees_nor_touches_the_key_and_a_copied_row_does_not_open.", ["testarChaveDoAssistente", "salvarChaveDoAssistente", "removerChaveDoAssistente", "deixarUnidadeSemIa"]),
+        ("Comeca uma conversa da propria pessoa: o corpo traz so o texto, nenhum registro existente. Prova: AssistenteEndpointsTests, A_conversation_is_only_of_who_wrote_it_in_that_unit.", ["iniciarConversaDoAssistente"]),
         ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "criarContaFinanceira", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarPraca", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
@@ -572,6 +574,7 @@ internal static class IsolamentoRegistro
         ["criarUnidade"] = (409, "a organizacao semeada ja usa 2 unidades e o limite padrao e 1: a criacao e recusada com 409 `limite-de-unidades`; a criacao feliz e a corrida do limite estao em OrganizacoesDoControlEndpointsTests"),
         ["testarChaveDoAssistente"] = (409, "o servidor do teste nao tem ASSISTENTE_MASTER_KEY: a rota responde 409 `indisponivel` antes de qualquer provedor; o teste feliz, com o provedor simulado, esta em AssistenteEndpointsTests"),
         ["salvarChaveDoAssistente"] = (409, "idem testarChaveDoAssistente: sem a chave mestra nada se guarda (409 `indisponivel`)"),
+        ["iniciarConversaDoAssistente"] = (409, "idem: sem chave de IA a pergunta e recusada (409 `sem-chave`) antes de gravar qualquer coisa"),
         ["abrirContagem"] = (409, "a semente abre uma contagem de estoque e as rotas de contagem a precisam aberta: abrir outra e recusado com 409 enquanto ela esta aberta"),
     };
 
@@ -651,6 +654,7 @@ internal static class IsolamentoRegistro
     /// honestly with its reason; one that gains a control fails the suite until it is removed from here.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> SemControle = Agrupar(
+        ("O servidor do teste nao tem ASSISTENTE_MASTER_KEY, entao nenhuma unidade tem IA: `pronto` e falso para todos. A prova positiva, com o provedor simulado, esta em AssistenteEndpointsTests (A_conversation_is_only_of_who_wrote_it_in_that_unit).", ["getSituacaoDoAssistente"]),
         ("A resposta vem da PLATAFORMA (regras de funcionalidade e comunicados, tabelas sem organizacao_id) filtrada pela organizacao da sessao, e a organizacao de B do teste nao tem regra nem comunicado proprio: nao ha dado de B para alcancar nem diferenca para medir. A prova positiva (a regra e o comunicado de B nao chegam a A, e o de A chega so a A) esta em FuncionalidadesEComunicadosEndpointsTests.", ["getFuncionalidades", "listComunicados"]),
         ("A resposta e o estado da assinatura da PROPRIA organizacao da sessao, lido da linha dela (a RLS mostra so a propria); nao ha identificador na rota nem registro de B para alcancar. A prova positiva (cada estado devolve o seu acesso) esta em OrganizacoesDoControlEndpointsTests (OrganizacoesDoControlEndpointsTests.cs).", ["getAssinaturaEstado"]),
         ("Na CRIACAO de um grupo o campo opcoes[].id nao referencia registro nenhum: o grupo e novo e nao tem opcoes existentes, entao o servico recusa qualquer id (GestaoDeOpcoes.Montar, existentes vazio: 400 para o id de B e para um id sorteado, iguais). B com o id da propria opcao tambem recebe 400: nao ha como B alcancar um registro por esse campo. A prova e a igualdade das respostas, a varredura de A (a tabela opcoes nao guarda id de B) e o snapshot de B; a alteracao (alterarGrupoDeOpcao) tem controle positivo.", [

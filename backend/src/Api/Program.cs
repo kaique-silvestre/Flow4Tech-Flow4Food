@@ -204,7 +204,17 @@ builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();
 builder.Services.AddComandas();
 builder.Services.AddCozinha();
 // AI assistant (F4-0372, ADR-043): ASSISTENTE_MASTER_KEY (base64, 32 bytes) protects the AI keys of the customers. Without it the host starts normally and the settings screen says the assistant is unavailable.
-builder.Services.AddAssistente(provider => provider.GetRequiredService<IConfiguration>()["ASSISTENTE_MASTER_KEY"]);
+// Expired conversations (F4-0373) are deleted every Flow4Tech:Assistente:LimpezaSegundos seconds (default 3600; 0 turns it off).
+builder.Services.AddAssistente(
+    provider => provider.GetRequiredService<IConfiguration>()["ASSISTENTE_MASTER_KEY"],
+    provider =>
+    {
+        var configuration = provider.GetRequiredService<IConfiguration>();
+        var seconds = configuration.GetValue("Flow4Tech:Assistente:LimpezaSegundos", 3600);
+        return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
+    });
+builder.Services.AddSingleton<IPermissaoDoAssistente, PermissaoDoOperador>();
+builder.Services.AddSingleton<ITelasDaPessoa, TelasDaPessoa>();
 // Kitchen papers nobody confirmed (F4-0331): the round runs every Flow4Tech:Cozinha:ImpressaoSegundos seconds (default 15; 0 turns it off).
 builder.Services.AddRodadaDeImpressao(provider =>
 {
@@ -476,6 +486,7 @@ app.MapFilaDePreparo();
 app.MapResumoDaCozinha();
 app.MapImpressaoDaCozinha();
 app.MapAssistente();
+app.MapConversasDoAssistente();
 app.MapAvisos();
 app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();

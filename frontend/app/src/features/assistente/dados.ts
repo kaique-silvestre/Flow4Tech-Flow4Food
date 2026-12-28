@@ -9,7 +9,7 @@ export type Modelo = components["schemas"]["ModeloDeIaDto"];
 /** Where a key is written: for every unit of the house, or only for the active one. */
 export type Camada = "organizacao" | "unidade";
 
-export const CHAVE_DA_CONFIGURACAO = ["assistente", "configuracao"] as const;
+const CHAVE_DA_CONFIGURACAO = ["assistente", "configuracao"] as const;
 
 /** What each refusal means for who is setting it up, and what to do next. `provedor`: the name of the company. */
 const MENSAGENS: Record<string, (provedor: string) => string> = {

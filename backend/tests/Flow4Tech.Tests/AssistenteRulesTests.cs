@@ -121,4 +121,46 @@ public sealed class AssistenteRulesTests
         Assert.False(cofre.Disponivel);
         Assert.Null(cofre.Abrir(Org, null, new byte[60]));
     }
+
+    // ---- the conversation (F4-0373) ----
+
+    [Property]
+    public bool A_question_is_kept_clean_and_never_longer_than_allowed(string? digitada) =>
+        RegrasDaConversa.Ler(digitada) is not { } texto
+        || (texto.Length is > 0 and <= RegrasDaConversa.TamanhoDaPergunta && texto == texto.Trim() && texto.All(c => c is '\n' or '\t' || !char.IsControl(c)) && RegrasDaConversa.Ler(texto) == texto);
+
+    [Property]
+    public bool The_title_is_one_short_line(NonEmptyString digitada, PositiveInt vezes)
+    {
+        ArgumentNullException.ThrowIfNull(digitada);
+        ArgumentNullException.ThrowIfNull(vezes);
+        if (RegrasDaConversa.Ler(string.Concat(Enumerable.Repeat(digitada.Get + "\ud83c\udf7a", vezes.Get))) is not { } texto)
+        {
+            return true;
+        }
+
+        var titulo = RegrasDaConversa.Titulo(texto);
+        return titulo.Length is > 0 and <= RegrasDaConversa.TamanhoDoTitulo && !titulo.Contains('\n', StringComparison.Ordinal) && !char.IsHighSurrogate(titulo[^1]) && (titulo.Length < 2 || !char.IsHighSurrogate(titulo[^2]) || char.IsLowSurrogate(titulo[^1]));
+    }
+
+    [Property]
+    public bool What_is_remembered_is_the_latest_part_that_fits_in_order(PositiveInt[] tamanhos)
+    {
+        ArgumentNullException.ThrowIfNull(tamanhos);
+        var trocas = tamanhos.Select((t, i) => new Troca(Guid.NewGuid(), "p" + i, new string('r', t.Get * 400 % 9000), [], EstadoDaTroca.Completa, null, DateTimeOffset.UnixEpoch)).ToList();
+        var lembradas = RegrasDaConversa.Lembrar(trocas);
+        var respondidas = trocas.Where(t => t.Resposta.Length > 0).ToList();
+        return lembradas.Count <= RegrasDaConversa.TrocasEnviadas
+            && lembradas.Sum(t => t.Pergunta.Length + t.Resposta.Length) <= RegrasDaConversa.TextoEnviado
+            && lembradas.SequenceEqual(respondidas.TakeLast(lembradas.Count))
+            && (respondidas.Count == 0 || lembradas.Count > 0);
+    }
+
+    [Property]
+    public bool Only_an_answer_left_behind_changes_state_when_read(EstadoDaTroca gravado, int segundos)
+    {
+        var agora = DateTimeOffset.UnixEpoch.AddYears(50);
+        var lido = RegrasDaConversa.Estado(gravado, agora.AddSeconds(-segundos), agora);
+        return lido == (gravado == EstadoDaTroca.Andamento && segundos > RegrasDaConversa.Abandonada.TotalSeconds ? EstadoDaTroca.Interrompida : gravado);
+    }
 }

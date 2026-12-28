@@ -44,8 +44,13 @@ export function nomeDoOperador(id: string | null, nomes: ReadonlyMap<string, str
   return nomes.get(id) ?? `Operador ${id.slice(0, 4)}`;
 }
 
-/** `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
-export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: string; pedido?: string; mes?: string } {
+/** `?aba=dre` opens that report. `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
+export function buscaDeRelatorios(bruto: Record<string, unknown>): {
+  dia?: string;
+  pedido?: string;
+  mes?: string;
+  aba?: "dre";
+} {
   const dia = bruto["dia"];
   const pedido = bruto["pedido"];
   const mes = bruto["mes"];
@@ -54,6 +59,7 @@ export function buscaDeRelatorios(bruto: Record<string, unknown>): { dia?: strin
   const idValido = {
     ...(typeof pedido === "string" && /^[0-9a-f-]{36}$/i.test(pedido) ? { pedido } : {}),
     ...mesValido,
+    ...(bruto["aba"] === "dre" ? { aba: "dre" as const } : {}),
   };
   if (typeof dia !== "string" || !/^2\d{3}-\d{2}-\d{2}$/.test(dia)) {
     return idValido;

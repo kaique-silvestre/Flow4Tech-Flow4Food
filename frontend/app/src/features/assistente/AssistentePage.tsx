@@ -16,15 +16,9 @@ import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AbasDeConfiguracoes, CONFIGURAR_CHAVE } from "./AbasDeConfiguracoes";
-import {
-  type Camada,
-  CHAVE_DA_CONFIGURACAO,
-  type ChaveDeIa,
-  type Configuracao,
-  chamar,
-  useConfiguracaoDoAssistente,
-} from "./dados";
+import { type Camada, type ChaveDeIa, type Configuracao, chamar, useConfiguracaoDoAssistente } from "./dados";
 import { JanelaDaChave } from "./JanelaDaChave";
+import { RetencaoDasConversas } from "./RetencaoDasConversas";
 
 /** What is open over the screen: the key window, with or without a new key, or the confirmation of taking the assistant away. */
 type Aberta =
@@ -90,7 +84,7 @@ function Configurado({ dados, unidade }: { dados: Configuracao; unidade: string 
   const fechar = (mudou: boolean) => {
     setAberta(null);
     if (mudou) {
-      void queryClient.invalidateQueries({ queryKey: CHAVE_DA_CONFIGURACAO });
+      void queryClient.invalidateQueries({ queryKey: ["assistente"] });
     }
   };
   const acoes = (camada: Camada, chave: ChaveDeIa) => (
@@ -186,6 +180,7 @@ function Configurado({ dados, unidade }: { dados: Configuracao; unidade: string 
           )}
         </SectionCard>
       </details>
+      <RetencaoDasConversas />
       {aberta?.tipo === "chave" ? (
         <JanelaDaChave
           dados={dados}

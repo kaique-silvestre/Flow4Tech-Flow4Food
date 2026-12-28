@@ -412,6 +412,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
         await SemearImpressoraAsync();
         await Ok(HttpMethod.Put, "/assistente/unidade/sem-ia", null);
+        // Written straight to the tables: with no AI key in this host no question is answered.
+        _ids["conversa-do-assistente"] = (await suporte.NewConversationAsync(tenant, marcador + "-Conversa")).ToString("D");
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
         if (credito.Count > 0)
