@@ -74,8 +74,9 @@ Registre na hora. Perda sem registro vira diferença na contagem.
 2. Toque em **Nova contagem**. Só existe uma por vez.
 3. Toque em **Contar**.
 4. Em cada insumo, digite **Quantidade**, confira a **Medida** e toque em **Salvar**.
-5. Acabou um insumo? Digite zero. Não pule.
-6. No fim, toque em **Enviar contagem**.
+5. Tem garrafa aberta? Ligue **Tem garrafa aberta?**, digite as **Fechadas** e escolha quanto tem na aberta (ou digite os ml). Confira o **Total** e toque em **Salvar**.
+6. Acabou um insumo? Digite zero. Não pule.
+7. No fim, toque em **Enviar contagem**.
 
 A tela não mostra o saldo do sistema, para você contar sem influência. O gerente aprova, e só então o saldo muda.
 

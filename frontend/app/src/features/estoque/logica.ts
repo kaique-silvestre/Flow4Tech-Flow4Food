@@ -49,6 +49,46 @@ export function lerQuantidade(texto: string): number | null {
   return /^\d+(\.\d{1,3})?$/.test(limpo) && valor > 0 ? valor : null;
 }
 
+/** How full the open bottle is, in quarters (the server's rule: 1 to 4). */
+export const NIVEIS_DA_ABERTA: readonly (readonly [string, string])[] = [
+  ["4", "Cheia"],
+  ["3", "3/4"],
+  ["2", "Metade"],
+  ["1", "1/4"],
+];
+
+export interface ContagemComAberta {
+  quantidade: number;
+  aberta: { quartos: number } | { ml: number };
+  totalMl: number;
+}
+
+/** Closed bottles plus the open one, for the person to check before saving; null while something is missing or wrong. No closed bottle may be left blank. The server does the count that is stored. */
+export function contarComAberta(
+  mlPorGarrafa: number,
+  fechadas: string,
+  nivel: string,
+  ml: string,
+): ContagemComAberta | null {
+  const texto = fechadas.trim();
+  if (!/^\d{0,7}$/.test(texto) || Number(texto) > 1_000_000) {
+    return null;
+  }
+
+  const quantidade = Number(texto);
+  const noNivel = nivel !== "ml";
+  const naAberta = noNivel ? (mlPorGarrafa * Number(nivel)) / 4 : lerQuantidade(ml);
+  if (naAberta === null || naAberta > mlPorGarrafa) {
+    return null;
+  }
+
+  return {
+    quantidade,
+    aberta: noNivel ? { quartos: Number(nivel) } : { ml: naAberta },
+    totalMl: Number((quantidade * mlPorGarrafa + naAberta).toFixed(5)),
+  };
+}
+
 const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function naSituacao(insumo: Insumo, situacao: Situacao): boolean {

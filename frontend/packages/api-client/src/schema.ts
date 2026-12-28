@@ -7670,6 +7670,7 @@ export interface components {
             /** Format: double */
             quantidade: number | string;
             medida?: null | string;
+            aberta?: null | components["schemas"]["GarrafaAbertaRequest"];
         };
         ContextoDaSessaoResponse: {
             organizacao: string;
@@ -8840,6 +8841,12 @@ export interface components {
         GarconsDoDashboard: {
             doDia: components["schemas"]["GarcomDoDashboard"][];
             topDoMes: components["schemas"]["GarcomDoDashboard"][];
+        };
+        GarrafaAbertaRequest: {
+            /** Format: int32 */
+            quartos?: null | number | string;
+            /** Format: double */
+            ml?: null | number | string;
         };
         GrupoDeDespesaDoDre: {
             grupo: string;

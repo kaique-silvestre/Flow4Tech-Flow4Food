@@ -8,15 +8,21 @@ public sealed record InsumoDoCatalogo(Guid Id, string Nome, string UnidadeBase, 
 {
     public string? CodigoDeBarras { get; init; }
 
+    /// <summary>Closed bottles of <paramref name="embalagem"/> plus the open one, in the base unit; null when the item has no such package or the numbers are not acceptable.</summary>
+    public decimal? NaBase(decimal fechadas, string? embalagem, GarrafaAberta aberta) =>
+        Embalagem(embalagem) is { } ml && ContagemDeGarrafas.Total(UnidadeBase, ml, fechadas, aberta) is { } total && total <= LivroDeEstoque.MaximoPorMovimento ? total : null;
+
     /// <summary>
     /// <paramref name="quantidade"/> of <paramref name="medida"/> (blank = base unit; kg, L or the name of one of the packages) in the base unit; null when the number or the measure is not acceptable.
     /// </summary>
     public decimal? NaBase(decimal quantidade, string? medida)
     {
-        var fator = Conversoes.Fator(UnidadeBase, medida)
-            ?? Embalagens.Where(e => string.Equals(e.Nome, medida?.Trim(), StringComparison.OrdinalIgnoreCase)).Select(e => (decimal?)e.Quantidade).FirstOrDefault();
+        var fator = Conversoes.Fator(UnidadeBase, medida) ?? Embalagem(medida);
         return Conversoes.Valida(quantidade) && fator is { } f && Conversoes.ParaBase(quantidade, f) is var naBase && naBase <= LivroDeEstoque.MaximoPorMovimento ? naBase : null;
     }
+
+    private decimal? Embalagem(string? nome) =>
+        Embalagens.Where(e => string.Equals(e.Nome, nome?.Trim(), StringComparison.OrdinalIgnoreCase)).Select(e => (decimal?)e.Quantidade).FirstOrDefault();
 }
 
 /// <summary>The public reading of the stock items for other modules. Joins the caller's unit of work; checks no permission.</summary>
