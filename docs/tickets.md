@@ -385,7 +385,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0358 | Simulador de preço | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0358-simulador-de-preco.md` | - | - | pendente |
 | F4-0359 | Aplicar os preços simulados | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0359-aplicar-precos.md` | - | - | pendente |
 | F4-0360 | Contar garrafas fechadas e a aberta | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0360-contagem-de-garrafa-aberta.md` | `claude/project-thread-9kyg8v` | - | done |
-| F4-0361 | Cachê, custos e couvert no evento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0361-financeiro-do-evento.md` | - | - | pendente |
+| F4-0361 | Cachê, custos e couvert no evento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0361-financeiro-do-evento.md` | `claude/project-thread-hscgy6` | - | done |
 | F4-0362 | Gerar a conta a pagar do cachê | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0362-conta-a-pagar-do-evento.md` | - | - | pendente |
 | F4-0363 | Resultado do evento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0363-resultado-do-evento.md` | - | - | pendente |
 | F4-0364 | Comparar eventos e saber quanto precisa vender | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0364-comparar-eventos.md` | - | - | pendente |

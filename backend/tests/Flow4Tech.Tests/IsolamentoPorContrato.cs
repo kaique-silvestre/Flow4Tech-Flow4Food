@@ -135,6 +135,7 @@ internal static class Recursos
         ["contagemFinal"] = "contagem",
         ["turno"] = "turno",
         ["camada"] = "camada-do-calendario",
+        ["custo"] = "custo-do-evento",
     };
 
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
@@ -612,6 +613,9 @@ internal static class IsolamentoRegistro
         ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
         ["confirmarTrabalhoDeImpressao"] = new Dictionary<string, string> { ["trabalho-de-impressao"] = "trabalho-retirado" },
         ["definirAvisoNoCalendario"] = new Dictionary<string, string> { ["tipo-de-importacao"] = "tipo-de-aviso" },
+        ["getFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["salvarFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["removerFinanceiroDaData"] = new Dictionary<string, string> { ["calendario"] = "evento-com-data-propria" },
         ["excluirPerfil"] = new Dictionary<string, string> { ["perfil"] = "perfil-livre" },
         ["getDivisaoDaComanda"] = new Dictionary<string, string> { ["comanda"] = "comanda-dividida" },
         ["definirAreaDaMesa"] = new Dictionary<string, string> { ["mesa"] = "mesa-da-area", ["area"] = "area-da-mesa" },

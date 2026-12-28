@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0880..0889
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Rotas separadas: a leitura comum do evento, a agenda iCal e os lembretes nunca levam esses valores
-- [ ] Mudar uma ocorrência não muda a série; mudar a série não apaga o que foi mudado numa data
-- [ ] Só evento com início, fim e unidade; a tela explica o que falta
-- [ ] `evento:editar-financeiro` e `evento:ver-resultado`; permitido, negado, outra organização; axe limpo
+- [x] Rotas separadas: a leitura comum do evento, a agenda iCal e os lembretes nunca levam esses valores
+- [x] Mudar uma ocorrência não muda a série; mudar a série não apaga o que foi mudado numa data
+- [x] Só evento com início, fim e unidade; a tela explica o que falta
+- [x] `evento:editar-financeiro` e `evento:ver-resultado`; permitido, negado, outra organização; axe limpo
