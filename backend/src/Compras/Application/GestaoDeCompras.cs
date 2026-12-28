@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Flow4Tech.Compras.Domain;
 using Flow4Tech.Estoque.Application;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
@@ -142,6 +143,9 @@ public interface ICompraStore
 
     /// <summary>The measure each item was last bought in at one unit (null: the base unit), cancelled and reversed purchases left out. An item never bought is not there.</summary>
     Task<IReadOnlyDictionary<Guid, string?>> UltimasMedidasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
+
+    /// <summary>What each purchase of the unit paid for each item that came in (reversed purchases left out), one row per purchase and item, in no order; narrowed by item, by supplier and to those received since <paramref name="desde"/>.</summary>
+    Task<IReadOnlyList<PrecoDaCompra>> PrecosPorCompraAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, DateTimeOffset? desde, CancellationToken cancellationToken);
 }
 
 /// <summary>A scheduled delivery as other modules read it (no prices): the purchase, who delivers and when it is expected.</summary>

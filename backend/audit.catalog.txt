@@ -208,6 +208,8 @@ ia:aviso-aceitar
 ia:chave-cadastrar
 ia:chave-remover
 ia:chave-trocar
+ia:conversa-apagar
+ia:ferramenta-usar
 ia:modelo-trocar
 ia:unidade-desligar
 ia:unidade-ligar

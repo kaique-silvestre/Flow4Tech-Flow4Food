@@ -59,6 +59,8 @@ public static class TiposDeAviso
 
     public const string ImpressaoFalhou = "cozinha-impressao-falhou";
 
+    public const string PrecoDeCompraSubiu = "compra.preco-subiu";
+
     public const string OrcamentoPertoDoLimite = "orcamento.perto-do-limite";
 
     public const string OrcamentoEstourado = "orcamento.estourado";
@@ -84,6 +86,7 @@ public static class TiposDeAviso
         new(PedidoPronto, "salao", GravidadeDoAviso.Info, "comanda:ver", false, null, SoInforma: true),
         new(ItemRecusado, "salao", GravidadeDoAviso.Atencao, "comanda:ver", false, null),
         new(ImpressaoFalhou, "cozinha", GravidadeDoAviso.Atencao, "impressora:gerenciar", false, "Uma impressora da cozinha parou de confirmar os pedidos"),
+        new(PrecoDeCompraSubiu, "compras", GravidadeDoAviso.Atencao, "compra:ver-precos", false, null, SoInforma: true),
         new(OrcamentoPertoDoLimite, "financeiro", GravidadeDoAviso.Atencao, "orcamento:ver", false, null, SoInforma: true),
         new(OrcamentoEstourado, "financeiro", GravidadeDoAviso.Critico, "orcamento:ver", false, null, SoInforma: true),
         new(ProdutoAbaixoDaMargem, "cardapio", GravidadeDoAviso.Atencao, "margem:ver", false, null),

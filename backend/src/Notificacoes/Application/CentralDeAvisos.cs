@@ -60,6 +60,8 @@ public static class TiposDoAviso
 
     public const string ImpressaoFalhou = TiposDeAviso.ImpressaoFalhou;
 
+    public const string PrecoDeCompraSubiu = TiposDeAviso.PrecoDeCompraSubiu;
+
     public const string OrcamentoPertoDoLimite = TiposDeAviso.OrcamentoPertoDoLimite;
 
     public const string OrcamentoEstourado = TiposDeAviso.OrcamentoEstourado;

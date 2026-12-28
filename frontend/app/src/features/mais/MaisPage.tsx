@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "@flow4tech/design-system";
 import { Link } from "@tanstack/react-router";
+import { useAssistente } from "../assistente/visivel";
 import { usePedidosNaCozinha } from "../cozinha/resumo";
 import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
@@ -33,6 +34,7 @@ export function MaisPage() {
   const permissoes = usePermissoes();
   const funcionalidades = useFuncionalidades();
   const sair = useSair();
+  const assistente = useAssistente().visto !== null;
   const telas = Object.values(telasDoMais).filter(
     (tela) =>
       podeAbrir(tela, permissoes.pode, funcionalidades.ligadaComCerteza) &&
@@ -53,6 +55,16 @@ export function MaisPage() {
             </Link>
           </li>
         ))}
+        {assistente ? (
+          <li>
+            <Link to="/salao/assistente" className="mais-linha">
+              <Conteudo icone="chat" rotulo="Assistente" />
+              <span className="mais-seta">
+                <Icon name="chevron" size={18} />
+              </span>
+            </Link>
+          </li>
+        ) : null}
         <li>
           <button type="button" className="mais-linha" onClick={sair}>
             <Conteudo icone="logout" rotulo="Sair" />

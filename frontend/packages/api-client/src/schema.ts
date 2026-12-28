@@ -2612,6 +2612,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/precos/aumentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAumentosDePrecoDeCompra"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/precos/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rankingDeFornecedoresDoInsumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/equipe/colaboradores": {
         parameters: {
             query?: never;
@@ -4350,6 +4382,70 @@ export interface paths {
         get?: never;
         put: operations["deixarUnidadeSemIa"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/situacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSituacaoDoAssistente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/conversas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listConversasDoAssistente"];
+        put?: never;
+        post: operations["iniciarConversaDoAssistente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/conversas/{conversaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConversaDoAssistente"];
+        put?: never;
+        post?: never;
+        delete: operations["apagarConversaDoAssistente"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/conversas/{conversaId}/perguntas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["continuarConversaDoAssistente"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6911,6 +7007,30 @@ export interface components {
             nome?: null | string;
             ativa?: null | boolean;
         };
+        AumentoDePrecoDto: {
+            /** Format: uuid */
+            insumoId: string;
+            insumo: string;
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            /** Format: int64 */
+            mediaCentavos: number | string;
+            /** Format: int64 */
+            ultimoCentavos: number | string;
+            por: string;
+            /** Format: double */
+            variacaoPercentual: number | string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: date-time */
+            quando: string;
+        };
+        AumentosDePrecoDto: {
+            /** Format: int32 */
+            limitePercentual: number | string;
+            itens: components["schemas"]["AumentoDePrecoDto"][];
+        };
         AvisoConfiguradoDto: {
             tipo: string;
             area: string;
@@ -8172,6 +8292,19 @@ export interface components {
             senhaAtual: null | string;
             novaSenha: null | string;
         };
+        ConversaCompletaDoAssistenteDto: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            trocas: components["schemas"]["TrocaDoAssistenteDto"][];
+        };
+        ConversaDoAssistenteDto: {
+            /** Format: uuid */
+            id: string;
+            titulo: string;
+            /** Format: date-time */
+            usadaEm: string;
+        };
         ConviteRequest: {
             email: null | string;
             nome: null | string;
@@ -9185,6 +9318,23 @@ export interface components {
             insumoIds: string[];
             rotina: components["schemas"]["RotinaDoFornecedorDto"];
             proximoPedido: null | components["schemas"]["ProximoPedidoDto"];
+        };
+        FornecedorNoRankingDto: {
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            /** Format: int64 */
+            ultimoCentavos: number | string;
+            /** Format: int64 */
+            menorCentavos: number | string;
+            por: string;
+            /** Format: double */
+            variacaoPercentual: null | number | string;
+            /** Format: int32 */
+            compras: number | string;
+            /** Format: date-time */
+            quando: string;
+            melhorPreco: boolean;
         };
         FornecedorPreferidoDto: {
             origem: string;
@@ -11001,6 +11151,9 @@ export interface components {
             perfis: components["schemas"]["PerfilDto"][];
             overrides: components["schemas"]["RegraDto"][];
         };
+        PerguntaAoAssistenteRequest: {
+            texto: null | string;
+        };
         PeriodoDoDreDto: {
             /** Format: date */
             de: string;
@@ -12152,11 +12305,18 @@ export interface components {
             /** Format: int32 */
             dias: null | number | string;
         };
+        SituacaoDoAssistenteDto: {
+            pronto: boolean;
+        };
         SolicitarRecuperacaoRequest: {
             email: null | string;
         };
         SubstituirRegrasRequest: {
             regras: null | components["schemas"]["RegraDto"][];
+        };
+        TelaDoAssistenteDto: {
+            nome: string;
+            caminho: string;
         };
         TemposDaCozinha: {
             /** Format: date */
@@ -12276,6 +12436,15 @@ export interface components {
             /** Format: int32 */
             destinoVersao: number | string;
             itemIds: string[];
+        };
+        TrocaDoAssistenteDto: {
+            /** Format: uuid */
+            id: string;
+            pergunta: string;
+            resposta: string;
+            telas: components["schemas"]["TelaDoAssistenteDto"][];
+            estado: string;
+            falha: null | string;
         };
         TrocarGarcomRequest: {
             /** Format: int32 */
@@ -22578,6 +22747,83 @@ export interface operations {
             };
         };
     };
+    listAumentosDePrecoDeCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AumentosDePrecoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rankingDeFornecedoresDoInsumo: {
+        parameters: {
+            query: {
+                insumoId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorNoRankingDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listColaboradores: {
         parameters: {
             query?: never;
@@ -29472,6 +29718,279 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getSituacaoDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listConversasDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversaDoAssistenteDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    iniciarConversaDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerguntaAoAssistenteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+        };
+    };
+    getConversaDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversaCompletaDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apagarConversaDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    continuarConversaDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerguntaAoAssistenteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
             };
         };
     };

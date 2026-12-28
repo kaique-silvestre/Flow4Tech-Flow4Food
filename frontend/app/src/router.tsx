@@ -149,6 +149,16 @@ const maisRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/mais/MaisPage"), "MaisPage"),
 });
 
+/** The chat with the assistant, whole screen on the phone. Not /assistente: that first segment belongs to the API. */
+const conversaRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/salao/assistente",
+  staticData: { titulo: "Assistente", telaCheiaNoCelular: true, semPainel: true },
+  validateSearch: ({ conversa }: Record<string, unknown>): { conversa?: string } =>
+    typeof conversa === "string" && /^[0-9a-f-]{36}$/i.test(conversa) ? { conversa } : {},
+  component: lazyRouteComponent(() => import("./features/assistente/ConversaPage"), "ConversaPage"),
+});
+
 /** The old address of the central de comandas, now part of /salao: saved links keep their filters and view. */
 const centralRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -306,6 +316,7 @@ const comprasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/compras",
   staticData: { titulo: "Compras", grupo: "Gestão" },
+  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "precos" } => (aba === "precos" ? { aba } : {}),
   component: lazyRouteComponent(() => import("./features/compras/ComprasPage"), "ComprasPage"),
 });
 
@@ -479,6 +490,7 @@ const routeTree = rootRoute.addChildren([
     importarFichasRoute,
     pessoasRoute,
     maisRoute,
+    conversaRoute,
     centralRoute,
     agendaRoute,
     assistenteRoute,
@@ -552,5 +564,7 @@ declare module "@tanstack/react-router" {
     grupo?: string;
     pai?: { titulo: string; to: string };
     telaCheiaNoCelular?: boolean;
+    /** Whole screen on the phone, but an ordinary screen (no panel beside a list) on the other bands. */
+    semPainel?: boolean;
   }
 }

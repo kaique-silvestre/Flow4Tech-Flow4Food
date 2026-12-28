@@ -10,3 +10,14 @@ Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
 - **Área `assistente`** nasce desligada na Control Tower. No app, mostre algo dela só com `ligadaComCerteza("assistente")`, para não piscar enquanto a resposta não chega.
 - **Testes**: `AssistenteEndpointsTests` troca o `HttpMessageHandler` por `ProvedorSimulado`; nenhum teste chama provedor real. Na suíte de isolamento não há `ASSISTENTE_MASTER_KEY`, então testar e salvar respondem 409.
 - **Tela**: `/gestao/agenda/assistente`, aba de Configurações (`AbasDeConfiguracoes`), sem item próprio no menu; a busca acha por "Horário de funcionamento" e "Assistente".
+
+## Conversa (F4-0373, migração 1000)
+- **De quem é**: da pessoa, na unidade. `ConversasDoAssistente` lê e apaga só com `DonoDaConversa` da sessão; a de outra pessoa responde 404 como uma que não existe, também para o dono. Permissão `ia:usar` e `DenyDuringImpersonation` em todas as rotas (`Api/ConversasDoAssistenteEndpoints.cs`).
+- **Uma linha por pergunta e resposta** (`assistente_trocas`), gravada antes de chamar o provedor. Fechar a conexão é parar (`interrompida`); erro do provedor é `falhou` com o código; uma troca `andamento` com mais de 5 minutos é lida como interrompida.
+- **SSE**: `inicio`, `texto`, `tela`, `fim`; comentário como batimento. No app, `features/assistente/conversas.ts` lê com `lerEventos`.
+- **Ferramenta nova**: implemente `IFerramentaDoAssistente` com a permissão exigida. Ela nunca recebe organização, unidade nem pessoa como parâmetro; o `ExecutorDeFerramentas` decide a permissão e audita só o nome e o resultado (`ia:ferramenta-usar`), nunca o texto.
+- **Telas que ele oferece**: `features/assistente/telas.ts` é a fonte única (fora do pacote do app). O servidor usa a cópia `conhecimento.gerado.json`, com as telas e os guias de `docs/guias`. Mudou tela ou guia? `ATUALIZAR_CONHECIMENTO=1 pnpm --filter @flow4tech/app test conhecimento`; cópia atrasada reprova no CI.
+- **Texto do modelo e texto cadastrado são dados**: a tela mostra tudo como texto puro (nada de HTML, imagem, Markdown ou link), e só `abrir_tela` cria botão, com endereço do registro.
+- **Prazo**: `assistente.retencao-dias` (padrão 90), escolhido na tela da chave; `RodadaDasConversas` apaga as vencidas a cada `Flow4Tech:Assistente:LimpezaSegundos` (3600; 0 desliga).
+- **Recusa do modelo** vira `recusou`: não há troca automática para outro modelo, porque a casa escolheu e paga aquele.
+- **App**: `useAssistente` (`visivel.ts`) diz quem vê a conversa, o convite ou nada. Painel lateral em `shell/Assistente.tsx`; no celular, `/salao/assistente`, pela linha em Mais, sem botão flutuante.

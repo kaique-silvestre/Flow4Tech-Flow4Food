@@ -16,6 +16,7 @@ import { useContextoDaSessao } from "./features/sessao/contexto";
 import { useFuncionalidades } from "./features/sessao/funcionalidades";
 import { usePermissoes } from "./features/sessao/permissoes";
 import { useSessao } from "./features/sessao/sessao";
+import { Assistente } from "./shell/Assistente";
 import { AvisoDeAssinatura, TelaDaAssinatura } from "./shell/AvisoDeAssinatura";
 import { AvisoDeComunicado } from "./shell/AvisoDeComunicado";
 import { abasVisiveis, salaoTabs, type TabItem } from "./shell/abas";
@@ -129,7 +130,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const comandaAberta = rota?.telaCheiaNoCelular === true;
   const telaCheia = celular && comandaAberta;
   // Tablet and computer: the open comanda is a panel beside the list, and the frame gives it the height of the window.
-  const comPainel = !celular && comandaAberta;
+  const comPainel = !celular && comandaAberta && !rota.semPainel;
   const { alvo, definirNo, definirResto, ocupado } = useAlvoDoTitulo();
   const variasUnidades = (useUnidades().data?.length ?? 0) > 1;
   const [trocando, setTrocando] = useState(false);
@@ -185,6 +186,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
                     {caixa}
                   </p>
                   {permissoes.pode("notificacao:ver-proprios") ? <Sino /> : null}
+                  <Assistente key={unidade} />
                   <BotaoDeTema />
                   <Usuario nome={contexto?.usuario} />
                 </header>
@@ -219,7 +221,7 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
               </header>
             ) : null}
             {/* The whole-screen comanda has no header: this is the one `h1` of the page, whatever the screen is showing (the comanda, loading, a failure). */}
-            {telaCheia ? <h1 className="f4-visually-hidden">Comanda</h1> : null}
+            {telaCheia ? <h1 className="f4-visually-hidden">{rota.semPainel ? titulo : "Comanda"}</h1> : null}
             <CozinhaAoVivo key={`cozinha-${unidade}`} />
             <BarraDeFila />
             <AvisoDeAssinatura estado={assinatura} />
