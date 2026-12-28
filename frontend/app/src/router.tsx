@@ -316,7 +316,8 @@ const comprasRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/gestao/compras",
   staticData: { titulo: "Compras", grupo: "Gestão" },
-  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "precos" } => (aba === "precos" ? { aba } : {}),
+  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "a-pedir" | "precos" } =>
+    aba === "a-pedir" || aba === "precos" ? { aba } : {},
   component: lazyRouteComponent(() => import("./features/compras/ComprasPage"), "ComprasPage"),
 });
 

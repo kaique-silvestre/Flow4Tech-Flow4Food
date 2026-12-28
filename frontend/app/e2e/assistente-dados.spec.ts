@@ -123,7 +123,7 @@ for (const [aparelho, viewport] of [
       await conferir("resposta");
 
       await page.goto("/gestao/agenda/assistente");
-      const contas = page.getByRole("switch", { name: "Contas e resultado (DRE)" });
+      const contas = page.getByRole("switch", { name: "Contas, DRE e resultado de eventos" });
       await expect(contas).toBeChecked();
       await contas.click();
       await expect(contas).not.toBeChecked();

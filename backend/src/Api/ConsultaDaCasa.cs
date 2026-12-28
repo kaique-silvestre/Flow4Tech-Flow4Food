@@ -51,6 +51,9 @@ internal abstract class ConsultaDaCasa(PecasDaConsulta pecas) : IFerramentaDoAss
 
     public abstract CategoriaDeDados Categoria { get; }
 
+    /// <summary>The ones among <see cref="Permissoes"/> that no route declares because the service behind it decides them.</summary>
+    public virtual IReadOnlyList<string> PermissoesDoServico => [];
+
     /// <summary>The GET routes that show the same data.</summary>
     public abstract IReadOnlyList<string> Rotas { get; }
 

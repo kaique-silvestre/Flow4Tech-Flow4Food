@@ -11,7 +11,8 @@ const NOMES: Record<string, string> = {
   cozinha: "Cozinha",
   estoque: "Estoque e compras",
   caixa: "Caixa",
-  financeiro: "Contas e resultado (DRE)",
+  financeiro: "Contas, DRE e resultado de eventos",
+  cardapio: "Preço, custo e lucro dos produtos",
 };
 
 /** Which subjects of the house the AI may look at. Each switch is saved at once and holds for every unit. */

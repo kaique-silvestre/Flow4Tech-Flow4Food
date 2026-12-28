@@ -168,7 +168,7 @@ public sealed partial class InsumosEndpointsTests
 
         await R11SemRespostaAsync(client, HttpMethod.Put, R11Financeiro(show), token, new { tipo = "Pagode", produtoId = couvert, custos = new[] { new { descricao = "Cachê", previstoCentavos = R11Cache } } });
         var cache = Assert.Single((await LerAsync<R11Dinheiro>(client, R11Financeiro(show, data: R11PrimeiroShow), token)).Custos).Id;
-        await R11SemRespostaAsync(client, HttpMethod.Put, "/assistente/chave", token, new { camada = "organizacao", provedor = "anthropic", chave = "chave-de-mentira-para-teste-AbCdEf-1234", modelo = ProvedorSimulado.Haiku, avisoVersao = 1 });
+        await R11SemRespostaAsync(client, HttpMethod.Put, "/assistente/chave", token, new { camada = "organizacao", provedor = "anthropic", chave = "chave-de-mentira-para-teste-AbCdEf-1234", modelo = ProvedorSimulado.Haiku, avisoVersao = Flow4Tech.Assistente.Domain.AvisoDeEnvio.Versao });
 
         var caderno = new R11Caderno();
         for (var semana = 0; semana < R11Pedidos.Length; semana++)
