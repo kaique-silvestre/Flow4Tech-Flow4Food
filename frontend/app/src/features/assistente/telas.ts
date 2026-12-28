@@ -34,6 +34,13 @@ const DENTRO: readonly Tela[] = [
     tambem: "resultado do mês, lucro ou prejuízo da casa",
   },
   {
+    nome: "Ranking de eventos",
+    caminho: "/gestao/relatorios?aba=eventos",
+    aberturas: [{ permissao: "evento:ver-resultado", area: "resultado-de-evento" }],
+    area: "relatorios",
+    tambem: "qual atração ou tipo de evento dá mais resultado",
+  },
+  {
     nome: "Contas a receber",
     caminho: "/gestao/financeiro?aba=receber",
     aberturas: [{ permissao: "conta-receber:ver" }],

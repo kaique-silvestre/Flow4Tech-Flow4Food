@@ -20,6 +20,9 @@ public sealed record EventoParaResultado(
 /// <summary><paramref name="Motivo"/>: why the event cannot carry money (<see cref="ResultadoDoFinanceiro.NaoAceita"/>).</summary>
 public sealed record RespostaDoEventoParaResultado(ResultadoDoFinanceiro Resultado, string? Motivo = null, EventoParaResultado? Evento = null);
 
+/// <summary>One event of a period with a money side. <paramref name="NaMesmaHora"/>: it shares some moment with another event the caller may see.</summary>
+public sealed record EventoDoPeriodo(Guid ItemId, string Titulo, string? Tipo, string? Atracao, HorarioDoEvento Horario, IReadOnlyList<CustoParaResultado> Custos, Guid? CouvertProdutoId, bool NaMesmaHora);
+
 /// <summary>The contract the reports read the events by (F4-0363): never the items themselves, and always through the same visibility and refusals as the money side of the event.</summary>
 public sealed class EventosParaResultado(IUnitOfWork unitOfWork, GestaoDoCalendario calendario, GestaoDoFinanceiroDoEvento financeiro, ICalendarioStore store, IFinanceiroDoEventoStore valores, AgendaDaUnidade agenda, IClock clock)
 {
@@ -59,9 +62,72 @@ public sealed class EventosParaResultado(IUnitOfWork unitOfWork, GestaoDoCalenda
                     new EventoParaResultado(
                         horario,
                         await agenda.FusoAsync(org, unidade, clock.UtcNow, ct),
-                        [.. (vigente?.Custos ?? []).Select(c => new CustoParaResultado(c.Descricao, c.PrevistoCentavos, c.RealCentavos))],
+                        Custos(vigente),
                         vigente?.CouvertProdutoId,
                         [.. naMesmaHora]));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The events of the active unit the caller may see that start in [<paramref name="de"/>, <paramref name="ate"/>] and have a money side filled in (F4-0364): a meeting on the calendar is not one of them.</summary>
+    public Task<(TimeZoneInfo Fuso, IReadOnlyList<EventoDoPeriodo> Eventos)> ListarAsync(IRequestContext request, DateOnly de, DateOnly ate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var (org, unidade) = (request.Organization.OrganizationId, request.Organization.UnitId);
+        return unitOfWork.ExecuteAsync<(TimeZoneInfo, IReadOnlyList<EventoDoPeriodo>)>(
+            request,
+            async ct =>
+            {
+                // One day more on each side: an event across midnight shares hours with the ones of the next day.
+                var (antes, depois) = (Dias(de, -1), Dias(ate, 1));
+                var itens = await calendario.SoVisiveisAsync(request, await store.ListarAsync(org, antes, depois, unidade, null, ct), ct);
+                var todos = Horarios(itens, unidade, antes, depois).ToList();
+                var gravados = (await valores.ListarDosItensAsync(org, [.. todos.Select(o => o.ItemId).Distinct()], ct)).ToLookup(f => f.ItemId);
+                var recorrentes = itens.Where(i => i.Item.Recorrencia is not null).Select(i => i.Item.Id).ToHashSet();
+                return (
+                    await agenda.FusoAsync(org, unidade, clock.UtcNow, ct),
+                    [
+                        .. from o in todos
+                           where o.Horario.Dia >= de && o.Horario.Dia <= ate
+                           let vigente = RegrasDoFinanceiroDoEvento.Efetivo([.. gravados[o.ItemId]], recorrentes.Contains(o.ItemId) ? o.DataOriginal : null)
+                           where vigente is not null
+                           select new EventoDoPeriodo(
+                               o.ItemId,
+                               o.Titulo,
+                               vigente.Tipo,
+                               vigente.Atracao,
+                               o.Horario,
+                               Custos(vigente),
+                               vigente.CouvertProdutoId,
+                               todos.Any(x => (x.ItemId != o.ItemId || x.DataOriginal != o.DataOriginal) && RegrasDoCalendario.NaMesmaHora(Tupla(x.Horario), Tupla(o.Horario)))),
+                    ]);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Which of these hours had no event of the house (F4-0364): of the unit or of the whole organization, with hours that touch them or for the whole day (a holiday is not an ordinary day). Personal items do not
+    /// count, so the answer is the same whoever asks.
+    /// </summary>
+    public Task<IReadOnlyList<HorarioDoEvento>> SemEventoAsync(OrganizationContext unidade, IReadOnlyCollection<HorarioDoEvento> horarios, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(unidade);
+        ArgumentNullException.ThrowIfNull(horarios);
+        if (horarios.Count == 0)
+        {
+            return Task.FromResult<IReadOnlyList<HorarioDoEvento>>([]);
+        }
+
+        var (de, ate) = (Dias(horarios.Min(h => h.Dia), -1), Dias(horarios.Max(h => h.Dia), 1));
+        return unitOfWork.ExecuteAsync<IReadOnlyList<HorarioDoEvento>>(
+            unidade,
+            async ct =>
+            {
+                var ocorrencias = (await store.ListarAsync(unidade.OrganizationId, de, ate, unidade.UnitId, null, ct))
+                    .Where(i => i.Item.Tipo == RegrasDoCalendario.Evento && i.Item.Visibilidade != RegrasDoCalendario.VisibilidadePessoal)
+                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, de, ate, de, TimeOnly.MinValue))
+                    .ToList();
+                return [.. horarios.Where(h => !ocorrencias.Any(o => RegrasDoCalendario.Ocupa(o, Tupla(h))))];
             },
             cancellationToken);
     }
@@ -84,6 +150,11 @@ public sealed class EventosParaResultado(IUnitOfWork unitOfWork, GestaoDoCalenda
         from o in RegrasDoCalendario.Materializar(i.Item, i.Excecoes, de, ate, de, TimeOnly.MinValue)
         where !o.DiaInteiro && o.HoraInicio is not null && o.HoraFim is not null
         select (o.ItemId, o.DataOriginal, o.Titulo, new HorarioDoEvento(o.Data, o.HoraInicio!.Value, o.HoraFim!.Value));
+
+    private static List<CustoParaResultado> Custos(FinanceiroDoEvento? f) => [.. (f?.Custos ?? []).Select(c => new CustoParaResultado(c.Descricao, c.PrevistoCentavos, c.RealCentavos))];
+
+    /// <summary>Never past the ends of the calendar, whatever the dates of the request.</summary>
+    private static DateOnly Dias(DateOnly dia, int dias) => DateOnly.FromDayNumber(Math.Clamp(dia.DayNumber + dias, DateOnly.MinValue.DayNumber, DateOnly.MaxValue.DayNumber));
 
     private static (DateOnly Data, TimeOnly Inicio, TimeOnly Fim) Tupla(HorarioDoEvento h) => (h.Dia, h.Inicio, h.Fim);
 }

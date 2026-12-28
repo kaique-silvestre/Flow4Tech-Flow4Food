@@ -85,6 +85,9 @@ const NAO_COMECOU: Resultado = {
   comandasAbertas: 0,
   naMesmaHora: [],
   podeRecalcular: false,
+  comparacao: null,
+  empateCentavos: null,
+  empateFaltaCusto: false,
 };
 const FECHADO: Resultado = {
   ...NAO_COMECOU,
@@ -209,5 +212,38 @@ emCadaTela("resultado do evento", "F4-0363", ({ fotografar }) => {
     });
     await expect(janela.getByText("Por enquanto, faltou R$ 180,00")).toBeVisible();
     await fotografar(page, "provisorio");
+  });
+});
+
+const COMUM = {
+  datas: ["2026-11-20", "2026-11-13", "2026-11-06", "2026-10-30"],
+  vendasMediaCentavos: 318000,
+  vendasAMaisCentavos: null,
+  resultadoAMaisCentavos: null,
+};
+
+emCadaTela("comparar o evento", "F4-0364", ({ fotografar }) => {
+  test("says how much to sell before the event", async ({ page }) => {
+    const janela = await abrir(page, {}, EDITAR, { ...NAO_COMECOU, comparacao: COMUM, empateCentavos: 178300 });
+    await expect(janela.getByText("Para empatar, é preciso vender R$ 1.783,00")).toBeVisible();
+    await fotografar(page, "antes");
+  });
+
+  test("says how much more it brought", async ({ page }) => {
+    const janela = await abrir(page, {}, EDITAR, {
+      ...FECHADO,
+      comparacao: { ...COMUM, vendasAMaisCentavos: 384000, resultadoAMaisCentavos: 112000 },
+      empateCentavos: 184500,
+    });
+    await expect(janela.getByText("Vendeu R$ 3.840,00 a mais que em uma sexta comum.")).toBeVisible();
+    await janela.getByText("Ver a conta").click();
+    await expect(janela.getByText("Vendas em um dia comum")).toBeVisible();
+    await fotografar(page, "depois");
+  });
+
+  test("says that there is no base", async ({ page }) => {
+    const janela = await abrir(page, {}, VER, { ...NAO_COMECOU, empateFaltaCusto: true });
+    await expect(janela.getByText(/Ainda não dá para comparar/)).toBeVisible();
+    await fotografar(page, "sem-base");
   });
 });
