@@ -46,3 +46,43 @@
   flex-wrap: wrap;
   gap: var(--f4-space-2);
 }
+
+/* Optional fields, closed until someone wants them. */
+.est-mais {
+  justify-self: stretch;
+}
+
+.est-mais > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* display: flex drops the native disclosure triangle. */
+.est-mais > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--f4-space-3);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.est-mais[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.est-dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--f4-space-3);
+}
+
+legend.est-titulo {
+  padding: 0;
+  font-weight: 600;
+}

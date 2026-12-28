@@ -92,6 +92,14 @@ describe("regras do orçamento", () => {
 });
 
 describe("aba Orçamento", () => {
+  it("opens on the tab the notice names and leaves it", async () => {
+    rede(json(mes([categoria("Energia", 100000, 85000)])));
+    await renderEm("/gestao/financeiro?aba=orcamento");
+    expect(await screen.findByRole("tab", { name: "Orçamento", selected: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Contas a pagar" }));
+    expect(await screen.findByRole("tab", { name: "Contas a pagar", selected: true })).toBeVisible();
+  });
+
   it("shows each ceiling with what is left and, apart, only the spending of what has no budget", async () => {
     rede(
       json(

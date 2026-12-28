@@ -21,6 +21,20 @@ const FORNECEDORES: components["schemas"]["FornecedorDto"][] = [
     ativo: true,
     versao: 1,
     insumoIds: ["i1"],
+    rotina: {
+      diasDeEntrega: [2, 5],
+      horarioLimite: "16:00",
+      antecedenciaDias: 1,
+      condicaoDePagamento: "Boleto em 28 dias",
+      mostraPrecosNoPedido: false,
+    },
+    proximoPedido: {
+      prazoEm: "2026-12-28T19:00:00Z",
+      pedirAte: "2026-12-28",
+      horarioLimite: "16:00",
+      emDias: 1,
+      entregaEm: "2026-12-29",
+    },
   },
 ];
 const INSUMOS: components["schemas"]["InsumoDto"][] = [
@@ -170,6 +184,10 @@ for (const tamanho of tamanhos) {
               return route.fulfill({ status: 409, json: { codigo: "insumo-inativo" } });
             }
 
+            if (caminho.endsWith("/fornecedor-preferido")) {
+              return route.fulfill({ json: { origem: "varios", fornecedorId: null, fornecedor: null } });
+            }
+
             return route.fulfill({
               json:
                 caminho === "/compras"
@@ -256,8 +274,29 @@ for (const tamanho of tamanhos) {
         await page.getByRole("tab", { name: "Fornecedores" }).click();
         await foto(page, "fornecedores");
         await page.getByRole("button", { name: /Distribuidora Alvorada/ }).click();
-        await expect(page.getByRole("dialog").getByRole("checkbox")).toBeChecked();
+        const ficha = page.getByRole("dialog");
+        await expect(ficha.getByRole("checkbox", { name: /Farinha/ })).toBeChecked();
+        await expect(ficha).toContainText("Pedir até amanhã, 16h para chegar terça, 29/12.");
         await foto(page, "ficha");
+        await ficha.getByText("Entrega e pagamento (opcional)").click();
+        await expect(ficha.getByRole("checkbox", { name: "ter" })).toBeChecked();
+        await foto(page, "ficha-rotina");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(ficha)).toEqual([]);
+        }
+
+        await page.goto("/gestao/estoque");
+        await page
+          .getByRole("button", { name: /Farinha/ })
+          .first()
+          .click();
+        const insumo = page.getByRole("dialog");
+        await insumo.getByRole("tab", { name: "Cadastro" }).click();
+        await insumo.getByLabel("Fornecedor preferido").scrollIntoViewIfNeeded();
+        await foto(page, "fornecedor-preferido");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(insumo)).toEqual([]);
+        }
       });
     });
   }

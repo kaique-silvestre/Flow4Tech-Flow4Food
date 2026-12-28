@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0930..0939
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Próximo prazo e próxima entrega em regra pura com FsCheck, no fuso da unidade
-- [ ] Sem preferido e com um só fornecedor ligado, vale ele; com vários, "sem fornecedor preferido"
-- [ ] Fornecedor desativado deixa de ser preferido
-- [ ] Importação e exportação de fornecedores continuam funcionando
+- [x] Próximo prazo e próxima entrega em regra pura com FsCheck, no fuso da unidade
+- [x] Sem preferido e com um só fornecedor ligado, vale ele; com vários, "sem fornecedor preferido"
+- [x] Fornecedor desativado deixa de ser preferido
+- [x] Importação e exportação de fornecedores continuam funcionando. O sistema não tem exportação de fornecedores; provado na importação por planilha, com desfazer

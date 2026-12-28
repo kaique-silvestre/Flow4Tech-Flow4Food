@@ -2484,6 +2484,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/insumos/{insumoId}/fornecedor-preferido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lerFornecedorPreferido"];
+        put: operations["escolherFornecedorPreferido"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras": {
         parameters: {
             query?: never;
@@ -8939,6 +8955,14 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             insumoIds: string[];
+            rotina: components["schemas"]["RotinaDoFornecedorDto"];
+            proximoPedido: null | components["schemas"]["ProximoPedidoDto"];
+        };
+        FornecedorPreferidoDto: {
+            origem: string;
+            /** Format: uuid */
+            fornecedorId: null | string;
+            fornecedor: null | string;
         };
         FuncionalidadesLigadasResponse: {
             ligadas: string[];
@@ -10975,6 +10999,10 @@ export interface components {
             precoCentavos: number | string;
             por: string;
         };
+        PreferirFornecedorRequest: {
+            /** Format: uuid */
+            fornecedorId: null | string;
+        };
         PreviaDaDivisaoDto: {
             modo: string;
             /** Format: int32 */
@@ -11152,6 +11180,17 @@ export interface components {
             atualizadoPor: string;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        ProximoPedidoDto: {
+            /** Format: date-time */
+            prazoEm: string;
+            /** Format: date */
+            pedirAte: string;
+            horarioLimite: null | string;
+            /** Format: int32 */
+            emDias: number | string;
+            /** Format: date */
+            entregaEm: string;
         };
         PublicarComunicadoRequest: {
             titulo: null | string;
@@ -11600,6 +11639,23 @@ export interface components {
             rodada: components["schemas"]["RodadaDto"];
             ignorados: components["schemas"]["ItemIgnoradoDto"][];
         };
+        RotinaDoFornecedorDto: {
+            diasDeEntrega: (number | string)[];
+            horarioLimite: null | string;
+            /** Format: int32 */
+            antecedenciaDias: number | string;
+            condicaoDePagamento: null | string;
+            mostraPrecosNoPedido: boolean;
+        };
+        RotinaDoFornecedorRequest: {
+            diasDeEntrega?: null | (number | string)[];
+            horarioLimite?: null | string;
+            /** Format: int32 */
+            antecedenciaDias?: null | number | string;
+            condicaoDePagamento?: null | string;
+            /** @default false */
+            mostraPrecosNoPedido: boolean;
+        };
         SaldoDoInsumoDto: {
             /** Format: double */
             quantidade: number | string;
@@ -11642,6 +11698,7 @@ export interface components {
              * @default 0
              */
             versao: number | string;
+            rotina?: null | components["schemas"]["RotinaDoFornecedorRequest"];
         };
         SalvarImpressoraRequest: {
             nome: null | string;
@@ -21549,6 +21606,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FornecedorDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+        };
+    };
+    lerFornecedorPreferido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insumoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorPreferidoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComprasErro"];
+                };
+            };
+        };
+    };
+    escolherFornecedorPreferido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insumoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferirFornecedorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorPreferidoDto"];
                 };
             };
             /** @description Bad Request */

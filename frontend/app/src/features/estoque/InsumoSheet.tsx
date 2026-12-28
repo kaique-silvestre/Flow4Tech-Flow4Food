@@ -16,6 +16,7 @@ import type { Permissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AlertaDoInsumo } from "./Alertas";
 import { BaixaSheet, type TipoDeBaixa } from "./Baixas";
+import { FornecedorPreferido } from "./FornecedorPreferido";
 import {
   CATEGORIAS,
   type EmbalagemNoFormulario,
@@ -254,6 +255,9 @@ export function InsumoSheet({ insumo, categorias, permissoes, onFechar, onMudou 
           ) : null}
         </fieldset>
       </form>
+      {insumo && permissoes.pode("fornecedor:ver") ? (
+        <FornecedorPreferido insumoId={insumo.id} permissoes={permissoes} />
+      ) : null}
       {insumo && permissoes.pode("insumo:desativar") ? (
         <div>
           <Switch label="Insumo ativo" checked={ativo} loading={enviando} onCheckedChange={(v) => void ativar(v)} />

@@ -242,7 +242,7 @@ export function FinanceiroPage() {
   const podeCriar = permissoes.pode("conta-pagar:criar");
   const podeImportar = permissoes.pode("conta-pagar:importar");
   const podeExportarPacote = permissoes.pode("financeiro:exportar");
-  // A notice opens the screen on its tab (?aba=receber, ?pacote=), also when the screen is already open on another one.
+  // A notice opens the screen on its tab (?aba=receber, ?aba=orcamento, ?pacote=), also when the screen is already open on another one.
   const { aba: abaDaUrl, pacote } = useSearch({ strict: false });
   const navigate = useNavigate();
   const [abaLocal, setAbaLocal] = useState("contas");
@@ -252,10 +252,13 @@ export function FinanceiroPage() {
   const veFluxo = permissoes.pode("financeiro:ver");
   const { ligadaComCerteza } = useFuncionalidades();
   const veOrcamento = permissoes.pode("orcamento:ver") && ligadaComCerteza("orcamento");
-  const aba = abaDaUrl === "receber" && veReceber ? "receber" : pacote && podeExportarPacote ? "pacote" : abaLocal;
+  const abaDoAviso =
+    (abaDaUrl === "receber" && veReceber) || (abaDaUrl === "orcamento" && veOrcamento) ? abaDaUrl : undefined;
+  const aba = abaDoAviso ?? (pacote && podeExportarPacote ? "pacote" : abaLocal);
   const setAba = (nova: string) => {
-    setAbaLocal(nova === "receber" ? "contas" : nova);
-    void navigate({ to: "/gestao/financeiro", search: nova === "receber" ? { aba: nova } : {}, replace: true });
+    const naUrl = nova === "receber" || nova === "orcamento";
+    setAbaLocal(naUrl ? "contas" : nova);
+    void navigate({ to: "/gestao/financeiro", search: naUrl ? { aba: nova } : {}, replace: true });
   };
   const gerenciaMetodos = permissoes.pode("metodo-pagamento:gerenciar");
   const gerenciaFinanceiras = permissoes.pode("conta-financeira:gerenciar");

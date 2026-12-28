@@ -10,7 +10,13 @@ public sealed record Fornecedor(
     string? Email,
     bool Ativo,
     int Versao,
-    IReadOnlyList<Guid> InsumoIds);
+    IReadOnlyList<Guid> InsumoIds)
+{
+    public RotinaDoFornecedor Rotina { get; init; } = RotinaDoFornecedor.Vazia;
+
+    /// <summary>The items this supplier was chosen for, always some of <see cref="InsumoIds"/>.</summary>
+    public IReadOnlyList<Guid> PreferidoDe { get; init; } = [];
+}
 
 public static class RegrasDeFornecedor
 {

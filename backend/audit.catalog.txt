@@ -196,6 +196,7 @@ fornecedor:alterar
 fornecedor:criar
 fornecedor:desfazer-importacao
 fornecedor:importar
+fornecedor:preferir
 funcionalidade:definir
 funcionalidade:herdar
 grupo-opcao:alterar
