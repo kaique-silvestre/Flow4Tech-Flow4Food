@@ -132,6 +132,8 @@ public sealed class AvisosRulesTests
     {
         private readonly HashSet<(Guid, string)> _chaves = [];
 
+        public Task<int> AtualizarTextoAsync(Guid organizationId, string chave, string texto, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<bool> InserirAsync(Guid organizationId, Aviso aviso, bool podeRepetir, CancellationToken cancellationToken) => Task.FromResult(_chaves.Add((aviso.UsuarioId, aviso.Chave)));
 
         public Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(0);

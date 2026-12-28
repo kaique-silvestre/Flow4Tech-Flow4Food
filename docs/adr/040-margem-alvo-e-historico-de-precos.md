@@ -16,6 +16,10 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 - **Um alvo só no sistema.** O aviso de margem baixa das fichas usa o mesmo alvo da aba "Lucro por produto", para as duas telas nunca discordarem.
 - **A margem é calculada na leitura, por unidade**, com o custo médio e o preço da unidade, sem contar promoção. Compara-se o número com uma casa decimal, o mesmo que a tela mostra. Sem ficha, sem preço ou com custo incompleto não há margem, e a tela diz o que falta.
 - **Mora no `Estoque`**, que já conhece ficha e custo e já depende do `Cardapio`; o contrário criaria um ciclo.
+- **Aviso de lucro baixo (F4-0357): só o gatilho e a queda são guardados, nunca a margem** (migração 0840). Os consumidores do outbox (`AvisosDeMargem`) releem tudo sob uma trava por unidade e gravam a transição em `margem_quedas`; por isso entrega repetida, atrasada ou fora de ordem termina no mesmo lugar, e nada roda na transação da venda ou da compra.
+- **Variação pequena não reavalia.** O custo do insumo é comparado com o da última avaliação (`margem_custos_referencia`), não com o anterior, então pequenas altas somam até passar de `margem.variacao-minima-percentual` (padrão 3). Diferença de até um centavo no total em estoque é arredondamento, não preço.
+- **Custo desconhecido não abre nem fecha queda.** Insumo que acabou não quer dizer que o lucro voltou. A referência dele é esquecida, e a volta do insumo reavalia o produto.
+- **Um aviso por unidade, com a contagem.** Só outra queda o torna novo; quando a conta diminui, só o texto muda. Sem e-mail, porque uma compra com vários itens mandaria um por item.
 - **Área `margem` nasce desligada** (`LigadaPorPadrao` no catálogo de funcionalidades). Ver pede `margem:ver` e mudar pede `margem:configurar-alvo`; o alvo da casa segue pedindo `organizacao:configurar`.
 - **Simulador (F4-0358): uma conta, nada gravado.** `POST /cardapio/margem/simulacao` é POST só porque o pedido leva uma lista; não muda estado e por isso não audita. Pede `margem:simular`, separada de aplicar (F4-0359).
 - **O preço sugerido só arredonda para cima**, até a próxima terminação da casa (`margem.terminacao-do-preco`, ,90 por padrão), então nunca fica abaixo do alvo. No modo "chegar ao alvo", quem já está no alvo não muda.
@@ -28,6 +32,8 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 
 ## Consequences
 - Um caminho novo que mude preço precisa chamar `IHistoricoDePrecosStore.RegistrarAsync`; nada no banco obriga.
+- O alvo da casa é configuração em camadas (pode ser agendado ou herdado) e não publica evento: a mudança dele, e ligar a área, reavaliam a unidade inteira no próximo evento dela, na prática a próxima venda. A tela mostra na hora.
+- Um caminho novo que mude ficha, alvo ou o controle de estoque de um insumo precisa publicar `MargemAReavaliar`.
 - A importação do cardápio não tem desfazer, então não há origem para ele. Se um dia tiver, a volta do preço é uma mudança como outra.
 - Preço de adicional (`opcoes`) não entra: o histórico é do produto.
 
