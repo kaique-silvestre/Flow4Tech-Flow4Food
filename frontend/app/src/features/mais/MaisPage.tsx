@@ -35,7 +35,8 @@ export function MaisPage() {
   const sair = useSair();
   const telas = Object.values(telasDoMais).filter(
     (tela) =>
-      podeAbrir(tela, permissoes.pode) && (!("funcionalidade" in tela) || funcionalidades.ligada(tela.funcionalidade)),
+      podeAbrir(tela, permissoes.pode, funcionalidades.ligadaComCerteza) &&
+      (!("funcionalidade" in tela) || funcionalidades.ligada(tela.funcionalidade)),
   );
   return (
     <>

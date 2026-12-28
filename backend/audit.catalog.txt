@@ -218,6 +218,7 @@ insumo:alterar
 insumo:criar
 insumo:desativar
 insumo:reativar
+margem:definir-alvo
 mesa:criar
 mesa:definir-area
 mesa:desfazer-importacao

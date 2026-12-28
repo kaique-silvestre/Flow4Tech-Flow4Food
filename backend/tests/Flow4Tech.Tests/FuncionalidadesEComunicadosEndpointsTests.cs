@@ -255,6 +255,26 @@ public sealed partial class FuncionalidadesEComunicadosEndpointsTests(Plataforma
     }
 
     [Fact]
+    public async Task The_margin_area_is_born_off_and_exists_only_after_the_platform_switches_it_on()
+    {
+        var (_, super) = await SuperAsync();
+        var casa = await CasaAsync();
+        Assert.DoesNotContain("margem", await LigadasAsync(casa));
+        using (var recusada = await EnviarAsync(HttpMethod.Get, "/cardapio/margem", casa.Dono, control: false))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, recusada.StatusCode);
+            Assert.Equal(new ErroDto("funcionalidade-desligada", "margem"), await recusada.Content.ReadFromJsonAsync<ErroDto>(Web));
+        }
+
+        using var ligar = await DefinirAsync(super, "margem", casa.Organizacao, null, true);
+        Assert.Equal(1, (await ligar.Content.ReadFromJsonAsync<AfetadasDto>(Web))!.Afetadas);
+
+        Assert.Contains("margem", await LigadasAsync(casa));
+        using var liberada = await EnviarAsync(HttpMethod.Get, "/cardapio/margem", casa.Dono, control: false);
+        Assert.Equal(HttpStatusCode.OK, liberada.StatusCode);
+    }
+
+    [Fact]
     public async Task The_exception_of_a_unit_beats_the_rule_of_the_organization()
     {
         var (_, super) = await SuperAsync();

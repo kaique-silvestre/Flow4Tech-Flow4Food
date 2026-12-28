@@ -12,6 +12,11 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 - **Começa vazio.** O passado não é reconstruído pela auditoria.
 - **A regra é pura** (`RegrasDoHistoricoDePrecos`) e o preço da unidade trava a linha do produto antes de ler o valor atual, para que duas mudanças ao mesmo tempo formem uma sequência.
 - **Ler pede `produto:gerenciar`** e mostra o que vale para toda a organização mais o preço da unidade da sessão, nunca o de outra unidade. No máximo as 100 mudanças mais recentes.
+- **Margem-alvo (F4-0356): um percentual, resolvido na leitura.** Vale o do produto, senão o da categoria, senão o da categoria pai, senão o da casa (`RegrasDeMargem.Resolver`, pura). A tabela `margens_alvo` (migração 0830) guarda só o que alguém definiu; o da casa é a configuração em camadas que já existia, `estoque.margem-minima`, então a tela funciona sem configurar nada.
+- **Um alvo só no sistema.** O aviso de margem baixa das fichas usa o mesmo alvo da aba "Lucro por produto", para as duas telas nunca discordarem.
+- **A margem é calculada na leitura, por unidade**, com o custo médio e o preço da unidade, sem contar promoção. Compara-se o número com uma casa decimal, o mesmo que a tela mostra. Sem ficha, sem preço ou com custo incompleto não há margem, e a tela diz o que falta.
+- **Mora no `Estoque`**, que já conhece ficha e custo e já depende do `Cardapio`; o contrário criaria um ciclo.
+- **Área `margem` nasce desligada** (`LigadaPorPadrao` no catálogo de funcionalidades). Ver pede `margem:ver` e mudar pede `margem:configurar-alvo`; o alvo da casa segue pedindo `organizacao:configurar`.
 
 ## Consequences
 - Um caminho novo que mude preço precisa chamar `IHistoricoDePrecosStore.RegistrarAsync`; nada no banco obriga.
@@ -21,3 +26,5 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 ## Alternatives considered
 - Ler a auditoria: mistura permissões e obriga a tela a interpretar JSON de várias ações.
 - Gatilho no banco: pega todo caminho, mas não conhece o usuário nem a origem.
+- Guardar a margem calculada: ficaria velha a cada compra; a leitura já tem tudo em memória.
+- Alvo por unidade para produto e categoria: mais uma escolha para uma necessidade que ninguém pediu. A unidade já pode ter o seu alvo da casa.

@@ -137,6 +137,8 @@ impressora:gerenciar                  -                  -                  A   
 insumo:criar                          -                  -                  A                  A                  -                  -                  A                  -
 insumo:desativar                      -                  -                  A                  A                  -                  -                  A                  -
 insumo:editar                         -                  -                  A                  A                  -                  -                  A                  -
+margem:configurar-alvo                -                  -                  A                  -                  -                  -                  A                  -
+margem:ver                            -                  -                  A                  -                  A                  -                  A                  -
 mesa:gerenciar                        -                  -                  A                  -                  -                  -                  A                  -
 mesa:ver                              A                  A                  A                  -                  -                  A                  A                  -
 metodo-pagamento:gerenciar            -                  -                  A                  -                  -                  -                  A                  -
