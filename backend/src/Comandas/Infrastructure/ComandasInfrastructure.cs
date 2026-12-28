@@ -1650,6 +1650,7 @@ public static class ComandasServices
         services.TryAddSingleton<OutboxWriter>();
         services.AddSingleton<IComandasStore, PostgresComandasStore>();
         services.AddSingleton<ILeituraDeComandasDoPeriodo, PostgresLeituraDeComandasDoPeriodo>();
+        services.AddSingleton<ILeituraDeVendasDaJanela, PostgresLeituraDeVendasDaJanela>();
         services.AddSingleton<ILeituraParaPreparo, PostgresLeituraParaPreparo>();
         services.AddSingleton<IEventosDeComandas, OutboxEventosDeComandas>();
         services.AddSingleton<GestaoDeComandas>();

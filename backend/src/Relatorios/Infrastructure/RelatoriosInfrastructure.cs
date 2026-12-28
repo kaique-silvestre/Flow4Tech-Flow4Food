@@ -859,6 +859,8 @@ public static class RelatoriosServiceCollectionExtensions
         services.AddSingleton<GestaoDeRelatorios>();
         services.AddSingleton<SimuladorDePrecos>();
         services.AddSingleton<GestaoDosTemposDaCozinha>();
+        services.AddSingleton<IVendasDaJanelaStore, PostgresVendasDaJanelaStore>();
+        services.AddSingleton<GestaoDoResultadoDoEvento>();
         services.AddSingleton<ExportacaoDeVendasDoPeriodo>();
         services.TryAddSingleton<OpcoesDeExportacao>();
         services.AddSingleton<IListaExportavel, ContasAPagarExportaveis>();

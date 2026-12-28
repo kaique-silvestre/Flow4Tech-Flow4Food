@@ -6,6 +6,7 @@ import { alvosMenoresQue44, emCadaTela, permitir } from "./capturas";
 test.use({ serviceWorkers: "block", isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
 
 type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
+type Resultado = components["schemas"]["ResultadoDoEventoDto"];
 
 const CENTRO = "0197e2e0-0000-7000-8000-0000000000a1";
 const VER = ["comanda:ver", "calendario:ver", "evento:ver-resultado"];
@@ -72,13 +73,47 @@ const VALORES: Financeiro = {
   atracoesUsadas: [],
 };
 
-async function abrir(page: Page, financeiro: Partial<Financeiro> = {}, permissoes = EDITAR) {
+const NAO_COMECOU: Resultado = {
+  itemId: "e1",
+  data: "2026-11-27",
+  motivo: null,
+  estado: "nao-comecou",
+  resultadoCentavos: null,
+  vendas: null,
+  custos: { previstoCentavos: 105000, realCentavos: 115000, usadoCentavos: 115000, semReal: 0 },
+  comandas: 0,
+  comandasAbertas: 0,
+  naMesmaHora: [],
+  podeRecalcular: false,
+};
+const FECHADO: Resultado = {
+  ...NAO_COMECOU,
+  estado: "fechado",
+  resultadoCentavos: 324000,
+  vendas: {
+    consumoCentavos: 612000,
+    couvertCentavos: 90000,
+    couvertQuantidade: 60,
+    custoDoVendidoCentavos: 263000,
+    produtosSemCusto: 0,
+  },
+  comandas: 41,
+  podeRecalcular: true,
+};
+
+async function abrir(
+  page: Page,
+  financeiro: Partial<Financeiro> = {},
+  permissoes = EDITAR,
+  resultado: Resultado = NAO_COMECOU,
+) {
   await permitir(page, permissoes);
   const rotas: [string, unknown][] = [
     ["/funcionalidades", { ligadas: ["calendario", "resultado-de-evento", "financeiro"] }],
     ["/calendario", [EVENTO]],
     ["/calendario/itens/e1", { id: "e1", versao: 1, recorrencia: { frequencia: "semanal", intervalo: 1 } }],
     ["/calendario/itens/e1/financeiro", { ...VALORES, ...financeiro }],
+    ["/calendario/itens/e1/financeiro/resultado", resultado],
     ["/unidades", [{ id: CENTRO, nome: "Unidade Centro" }]],
     ["/cardapio/produtos", []],
     ["/financeiro/categorias", [{ id: "k1", nome: "Terceiros", ativo: true, tipo: "despesa", grupo: "servicos" }]],
@@ -149,5 +184,30 @@ emCadaTela("calendario financeiro", "F4-0361", ({ fotografar }) => {
     await janela.getByRole("button", { name: "Gerar conta a pagar" }).click();
     await expect(janela.getByLabel("Vencimento")).toBeVisible();
     expect(await alvosMenoresQue44(janela)).toEqual([]);
+  });
+});
+
+emCadaTela("resultado do evento", "F4-0363", ({ fotografar }) => {
+  test("answers in one sentence", async ({ page }) => {
+    const janela = await abrir(page, {}, EDITAR, FECHADO);
+    await expect(janela.getByText("Sobrou R$ 3.240,00")).toBeVisible();
+    await fotografar(page, "sobrou");
+    await janela.getByText("Ver a conta").click();
+    await expect(janela.getByText("Couvert (60)")).toBeVisible();
+    await fotografar(page, "conta");
+    expect(await alvosMenoresQue44(janela)).toEqual([]);
+  });
+
+  test("says that it may still change", async ({ page }) => {
+    const janela = await abrir(page, {}, VER, {
+      ...FECHADO,
+      estado: "provisorio",
+      resultadoCentavos: -18000,
+      comandasAbertas: 3,
+      naMesmaHora: ["Jogo do Brasil"],
+      podeRecalcular: false,
+    });
+    await expect(janela.getByText("Por enquanto, faltou R$ 180,00")).toBeVisible();
+    await fotografar(page, "provisorio");
   });
 });

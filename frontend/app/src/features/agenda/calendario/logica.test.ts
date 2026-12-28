@@ -146,9 +146,15 @@ describe("validar", () => {
       titulo: "Dê um título.",
       data: "Escolha o dia.",
     });
-    expect(validar({ ...base, titulo: "x", horaInicio: "10:00", horaFim: "09:00" }).horaFim).toBe(
-      "O fim vem depois do início.",
-    );
+    for (const errado of [
+      { tipo: "tarefa" as const, horaFim: "09:00" },
+      { tipo: "evento" as const, horaFim: "10:00" },
+    ]) {
+      expect(validar({ ...base, ...errado, titulo: "x", horaInicio: "10:00" }).horaFim).toBe(
+        "O fim vem depois do início.",
+      );
+    }
+    expect(validar({ ...base, titulo: "x", horaInicio: "20:00", horaFim: "02:00" })).toEqual({});
     expect(validar({ ...base, titulo: "x", diaInteiro: true, horaInicio: "", horaFim: "" })).toEqual({});
   });
 

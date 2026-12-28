@@ -34,6 +34,15 @@ public sealed class IcalDoCalendarioRulesTests
         Assert.EndsWith("END:VCALENDAR\r\n", texto, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void An_event_that_ends_after_midnight_ends_on_the_next_day_in_the_feed()
+    {
+        var dia = new DateOnly(2030, 1, 31);
+        var show = Item("Show", dia, null) with { DiaInteiro = false, HoraInicio = new TimeOnly(20, 0), HoraFim = new TimeOnly(2, 0) };
+        var texto = IcalDoCalendario.Gerar(RegrasDoCalendario.Materializar(show, [], dia, dia, dia, TimeOnly.MinValue), Agora);
+        Assert.Contains("DTSTART:20300131T200000\r\nDTEND:20300201T020000\r\n", texto, StringComparison.Ordinal);
+    }
+
     [Property]
     public Property A_series_becomes_one_event_per_occurrence_and_every_line_is_folded_within_75_octets(byte freq, byte intervalo, byte total, byte tamanhoTitulo)
     {

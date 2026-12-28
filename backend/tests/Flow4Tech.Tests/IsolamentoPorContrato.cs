@@ -625,6 +625,8 @@ internal static class IsolamentoRegistro
         ["confirmarTrabalhoDeImpressao"] = new Dictionary<string, string> { ["trabalho-de-impressao"] = "trabalho-retirado" },
         ["definirAvisoNoCalendario"] = new Dictionary<string, string> { ["tipo-de-importacao"] = "tipo-de-aviso" },
         ["getFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["getResultadoDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["recalcularResultadoDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
         ["salvarFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
         ["gerarContaDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro", ["categoria"] = "categoria-despesa" },
         ["removerFinanceiroDaData"] = new Dictionary<string, string> { ["calendario"] = "evento-com-data-propria" },
