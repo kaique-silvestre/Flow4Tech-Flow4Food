@@ -96,8 +96,8 @@ export function sessaoJson(
 export const TODAS_AS_PERMISSOES = ["caixa:abrir", "caixa:fechar", "caixa:ver", "comanda:abrir", "comanda:ver"];
 
 /** Stubs the network edge by `METHOD /path`. Anything not listed fails the test loudly (no silent default). Returns the recorded calls. */
-/** Every switchable area of the platform's closed list (`CatalogoDeFuncionalidades`). */
-const TODAS_AS_FUNCIONALIDADES = [
+/** Every area that is born on of the platform's closed list (`CatalogoDeFuncionalidades`). */
+export const TODAS_AS_FUNCIONALIDADES = [
   "dashboard",
   "painel-ao-vivo",
   "comandas",

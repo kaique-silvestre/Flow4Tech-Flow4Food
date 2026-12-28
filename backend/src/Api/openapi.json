@@ -17626,6 +17626,217 @@
         "x-permission": "cozinha:ver-fila"
       }
     },
+    "/assistente/configuracao": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getConfiguracaoDoAssistente",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracaoDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-chave"
+      }
+    },
+    "/assistente/chave/testar": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "testarChaveDoAssistente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestarChaveDeIaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelosDeIaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:configurar-chave"
+      }
+    },
+    "/assistente/chave": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "salvarChaveDoAssistente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarChaveDeIaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "ia:configurar-chave"
+      },
+      "delete": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "removerChaveDoAssistente",
+        "parameters": [
+          {
+            "name": "camada",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-chave"
+      }
+    },
+    "/assistente/unidade/sem-ia": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "deixarUnidadeSemIa",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-chave"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -27900,6 +28111,17 @@
           }
         }
       },
+      "AssistenteErro": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "AtivarInsumoRequest": {
         "required": [
           "ativo",
@@ -28947,6 +29169,38 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ChaveDeIaDto": {
+        "required": [
+          "provedor",
+          "final",
+          "modelo",
+          "modeloNome",
+          "aceitoEm",
+          "aceitarDeNovo"
+        ],
+        "type": "object",
+        "properties": {
+          "provedor": {
+            "type": "string"
+          },
+          "final": {
+            "type": "string"
+          },
+          "modelo": {
+            "type": "string"
+          },
+          "modeloNome": {
+            "type": "string"
+          },
+          "aceitoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aceitarDeNovo": {
+            "type": "boolean"
           }
         }
       },
@@ -31188,6 +31442,59 @@
           "atualizadoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ConfiguracaoDoAssistenteDto": {
+        "required": [
+          "disponivel",
+          "avisoVersao",
+          "provedores",
+          "daOrganizacao",
+          "daUnidade",
+          "unidadeSemIa"
+        ],
+        "type": "object",
+        "properties": {
+          "disponivel": {
+            "type": "boolean"
+          },
+          "avisoVersao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "provedores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvedorDeIaDto"
+            }
+          },
+          "daOrganizacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChaveDeIaDto"
+              }
+            ]
+          },
+          "daUnidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChaveDeIaDto"
+              }
+            ]
+          },
+          "unidadeSemIa": {
+            "type": "boolean"
           }
         }
       },
@@ -41673,6 +41980,21 @@
           }
         }
       },
+      "ModeloDeIaDto": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "ModeloOferecidoResponse": {
         "required": [
           "chave",
@@ -41702,6 +42024,20 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ModelosDeIaDto": {
+        "required": [
+          "modelos"
+        ],
+        "type": "object",
+        "properties": {
+          "modelos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModeloDeIaDto"
+            }
           }
         }
       },
@@ -46568,6 +46904,28 @@
           }
         }
       },
+      "ProvedorDeIaDto": {
+        "required": [
+          "id",
+          "nome",
+          "aviso"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "aviso": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProximoPedidoDto": {
         "required": [
           "prazoEm",
@@ -48660,6 +49018,51 @@
           }
         }
       },
+      "SalvarChaveDeIaRequest": {
+        "required": [
+          "camada",
+          "provedor",
+          "chave",
+          "modelo",
+          "avisoVersao"
+        ],
+        "type": "object",
+        "properties": {
+          "camada": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "provedor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chave": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avisoVersao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SalvarColaboradorRequest": {
         "required": [
           "nome",
@@ -49481,6 +49884,34 @@
           },
           "tempos": {
             "$ref": "#/components/schemas/ResumoDeTempos"
+          }
+        }
+      },
+      "TestarChaveDeIaRequest": {
+        "required": [
+          "camada",
+          "provedor",
+          "chave"
+        ],
+        "type": "object",
+        "properties": {
+          "camada": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "provedor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chave": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

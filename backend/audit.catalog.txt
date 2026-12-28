@@ -203,6 +203,13 @@ funcionalidade:definir
 funcionalidade:herdar
 grupo-opcao:alterar
 grupo-opcao:criar
+ia:aviso-aceitar
+ia:chave-cadastrar
+ia:chave-remover
+ia:chave-trocar
+ia:modelo-trocar
+ia:unidade-desligar
+ia:unidade-ligar
 impersonacao:conceder
 impersonacao:encerrar
 impersonacao:entrada

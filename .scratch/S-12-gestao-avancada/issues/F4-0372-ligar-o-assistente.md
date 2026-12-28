@@ -12,12 +12,12 @@
 
 **Migrações reservadas:** 0990..0999
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A chave cifrada nunca volta: só os quatro últimos caracteres; não aparece em resposta, log, auditoria nem erro
-- [ ] Sem `ASSISTENTE_MASTER_KEY`, a tela diz que o recurso não está disponível e o servidor sobe normalmente
-- [ ] Endereço do provedor fixo no código; adaptador escrito com a documentação atual aberta
-- [ ] Chave inválida, sem crédito e provedor fora do ar viram mensagens simples
-- [ ] Trocar de provedor pede novo aceite, auditado com a versão do texto
-- [ ] Suporte entrando como cliente não vê nem muda nada; permitido, negado, outra organização
-- [ ] ADR-043; nenhum teste do CI chama provedor real
+- [x] A chave cifrada nunca volta: só os quatro últimos caracteres; não aparece em resposta, log, auditoria nem erro
+- [x] Sem `ASSISTENTE_MASTER_KEY`, a tela diz que o recurso não está disponível e o servidor sobe normalmente
+- [x] Endereço do provedor fixo no código; adaptador escrito com a documentação atual aberta
+- [x] Chave inválida, sem crédito e provedor fora do ar viram mensagens simples
+- [x] Trocar de provedor pede novo aceite, auditado com a versão do texto
+- [x] Suporte entrando como cliente não vê nem muda nada; permitido, negado, outra organização
+- [x] ADR-043; nenhum teste do CI chama provedor real

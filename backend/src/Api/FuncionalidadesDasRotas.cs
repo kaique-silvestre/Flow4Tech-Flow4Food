@@ -34,6 +34,7 @@ internal static class FuncionalidadesDasRotas
         ("/calendario/itens/{id:guid}/financeiro", CatalogoDeFuncionalidades.ResultadoDeEvento, false),
         ("/calendario", CatalogoDeFuncionalidades.Calendario, false),
         ("/cozinha", CatalogoDeFuncionalidades.Cozinha, false),
+        ("/assistente", CatalogoDeFuncionalidades.Assistente, false),
     ];
 
     /// <summary>The area of a route pattern and method, or null when the route belongs to no switchable area.</summary>
