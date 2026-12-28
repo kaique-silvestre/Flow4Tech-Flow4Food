@@ -54,6 +54,22 @@ describe("funcionalidades", () => {
     expect(screen.getByText(/Rui: teste da casa/)).toBeInTheDocument();
   });
 
+  it("shows an area born off as off while no rule names it", async () => {
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(gerente),
+      "GET /control/api/funcionalidades": json({
+        catalogo: [{ chave: "margem", nome: "Lucro por produto", grupo: "Gestão", ligadaPorPadrao: false }],
+        regras: [],
+        podeAlterarGlobal: true,
+      }),
+      "GET /control/api/organizacoes": json({ itens: [], total: 0, pagina: 1, tamanho: 100, contagens: {} }),
+    });
+    renderizarControl("/funcionalidades");
+    expect(await screen.findByText("Desligada para todas")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Lucro por produto para todas as organizações" })).not.toBeChecked();
+  });
+
   it("asks how many organizations change and sends the change with the reason only after the confirmation", async () => {
     const usuario = userEvent.setup();
     const { chamadas } = simularApi({

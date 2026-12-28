@@ -21,6 +21,7 @@ internal static class FuncionalidadesDasRotas
         ("/caixa", CatalogoDeFuncionalidades.Caixa, false),
         ("/cardapio/produtos/gestao", CatalogoDeFuncionalidades.Cardapio, false),
         ("/cardapio/importacao", CatalogoDeFuncionalidades.Cardapio, false),
+        ("/cardapio/margem", CatalogoDeFuncionalidades.Margem, false),
         ("/cardapio", CatalogoDeFuncionalidades.Cardapio, true),
         ("/clientes", CatalogoDeFuncionalidades.Clientes, false),
         ("/reservas", CatalogoDeFuncionalidades.Reservas, false),

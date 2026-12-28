@@ -12,10 +12,10 @@
 
 **Migrações reservadas:** 0830..0839
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Alvo resolvido por produto > categoria > pai > casa, em regra pura com FsCheck, e a tela diz de onde veio
-- [ ] Funciona sem configurar nada, com a margem mínima que a casa já usa
-- [ ] Custo incompleto nunca aparece como margem
-- [ ] Permissões `margem:ver` e `margem:configurar-alvo` e área `margem` na Control Tower, desligada por padrão: sem ela, a aba e a rota não existem
-- [ ] Permitido, negado, outra organização; axe limpo; imagens para o dono ver
+- [x] Alvo resolvido por produto > categoria > pai > casa, em regra pura com FsCheck, e a tela diz de onde veio
+- [x] Funciona sem configurar nada, com a margem mínima que a casa já usa
+- [x] Custo incompleto nunca aparece como margem
+- [x] Permissões `margem:ver` e `margem:configurar-alvo` e área `margem` na Control Tower, desligada por padrão: sem ela, a aba e a rota não existem
+- [x] Permitido, negado, outra organização; axe limpo; imagens para o dono ver

@@ -105,6 +105,24 @@ describe("item 3: every management screen is reachable from Mais on the phone", 
   });
 });
 
+describe("the profit of each product (F4-0356)", () => {
+  const comArea = (perfil: string[], ligada: boolean) =>
+    abasVisiveis(
+      abas,
+      (p) => perfil.includes(p),
+      true,
+      "computador",
+      () => true,
+      () => ligada,
+    ).map((a) => a.label);
+
+  it("opens the menu screen to Financeiro only while the area is on", () => {
+    expect(comArea(permissoesDe("Financeiro"), true)).toContain("Cardápio");
+    expect(comArea(permissoesDe("Financeiro"), false)).not.toContain("Cardápio");
+    expect(comArea(permissoesDe("Garcom"), true)).not.toContain("Cardápio");
+  });
+});
+
 describe("the kitchen profile", () => {
   it.each([390, 1440])("lands on the queue, with no comandas, at %i px", async (largura) => {
     larguraDaJanela(largura);

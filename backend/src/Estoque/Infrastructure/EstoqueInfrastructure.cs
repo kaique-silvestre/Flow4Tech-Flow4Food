@@ -289,6 +289,8 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<ImportadorDeSaldosIniciais>();
         services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeSaldosIniciais>());
         services.AddSingleton<GestaoDeFichas>();
+        services.AddSingleton<IMargemStore, PostgresMargemStore>();
+        services.AddSingleton<GestaoDeMargem>();
         services.AddSingleton<IContagemStore, PostgresContagemStore>();
         services.AddSingleton<GestaoDeContagens>();
         services.AddScoped<GestaoDeTransferencias>();

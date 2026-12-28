@@ -7362,6 +7362,155 @@
         "x-permission": "cardapio:importar"
       }
     },
+    "/cardapio/margem": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getMargemDosProdutos",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelDeMargemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "margem:ver"
+      }
+    },
+    "/cardapio/margem/alvos/produtos/{id}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirAlvoDeMargemDeProduto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirAlvoDeMargemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "margem:configurar-alvo"
+      }
+    },
+    "/cardapio/margem/alvos/categorias/{id}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirAlvoDeMargemDeCategoria",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirAlvoDeMargemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "margem:configurar-alvo"
+      }
+    },
     "/estoque/insumos": {
       "get": {
         "tags": [
@@ -26528,6 +26677,34 @@
           }
         }
       },
+      "AlvoDeMargemDto": {
+        "required": [
+          "percentual",
+          "origem",
+          "categoriaId"
+        ],
+        "type": "object",
+        "properties": {
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "origem": {
+            "type": "string"
+          },
+          "categoriaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "AnexarArquivoRequest": {
         "required": [
           "nome",
@@ -33923,6 +34100,23 @@
           }
         }
       },
+      "DefinirAlvoDeMargemRequest": {
+        "required": [
+          "percentual"
+        ],
+        "type": "object",
+        "properties": {
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DefinirAreaDaMesaRequest": {
         "required": [
           "areaId"
@@ -37971,6 +38165,31 @@
           }
         }
       },
+      "InsumoQueMaisPesaDto": {
+        "required": [
+          "insumoId",
+          "nome",
+          "custoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "InventarioAbertoDto": {
         "required": [
           "id"
@@ -40491,6 +40710,129 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "MargemDaCategoriaDto": {
+        "required": [
+          "id",
+          "nome",
+          "categoriaPaiId",
+          "ativa",
+          "alvo",
+          "herdado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "categoriaPaiId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ativa": {
+            "type": "boolean"
+          },
+          "alvo": {
+            "$ref": "#/components/schemas/AlvoDeMargemDto"
+          },
+          "herdado": {
+            "$ref": "#/components/schemas/AlvoDeMargemDto"
+          }
+        }
+      },
+      "MargemDoProdutoDto": {
+        "required": [
+          "produtoId",
+          "codigo",
+          "nome",
+          "categoriaId",
+          "situacao",
+          "precoCentavos",
+          "custoCentavos",
+          "lucroCentavos",
+          "margemPercentual",
+          "alvo",
+          "herdado",
+          "maisPesa"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "precoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "lucroCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "alvo": {
+            "$ref": "#/components/schemas/AlvoDeMargemDto"
+          },
+          "herdado": {
+            "$ref": "#/components/schemas/AlvoDeMargemDto"
+          },
+          "maisPesa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InsumoQueMaisPesaDto"
+              }
+            ]
           }
         }
       },
@@ -43039,6 +43381,36 @@
                 "$ref": "#/components/schemas/EstoqueCriticoDoPainel"
               }
             ]
+          }
+        }
+      },
+      "PainelDeMargemDto": {
+        "required": [
+          "alvoDaCasa",
+          "produtos",
+          "categorias"
+        ],
+        "type": "object",
+        "properties": {
+          "alvoDaCasa": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MargemDoProdutoDto"
+            }
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MargemDaCategoriaDto"
+            }
           }
         }
       },
