@@ -1511,6 +1511,8 @@ public sealed partial class DoisTenantsEndpointsTests : IClassFixture<DoisTenant
         await using var source = NpgsqlDataSource.Create(_db.AppConnection);
         await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(tenant.Id, tenant.Unit));
         await ExecAsync(tx, "INSERT INTO assistente_conversas (id, organizacao_id, unidade_id, conta_id, titulo, criada_em, usada_em) VALUES (@i, @o, @u, @c, @t, now(), now())", ("i", id), ("o", tenant.Id), ("u", tenant.Unit), ("c", tenant.Owner), ("t", titulo));
+        await ExecAsync(tx, "INSERT INTO assistente_limites (organizacao_id, mensagens_por_dia, teto_mensal, alterado_por, alterado_em) VALUES (@o, 41, 7654321, @c, now())", ("o", tenant.Id), ("c", tenant.Owner));
+        await ExecAsync(tx, "INSERT INTO assistente_consumo (organizacao_id, dia, conta_id, unidade_id, mensagens, tokens) VALUES (@o, (now() AT TIME ZONE 'America/Sao_Paulo')::date, @c, @u, 3, 4321)", ("o", tenant.Id), ("c", tenant.Owner), ("u", tenant.Unit));
         await tx.CommitAsync();
         return id;
     }

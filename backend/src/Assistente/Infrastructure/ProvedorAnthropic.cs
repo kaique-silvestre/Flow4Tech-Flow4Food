@@ -12,15 +12,12 @@ using Flow4Tech.Assistente.Domain;
 namespace Flow4Tech.Assistente.Infrastructure;
 
 /// <summary>
-/// The Anthropic API (docs read on 2026-12-28: Models list, Messages, Streaming, Tool use, Errors, Versioning). The address is a constant and redirects are refused, so the key only ever goes to it. Answers are read by field and unknown
+/// The Anthropic API (docs read on 2026-12-28: Models list, Messages, Streaming, Prompt caching (usage), Tool use, Errors, Versioning). The address is a constant and redirects are refused, so the key only ever goes to it. Answers are read by field and unknown
 /// ones are ignored; the text of an error is never kept, logged or shown: only its kind.
 /// </summary>
 internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IProvedorDeIa
 {
     private const string Versao = "2026-10-21";
-
-    /// <summary>Room for the thinking of the model and the answer together.</summary>
-    private const int TamanhoDoPasso = 16_000;
 
     /// <summary>The provider sends a sign of life while it thinks: this long with nothing at all is a dead connection.</summary>
     private static readonly TimeSpan Silencio = TimeSpan.FromSeconds(60);
@@ -85,6 +82,11 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
                         parte = FimDoPasso.PorFalha(FalhaDoProvedor.Indisponivel); // dropped, silent or nonsense
                     }
 
+                    if (parte is FimDoPasso fim)
+                    {
+                        parte = fim with { Consumo = montagem.Consumo };
+                    }
+
                     if (parte is not null)
                     {
                         yield return parte;
@@ -112,7 +114,7 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
         var corpo = new JsonObject
         {
             ["model"] = pedido.Modelo,
-            ["max_tokens"] = TamanhoDoPasso,
+            ["max_tokens"] = RegrasDoConsumo.SaidaPorPasso,
             ["stream"] = true,
             ["system"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = pedido.Instrucoes, ["cache_control"] = new JsonObject { ["type"] = "ephemeral" } }),
             ["messages"] = new JsonArray([.. pedido.Mensagens.Select(Mensagem)]),
@@ -218,6 +220,8 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
 
     private static string? Texto(JsonElement de, string nome) => Campo(de, nome) is { ValueKind: JsonValueKind.String } valor ? valor.GetString() : null;
 
+    private static long Numero(JsonElement de, string nome) => Campo(de, nome) is { ValueKind: JsonValueKind.Number } valor && valor.TryGetInt64(out var n) && n > 0 ? n : 0;
+
     /// <summary>
     /// Puts one streamed message back together. The text goes out as it comes; the whole content is kept block by block, unknown fields included, because a step that asks for tools must be sent back unchanged (the
     /// model's thinking is signed).
@@ -227,6 +231,9 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
         private readonly SortedDictionary<int, JsonObject> _blocos = [];
         private readonly Dictionary<int, StringBuilder> _entradas = [];
         private string? _motivo;
+
+        /// <summary>Null until the provider says it.</summary>
+        public ConsumoDoPasso? Consumo { get; private set; }
 
         /// <summary>Null: nothing to say about this event.</summary>
         public ParteDoPasso? Ler(string dados)
@@ -238,6 +245,9 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
             {
                 case "ping":
                     return new SinalDeVida();
+                case "message_start":
+                    Contar(Campo(Campo(evento, "message"), "usage"));
+                    return Consumo is null ? null : new ConsumoParcial(Consumo);
                 case "content_block_start" when Campo(evento, "content_block") is { ValueKind: JsonValueKind.Object } bloco:
                     _blocos[indice] = JsonObject.Create(bloco.Clone())!;
                     return Texto(bloco, "type") == "text" && Texto(bloco, "text") is { Length: > 0 } comeco ? new PedacoDeTexto(comeco) : null;
@@ -245,6 +255,7 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
                     return Juntar(indice, aberto, Campo(evento, "delta"));
                 case "message_delta":
                     _motivo = Texto(Campo(evento, "delta"), "stop_reason") ?? _motivo;
+                    Contar(Campo(evento, "usage"));
                     return null;
                 case "message_stop":
                     return Fim();
@@ -260,6 +271,18 @@ internal sealed class ProvedorAnthropic(TransporteDosProvedores transporte) : IP
                 default:
                     return null;
             }
+        }
+
+        /// <summary>The counts are totals of the message so far, not additions, and the last event may bring only the output. <c>input_tokens</c> leaves out what was written to the cache or read from it.</summary>
+        private void Contar(JsonElement uso)
+        {
+            if (uso.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+
+            var entrada = Numero(uso, "input_tokens") + Numero(uso, "cache_creation_input_tokens") + Numero(uso, "cache_read_input_tokens");
+            Consumo = new ConsumoDoPasso(Math.Max(entrada, Consumo?.Entrada ?? 0), Math.Max(Numero(uso, "output_tokens"), Consumo?.Saida ?? 0));
         }
 
         private PedacoDeTexto? Juntar(int indice, JsonObject bloco, JsonElement delta)

@@ -17,7 +17,7 @@ namespace Flow4Tech.Assistente.Infrastructure;
 internal abstract class ProvedorPorEventos(TransporteDosProvedores transporte)
 {
     /// <summary>Room for the thinking of the model and the answer together.</summary>
-    protected const int TamanhoDoPasso = 16_000;
+    protected const int TamanhoDoPasso = RegrasDoConsumo.SaidaPorPasso;
 
     /// <summary>What a tool looks like in the check of a key: a model that takes no tools could never hold a conversation here.</summary>
     protected static readonly FerramentaOferecida FerramentaDeConferencia =

@@ -216,3 +216,53 @@ a.f4-tab {
   outline: var(--f4-focus-w) solid var(--f4-accent);
   outline-offset: -2px;
 }
+
+.ia-limites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--f4-space-4);
+}
+
+.ia-barra {
+  height: 8px;
+  margin-bottom: var(--f4-space-2);
+  overflow: hidden;
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-border);
+}
+
+.ia-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--f4-success);
+}
+
+.ia-barra[data-tom="warning"] > span {
+  background: var(--f4-warning);
+}
+
+.ia-barra[data-tom="alert"] > span {
+  background: var(--f4-error);
+}
+
+.ia-nota {
+  color: var(--f4-ink-muted);
+}
+
+.ia-pessoas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-pessoas > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--f4-space-1) var(--f4-space-3);
+  padding: var(--f4-space-2) 0;
+}
+
+.ia-pessoas > li + li {
+  border-top: 1px solid var(--f4-border);
+}

@@ -122,7 +122,9 @@ fornecedor:gerenciar
 fornecedor:ver
 ia:configurar-chave
 ia:configurar-dados
+ia:configurar-limites
 ia:usar
+ia:ver-consumo
 impersonacao:entrar
 importacao:desfazer
 importacao:executar

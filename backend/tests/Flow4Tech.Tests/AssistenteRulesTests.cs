@@ -163,4 +163,79 @@ public sealed class AssistenteRulesTests
         var lido = RegrasDaConversa.Estado(gravado, agora.AddSeconds(-segundos), agora);
         return lido == (gravado == EstadoDaTroca.Andamento && segundos > RegrasDaConversa.Abandonada.TotalSeconds ? EstadoDaTroca.Interrompida : gravado);
     }
+
+    // ---- F4-0375: the ceiling ----
+
+    [Theory]
+    [InlineData(1, null, true)]
+    [InlineData(1000, 100_000L, true)]
+    [InlineData(50, 100_000_000_000L, true)]
+    [InlineData(0, null, false)]
+    [InlineData(0, 100_000L, false)]
+    [InlineData(1001, 100_000L, false)]
+    [InlineData(50, 99_999L, false)]
+    [InlineData(50, 100_000_000_001L, false)]
+    public void Limits_have_a_floor_and_a_top(int mensagens, long? teto, bool valido) => Assert.Equal(valido, new LimitesDeUso(mensagens, teto).Valido);
+
+    /// <summary>Any order of starting and ending: as long as each step costs at most what it reserved, the ceiling holds.</summary>
+    [Property]
+    public Property However_the_questions_cross_the_ceiling_is_never_passed() =>
+        Prop.ForAll(
+            Gen.Choose(0, 500).Select(t => (long)t).ToArbitrary(),
+            Gen.Zip(Gen.Zip(Gen.Choose(1, 90), Gen.Choose(0, 100)), Gen.Choose(0, 3)).ListOf().ToArbitrary(),
+            (teto, passos) =>
+            {
+                long usado = 0;
+                var abertas = new List<(long Reserva, long Gasto)>();
+                foreach (var ((pedido, porcento), fecham) in passos)
+                {
+                    if (RegrasDoConsumo.Decidir(teto, usado, abertas.Sum(a => a.Reserva), pedido) == DecisaoDaReserva.Cabe)
+                    {
+                        abertas.Add((pedido, pedido * porcento / 100));
+                    }
+
+                    foreach (var fechada in abertas.Take(fecham).ToList())
+                    {
+                        abertas.Remove(fechada);
+                        usado += fechada.Gasto;
+                    }
+
+                    if (usado + abertas.Sum(a => a.Reserva) > teto)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+    [Property]
+    public bool Busy_means_it_would_fit_alone_and_without_a_ceiling_everything_fits(uint teto, uint usado, uint reservado, uint pedido) =>
+        RegrasDoConsumo.Decidir(null, usado, reservado, pedido) == DecisaoDaReserva.Cabe
+        && RegrasDoConsumo.Decidir(teto, usado, reservado, pedido) switch
+        {
+            DecisaoDaReserva.Cabe => (long)usado + reservado + pedido <= teto,
+            DecisaoDaReserva.Ocupado => (long)usado + pedido <= teto && (long)usado + reservado + pedido > teto,
+            _ => (long)usado + pedido > teto,
+        };
+
+    [Theory]
+    [InlineData(null, 999L, FaixaDoTeto.Livre)]
+    [InlineData(1000L, 799L, FaixaDoTeto.Livre)]
+    [InlineData(1000L, 800L, FaixaDoTeto.Perto)]
+    [InlineData(1000L, 950L, FaixaDoTeto.Perto)]
+    [InlineData(1000L, 951L, FaixaDoTeto.NoTeto)]
+    [InlineData(1000L, 5000L, FaixaDoTeto.NoTeto)]
+    public void The_month_is_near_at_80_percent_and_at_the_ceiling_when_one_more_question_does_not_fit(long? teto, long usado, FaixaDoTeto faixa) => Assert.Equal(faixa, RegrasDoConsumo.Faixa(teto, usado, 50));
+
+    [Fact]
+    public void A_step_is_charged_what_the_provider_said_and_estimated_only_where_it_did_not_say()
+    {
+        Assert.Equal(1200, RegrasDoConsumo.Gasto((1000, 200), true, false, 9000, 3000)); // finished: its word
+        Assert.Equal(2000, RegrasDoConsumo.Gasto((1000, 1), false, false, 9000, 3000)); // stopped: at least what was read
+        Assert.Equal(1500, RegrasDoConsumo.Gasto((1000, 500), false, true, 9000, 30));
+        Assert.Equal(5500, RegrasDoConsumo.Gasto(null, false, false, 9000, 3000)); // stopped before any count
+        Assert.Equal(4500, RegrasDoConsumo.Gasto(null, false, false, 9000, 0));
+        Assert.Equal(0, RegrasDoConsumo.Gasto(null, false, true, 9000, 0)); // refused: nothing
+    }
 }

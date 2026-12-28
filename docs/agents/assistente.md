@@ -1,6 +1,6 @@
 # Assistente de IA (módulo `Assistente`, S-12)
 
-Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
+Arestas `Assistente -> Organizacao` e `Assistente -> Notificacoes`. Decisões: ADR-043.
 
 - **Chave da casa** (F4-0372, migração 0990): `ChaveDoAssistente` é o único caminho que lê ou grava `assistente_chaves`. Use `SituacaoDaChave.Efetiva` para saber com o que a unidade ativa trabalha; null é "sem IA aqui".
 - **A chave aberta** só existe entre `ICofreDeChaves.Abrir` e o `IProvedorDeIa`. Nunca em DTO, exceção, log ou auditoria: use `Final`.
@@ -30,3 +30,11 @@ Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
 - **Argumento** é só data ou opção fechada; campo a mais, tipo errado ou período acima de 366 dias é recusa. Valores saem já formatados em português, para o modelo não fazer conta. Listas param em 15 e dizem que há mais.
 - **Assuntos** (`CategoriasDeDados`): vendas, cozinha, estoque, caixa, financeiro. Cada um é uma configuração `assistente.dados-<id>` da organização, ligada por padrão. Quem muda precisa de `ia:configurar-dados` (só o dono), também por `/configuracoes/{chave}`: `SettingDefinition.Permissao` é exigida além da permissão geral.
 - **Fora daqui**: "cardápio e custos" e "equipe" não são assuntos ainda porque nenhuma consulta os usa; quem criar a primeira cria o assunto.
+
+## Limites e consumo (F4-0375, migração 1020)
+- **Reserva**: `ConsumoDoAssistente` reserva o máximo de cada passo antes de chamar o provedor (`RegrasDoConsumo.MaximoDaEntrada` + `SaidaPorPasso`) e troca pelo gasto real depois. A trava por organização vem sempre antes de qualquer linha de conversa, senão há deadlock. Reserva com mais de 5 minutos é descartada.
+- **Provedor**: mande `RegrasDoConsumo.SaidaPorPasso` como limite de saída, emita `ConsumoParcial` quando souber o uso e preencha `FimDoPasso.Consumo` (entrada com cache, saída com raciocínio). Sem consumo informado: falha sem texto custa zero e devolve a pergunta do dia; o resto é estimado pelo texto.
+- **Dia e mês** são do fuso da organização, e a pergunta pertence ao dia em que foi feita. O limite do dia soma todas as unidades da pessoa.
+- **Recusas**: 409 `limite-do-dia`, `teto-do-mes` ou `muitos-pedidos` (caberia sem as respostas em andamento). Teto no meio de uma pergunta com ferramentas: a troca termina `falhou` com `teto-do-mes`.
+- **Avisos** `assistente.perto-do-teto` (80%) e `assistente.no-teto`, para quem tem `ia:ver-consumo`. "No teto" é quando o que sobra não paga nem a pergunta mais curta.
+- **Permissões** `ia:configurar-limites` e `ia:ver-consumo`, só do dono nos perfis modelo. O total é da casa toda; as pessoas, só das unidades que quem olha pode ver.

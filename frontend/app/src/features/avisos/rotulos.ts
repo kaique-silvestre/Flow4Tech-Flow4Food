@@ -60,6 +60,8 @@ const TIPOS: Readonly<Record<string, string>> = {
   "orcamento.perto-do-limite": "Orçamento perto do limite",
   "orcamento.estourado": "Orçamento no limite",
   "margem.produto-abaixo": "Lucro abaixo do alvo",
+  "assistente.perto-do-teto": "Assistente de IA perto do teto do mês",
+  "assistente.no-teto": "Assistente de IA parado no teto do mês",
 };
 
 export const rotuloDoTipo = (chave: string) => TIPOS[chave] ?? chave;

@@ -19073,6 +19073,98 @@
         "x-permission": "ia:configurar-dados"
       }
     },
+    "/assistente/limites": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getLimitesDoAssistente",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitesDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-limites"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirLimitesDoAssistente",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitesDoAssistenteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-limites"
+      }
+    },
+    "/assistente/consumo": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getConsumoDoAssistente",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumoDoAssistenteDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:ver-consumo"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -33322,6 +33414,90 @@
           }
         }
       },
+      "ConsumoDaPessoaDto": {
+        "required": [
+          "pessoa",
+          "unidade",
+          "mensagens",
+          "tokens"
+        ],
+        "type": "object",
+        "properties": {
+          "pessoa": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string"
+          },
+          "mensagens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ConsumoDoAssistenteDto": {
+        "required": [
+          "mes",
+          "mensagens",
+          "tokens",
+          "tetoMensal",
+          "situacao",
+          "pessoas"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date"
+          },
+          "mensagens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "tetoMensal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "pessoas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsumoDaPessoaDto"
+            }
+          }
+        }
+      },
       "ContaAPagarDto": {
         "required": [
           "id",
@@ -42695,6 +42871,32 @@
         "properties": {
           "ligada": {
             "type": "boolean"
+          }
+        }
+      },
+      "LimitesDoAssistenteDto": {
+        "required": [
+          "mensagensPorDia",
+          "tetoMensal"
+        ],
+        "type": "object",
+        "properties": {
+          "mensagensPorDia": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tetoMensal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

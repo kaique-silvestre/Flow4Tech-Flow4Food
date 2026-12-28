@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 1020..1029
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Duas perguntas simultâneas no fim do teto não o ultrapassam pela reserva
-- [ ] Falha do provedor devolve a reserva; resposta interrompida conta o que gastou
-- [ ] Dia e mês no fuso da organização
-- [ ] `ia:configurar-limites` e `ia:ver-consumo`; permitido, negado, outra organização
+- [x] Duas perguntas simultâneas no fim do teto não o ultrapassam pela reserva
+- [x] Falha do provedor devolve a reserva; resposta interrompida conta o que gastou
+- [x] Dia e mês no fuso da organização
+- [x] `ia:configurar-limites` e `ia:ver-consumo`; permitido, negado, outra organização

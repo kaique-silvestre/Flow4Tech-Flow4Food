@@ -105,6 +105,8 @@ public static class AssistenteServices
         services.AddSingleton<IUnidadesComConversas, UnidadesComConversas>();
         services.AddSingleton<IFerramentaDoAssistente, FerramentaAbrirTela>();
         services.AddSingleton<ExecutorDeFerramentas>();
+        services.AddSingleton<IConsumoStore, PostgresConsumoStore>();
+        services.AddSingleton<ConsumoDoAssistente>();
         services.AddSingleton<ConversasDoAssistente>();
         services.AddHostedService(provider => new RodadaDasConversas(provider.GetRequiredService<ConversasDoAssistente>, provider.GetRequiredService<ITechnicalLog>(), () => limpeza(provider)));
         return services;

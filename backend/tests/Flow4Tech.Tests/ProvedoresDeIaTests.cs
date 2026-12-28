@@ -93,7 +93,7 @@ internal sealed class FalaDaAnthropic : FalaDoProvedor
 
     public override bool PodeUsarFerramentas(JsonElement corpo) => corpo.GetProperty("tool_choice").GetProperty("type").GetString() == "auto";
 
-    private static string Inicio() => Dados(new { type = "message_start", message = new { usage = new { input_tokens = 120 } } });
+    private static string Inicio() => Dados(new { type = "message_start", message = new { usage = new { input_tokens = 20, cache_read_input_tokens = 100 } } });
 
     private static string Bloco(int index, object content_block) => Dados(new { type = "content_block_start", index, content_block });
 
@@ -458,6 +458,7 @@ public sealed class ProvedoresDeIaTests
     // ---- the spending ----
 
     [Theory]
+    [InlineData("anthropic")]
     [InlineData("openai")]
     [InlineData("google")]
     public async Task The_spending_counts_the_cache_and_the_thinking_also_when_it_is_cut(string id)
@@ -469,7 +470,7 @@ public sealed class ProvedoresDeIaTests
             using var transporte = new TransporteDosProvedores(rede);
             var partes = await ConversarAsync(fala.Criar(transporte), Pedido(fala, new FalaDaPessoa("oi")));
             Assert.Equal(new ConsumoDoPasso(120, 30), Fim(partes).Consumo);
-            Assert.Equal(id == "google" ? new ConsumoDoPasso(120, 30) : null, partes.OfType<ConsumoParcial>().LastOrDefault()?.Consumo);
+            Assert.Equal(id switch { "anthropic" => new ConsumoDoPasso(120, 0), "google" => new ConsumoDoPasso(120, 30), _ => null }, partes.OfType<ConsumoParcial>().LastOrDefault()?.Consumo);
         }
     }
 

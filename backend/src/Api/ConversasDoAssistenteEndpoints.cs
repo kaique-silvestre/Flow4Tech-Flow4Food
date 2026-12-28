@@ -100,6 +100,7 @@ internal static class ConversasDoAssistenteEndpoints
             return pergunta.Resultado switch
             {
                 ResultadoDaPergunta.NaoEncontrada => Results.NotFound(),
+                ResultadoDaPergunta.Limitada => Results.Json(new AssistenteErro(pergunta.Limite!), statusCode: StatusCodes.Status409Conflict),
                 ResultadoDaPergunta.SemChave => Results.Json(new AssistenteErro("sem-chave"), statusCode: StatusCodes.Status409Conflict),
                 _ => Results.Json(new AssistenteErro("invalido"), statusCode: StatusCodes.Status400BadRequest),
             };

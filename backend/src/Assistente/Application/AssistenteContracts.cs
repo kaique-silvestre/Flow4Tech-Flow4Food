@@ -19,6 +19,12 @@ public static class AssistentePermissions
 
     /// <summary>Choose which kinds of data of the house the AI may see.</summary>
     public const string ConfigurarDados = "ia:configurar-dados";
+
+    /// <summary>Say how many questions each person may ask a day and how much the house may use in a month.</summary>
+    public const string ConfigurarLimites = "ia:configurar-limites";
+
+    /// <summary>See how much each person used, in the units they work in.</summary>
+    public const string VerConsumo = "ia:ver-consumo";
 }
 
 [SettingsCatalog]
@@ -57,6 +63,8 @@ public static class AssistenteAuditActions
     public const string UsarFerramenta = "ia:ferramenta-usar";
 
     public const string ApagarConversa = "ia:conversa-apagar";
+
+    public const string AlterarLimites = "ia:limites-alterar";
 }
 
 public sealed record ModeloDeIa(string Id, string Nome);
@@ -142,14 +150,14 @@ public sealed record PedacoDeTexto(string Texto) : ParteDoPasso;
 /// <summary>The provider is alive and still thinking: nothing to show, but the connection to the person must not look dead.</summary>
 public sealed record SinalDeVida : ParteDoPasso;
 
-/// <summary>What a step cost, in tokens. <c>Entrada</c> counts what came from the provider's cache; <c>Saida</c>, the thinking of the model.</summary>
+/// <summary>What the provider has said so far that this step cost, as soon as it says it: whoever stops in the middle never sees the <see cref="FimDoPasso"/>. A provider that only says it at the end does not send this.</summary>
+public sealed record ConsumoParcial(ConsumoDoPasso Consumo) : ParteDoPasso;
+
+/// <summary>In tokens, as the provider counts them. <c>Entrada</c> includes what came from its cache, <c>Saida</c> includes the thinking.</summary>
 public sealed record ConsumoDoPasso(long Entrada, long Saida)
 {
     public long Total => Entrada + Saida;
 }
-
-/// <summary>What the step has cost so far, always the running total. Only from a provider that tells it before the end.</summary>
-public sealed record ConsumoParcial(ConsumoDoPasso Consumo) : ParteDoPasso;
 
 public enum MotivoDoFim
 {
@@ -172,7 +180,7 @@ public sealed record ChamadaDeFerramenta(string Id, string Nome, JsonElement Ent
 /// <summary><c>Conteudo</c>: what to send back in <see cref="PassoAnterior"/> when tools were asked for. <c>Falha</c>: only when it failed.</summary>
 public sealed record FimDoPasso(MotivoDoFim Motivo, JsonElement Conteudo, IReadOnlyList<ChamadaDeFerramenta> Chamadas, FalhaDoProvedor? Falha = null) : ParteDoPasso
 {
-    /// <summary>Null when the provider did not say.</summary>
+    /// <summary>What the step cost, also when it was cut, refused or dropped after the provider had said it. Null: it did not say.</summary>
     public ConsumoDoPasso? Consumo { get; init; }
 
     public static FimDoPasso PorFalha(FalhaDoProvedor falha) => new(MotivoDoFim.Falhou, default, [], falha);

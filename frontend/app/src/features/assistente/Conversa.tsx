@@ -5,7 +5,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import { gravar } from "../cozinha/dados";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { CHAVE_DAS_CONVERSAS, motivoDaFalha, useConversa, useConversas } from "./conversas";
+import { acabouOUso, CHAVE_DAS_CONVERSAS, motivoDaFalha, useConversa, useConversas } from "./conversas";
 import "./assistente.css";
 
 /** Ways to start. A question about the house shows only to who may see its answer. */
@@ -126,7 +126,7 @@ export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
                 {t.estado === "andamento" && !t.resposta ? <p className="cv-nota">Pensando…</p> : null}
                 {t.estado === "interrompida" ? <p className="cv-nota">Resposta interrompida.</p> : null}
                 {t.estado === "falhou" ? <Notice tone="warning">{motivoDaFalha(t.falha)}</Notice> : null}
-                {t === ultima && (t.estado === "falhou" || t.estado === "interrompida") ? (
+                {t === ultima && (t.estado === "falhou" || t.estado === "interrompida") && !acabouOUso(t.falha) ? (
                   <Button variant="ghost" size="sm" onClick={() => void perguntar(t.pergunta)}>
                     Perguntar de novo
                   </Button>

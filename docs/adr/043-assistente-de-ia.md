@@ -18,6 +18,7 @@ A S-12 traz um assistente de IA pago pelo próprio cliente: a casa cria uma cont
 - **A área `assistente` nasce desligada** no catálogo da Control Tower (`LigadaPorPadrao = false`): a Flow4Tech a liga por organização, plano ou para todas.
 - **Cliente HTTP próprio, sem SDK**: três chamadas simples, um transporte só para todos os provedores, trocado inteiro pelo provedor simulado nos testes. Nenhum teste chama provedor real.
 - **Perguntas sobre os dados** (F4-0374): o modelo escolhe entre consultas prontas, cada uma sobre o caso de uso da rota que já mostra o mesmo, com as mesmas permissões e áreas. O modelo nunca escreve SQL nem informa organização, unidade ou pessoa. O dono desliga cada assunto para a casa inteira.
+- **Limites de uso (F4-0375)**: perguntas por pessoa por dia (50) e teto do mês em tokens para a casa toda (sem teto até o dono escolher). Antes de cada chamada, o passo reserva o máximo que poderia gastar, com uma trava por organização; depois, o gasto informado pelo provedor entra no lugar. Assim perguntas simultâneas nunca passam do teto. O limite tem tabela própria, e não `ISettings`, porque quem o muda precisa de `ia:configurar-limites`, não de `organizacao:configurar`.
 
 - **OpenAI e Google (F4-0378)**, com a documentação lida em 2026-12-28. OpenAI pela Responses API. Google pelo `generateContent`: o Google recomenda a Interactions API para projetos novos, mas mantém esta com suporte completo, e só para esta a lista de modelos diz quais respondem (`supportedGenerationMethods`). Nos dois vai `store: false`: nada da casa fica guardado lá por escolha nossa.
 - **Modelos que não conversam em texto saem da lista pelo nome** (voz, imagem, vetores). A OpenAI não informa o que cada modelo faz; o que escapar é recusado ao salvar, porque a conferência leva uma ferramenta, como a conversa.
@@ -28,6 +29,8 @@ A S-12 traz um assistente de IA pago pelo próprio cliente: a casa cria uma cont
 - Cada salvamento gasta alguns tokens da conta da casa.
 - A versão da API do provedor (`anthropic-version`) é fixa no código; mudar exige ler a documentação e um deploy.
 - Provedor novo (F4-0378) é uma classe com endereço constante, uma linha de registro e o texto de onde criar a chave na tela.
+- Perto do teto, a reserva (maior que o gasto real) faz o assistente parar um pouco antes dos 100%.
+- O sistema conta tokens, não reais: o preço é do provedor, muda por modelo e não está no código.
 
 ## Alternatives considered
 - Chave da Flow4Tech para todos: a conta e o risco de uso seriam nossos, e o limite de gasto teria de ser nosso.

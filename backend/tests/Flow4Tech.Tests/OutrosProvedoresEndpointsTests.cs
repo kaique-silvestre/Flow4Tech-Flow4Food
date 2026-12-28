@@ -45,6 +45,7 @@ public sealed partial class AssistenteEndpointsTests
         Assert.Equal(["inicio", "texto", "tela", "texto", "fim"], eventos.Where(e => e.Nome.Length > 0).Select(e => e.Nome));
         Assert.Equal("Vou te levar.\n\nPronto.", Texto(eventos));
         Assert.Equal(["Resposta antiga.", "Vou te levar.\n\nPronto."], (await ConversaAsync(dono, conversa)).Trocas.Select(t => t.Resposta));
+        Assert.Equal((2, 15L + (2 * 150)), ((await ConsumoAsync(dono)).Mensagens, (await ConsumoAsync(dono)).Tokens)); // what each of the two said it used
         var enviado = JsonDocument.Parse(_provedor.Pedidos.Last().Corpo).RootElement.GetRawText();
         Assert.Contains("Resposta antiga.", enviado, StringComparison.Ordinal);
 
