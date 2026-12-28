@@ -92,7 +92,7 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
             // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a card never change.
             <li key={n}>
               <span>
-                {i.quantidade == null ? i.nome : `${i.quantidade}x ${i.nome}`}
+                {Number(i.quantidade) === 0 ? i.nome : `${i.quantidade}x ${i.nome}`}
                 {i.detalhe ? <small>{i.detalhe}</small> : null}
               </span>
               <b>{reais(i.valorCentavos)}</b>

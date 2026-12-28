@@ -10205,7 +10205,7 @@ export interface components {
         };
         ItemDaPropostaDto: {
             /** Format: int32 */
-            quantidade: null | number | string;
+            quantidade: number | string;
             nome: string;
             detalhe: null | string;
             /** Format: int64 */

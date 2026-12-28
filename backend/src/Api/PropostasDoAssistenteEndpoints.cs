@@ -7,8 +7,8 @@ using Flow4Tech.Organizacao.Application;
 
 namespace Flow4Tech.Api;
 
-/// <summary><c>Quantidade</c> null: the line is not a product, like a discount. <c>ValorCentavos</c> below zero: it leaves the bill.</summary>
-internal sealed record ItemDaPropostaDto(int? Quantidade, string Nome, string? Detalhe, long ValorCentavos);
+/// <summary><c>Quantidade</c> zero: the line is not a product, like a discount. <c>ValorCentavos</c> below zero: it leaves the bill.</summary>
+internal sealed record ItemDaPropostaDto(int Quantidade, string Nome, string? Detalhe, long ValorCentavos);
 
 /// <summary>
 /// A card that waits for the person, written by the server. <c>Acao</c>: what it does (<c>abrir_comanda</c>, <c>lancar_itens</c>, <c>dar_desconto</c>, <c>cancelar_item</c>). <c>Motivo</c>: the reason that will be recorded. <c>Estado</c>: <c>pendente</c>, <c>confirmada</c>, <c>descartada</c> or <c>vencida</c>. <c>DependeDe</c>: the card to confirm first. <c>ComandaId</c>: the comanda it
@@ -35,7 +35,7 @@ internal sealed record PropostaDoAssistenteDto(
         p.Acao,
         p.Cartao.Titulo,
         p.Cartao.Comanda,
-        [.. p.Cartao.Itens.Select(i => new ItemDaPropostaDto(i.Quantidade, i.Nome, i.Detalhe, i.ValorCentavos))],
+        [.. p.Cartao.Itens.Select(i => new ItemDaPropostaDto(i.Quantidade ?? 0, i.Nome, i.Detalhe, i.ValorCentavos))],
         p.Cartao.TotalCentavos,
         p.Cartao.AntesCentavos,
         p.Cartao.DepoisCentavos,

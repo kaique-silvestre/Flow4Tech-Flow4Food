@@ -63,7 +63,7 @@ const desconto: Proposta = {
   acao: "dar_desconto",
   titulo: "Dar desconto",
   comanda: "Mesa 12 · Comanda 7",
-  itens: [{ quantidade: null, nome: "Desconto de 10%", detalhe: null, valorCentavos: -595 }],
+  itens: [{ quantidade: 0, nome: "Desconto de 10%", detalhe: null, valorCentavos: -595 }],
   totalCentavos: -595,
   antesCentavos: 6545,
   depoisCentavos: 5891,

@@ -31,7 +31,7 @@ public sealed partial class AssistenteEndpointsTests
         var cartao = await DescontarAsync(dono, new { mesa = "12", percentual = 10, motivo = "Aniversário" });
         Assert.Equal(("dar_desconto", "Dar desconto", comanda, "Aniversário"), (cartao.Acao, cartao.Titulo, cartao.ComandaId, cartao.Motivo));
         Assert.StartsWith("Mesa 12", cartao.Comanda, StringComparison.Ordinal);
-        Assert.Equal([new LinhaBody(null, "Desconto de 10%", null, -1_000)], cartao.Itens);
+        Assert.Equal([new LinhaBody(0, "Desconto de 10%", null, -1_000)], cartao.Itens);
         Assert.Equal((11_000, 9_900), (cartao.AntesCentavos, cartao.DepoisCentavos)); // with the 10% of service
         Assert.Equal(antes, await FotoAsync());
 
@@ -69,7 +69,7 @@ public sealed partial class AssistenteEndpointsTests
         var comanda = await ComandaAsync(dono, casa.Mesa7, (casa.Chopp, 2), (casa.Caipirinha, 1));
 
         var cartao = await DescontarAsync(dono, new { mesa = "7", valor = 5.5, item = "caipirinha", motivo = "Erro de atendimento" });
-        Assert.Equal([new LinhaBody(null, "Desconto em 1x Caipirinha", null, -550)], cartao.Itens);
+        Assert.Equal([new LinhaBody(0, "Desconto em 1x Caipirinha", null, -550)], cartao.Itens);
         await ConfirmarAsync(dono, cartao);
         Assert.Equal(["Caipirinha 550"], await ColunaAsync($"SELECT i.produto_nome || ' ' || d.aplicado_centavos FROM descontos_comanda d JOIN itens_comanda i ON i.id = d.item_id WHERE d.comanda_id = '{comanda:D}'"));
         Assert.Equal(cartao.DepoisCentavos, await TotalAsync(dono, comanda));

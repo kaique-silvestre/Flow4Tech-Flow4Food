@@ -384,7 +384,7 @@ describe("cartões do assistente", () => {
       acao: "dar_desconto",
       titulo: "Dar desconto",
       comanda: "Mesa 12",
-      itens: [{ quantidade: null, nome: "Desconto de 10%", detalhe: null, valorCentavos: -1000 }],
+      itens: [{ quantidade: 0, nome: "Desconto de 10%", detalhe: null, valorCentavos: -1000 }],
       totalCentavos: -1000,
       antesCentavos: 11000,
       depoisCentavos: 9900,

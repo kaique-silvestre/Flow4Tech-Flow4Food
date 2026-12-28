@@ -22,7 +22,7 @@ public sealed partial class AssistenteEndpointsTests
     private static readonly string[] Limao = ["limao"];
     private static readonly string[] SoConversa = ["ia:usar", "comanda:ver"];
 
-    private sealed record LinhaBody(int? Quantidade, string Nome, string? Detalhe, long ValorCentavos);
+    private sealed record LinhaBody(int Quantidade, string Nome, string? Detalhe, long ValorCentavos);
 
     private sealed record CartaoBody(
         Guid Id, string Titulo, string Comanda, List<LinhaBody> Itens, long? TotalCentavos, long? AntesCentavos, long? DepoisCentavos, List<string> Avisos, string Estado, DateTimeOffset VenceEm, Guid? DependeDe, Guid ComandaId, string Acao, string? Motivo);
