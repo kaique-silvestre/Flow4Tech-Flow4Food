@@ -291,6 +291,7 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<GestaoDeFichas>();
         services.AddSingleton<IMargemStore, PostgresMargemStore>();
         services.AddSingleton<GestaoDeMargem>();
+        services.AddSingleton<SimulacaoDePrecos>();
         services.AddSingleton<IContagemStore, PostgresContagemStore>();
         services.AddSingleton<GestaoDeContagens>();
         services.AddScoped<GestaoDeTransferencias>();

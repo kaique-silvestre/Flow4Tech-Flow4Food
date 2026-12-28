@@ -105,6 +105,7 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "cardapio:custo-ver": "Ver custo e margem",
   "margem:ver": "Ver o lucro de cada produto e quais estão abaixo do alvo",
   "margem:configurar-alvo": "Definir o lucro esperado de produtos e categorias",
+  "margem:simular": "Simular preços e ver o efeito no lucro, sem mudar nada",
   "financeiro:categoria-gerenciar": "Gerenciar categorias de despesa",
   "financeiro:ver": "Ver o fluxo de caixa (realizado e projetado)",
   "financeiro:ver-dre": "Ver o DRE (resultado do período)",

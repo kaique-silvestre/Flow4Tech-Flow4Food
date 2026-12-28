@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../sessao/sessao";
 import { Recusado } from "./dados";
 
+type Opcao = components["schemas"]["ConfiguracaoItem"];
+
 type PainelDto = components["schemas"]["PainelDeMargemDto"];
 type ProdutoDto = components["schemas"]["MargemDoProdutoDto"];
 type AlvoDto = components["schemas"]["AlvoDeMargemDto"];
@@ -11,6 +13,7 @@ type AlvoDto = components["schemas"]["AlvoDeMargemDto"];
 export const AREA_DA_MARGEM = "margem";
 export const VER_MARGEM = "margem:ver";
 export const CONFIGURAR_ALVO = "margem:configurar-alvo";
+export const SIMULAR_PRECO = "margem:simular";
 export const CHAVE_DO_LUCRO = ["cardapio", "margem"] as const;
 
 export interface Alvo {
@@ -159,4 +162,31 @@ export const PORQUE: Partial<Record<LucroDoProduto["situacao"], string>> = {
 export function lerPercentual(texto: string): number | null {
   const valor = Number(texto);
   return /^\d{1,2}$/.test(texto.trim()) && Number.isInteger(valor) ? valor : null;
+}
+
+/** One layered setting of the house. */
+export async function lerOpcao(chave: string): Promise<Opcao> {
+  const achada = (await api.GET("/configuracoes")).data?.find((o) => o.chave === chave);
+  if (!achada) {
+    throw new Error("configuracoes");
+  }
+
+  return achada;
+}
+
+/** The value lives in the organization, unless this unit already has one of its own: then that is the one in force here. */
+export const soDaUnidade = (o: Opcao) => o.valorDaUnidade !== null && !o.travadaPelaOrganizacao;
+
+export function gravarOpcao(opcao: Opcao, valor: string) {
+  const daUnidade = soDaUnidade(opcao);
+  return api.PUT("/configuracoes/{chave}", {
+    params: { path: { chave: opcao.chave } },
+    body: {
+      camada: daUnidade ? "unidade" : "organizacao",
+      valor,
+      travado: daUnidade ? null : opcao.travadaPelaOrganizacao,
+      vigenteAPartirDe: null,
+      motivo: null,
+    },
+  });
 }

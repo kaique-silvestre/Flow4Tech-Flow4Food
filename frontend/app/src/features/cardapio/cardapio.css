@@ -238,3 +238,35 @@
     display: block;
   }
 }
+
+/* The price simulator: the questions, then the answer in its own block. */
+.cdp-simulador,
+.cdp-resultado {
+  display: grid;
+  gap: var(--f4-space-3);
+  min-width: 0;
+}
+
+.cdp-simulador {
+  padding-top: var(--f4-space-3);
+}
+
+.cdp-resultado {
+  padding-top: var(--f4-space-3);
+  border-top: 1px solid var(--f4-border-strong);
+}
+
+.cdp-resultado :is(h3, p) {
+  margin: 0;
+}
+
+.cdp-escolha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  max-height: 220px;
+  margin: 0;
+  padding: 0 var(--f4-space-3);
+  overflow-y: auto;
+  border: 1px solid var(--f4-border);
+  border-radius: var(--f4-radius-md);
+}

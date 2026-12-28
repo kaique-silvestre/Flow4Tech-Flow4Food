@@ -6,8 +6,8 @@ import { semAnimacao, simularApi } from "./api-simulada";
 import { axe, permitir, semRolagemLateral } from "./capturas";
 
 /**
- * F4-0356: the tab "Lucro por produto" of the menu and the sheet of the target, at the computer, the tablet and the phone, light and dark, with axe. The API is answered inside the browser.
- * `CAPTURAS=1` also keeps the pictures in `.scratch/S-12-gestao-avancada/shots/F4-0356/`.
+ * F4-0356 and F4-0358 (the simulator): the tab "Lucro por produto" of the menu and the sheet of the target, at the computer, the tablet and the phone, light and dark, with axe. The API is answered inside the browser.
+ * `CAPTURAS=1` also keeps the pictures in `.scratch/S-12-gestao-avancada/shots/<ticket>/`.
  */
 test.use({ serviceWorkers: "block", locale: "pt-BR", timezoneId: "America/Sao_Paulo", deviceScaleFactor: 2 });
 
@@ -75,6 +75,55 @@ const OPCAO = {
   valorDaUnidade: null,
 };
 
+const EFEITO = (qtd: number, antes: [number, number], depois: [number, number], queda: number | null) => ({
+  quantidade: qtd,
+  antes: resultado(...antes),
+  depois: resultado(...depois),
+  quedaMaximaPercentual: queda,
+});
+const resultado = (receita: number, custo: number) => ({
+  receitaCentavos: receita,
+  custoCentavos: custo,
+  lucroCentavos: receita - custo,
+  cmvPontosBase: Math.round((custo / receita) * 10_000),
+});
+const simulado = (nome: string, alvo: number, antes: number, depois: number, custo: number, qtd: number) => ({
+  produtoId: nome,
+  codigo: nome,
+  nome,
+  alvoPercentual: alvo,
+  precoAntesCentavos: antes,
+  precoDepoisCentavos: depois,
+  custoCentavos: custo,
+  margemAntesPercentual: Math.round((1 - custo / antes) * 1000) / 10,
+  margemDepoisPercentual: Math.round((1 - custo / depois) * 1000) / 10,
+  quantidade: qtd,
+  efeito: qtd === 0 ? null : EFEITO(qtd, [antes * qtd, custo * qtd], [depois * qtd, custo * qtd], 10),
+});
+/** The prices the server's rule gives for the four products below their target. */
+const SIMULACAO: components["schemas"]["SimulacaoDePrecosDto"] = {
+  de: "2026-10-29",
+  ate: "2026-11-27",
+  terminacao: "90",
+  terminacaoDaCasa: "90",
+  produtos: [
+    simulado("Chopp 300ml", 60, 1250, 1790, 688, 940),
+    simulado("Gin tônica", 65, 2800, 3690, 1260, 118),
+    simulado("Picanha na chapa", 30, 8900, 10_190, 7120, 64),
+    simulado("Porção de camarão", 30, 6900, 7390, 5106, 0),
+  ],
+  total: EFEITO(1122, [2_075_000, 1_251_080], [2_770_180, 1_251_080], 45.7),
+  origem: {
+    origem: "novo",
+    diasImportados: 0,
+    incluiLegado: false,
+    completo: true,
+    motivo: null,
+    motivos: [],
+    diasEmConflito: [],
+  },
+};
+
 async function preparar(page: Page, tema: "light" | "dark", viewport: { width: number; height: number }) {
   await page.setViewportSize(viewport);
   await page.clock.setFixedTime(new Date("2026-11-27T18:30:00-03:00"));
@@ -86,6 +135,7 @@ async function preparar(page: Page, tema: "light" | "dark", viewport: { width: n
     "produto:gerenciar",
     "margem:ver",
     "margem:configurar-alvo",
+    "margem:simular",
     "organizacao:configurar",
   ]);
   for (const [caminho, json] of [
@@ -93,6 +143,7 @@ async function preparar(page: Page, tema: "light" | "dark", viewport: { width: n
     ["/cardapio/categorias", []],
     ["/cardapio/produtos/gestao", []],
     ["/cardapio/margem", PAINEL],
+    ["/cardapio/margem/simulacao", SIMULACAO],
     ["/configuracoes", [OPCAO]],
   ] as const) {
     await page.route(
@@ -110,11 +161,11 @@ for (const [aparelho, viewport] of [
   for (const tema of ["light", "dark"] as const) {
     test(`lucro por produto, ${aparelho}, ${tema}`, async ({ page }) => {
       test.skip(test.info().project.name !== "phone-390x844", "sets its own viewports: one project is enough");
-      async function conferir(nome: string) {
+      async function conferir(nome: string, ticket = "F4-0356") {
         await semAnimacao(page);
         if (process.env["CAPTURAS"]) {
           const raiz = join(import.meta.dirname, "..", "..", "..");
-          const pasta = join(raiz, ".scratch", "S-12-gestao-avancada", "shots", "F4-0356");
+          const pasta = join(raiz, ".scratch", "S-12-gestao-avancada", "shots", ticket);
           mkdirSync(pasta, { recursive: true });
           await page.screenshot({ path: join(pasta, `${nome}-${aparelho}-${tema}.png`) });
         }
@@ -126,7 +177,18 @@ for (const [aparelho, viewport] of [
       await preparar(page, tema, viewport);
       await page.goto("/salao/cardapio?aba=lucro");
       await expect(page.getByRole("heading", { name: "4 produtos dão menos lucro do que deveriam" })).toBeVisible();
-      await conferir("lista");
+      await conferir("lista", "F4-0358");
+
+      await page.getByRole("button", { name: "Simular preço", exact: true }).click();
+      await expect(page.getByRole("heading", { name: /a mais de lucro no período/ })).toBeVisible();
+      await conferir("simulador", "F4-0358");
+      await page.getByText("Mais opções").click();
+      await page.getByRole("combobox", { name: "Preço termina em" }).selectOption("99");
+      await page.getByRole("combobox", { name: "Quais produtos" }).selectOption("escolher");
+      await page.getByRole("checkbox", { name: "Caipirinha" }).check();
+      await expect(page.getByRole("list", { name: "Preços simulados" })).toBeVisible();
+      await conferir("simulador-opcoes", "F4-0358");
+      await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: "Mudar alvo de Chopp 300ml" }).click();
       await expect(page.getByRole("textbox", { name: "Margem-alvo (%)" })).toHaveValue("60");

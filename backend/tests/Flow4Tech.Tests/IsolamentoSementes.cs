@@ -149,6 +149,9 @@ internal static class IsolamentoRegistroCorpos
             },
             "definirPracasDaUnidade" => SoEsta(Id("praca")),
             "alterarPraca" => new { nome = "B-Cozinha", ordem = 1, ativa = true },
+            "simularPrecos" => foco == "categoria"
+                ? new { produtoIds = (Guid?[]?)null, categoriaId = (Guid?)Id("categoria"), modo = "alvo" }
+                : new { produtoIds = (Guid?[]?)new[] { Id("produto") }, categoriaId = (Guid?)null, modo = "alvo" },
             "definirAlvoDeMargemDeProduto" or "definirAlvoDeMargemDeCategoria" => new { percentual = 40 },
             "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
             "retirarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId") },

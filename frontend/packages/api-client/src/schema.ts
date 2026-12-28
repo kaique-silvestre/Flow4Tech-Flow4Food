@@ -2020,6 +2020,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/margem/simulacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["simularPrecos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/insumos": {
         parameters: {
             query?: never;
@@ -8510,6 +8526,14 @@ export interface components {
             contatoTelefone: null | string;
             motivo: null | string;
         };
+        EfeitoNoPeriodoDto: {
+            /** Format: int64 */
+            quantidade: number | string;
+            antes: components["schemas"]["ResultadoSimuladoDto"];
+            depois: components["schemas"]["ResultadoSimuladoDto"];
+            /** Format: double */
+            quedaMaximaPercentual: null | number | string;
+        };
         EmbalagemDto: {
             nome: string;
             /** Format: double */
@@ -11136,6 +11160,27 @@ export interface components {
             /** Format: int64 */
             receitaCentavos: number | string;
         };
+        ProdutoSimuladoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            codigo: string;
+            nome: string;
+            /** Format: int32 */
+            alvoPercentual: number | string;
+            /** Format: int64 */
+            precoAntesCentavos: number | string;
+            /** Format: int64 */
+            precoDepoisCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: double */
+            margemAntesPercentual: null | number | string;
+            /** Format: double */
+            margemDepoisPercentual: null | number | string;
+            /** Format: int64 */
+            quantidade: number | string;
+            efeito: null | components["schemas"]["EfeitoNoPeriodoDto"];
+        };
         PromocaoDto: {
             /** Format: int64 */
             precoCentavos: number | string;
@@ -11465,6 +11510,16 @@ export interface components {
             vigenteAPartirDe: null | string;
             motivo: null | string;
         };
+        ResultadoSimuladoDto: {
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: number | string;
+            /** Format: int64 */
+            lucroCentavos: number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
+        };
         ResumoDaCozinhaDto: {
             usaFila: boolean;
             /** Format: int64 */
@@ -11789,6 +11844,32 @@ export interface components {
         };
         SilenciarAlertaRequest: {
             silenciado: boolean;
+        };
+        SimulacaoDePrecosDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            terminacao: string;
+            terminacaoDaCasa: string;
+            produtos: components["schemas"]["ProdutoSimuladoDto"][];
+            total: null | components["schemas"]["EfeitoNoPeriodoDto"];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        SimularPrecosRequest: {
+            produtoIds: null | string[];
+            /** Format: uuid */
+            categoriaId: null | string;
+            modo: string;
+            /** Format: double */
+            percentual: null | number | string;
+            /** Format: int64 */
+            precoCentavos: null | number | string;
+            terminacao: null | string;
+            /** Format: double */
+            quedaPercentual: null | number | string;
+            /** Format: int32 */
+            dias: null | number | string;
         };
         SolicitarRecuperacaoRequest: {
             email: null | string;
@@ -19757,6 +19838,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    simularPrecos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimularPrecosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoDePrecosDto"];
+                };
             };
             /** @description Bad Request */
             400: {
