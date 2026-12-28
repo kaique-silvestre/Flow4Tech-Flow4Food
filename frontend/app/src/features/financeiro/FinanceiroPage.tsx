@@ -24,6 +24,7 @@ import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
 import "./financeiro.css";
 import { TituloDaTela } from "../pagina/titulo";
+import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { Categorias, NovaCategoria } from "./Categorias";
@@ -34,6 +35,7 @@ import { ListaDeContas } from "./ListaDeContas";
 import { type Conta, type FiltroDeSituacao, hojeIso, SITUACOES } from "./logica";
 import { Metodos } from "./Metodos";
 import { type Categoria, NovaConta } from "./NovaConta";
+import { Orcamento } from "./Orcamento";
 import { PacoteDoContador } from "./Pacote";
 import { Receber } from "./Receber";
 import { Visao } from "./Visao";
@@ -248,6 +250,8 @@ export function FinanceiroPage() {
   const veFinanceiras = permissoes.pode("conta-financeira:ver");
   const veReceber = permissoes.pode("conta-receber:ver");
   const veFluxo = permissoes.pode("financeiro:ver");
+  const { ligadaComCerteza } = useFuncionalidades();
+  const veOrcamento = permissoes.pode("orcamento:ver") && ligadaComCerteza("orcamento");
   const aba = abaDaUrl === "receber" && veReceber ? "receber" : pacote && podeExportarPacote ? "pacote" : abaLocal;
   const setAba = (nova: string) => {
     setAbaLocal(nova === "receber" ? "contas" : nova);
@@ -329,12 +333,19 @@ export function FinanceiroPage() {
         }
       />
       {aviso ? <Notice tone="warning">{aviso}</Notice> : null}
-      {gerenciaCategorias || veFinanceiras || veReceber || veFluxo || gerenciaMetodos || podeExportarPacote ? (
+      {gerenciaCategorias ||
+      veFinanceiras ||
+      veReceber ||
+      veFluxo ||
+      veOrcamento ||
+      gerenciaMetodos ||
+      podeExportarPacote ? (
         <Tabs value={aba} onValueChange={setAba}>
           <TabList aria-label="Seções do financeiro">
             <Tab value="contas">Contas a pagar</Tab>
             {veFluxo ? <Tab value="visao">Visão geral</Tab> : null}
             {veReceber ? <Tab value="receber">A receber</Tab> : null}
+            {veOrcamento ? <Tab value="orcamento">Orçamento</Tab> : null}
             {gerenciaMetodos ? <Tab value="metodos">Métodos de pagamento</Tab> : null}
             {veFinanceiras ? <Tab value="financeiras">Contas financeiras</Tab> : null}
             {gerenciaCategorias ? <Tab value="categorias">Categorias</Tab> : null}
@@ -351,6 +362,11 @@ export function FinanceiroPage() {
           {veReceber ? (
             <TabPanel value="receber" className="cdp">
               <Receber categorias={lista.filter((c) => c.ativo)} />
+            </TabPanel>
+          ) : null}
+          {veOrcamento ? (
+            <TabPanel value="orcamento" className="cdp">
+              <Orcamento />
             </TabPanel>
           ) : null}
           {gerenciaMetodos ? (

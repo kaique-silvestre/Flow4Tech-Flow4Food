@@ -394,7 +394,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0367 | A pedir: o que está faltando, por fornecedor | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0367-a-pedir.md` | - | - | pendente |
 | F4-0368 | Pedido ao fornecedor, do rascunho ao recebimento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0368-pedido-ao-fornecedor.md` | - | - | pendente |
 | F4-0369 | Pedido em PDF para baixar ou compartilhar | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0369-pedido-em-pdf.md` | - | - | pendente |
-| F4-0370 | Orçamento por categoria | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0370-orcamento.md` | - | - | pendente |
+| F4-0370 | Orçamento por categoria | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0370-orcamento.md` | `claude/project-thread-mgdp6i` | - | done |
 | F4-0371 | Aviso ao chegar em 80% e 100% do orçamento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0371-avisos-de-orcamento.md` | - | - | pendente |
 | F4-0372 | Ligar o assistente com a chave da casa | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0372-ligar-o-assistente.md` | - | - | pendente |
 | F4-0373 | Conversar: dúvidas do sistema e ir para a tela | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0373-conversar-com-o-assistente.md` | - | - | pendente |

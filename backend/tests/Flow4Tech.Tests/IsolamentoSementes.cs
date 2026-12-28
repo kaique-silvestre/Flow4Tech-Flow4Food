@@ -299,6 +299,8 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
 
         var categoriaDespesa = await Criar(HttpMethod.Post, "/financeiro/categorias", new { nome = "B-Aluguel" });
         await Criar(HttpMethod.Post, "/financeiro/contas-a-pagar", new { categoriaId = categoriaDespesa, valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta" });
+        _ids["categoria-do-orcamento"] = categoriaDespesa?.ToString("D") ?? "";
+        await Ok(HttpMethod.Put, "/financeiro/orcamento", new { mes = DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), itens = new[] { new { categoriaDeDespesaId = categoriaDespesa, valorCentavos = 43_210L } } });
         var conta = await Um("SELECT id FROM contas_pagar ORDER BY id LIMIT 1");
         // A bill of its own for the route that edits one: the other routes pay, cancel and attach to the first bill, and an edit refused as "closed" would prove nothing.
         await Criar(HttpMethod.Post, "/financeiro/contas-a-pagar", new { categoriaId = categoriaDespesa, valorCentavos = 12_000L, venceEm = DateTime.UtcNow.Date.AddDays(12).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-ContaPropria" });

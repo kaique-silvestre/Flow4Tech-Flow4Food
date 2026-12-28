@@ -1,7 +1,7 @@
 namespace Flow4Tech.Plataforma.Domain;
 
-/// <summary>One closed catalog entry: the areas of the app menu that can be switched, in code.</summary>
-public sealed record FuncionalidadeDoCatalogo(string Chave, string Nome, string Grupo);
+/// <summary>One closed catalog entry: the areas of the app that can be switched, in code. <paramref name="LigadaPorPadrao"/> is its state while no rule names it (the optional areas of phase 8 are born off).</summary>
+public sealed record FuncionalidadeDoCatalogo(string Chave, string Nome, string Grupo, bool LigadaPorPadrao = true);
 
 /// <summary>The switchable areas of the app (closed list, F4-0283). A rule may aim at all organizations, at a plan (F4-0287), at one organization or at one unit.</summary>
 public static class CatalogoDeFuncionalidades
@@ -22,6 +22,7 @@ public static class CatalogoDeFuncionalidades
     public const string Equipe = "equipe";
     public const string Calendario = "calendario";
     public const string Cozinha = "cozinha";
+    public const string Orcamento = "orcamento";
 
     public static IReadOnlyList<FuncionalidadeDoCatalogo> Todas { get; } =
     [
@@ -41,7 +42,11 @@ public static class CatalogoDeFuncionalidades
         new(Promocoes, "Promoções", "Gestão"),
         new(Equipe, "Equipe e comissões", "Gestão"),
         new(Calendario, "Calendário", "Gestão"),
+        new(Orcamento, "Orçamento", "Gestão", LigadaPorPadrao: false),
     ];
+
+    /// <summary>The state of the area while no rule names it; an unknown key is on, as before the areas had a default.</summary>
+    public static bool LigadaPorPadrao(string chave) => Todas.FirstOrDefault(f => f.Chave == chave)?.LigadaPorPadrao ?? true;
 
     public static bool Existe(string? chave) => chave is not null && Todas.Any(f => f.Chave == chave);
 }
@@ -55,7 +60,7 @@ public sealed record RegraDeFuncionalidade(string Funcionalidade, Guid? Organiza
     public bool ParaTodas => OrganizacaoId is null && PlanoId is null;
 }
 
-/// <summary>The pure resolution: unit exception, then the organization's rule, then the rule of its plan, then the rule for all, then the default (on). Nothing else decides.</summary>
+/// <summary>The pure resolution: unit exception, then the organization's rule, then the rule of its plan, then the rule for all, then the default of the area in the catalog. Nothing else decides.</summary>
 public static class ResolucaoDeFuncionalidades
 {
     public static bool Efetiva(string chave, IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId, Guid? planoId = null)
@@ -77,7 +82,7 @@ public static class ResolucaoDeFuncionalidades
             return doPlano.Ligada;
         }
 
-        return daChave.FirstOrDefault(r => r.ParaTodas) is { } global ? global.Ligada : true;
+        return daChave.FirstOrDefault(r => r.ParaTodas) is { } global ? global.Ligada : CatalogoDeFuncionalidades.LigadaPorPadrao(chave);
     }
 
     public static IReadOnlySet<string> Ligadas(IEnumerable<RegraDeFuncionalidade> regras, Guid organizacaoId, Guid? unidadeId, Guid? planoId = null)

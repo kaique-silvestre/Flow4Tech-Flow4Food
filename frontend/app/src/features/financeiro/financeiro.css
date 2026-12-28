@@ -179,3 +179,50 @@
 .fin-conta-acoes > .f4-field {
   flex: 1 1 10rem;
 }
+
+/* The budget: the month between its two arrows, and how much of each ceiling was used. */
+.fin-mes {
+  display: flex;
+  align-items: center;
+  gap: var(--f4-space-2);
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.f4-toolbar:has(> .fin-mes) {
+  margin-top: var(--f4-space-3);
+}
+
+.fin-mes strong {
+  min-width: 10.5rem;
+  text-align: center;
+}
+
+.fin-orcamento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.fin-barra {
+  height: 8px;
+  margin: var(--f4-space-2) 0;
+  overflow: hidden;
+  border-radius: var(--f4-radius-pill);
+  background: var(--f4-border);
+}
+
+.fin-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--f4-success);
+}
+
+.fin-barra[data-tom="warning"] > span {
+  background: var(--f4-warning);
+}
+
+.fin-barra[data-tom="alert"] > span {
+  background: var(--f4-error);
+}

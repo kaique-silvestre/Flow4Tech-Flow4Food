@@ -9,8 +9,8 @@ afterEach(() => {
 
 const gerente = { ...perfilSuper, permissoes: [...perfilSuper.permissoes, "feature_flag:gerenciar"] };
 const catalogo = [
-  { chave: "estoque", nome: "Estoque", grupo: "Gestão" },
-  { chave: "compras", nome: "Compras", grupo: "Gestão" },
+  { chave: "estoque", nome: "Estoque", grupo: "Gestão", ligadaPorPadrao: true },
+  { chave: "compras", nome: "Compras", grupo: "Gestão", ligadaPorPadrao: true },
 ];
 const matriz = (regras: unknown[] = [], podeAlterarGlobal = true) => ({ catalogo, regras, podeAlterarGlobal });
 
@@ -80,6 +80,21 @@ describe("funcionalidades", () => {
       ligada: false,
       motivo: "liberacao aos poucos",
     });
+  });
+
+  it("shows an area that is born off as off for all while no rule names it", async () => {
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(gerente),
+      "GET /control/api/funcionalidades": json({
+        ...matriz(),
+        catalogo: [{ chave: "orcamento", nome: "Orçamento", grupo: "Gestão", ligadaPorPadrao: false }],
+      }),
+      "GET /control/api/organizacoes": json({ itens: [], total: 0, pagina: 1, tamanho: 100, contagens: {} }),
+    });
+    renderizarControl("/funcionalidades");
+    expect(await screen.findByText("Desligada para todas")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Orçamento para todas as organizações" })).not.toBeChecked();
   });
 
   it("is read-only without the permission: the switches are off and there is no form", async () => {

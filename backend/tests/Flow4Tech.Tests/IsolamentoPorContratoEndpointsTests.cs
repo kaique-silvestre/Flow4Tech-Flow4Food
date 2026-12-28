@@ -118,6 +118,23 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
 
     internal sealed record Prova(List<Chamada> R1, List<Chamada> R0, List<(string Kind, Chamada M1, Chamada M0, Chamada M0b, Chamada Proprio)> Mistos, List<Chamada> Replays, Chamada? E1, Chamada? ALista, List<(Chamada V1, Chamada V0)> Filtros);
 
+    /// <summary>The areas born off (phase 8) are switched on for everyone, as the Control Tower does: a route refused by a switched-off area would prove nothing about isolation.</summary>
+    private static async Task LigarAreasOpcionaisAsync(NpgsqlDataSource dono)
+    {
+        await using var administrador = dono.CreateCommand(
+            "INSERT INTO plataforma_administradores (id, nome, email, perfil, ativo, senha_hash, deve_trocar_senha, criado_em) VALUES (@id, 'Areas opcionais', 'areas-opcionais@isolamento.test', 'leitura', false, 'sem-entrada', false, now()) ON CONFLICT (email) DO NOTHING");
+        administrador.Parameters.AddWithValue("id", Guid.CreateVersion7());
+        await administrador.ExecuteNonQueryAsync();
+        foreach (var area in Flow4Tech.Plataforma.Domain.CatalogoDeFuncionalidades.Todas.Where(f => !f.LigadaPorPadrao))
+        {
+            await using var regra = dono.CreateCommand(
+                "INSERT INTO plataforma_funcionalidades (id, funcionalidade, ligada, motivo, administrador_id, alterada_em) SELECT @id, @area, true, 'Suite de isolamento', a.id, now() FROM plataforma_administradores a WHERE a.email = 'areas-opcionais@isolamento.test' ON CONFLICT DO NOTHING");
+            regra.Parameters.AddWithValue("id", Guid.CreateVersion7());
+            regra.Parameters.AddWithValue("area", area.Chave);
+            await regra.ExecuteNonQueryAsync();
+        }
+    }
+
     public async Task<RelatorioDeIsolamento> ExecutarAsync(Func<RotaDoContrato, bool>? filtro = null)
     {
         var contrato = ContratoDaApi.Carregar();
@@ -129,6 +146,7 @@ internal sealed partial class ExecutorDeIsolamento(DoisTenantsDatabase db)
         await AguardarViradaAsync();
         await using var fonteDoDono = NpgsqlDataSource.Create(db.OwnerConnection);
         _fonteDoDono = fonteDoDono;
+        await LigarAreasOpcionaisAsync(fonteDoDono);
         await using var api = _suporte.Api();
         using var client = api.CreateClient();
 

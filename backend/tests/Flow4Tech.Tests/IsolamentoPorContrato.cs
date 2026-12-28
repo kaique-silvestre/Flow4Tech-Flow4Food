@@ -123,6 +123,7 @@ internal static class Recursos
         ["contaDeDestino"] = "conta-financeira",
         ["contasAReceber"] = "conta-a-receber",
         ["categoriaDoAjuste"] = "categoria-despesa",
+        ["categoriaDeDespesa"] = "categoria-do-orcamento",
         ["categoriaDeReceita"] = "categoria-receita",
         ["unidadeDaRegra"] = "unidade",
         ["unidadeDoRateio"] = "unidade",
@@ -519,6 +520,7 @@ internal static class IsolamentoRegistro
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
         ("Pede de volta um mes arquivado da organizacao da sessao: o corpo traz so o mes (AAAA-MM), nunca um registro; so vale para mes arquivado da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests (o pedido de outra organizacao recebe 409 mes-nao-arquivado).", ["pedirRestauracaoDeArquivo"]),
+        ("Copia o orcamento do mes anterior da unidade da sessao: o corpo traz so o mes, nenhum registro existente; le e grava so na organizacao da sessao (RLS) e o snapshot de B prova que nada de B muda. Prova: InsumosEndpointsTests.", ["copiarOrcamentoDoMesAnterior"]),
         ("Pede um relatorio longo da unidade da sessao: o corpo traz so o periodo, nenhum registro existente; o pedido guarda a pessoa e a organizacao da sessao e so ela le o resultado (o GET do pedido tem caso proprio, provado). Prova: InsumosEndpointsTests.", ["pedirRelatorioDoPeriodo"]),
         ("Marca como lidos os avisos da PROPRIA pessoa da sessao: a consulta filtra pela pessoa e a RLS pela organizacao, entao o id de um aviso de B (ou de outra pessoa) muda zero linhas e responde 0. Prova: InsumosEndpointsTests, A_notice_of_another_organization_never_shows_and_the_tabs_and_read_mark_work.", ["marcarAvisosComoLidos"]));
 

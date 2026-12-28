@@ -229,6 +229,8 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
 
     public DbSet<AnexoRow> Anexos => Set<AnexoRow>();
 
+    public DbSet<OrcamentoRow> Orcamentos => Set<OrcamentoRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -244,6 +246,18 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.Tipo).HasColumnName("tipo");
             e.Property(x => x.Grupo).HasColumnName("grupo");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
+        });
+        modelBuilder.Entity<OrcamentoRow>(e =>
+        {
+            e.ToTable("orcamentos");
+            e.HasKey(x => new { x.OrganizacaoId, x.UnidadeId, x.Mes, x.CategoriaId });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Mes).HasColumnName("mes");
+            e.Property(x => x.CategoriaId).HasColumnName("categoria_id");
+            e.Property(x => x.ValorCentavos).HasColumnName("valor_centavos");
+            e.Property(x => x.AtualizadoPor).HasColumnName("atualizado_por");
+            e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
         });
         modelBuilder.Entity<RateioRow>(e =>
         {
@@ -709,7 +723,7 @@ public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
     public async Task<bool> EmUsoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
-        return await context.Contas.AnyAsync(c => c.CategoriaId == id, cancellationToken);
+        return await context.Contas.AnyAsync(c => c.CategoriaId == id, cancellationToken) || await context.Orcamentos.AnyAsync(o => o.CategoriaId == id, cancellationToken);
     }
 
     public async Task ApagarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
@@ -1158,6 +1172,8 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<IContaReceberStore, PostgresContaReceberStore>();
         services.AddSingleton<GestaoDeContasAReceber>();
         services.AddSingleton<GestaoDoFluxoDeCaixa>();
+        services.AddSingleton<IOrcamentoStore, PostgresOrcamentoStore>();
+        services.AddSingleton<GestaoDoOrcamento>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoRegistrado>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoEstornado>();
         services.AddSingleton<LancamentosAutomaticos>();

@@ -5,6 +5,8 @@ export interface ItemDoCatalogo {
   chave: string;
   nome: string;
   grupo: string;
+  /** The state for all while no rule names the area. */
+  ligadaPorPadrao: boolean;
 }
 
 export interface Regra {

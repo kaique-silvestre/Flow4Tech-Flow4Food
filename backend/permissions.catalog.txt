@@ -132,6 +132,8 @@ mesa:ver
 metodo-pagamento:gerenciar
 notificacao:destinatarios-definir
 notificacao:ver-proprios
+orcamento:gerenciar
+orcamento:ver
 organizacao:configurar
 organizacao:trocar-unidade
 organizacao:ver-unidades
