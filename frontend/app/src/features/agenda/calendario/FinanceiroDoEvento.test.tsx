@@ -4,7 +4,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede, TODAS_AS_PERMISSOES } from "../../../test-utils";
-import { corpoDoFinanceiro, custoNovo, errosDosCustos, formularioDoFinanceiro, totais } from "./financeiro";
+import {
+  corpoDoFinanceiro,
+  custoNovo,
+  errosDosCustos,
+  formularioDoFinanceiro,
+  fraseDaComparacao,
+  totais,
+} from "./financeiro";
 
 type Ocorrencia = components["schemas"]["OcorrenciaDto"];
 type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
@@ -95,6 +102,9 @@ const semResultado: Resultado = {
   comandasAbertas: 0,
   naMesmaHora: [],
   podeRecalcular: false,
+  comparacao: null,
+  empateCentavos: null,
+  empateFaltaCusto: false,
 };
 const sobrou: Resultado = {
   ...semResultado,
@@ -293,6 +303,51 @@ describe("aba Financeiro do evento", () => {
 
 describe("resultado do evento", () => {
   const RESULTADO = "GET /calendario/itens/:id/financeiro/resultado";
+  const comum = {
+    datas: ["2026-11-20", "2026-11-13"],
+    vendasMediaCentavos: 200000,
+    vendasAMaisCentavos: null,
+    resultadoAMaisCentavos: null,
+  };
+
+  it("says before the event how much to sell and how much an ordinary Friday sells", async () => {
+    stubRede(base({ [RESULTADO]: resultado({ ...semResultado, empateCentavos: 100000, comparacao: comum }) }));
+    const janela = await abrirAba();
+    expect(await janela.findByText("Para empatar, é preciso vender R$ 1.000,00")).toBeVisible();
+    expect(janela.getByText("Em uma sexta comum, a casa vende R$ 2.000,00 nesse horário.")).toBeVisible();
+  });
+
+  it("says there is no base to compare, and never a break-even without a known margin", async () => {
+    stubRede(base({ [RESULTADO]: resultado({ ...semResultado, empateFaltaCusto: true }) }));
+    const janela = await abrirAba();
+    expect(await janela.findByText(/são necessárias duas sextas sem evento, com a casa aberta/)).toBeVisible();
+    expect(janela.getByText(/complete o custo dos produtos no cardápio/)).toBeVisible();
+    expect(janela.queryByText(/Para empatar/)).toBeNull();
+  });
+
+  it("says after the event how much more it brought, and with what it was compared", async () => {
+    const comparacao = { ...comum, vendasAMaisCentavos: 490000, resultadoAMaisCentavos: -12000 };
+    stubRede(base({ [RESULTADO]: resultado({ ...sobrou, comparacao, empateCentavos: 180000 }) }, VER));
+    const janela = await abrirAba();
+    expect(
+      await janela.findByText(
+        "Vendeu R$ 4.900,00 a mais que em uma sexta comum. Já pagos os custos do evento, sobrou R$ 120,00 a menos.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(janela.getByText("Ver a conta"));
+    expect(janela.getByText("Média de 20/11, 13/11, sem evento, no mesmo horário")).toBeVisible();
+    expect(janela.getByText("Vendas para empatar")).toBeVisible();
+  });
+
+  it("names the weekday of the event and does not compare what is not over", () => {
+    const final = { estado: "fechado", comparacao: { ...comum, vendasAMaisCentavos: 0 } };
+    expect(fraseDaComparacao(final, "2026-11-28")).toBe("Vendeu o mesmo que em um sábado comum.");
+    expect(fraseDaComparacao({ ...final, estado: "provisorio" }, "2026-11-28")).toBeNull();
+    expect(fraseDaComparacao({ estado: "mes-arquivado", comparacao: null }, "2026-11-28")).toBeNull();
+    expect(fraseDaComparacao({ estado: "fechado", comparacao: null }, "2026-11-28")).toMatch(
+      /necessários dois sábados/,
+    );
+  });
 
   it("answers in one sentence and opens the sum behind it", async () => {
     stubRede(base({ [RESULTADO]: resultado(sobrou) }, VER));

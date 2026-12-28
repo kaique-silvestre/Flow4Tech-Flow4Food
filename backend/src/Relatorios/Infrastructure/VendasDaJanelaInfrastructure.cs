@@ -8,6 +8,10 @@ namespace Flow4Tech.Relatorios.Infrastructure;
 
 internal sealed class LinhaDaJanela
 {
+    public DateTimeOffset Desde { get; set; }
+
+    public DateTimeOffset Ate { get; set; }
+
     public int Comandas { get; set; }
 
     public string Produtos { get; set; } = "";
@@ -24,10 +28,28 @@ public sealed class PostgresVendasDaJanelaStore : IVendasDaJanelaStore
         await using var context = Contexto(organizationId);
         var linhas = await context.Database.SqlQuery<LinhaDaJanela>(
             $"""
-            SELECT comandas AS "Comandas", produtos::text AS "Produtos", congelado_em AS "CongeladoEm"
+            SELECT desde AS "Desde", ate AS "Ate", comandas AS "Comandas", produtos::text AS "Produtos", congelado_em AS "CongeladoEm"
             FROM relatorio_vendas_janela WHERE unidade_id = {unitId} AND desde = {janela.Desde} AND ate = {janela.Ate}
             """).ToListAsync(cancellationToken);
-        return linhas.Select(l => new VendasCongeladas(l.Comandas, JsonSerializer.Deserialize<List<ProdutoDaJanela>>(l.Produtos, Json)!, l.CongeladoEm)).SingleOrDefault();
+        return linhas.Select(Vendas).SingleOrDefault();
+    }
+
+    public async Task<IReadOnlyDictionary<JanelaDoEvento, VendasCongeladas>> ListarAsync(Guid organizationId, Guid unitId, DateTimeOffset desde, DateTimeOffset ate, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        var linhas = await context.Database.SqlQuery<LinhaDaJanela>(
+            $"""
+            SELECT desde AS "Desde", ate AS "Ate", comandas AS "Comandas", produtos::text AS "Produtos", congelado_em AS "CongeladoEm"
+            FROM relatorio_vendas_janela WHERE unidade_id = {unitId} AND desde >= {desde} AND desde < {ate}
+            """).ToListAsync(cancellationToken);
+        return linhas.ToDictionary(l => new JanelaDoEvento(l.Desde, l.Ate), Vendas);
+    }
+
+    public async Task<IReadOnlySet<DateOnly>> DiasComMovimentoAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<DateOnly> dias, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        var lista = dias.ToArray();
+        return (await context.Database.SqlQuery<DateOnly>($"""SELECT DISTINCT dia AS "Value" FROM relatorio_comandas WHERE unidade_id = {unitId} AND dia = ANY({lista}) AND estado = 'fechada'""").ToListAsync(cancellationToken)).ToHashSet();
     }
 
     public async Task<bool> CongelarAsync(Guid organizationId, Guid unitId, JanelaDoEvento janela, VendasCongeladas vendas, CancellationToken cancellationToken)
@@ -56,6 +78,8 @@ public sealed class PostgresVendasDaJanelaStore : IVendasDaJanelaStore
         var lista = meses.ToArray();
         return (await context.Database.SqlQuery<bool>($"""SELECT EXISTS (SELECT 1 FROM relatorio_mes WHERE congelado AND mes = ANY({lista})) AS "Value" """).ToListAsync(cancellationToken)).Single();
     }
+
+    private static VendasCongeladas Vendas(LinhaDaJanela l) => new(l.Comandas, JsonSerializer.Deserialize<List<ProdutoDaJanela>>(l.Produtos, Json)!, l.CongeladoEm);
 
     private static RelatoriosDbContext Contexto(Guid organizationId) => new(TenantUnitOfWork.Require(organizationId));
 }

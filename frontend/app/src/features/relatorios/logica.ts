@@ -44,12 +44,12 @@ export function nomeDoOperador(id: string | null, nomes: ReadonlyMap<string, str
   return nomes.get(id) ?? `Operador ${id.slice(0, 4)}`;
 }
 
-/** `?aba=dre` opens that report. `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
+/** `?aba=dre` or `?aba=eventos` opens that report. `?dia=AAAA-MM-DD` of the address; absent is the server's operating day of today. A date that does not exist is dropped. */
 export function buscaDeRelatorios(bruto: Record<string, unknown>): {
   dia?: string;
   pedido?: string;
   mes?: string;
-  aba?: "dre";
+  aba?: "dre" | "eventos";
 } {
   const dia = bruto["dia"];
   const pedido = bruto["pedido"];
@@ -59,7 +59,7 @@ export function buscaDeRelatorios(bruto: Record<string, unknown>): {
   const idValido = {
     ...(typeof pedido === "string" && /^[0-9a-f-]{36}$/i.test(pedido) ? { pedido } : {}),
     ...mesValido,
-    ...(bruto["aba"] === "dre" ? { aba: "dre" as const } : {}),
+    ...(bruto["aba"] === "dre" || bruto["aba"] === "eventos" ? { aba: bruto["aba"] as "dre" | "eventos" } : {}),
   };
   if (typeof dia !== "string" || !/^2\d{3}-\d{2}-\d{2}$/.test(dia)) {
     return idValido;
@@ -119,7 +119,10 @@ const doisDigitos = (n: number) => String(n).padStart(2, "0");
 const diaLocal = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
 
 /** The `de`/`ate` of a period ending today (this device's calendar). "Hoje" sends nothing: the server answers with its own operating day. */
-export function intervaloDoPeriodo(periodo: Periodo | "90", agora: Date): { de?: string; ate?: string } {
+export function intervaloDoPeriodo(
+  periodo: Periodo | "90" | "180" | "365",
+  agora: Date,
+): { de?: string; ate?: string } {
   if (periodo === "hoje") {
     return {};
   }

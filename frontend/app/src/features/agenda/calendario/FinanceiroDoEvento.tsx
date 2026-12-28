@@ -108,7 +108,7 @@ export default function FinanceiroDoEvento({
         />
       ) : null}
       {data === null || alvo !== null ? (
-        <ResultadoDoEvento itemId={itemId} data={alvo} editar={editar} vez={vez} />
+        <ResultadoDoEvento itemId={itemId} data={alvo} dia={dia} editar={editar} vez={vez} />
       ) : null}
       {salvo ? <Notice tone="info">{salvo}</Notice> : null}
       {consulta.isPending ? <Skeleton rows={4} label="Carregando os custos" /> : null}

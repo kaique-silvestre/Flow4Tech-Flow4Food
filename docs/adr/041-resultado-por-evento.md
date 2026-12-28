@@ -14,6 +14,10 @@ O dono quer saber se o evento valeu (S-12, histórias 33, 34 e 38). Os relatóri
 - **Recalcular** relê as comandas (lançamento que chegou atrasado de um aparelho sem conexão). Só com o mês quente; depois, 409 `mes-arquivado`.
 - **Eventos na mesma hora** recebem a venda inteira cada um, com aviso.
 - **Fim no dia seguinte** (hora do fim menor que a do início) só para o tipo `evento`; tarefa continua no mesmo dia.
+- **Comparação (F4-0364):** a data comparável é o mesmo dia da semana, na mesma janela de horas, até 12 semanas para trás, com a casa aberta (ao menos uma comanda fechada naquele dia operacional em `relatorio_comandas`, que sobrevive ao arquivamento) e sem outro evento da unidade ou da organização naquelas horas (evento pessoal não conta; o de dia inteiro conta). Valem as quatro mais recentes; menos de duas, a tela diz que não há base. O "a mais" só aparece com o resultado final.
+- **As comparáveis não congelam na leitura**, só no arquivamento: o passo 1 congela também as janelas comparáveis dos eventos ainda ao alcance, senão um mês arquivado viraria venda zero e baixaria a média.
+- **Vendas para empatar** = custos do evento ÷ margem de contribuição. A margem é a da própria janela depois que ela vendeu e, antes disso, a das comparáveis (ao menos duas). Um só produto vendido sem custo completo esconde o número: melhor nenhum valor do que um valor baixo demais. A tela pede para completar os custos.
+- **Ranking** por tipo e por atração, em Relatórios: só evento com resultado final e financeiro preenchido, ordenado pelo que sobra por evento. Eventos na mesma hora contam a janela inteira cada um e saem marcados. Os que ficaram de fora são contados na resposta.
 
 ## Consequences
 Dividir, mover ou excluir o evento não perde a venda congelada, e dois eventos na mesma hora leem a mesma linha. Mudar a hora do evento muda a janela: com o mês quente, calcula de novo; com o mês arquivado e a janela nunca congelada, a tela diz que não dá mais. Uma comanda ainda aberta quando o mês é arquivado deixa de segurar o resultado. O índice novo `rodadas_por_envio` serve à leitura por hora.

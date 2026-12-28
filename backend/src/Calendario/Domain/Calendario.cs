@@ -169,6 +169,18 @@ public static partial class RegrasDoCalendario
     public static bool NaMesmaHora((DateOnly Data, TimeOnly Inicio, TimeOnly Fim) a, (DateOnly Data, TimeOnly Inicio, TimeOnly Fim) b) =>
         a.Data.ToDateTime(a.Inicio) < Termino(b.Data, b.Inicio, b.Fim) && b.Data.ToDateTime(b.Inicio) < Termino(a.Data, a.Inicio, a.Fim);
 
+    /// <summary>Does the occurrence touch these hours? One for the whole day takes its day; one without an end, the moment it starts.</summary>
+    public static bool Ocupa(OcorrenciaDoCalendario o, (DateOnly Data, TimeOnly Inicio, TimeOnly Fim) horas)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        return o switch
+        {
+            { DiaInteiro: false, HoraInicio: { } de, HoraFim: { } ate } => NaMesmaHora((o.Data, de, ate), horas),
+            { DiaInteiro: false, HoraInicio: { } de } => o.Data.ToDateTime(de) >= horas.Data.ToDateTime(horas.Inicio) && o.Data.ToDateTime(de) < Termino(horas.Data, horas.Inicio, horas.Fim),
+            _ => o.Data == horas.Data,
+        };
+    }
+
     /// <summary>Null when the repetition does not make a series.</summary>
     public static bool Recorrencia(Recorrencia? r, DateOnly inicio) =>
         r is null

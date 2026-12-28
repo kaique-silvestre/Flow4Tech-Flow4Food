@@ -4052,6 +4052,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/relatorios/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRankingDeEventos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relatorios/eventos/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportarRankingDeEventos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cozinha/pracas": {
         parameters: {
             query?: never;
@@ -7875,6 +7907,15 @@ export interface components {
         ComissoesErro: {
             codigo: string;
         };
+        ComparacaoDoEventoDto: {
+            datas: string[];
+            /** Format: int64 */
+            vendasMediaCentavos: number | string;
+            /** Format: int64 */
+            vendasAMaisCentavos: null | number | string;
+            /** Format: int64 */
+            resultadoAMaisCentavos: null | number | string;
+        };
         ComparativoDeUnidades: {
             /** Format: date */
             de: string;
@@ -9393,6 +9434,25 @@ export interface components {
                 [key: string]: string;
             };
         };
+        EventoDoRanking: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            dia: string;
+            titulo: string;
+            tipo: null | string;
+            atracao: null | string;
+            naMesmaHora: boolean;
+            /** Format: int64 */
+            vendasCentavos: number | string;
+            /** Format: int64 */
+            custoDoVendidoCentavos: number | string;
+            /** Format: int64 */
+            custosCentavos: number | string;
+            /** Format: int64 */
+            resultadoCentavos: number | string;
+            faltaCusto: boolean;
+        };
         ExcecaoDeComissaoDto: {
             /** Format: uuid */
             colaboradorId: string;
@@ -10532,6 +10592,25 @@ export interface components {
         LinhaDoPapelDto: {
             texto: string;
             grande: boolean;
+        };
+        LinhaDoRanking: {
+            nome: null | string;
+            /** Format: int32 */
+            eventos: number | string;
+            /** Format: int32 */
+            naMesmaHora: number | string;
+            /** Format: int64 */
+            vendasCentavos: number | string;
+            /** Format: int64 */
+            custoDoVendidoCentavos: number | string;
+            /** Format: int64 */
+            custosCentavos: number | string;
+            /** Format: int64 */
+            resultadoCentavos: number | string;
+            /** Format: int64 */
+            vendasMediaCentavos: number | string;
+            /** Format: int64 */
+            resultadoMedioCentavos: number | string;
         };
         LinhaLegadaDto: {
             nome: string;
@@ -12049,6 +12128,19 @@ export interface components {
             /** Format: date-time */
             expiraEm: null | string;
         };
+        RankingDeEventos: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            porAtracao: components["schemas"]["LinhaDoRanking"][];
+            porTipo: components["schemas"]["LinhaDoRanking"][];
+            eventos: components["schemas"]["EventoDoRanking"][];
+            /** Format: int32 */
+            provisorios: number | string;
+            /** Format: int32 */
+            semVendas: number | string;
+        };
         RatearContaRequest: {
             partilhas: components["schemas"]["PartilhaDoRateioRequest"][];
         };
@@ -12332,6 +12424,10 @@ export interface components {
             comandasAbertas: number | string;
             naMesmaHora: string[];
             podeRecalcular: boolean;
+            comparacao: null | components["schemas"]["ComparacaoDoEventoDto"];
+            /** Format: int64 */
+            empateCentavos: null | number | string;
+            empateFaltaCusto: boolean;
         };
         ResultadoSimuladoDto: {
             /** Format: int64 */
@@ -28838,6 +28934,98 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CalendarioErro"];
                 };
+            };
+        };
+    };
+    getRankingDeEventos: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingDeEventos"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportarRankingDeEventos: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

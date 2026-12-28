@@ -1,19 +1,30 @@
 import { Button, formatBRL, Notice, Skeleton } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { carregarResultado, fraseDoResultado, notaDoResultado, plural, recalcularResultado } from "./financeiro";
+import {
+  carregarResultado,
+  diaEMes,
+  fraseDaComparacao,
+  fraseDoEmpate,
+  fraseDoResultado,
+  notaDoResultado,
+  plural,
+  recalcularResultado,
+} from "./financeiro";
 
 interface Props {
   itemId: string;
   /** The original date of the occurrence when the event repeats; null for a plain event. */
   data: string | null;
+  /** The day the event happens. */
+  dia: string;
   editar: boolean;
   /** Changes whenever the values of the event were saved: the result is read again. */
   vez: number;
 }
 
-/** Was the event worth it (F4-0363): the answer in one sentence, and the sum behind it for who wants to see. */
-export function ResultadoDoEvento({ itemId, data, editar, vez }: Props) {
+/** Was the event worth it (F4-0363), how much more it brought and how much it has to sell (F4-0364): the answer in one sentence, and the sum behind it for who wants to see. */
+export function ResultadoDoEvento({ itemId, data, dia, editar, vez }: Props) {
   const queryClient = useQueryClient();
   const queryKey = ["evento-resultado", itemId, data, vez];
   const consulta = useQuery({ queryKey, queryFn: () => carregarResultado(itemId, data), gcTime: 0 });
@@ -57,7 +68,9 @@ export function ResultadoDoEvento({ itemId, data, editar, vez }: Props) {
     return null;
   }
 
-  const { vendas: v, custos: c } = r;
+  const { vendas: v, custos: c, comparacao } = r;
+  const empate = fraseDoEmpate(r);
+  const comparada = fraseDaComparacao(r, dia);
   const nota = notaDoResultado(r);
   const semReal = Number(c?.semReal ?? 0);
   const semCusto = Number(v?.produtosSemCusto ?? 0);
@@ -68,6 +81,12 @@ export function ResultadoDoEvento({ itemId, data, editar, vez }: Props) {
           {fraseDoResultado(Number(r.resultadoCentavos), r.estado === "provisorio")}
         </p>
       )}
+      {empate ? (
+        <p className={r.estado === "nao-comecou" && r.empateCentavos !== null ? "cal-res-frase" : "cal-nota"}>
+          {empate}
+        </p>
+      ) : null}
+      {comparada ? <p className="cal-nota">{comparada}</p> : null}
       {nota ? <p className="cal-nota">{nota}</p> : null}
       {v && r.naMesmaHora.length > 0 ? (
         <Notice tone="info">
@@ -101,6 +120,21 @@ export function ResultadoDoEvento({ itemId, data, editar, vez }: Props) {
               </dt>
               <dd>{formatBRL(-Number(c.usadoCentavos))}</dd>
             </div>
+            {r.estado === "fechado" && r.empateCentavos !== null ? (
+              <div>
+                <dt>Vendas para empatar</dt>
+                <dd>{formatBRL(Number(r.empateCentavos))}</dd>
+              </div>
+            ) : null}
+            {comparacao ? (
+              <div>
+                <dt>
+                  Vendas em um dia comum
+                  <small>{`Média de ${comparacao.datas.map(diaEMes).join(", ")}, sem evento, no mesmo horário`}</small>
+                </dt>
+                <dd>{formatBRL(Number(comparacao.vendasMediaCentavos))}</dd>
+              </div>
+            ) : null}
           </dl>
           {semReal > 0 ? (
             <p className="cal-nota">

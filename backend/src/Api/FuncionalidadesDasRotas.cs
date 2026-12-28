@@ -15,6 +15,7 @@ internal static class FuncionalidadesDasRotas
     [
         ("/relatorios/dashboard", CatalogoDeFuncionalidades.Dashboard, false),
         ("/relatorios/ao-vivo", CatalogoDeFuncionalidades.PainelAoVivo, false),
+        ("/relatorios/eventos", CatalogoDeFuncionalidades.ResultadoDeEvento, false),
         ("/relatorios", CatalogoDeFuncionalidades.Relatorios, false),
         ("/comandas", CatalogoDeFuncionalidades.Comandas, false),
         ("/mesas", CatalogoDeFuncionalidades.Mesas, false),

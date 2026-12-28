@@ -30,11 +30,13 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
+import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AbaCardapio } from "./AbaCardapio";
 import { AbaCustos } from "./AbaCustos";
 import { AbaDre } from "./AbaDre";
+import { AbaEventos } from "./AbaEventos";
 import { AbaPeriodoLongo } from "./AbaPeriodoLongo";
 import { AbaCaixa, AbaCmv, AbaPerdas } from "./AbasDeFechamento";
 import { AbaGarcom, AbaPico, AbaProdutos, BarraDeVendas } from "./AbasDeVendas";
@@ -96,6 +98,7 @@ type Aba =
   | "custos"
   | "dre"
   | "cardapio"
+  | "eventos"
   | "periodo"
   | "unidades"
   | "arquivo";
@@ -115,6 +118,7 @@ const ROTULO_DA_ABA: Record<Aba, string> = {
   custos: "CMV teórico × real",
   dre: "DRE",
   cardapio: "Engenharia de cardápio",
+  eventos: "Eventos",
   periodo: "Período longo",
   unidades: "Comparativo de unidades",
   arquivo: "Meses arquivados",
@@ -294,6 +298,7 @@ function ListaDoHistorico({
  */
 export function RelatoriosPage() {
   const permissoes = usePermissoes();
+  const areas = useFuncionalidades();
   const faixa = useFaixa();
   const celular = faixa === "celular";
   const unidade = useContextoDaSessao()?.unidade;
@@ -318,6 +323,7 @@ export function RelatoriosPage() {
       podeVer && podeCustos && "custos",
       podeDre && "dre",
       podeVer && podeCustos && "cardapio",
+      areas.ligadaComCerteza("resultado-de-evento") && permissoes.pode("evento:ver-resultado") && "eventos",
       podeVer && "periodo",
       permissoes.pode("relatorio:ver-todas-unidades") && "unidades",
       permissoes.pode(PERMISSAO_DE_RESTAURAR) && "arquivo",
@@ -442,6 +448,7 @@ export function RelatoriosPage() {
             custos: "CMV teórico × real por insumo",
             dre: "DRE gerencial",
             cardapio: "Engenharia de cardápio",
+            eventos: "Ranking de eventos",
             periodo: "Período longo",
             unidades: "Comparativo de unidades",
             arquivo: "Meses arquivados",
@@ -760,6 +767,10 @@ export function RelatoriosPage() {
         <TabPanel value="cardapio" className="relatorios-painel">
           {barraDePeriodo}
           <AbaCardapio consulta={cardapio} lista={faixa !== "computador"} />
+        </TabPanel>
+
+        <TabPanel value="eventos" className="relatorios-painel">
+          <AbaEventos lista={faixa !== "computador"} podeExportar={podeExportar} />
         </TabPanel>
       </Tabs>
 

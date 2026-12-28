@@ -207,6 +207,61 @@ export function notaDoResultado(r: Pick<Resultado, "estado" | "comandasAbertas">
   }
 }
 
+/** Friday, Saturday...: with the article and the plural, so a sentence can name an ordinary one. */
+const DIAS = [
+  ["um domingo", "dois domingos"],
+  ["uma segunda", "duas segundas"],
+  ["uma terça", "duas terças"],
+  ["uma quarta", "duas quartas"],
+  ["uma quinta", "duas quintas"],
+  ["uma sexta", "duas sextas"],
+  ["um sábado", "dois sábados"],
+] as const;
+const diaDaSemana = (dia: string) => DIAS[new Date(`${dia}T00:00:00Z`).getUTCDay()] ?? DIAS[0];
+
+const aMais = (centavos: number): string =>
+  centavos === 0 ? "o mesmo" : `${formatBRL(Math.abs(centavos))} a ${centavos > 0 ? "mais" : "menos"}`;
+
+/** How much more the event brought than an ordinary date (F4-0364), or what is missing to tell; `dia` is the day of the event. */
+export function fraseDaComparacao(r: Pick<Resultado, "estado" | "comparacao">, dia: string): string | null {
+  const [um, dois] = diaDaSemana(dia);
+  const c = r.comparacao;
+  if (r.estado !== "nao-comecou" && r.estado !== "fechado") {
+    return null;
+  }
+
+  if (!c) {
+    return `Ainda não dá para comparar: são necessári${dois.startsWith("dois") ? "os" : "as"} ${dois} sem evento, com a casa aberta, nas últimas 12 semanas.`;
+  }
+
+  if (c.vendasAMaisCentavos === null) {
+    return `Em ${um} comum, a casa vende ${formatBRL(Number(c.vendasMediaCentavos))} nesse horário.`;
+  }
+
+  const vendeu = `Vendeu ${aMais(Number(c.vendasAMaisCentavos))} que em ${um} comum.`;
+  return c.resultadoAMaisCentavos === null
+    ? vendeu
+    : `${vendeu} Já pagos os custos do evento, sobrou ${aMais(Number(c.resultadoAMaisCentavos))}.`;
+}
+
+/** How much to sell to pay for the event, while that still helps. */
+export function fraseDoEmpate(r: Pick<Resultado, "estado" | "empateCentavos" | "empateFaltaCusto">): string | null {
+  if (r.estado !== "nao-comecou" && r.estado !== "provisorio") {
+    return null;
+  }
+
+  if (r.empateCentavos !== null) {
+    return `Para empatar, é preciso vender ${formatBRL(Number(r.empateCentavos))}`;
+  }
+
+  return r.empateFaltaCusto
+    ? "Para saber quanto é preciso vender para empatar, complete o custo dos produtos no cardápio."
+    : null;
+}
+
+/** `2026-11-20` as `20/11`. */
+export const diaEMes = (dia: string): string => dia.slice(5).split("-").reverse().join("/");
+
 const doResultado = (id: string, data: string | null) => ({ params: { path: { id }, query: data ? { data } : {} } });
 
 export async function carregarResultado(id: string, data: string | null): Promise<Resultado> {

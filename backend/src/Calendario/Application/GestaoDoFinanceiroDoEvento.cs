@@ -40,6 +40,9 @@ public interface IFinanceiroDoEventoStore
     /// <summary>Everything stored for the item: the default (no date) and one per date with values of its own.</summary>
     Task<IReadOnlyList<FinanceiroDoEvento>> ListarAsync(Guid organizationId, Guid itemId, CancellationToken cancellationToken);
 
+    /// <summary>The same for several items at once.</summary>
+    Task<IReadOnlyList<FinanceiroDoEvento>> ListarDosItensAsync(Guid organizationId, IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken);
+
     /// <summary>Writes the row of (item, date): a new one when <paramref name="versaoEsperada"/> is 0, otherwise the stored one if it still has that version. False when someone got there first.</summary>
     Task<bool> GravarAsync(Guid organizationId, FinanceiroDoEvento financeiro, int versaoEsperada, Guid autor, DateTimeOffset now, CancellationToken cancellationToken);
 
