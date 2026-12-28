@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
-import { fraseDaSimulacao, fraseDoRisco, lerAumento } from "./simulacao";
+import { fraseDaSimulacao, fraseDoRisco, lerAumento, ondeVale } from "./simulacao";
 
 type Simulacao = components["schemas"]["SimulacaoDePrecosDto"];
 type Produto = components["schemas"]["ProdutoSimuladoDto"];
@@ -54,6 +54,8 @@ const simulado = (id: string, nome: string, extra: Partial<Produto> = {}): Produ
   margemDepoisPercentual: 49.6,
   quantidade: 100,
   efeito: efeito(40_000, 59_000, 32.2),
+  versao: 3,
+  precoDaUnidade: false,
   ...extra,
 });
 const simulacao = (produtos: Produto[], total: Efeito | null, extra: Partial<Simulacao> = {}): Simulacao => ({
@@ -228,7 +230,108 @@ describe("the price simulator", () => {
   });
 });
 
+describe("applying the simulated prices", () => {
+  const APLICA = [...TUDO, "cardapio:preco-alterar"];
+  const DOIS = simulacao(
+    [
+      simulado("chopp", "Chopp"),
+      simulado("gin", "Gin", { precoAntesCentavos: 2800, precoDepoisCentavos: 3690, versao: 7 }),
+      simulado("agua", "Água", { precoDepoisCentavos: 1000 }),
+    ],
+    efeito(40_000, 59_000, 32.2),
+  );
+  const revisar = async (extra: Record<string, unknown>) => {
+    const chamadas = stubRede(base(APLICA, { "POST /cardapio/margem/simulacao": resposta(DOIS), ...extra }));
+    const simulador = await abrir("Simular preço");
+    await simulador.findByRole("list", { name: "Preços simulados" });
+    await waitFor(() => expect(simulador.getByRole("button", { name: "Aplicar preços" })).toBeEnabled());
+    await userEvent.click(simulador.getByRole("button", { name: "Aplicar preços" }));
+    const janela = within(await screen.findByRole("dialog", { name: "Aplicar preços" }));
+    return { chamadas, janela };
+  };
+  const enviados = (chamadas: Chamadas) => chamadas.filter((c) => c.path === "/cardapio/margem/precos");
+  const recusa = (status: 400 | 403 | 404 | 409, codigo: string, recusados: { produtoId: string; motivo: string }[]) =>
+    jsonDoContrato("post", "/cardapio/margem/precos", status, { codigo, recusados });
+
+  it("shows what changes, sends it all with what was seen and says how many changed", async () => {
+    const { chamadas, janela } = await revisar({
+      "POST /cardapio/margem/precos": jsonDoContrato("post", "/cardapio/margem/precos", 200, { alterados: 2 }),
+    });
+    const linhas = within(janela.getByRole("list", { name: "Preços que mudam" })).getAllByRole("listitem");
+    expect(linhas).toHaveLength(2);
+    expect(linhas[1]).toHaveTextContent(/Gin.*28,00 →para R\$\s36,90/);
+    expect(
+      janela.getByText("2 produtos mudam de preço, em todas as unidades que não têm preço próprio."),
+    ).toBeVisible();
+    expect(enviados(chamadas)).toHaveLength(0);
+
+    const leituras = () => chamadas.filter((c) => c.path === "/cardapio/margem").length;
+    const antes = leituras();
+    await userEvent.click(janela.getByRole("button", { name: "Aplicar preços" }));
+    expect(await screen.findByText("Pronto: 2 preços mudaram no cardápio.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(enviados(chamadas).map((c) => c.body)).toEqual([
+      {
+        precos: [
+          { produtoId: "chopp", versao: 3, precoAtualCentavos: 1000, precoCentavos: 1190 },
+          { produtoId: "gin", versao: 7, precoAtualCentavos: 2800, precoCentavos: 3690 },
+        ],
+      },
+    ]);
+    await waitFor(() => expect(leituras()).toBeGreaterThan(antes));
+  });
+
+  it("says which product was refused and why, and goes back to simulate with the prices of now", async () => {
+    const { chamadas, janela } = await revisar({
+      "POST /cardapio/margem/precos": recusa(403, "limite", [{ produtoId: "gin", motivo: "limite" }]),
+    });
+    await userEvent.click(janela.getByRole("button", { name: "Aplicar preços" }));
+    expect(await janela.findByRole("alert")).toHaveTextContent(/Nenhum preço mudou.*1 produto foi recusado/);
+    const primeira = within(janela.getByRole("list", { name: "Preços que mudam" })).getAllByRole("listitem")[0];
+    expect(primeira).toHaveTextContent(/Gin.*Passa do limite que você pode mudar\./);
+    expect(janela.queryByRole("button", { name: "Aplicar preços" })).toBeNull();
+
+    await userEvent.click(janela.getByRole("button", { name: "Voltar à simulação" }));
+    expect(await screen.findByRole("dialog", { name: "Simular preço" })).toBeVisible();
+    await waitFor(() => expect(pedidos(chamadas).length).toBeGreaterThan(1));
+  });
+
+  it.each([
+    ["the door refuses", () => new Response("", { status: 403 }), /Nenhum preço mudou.*não tem permissão/],
+    ["the server fails", () => new Response("", { status: 500 }), /Não deu para confirmar.*confira os preços/],
+    ["the answer never comes", () => Promise.reject(new TypeError("rede")), /Não deu para confirmar/],
+  ])("explains it when %s", async (_, responder, texto) => {
+    const { janela } = await revisar({ "POST /cardapio/margem/precos": responder });
+    await userEvent.click(janela.getByRole("button", { name: "Aplicar preços" }));
+    expect(await janela.findByRole("alert")).toHaveTextContent(texto);
+  });
+
+  it("stops at a hundred products at a time", async () => {
+    const muitos = Array.from({ length: 101 }, (_, i) => simulado(`p${i}`, `Produto ${i}`));
+    stubRede(base(APLICA, { "POST /cardapio/margem/simulacao": resposta(simulacao(muitos, null)) }));
+    const janela = await abrir("Simular preço");
+    expect(await janela.findByText(/até 100 produtos por vez/)).toBeVisible();
+    expect(janela.getByRole("button", { name: "Aplicar preços" })).toBeDisabled();
+  });
+
+  it("is not offered to who may only simulate", async () => {
+    stubRede(base(TUDO));
+    const janela = await abrir("Simular preço");
+    expect(await janela.findByRole("list", { name: "Preços simulados" })).toBeVisible();
+    expect(janela.queryByRole("button", { name: "Aplicar preços" })).toBeNull();
+    expect(janela.getByText("É só uma simulação: nenhum preço do cardápio muda.")).toBeVisible();
+  });
+});
+
 describe("the words of a simulation", () => {
+  it("says where the new prices hold", () => {
+    const [daqui, geral] = [simulado("a", "A", { precoDaUnidade: true }), simulado("b", "B")];
+    expect(ondeVale([daqui])).toBe("1 produto muda de preço, só nesta unidade.");
+    expect(ondeVale([daqui, geral])).toMatch(
+      /^2 produtos .* 1 deles tem preço próprio aqui e muda só nesta unidade\.$/,
+    );
+  });
+
   const com = (total: Efeito | null) => simulacao([simulado("a", "A")], total);
   it("says what happens to the profit", () => {
     expect(fraseDaSimulacao(simulacao([simulado("a", "A", { precoDepoisCentavos: 1000 })], null))).toBe(

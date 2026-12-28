@@ -228,7 +228,11 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
             cancellationToken);
     }
 
-    public async Task<ResultadoProduto> AlterarProdutoAsync(IRequestContext request, Guid id, AlteracaoDeProduto comando, CancellationToken cancellationToken = default)
+    public Task<ResultadoProduto> AlterarProdutoAsync(IRequestContext request, Guid id, AlteracaoDeProduto comando, CancellationToken cancellationToken = default) =>
+        AlterarProdutoAsync(request, id, comando, OrigensDoPreco.Cadastro, cancellationToken);
+
+    /// <summary>The same change, saying which path the price came from (see <see cref="OrigensDoPreco"/>).</summary>
+    internal async Task<ResultadoProduto> AlterarProdutoAsync(IRequestContext request, Guid id, AlteracaoDeProduto comando, string origem, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(comando);
@@ -297,10 +301,10 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                             throw new PrecoNegadoException();
                         }
 
-                        await historico.RegistrarAsync(org, id, RegrasDoHistoricoDePrecos.DoProduto(antes, novo), OrigensDoPreco.Cadastro, request.UserId, agora, ct);
+                        await historico.RegistrarAsync(org, id, RegrasDoHistoricoDePrecos.DoProduto(antes, novo), origem, request.UserId, agora, ct);
                     }
 
-                    await audit.RecordAsync(request, new AuditEntry { Action = CardapioAuditActions.ProdutoAlterar, ObjectType = "produto", ObjectId = id.ToString("D"), Before = Snapshot(antes), After = Snapshot(novo) }, ct);
+                    await audit.RecordAsync(request, new AuditEntry { Action = CardapioAuditActions.ProdutoAlterar, ObjectType = "produto", ObjectId = id.ToString("D"), Before = Snapshot(antes), After = ComOrigem(Snapshot(novo), origem) }, ct);
                     await eventos.PublicarAsync(request.Organization, new ProdutoAlterado(EntityId.New().Value, id, novo.Codigo, novo.PrecoCentavos, novo.Ativo, novo.Versao, novo.Indisponivel), ct);
                     return new ResultadoProduto(ResultadoDoCardapio.Ok, novo);
                 },
@@ -343,17 +347,17 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
     public Task<ResultadoProduto> DefinirPrecoDaUnidadeAsync(IRequestContext request, Guid produtoId, long precoCentavos, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return AlterarPrecoDaUnidadeAsync(request, produtoId, precoCentavos, cancellationToken);
+        return AlterarPrecoDaUnidadeAsync(request, produtoId, precoCentavos, OrigensDoPreco.Cadastro, cancellationToken);
     }
 
     /// <summary>Removes the unit override: the unit goes back to the promotion in force or the base price. 404 when the unit has none.</summary>
     public Task<ResultadoProduto> RemoverPrecoDaUnidadeAsync(IRequestContext request, Guid produtoId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return AlterarPrecoDaUnidadeAsync(request, produtoId, null, cancellationToken);
+        return AlterarPrecoDaUnidadeAsync(request, produtoId, null, OrigensDoPreco.Cadastro, cancellationToken);
     }
 
-    private Task<ResultadoProduto> AlterarPrecoDaUnidadeAsync(IRequestContext request, Guid produtoId, long? precoCentavos, CancellationToken cancellationToken)
+    internal Task<ResultadoProduto> AlterarPrecoDaUnidadeAsync(IRequestContext request, Guid produtoId, long? precoCentavos, string origem, CancellationToken cancellationToken)
     {
         return unitOfWork.ExecuteAsync(
             request,
@@ -382,11 +386,11 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                     return new ResultadoProduto(ResultadoDoCardapio.Negado);
                 }
 
-                await historico.RegistrarAsync(org, produtoId, RegrasDoHistoricoDePrecos.DaUnidade(unidade, antes.PrecoDaUnidadeCentavos, precoCentavos), OrigensDoPreco.Cadastro, request.UserId, agora, ct);
+                await historico.RegistrarAsync(org, produtoId, RegrasDoHistoricoDePrecos.DaUnidade(unidade, antes.PrecoDaUnidadeCentavos, precoCentavos), origem, request.UserId, agora, ct);
                 if (precoCentavos is { } novoPreco)
                 {
                     await store.DefinirPrecoDaUnidadeAsync(org, unidade, produtoId, novoPreco, clock.UtcNow, ct);
-                    await audit.RecordAsync(request, new AuditEntry { Action = CardapioAuditActions.PrecoDaUnidadeDefinir, ObjectType = "produto", ObjectId = produtoId.ToString("D"), Before = PrecoDaUnidade(antes.PrecoDaUnidadeCentavos), After = PrecoDaUnidade(novoPreco) }, ct);
+                    await audit.RecordAsync(request, new AuditEntry { Action = CardapioAuditActions.PrecoDaUnidadeDefinir, ObjectType = "produto", ObjectId = produtoId.ToString("D"), Before = PrecoDaUnidade(antes.PrecoDaUnidadeCentavos), After = ComOrigem(PrecoDaUnidade(novoPreco), origem) }, ct);
                     await eventos.PublicarAsync(request.Organization, new PrecoDaUnidadeDefinido(EntityId.New().Value, produtoId, unidade, novoPreco), ct);
                 }
                 else
@@ -399,6 +403,17 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                 return new ResultadoProduto(ResultadoDoCardapio.Ok, antes with { PrecoDaUnidadeCentavos = precoCentavos });
             },
             cancellationToken);
+    }
+
+    /// <summary>The form is the usual path and says nothing; any other one is written in the audit record.</summary>
+    private static JsonObject ComOrigem(JsonObject depois, string origem)
+    {
+        if (origem != OrigensDoPreco.Cadastro)
+        {
+            depois["origem"] = origem;
+        }
+
+        return depois;
     }
 
     private static JsonObject PrecoDaUnidade(long? centavos) => new() { ["precoDaUnidadeCentavos"] = centavos };

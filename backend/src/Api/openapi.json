@@ -7568,6 +7568,80 @@
         "x-permission": "margem:simular"
       }
     },
+    "/cardapio/margem/precos": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "aplicarPrecosSimulados",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AplicarPrecosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecosAplicadosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecosRecusadosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecosRecusadosDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecosRecusadosDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrecosRecusadosDto"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "produto:gerenciar"
+      }
+    },
     "/estoque/insumos": {
       "get": {
         "tags": [
@@ -28095,6 +28169,23 @@
           }
         }
       },
+      "AplicarPrecosRequest": {
+        "required": [
+          "precos"
+        ],
+        "type": "object",
+        "properties": {
+          "precos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PrecoAAplicarDto"
+            }
+          }
+        }
+      },
       "AprovacaoDto": {
         "required": [
           "id",
@@ -47222,6 +47313,45 @@
           }
         }
       },
+      "PrecoAAplicarDto": {
+        "required": [
+          "produtoId",
+          "versao",
+          "precoAtualCentavos",
+          "precoCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoAtualCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "precoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "PrecoMudadoDto": {
         "required": [
           "id",
@@ -47357,6 +47487,56 @@
           },
           "por": {
             "type": "string"
+          }
+        }
+      },
+      "PrecoRecusadoDto": {
+        "required": [
+          "produtoId",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
+      "PrecosAplicadosDto": {
+        "required": [
+          "alterados"
+        ],
+        "type": "object",
+        "properties": {
+          "alterados": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PrecosRecusadosDto": {
+        "required": [
+          "codigo",
+          "recusados"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "recusados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrecoRecusadoDto"
+            }
           }
         }
       },
@@ -47952,7 +48132,9 @@
           "margemAntesPercentual",
           "margemDepoisPercentual",
           "quantidade",
-          "efeito"
+          "efeito",
+          "versao",
+          "precoDaUnidade"
         ],
         "type": "object",
         "properties": {
@@ -48034,6 +48216,17 @@
                 "$ref": "#/components/schemas/EfeitoNoPeriodoDto"
               }
             ]
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoDaUnidade": {
+            "type": "boolean"
           }
         }
       },

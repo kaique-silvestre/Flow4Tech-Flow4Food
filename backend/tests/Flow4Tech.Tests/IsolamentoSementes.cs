@@ -157,6 +157,7 @@ internal static class IsolamentoRegistroCorpos
             "simularPrecos" => foco == "categoria"
                 ? new { produtoIds = (Guid?[]?)null, categoriaId = (Guid?)Id("categoria"), modo = "alvo" }
                 : new { produtoIds = (Guid?[]?)new[] { Id("produto") }, categoriaId = (Guid?)null, modo = "alvo" },
+            "aplicarPrecosSimulados" => new { precos = new[] { new { produtoId = Id("produto"), versao = 1, precoAtualCentavos = 1_000L, precoCentavos = 1_000L } } },
             "definirAlvoDeMargemDeProduto" or "definirAlvoDeMargemDeCategoria" => new { percentual = 40 },
             "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
             "retirarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId") },

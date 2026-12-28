@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0860..0869
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tudo ou nada; o limite de `cardapio:preco-alterar` vale para cada produto
-- [ ] Produto alterado por outra pessoa no meio: conflito, nada aplicado (teste de concorrência)
-- [ ] Histórico e auditoria com a origem "simulador"
-- [ ] e2e: custo sobe, produto na lista, simula, aplica, sai da lista
+- [x] Tudo ou nada; o limite de `cardapio:preco-alterar` vale para cada produto
+- [x] Produto alterado por outra pessoa no meio: conflito, nada aplicado (teste de concorrência)
+- [x] Histórico e auditoria com a origem "simulador"
+- [x] e2e: custo sobe, produto na lista, simula, aplica, sai da lista
