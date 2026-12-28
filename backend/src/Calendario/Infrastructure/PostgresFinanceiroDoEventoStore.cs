@@ -1,6 +1,7 @@
 using Flow4Tech.Calendario.Application;
 using Flow4Tech.Calendario.Domain;
 using Flow4Tech.Infrastructure.Data;
+using Flow4Tech.Kernel;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flow4Tech.Calendario.Infrastructure;
@@ -47,6 +48,25 @@ internal sealed class CustoRow
     public long? PrevistoCentavos { get; set; }
 
     public long? RealCentavos { get; set; }
+}
+
+internal sealed class ContaDoCustoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid ItemId { get; set; }
+
+    public DateOnly? DataOriginal { get; set; }
+
+    public Guid CustoId { get; set; }
+
+    public Guid ContaId { get; set; }
+
+    public Guid GeradaPor { get; set; }
+
+    public DateTimeOffset GeradaEm { get; set; }
 }
 
 /// <summary>The money side of the events on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>
@@ -126,6 +146,33 @@ internal sealed class PostgresFinanceiroDoEventoStore : IFinanceiroDoEventoStore
     {
         await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
         await context.Financeiros.Where(f => f.Id == id).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ContaDoCusto>> ContasAsync(Guid organizationId, Guid itemId, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        return [.. (await context.ContasDosCustos.AsNoTracking().Where(c => c.ItemId == itemId).ToListAsync(cancellationToken)).Select(c => new ContaDoCusto(c.CustoId, c.DataOriginal, c.ContaId))];
+    }
+
+    public async Task VincularContaAsync(Guid organizationId, Guid itemId, ContaDoCusto conta, Guid autor, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(conta);
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        _ = await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO eventos_financeiro_contas (id, organizacao_id, item_id, data_original, custo_id, conta_id, gerada_por, gerada_em)
+            VALUES ({EntityId.New().Value}, {organizationId}, {itemId}, {conta.DataOriginal}, {conta.CustoId}, {conta.ContaId}, {autor}, {now})
+            ON CONFLICT (organizacao_id, item_id, custo_id, data_original) DO UPDATE SET conta_id = EXCLUDED.conta_id, gerada_por = EXCLUDED.gerada_por, gerada_em = EXCLUDED.gerada_em
+            """,
+            cancellationToken);
+    }
+
+    public async Task MoverContasAsync(Guid organizationId, Guid itemId, DateOnly? dataOriginal, Guid paraItem, DateOnly? paraData, CancellationToken cancellationToken)
+    {
+        await using var context = new CalendarioDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.ContasDosCustos
+            .Where(c => c.ItemId == itemId && c.DataOriginal == dataOriginal && !context.ContasDosCustos.Any(d => d.ItemId == paraItem && d.DataOriginal == paraData && d.CustoId == c.CustoId))
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ItemId, paraItem).SetProperty(c => c.DataOriginal, paraData), cancellationToken);
     }
 
     public async Task<SugestoesDoEvento> SugestoesAsync(Guid organizationId, Guid unidadeId, CancellationToken cancellationToken)

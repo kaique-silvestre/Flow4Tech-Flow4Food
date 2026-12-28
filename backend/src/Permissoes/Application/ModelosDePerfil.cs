@@ -27,7 +27,7 @@ public static class ModelosDePerfil
         "orcamento:ver", "orcamento:gerenciar",
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
         "comissao:ver", "comissao:pagar",
-        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "margem:ver",
+        "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "margem:ver", "margem:simular",
         "calendario:ver", "calendario:concluir-tarefa", "evento:ver-resultado",
         "ia:usar",
     ];
@@ -79,7 +79,7 @@ public static class ModelosDePerfil
         "cozinha:configurar-pracas", "cozinha:ver-fila", "cozinha:marcar-preparo", "cozinha:marcar-pronto", "cozinha:marcar-entregue", "cozinha:reenviar-pedido", "impressora:gerenciar",
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
-        "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver", "margem:ver", "margem:configurar-alvo",
+        "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver", "margem:ver", "margem:configurar-alvo", "margem:simular",
         "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "relatorio:ver-cozinha", "dashboard:ver", "painel-ao-vivo:ver",

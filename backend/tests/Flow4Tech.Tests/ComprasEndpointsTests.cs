@@ -325,13 +325,15 @@ public sealed partial class InsumosEndpointsTests
     }
 
     /// <summary>Gives the look-only account these permissions too and signs it in.</summary>
-    private async Task<string> PerfilAsync(Api api, string nome, params string[] permissoes)
+    private Task<string> PerfilAsync(Api api, string nome, params string[] permissoes) => PerfilAsync(api, SemCusto, nome, permissoes);
+
+    private async Task<string> PerfilAsync(Api api, Guid conta, string nome, params string[] permissoes)
     {
         var perfis = api.Services.GetRequiredService<GestaoDePerfis>();
         var dono = new FakeRequest(DonoA, new OrganizationContext(OrgA, UnitA));
         var perfil = await perfis.CriarAsync(dono, nome, [.. permissoes.Select(p => new RegraDeAcesso(RuleEffect.Allow, p))]);
-        Assert.Equal(ResultadoGestao.Ok, await perfis.AtribuirAsync(dono, SemCusto, perfil.Id!.Value));
-        var versao = (await QueryAsync($"SELECT versao_credencial FROM contas WHERE id = '{SemCusto:D}'", r => r.GetInt32(0))).Single();
-        return (await api.Services.GetRequiredService<Sessoes>().IniciarAsync(SemCusto, OrgA, versao, false, new ClienteDaSessao("127.0.0.1", "testes"))).AccessToken;
+        Assert.Equal(ResultadoGestao.Ok, await perfis.AtribuirAsync(dono, conta, perfil.Id!.Value));
+        var versao = (await QueryAsync($"SELECT versao_credencial FROM contas WHERE id = '{conta:D}'", r => r.GetInt32(0))).Single();
+        return (await api.Services.GetRequiredService<Sessoes>().IniciarAsync(conta, OrgA, versao, false, new ClienteDaSessao("127.0.0.1", "testes"))).AccessToken;
     }
 }

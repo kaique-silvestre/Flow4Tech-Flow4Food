@@ -141,6 +141,7 @@ internal static class IsolamentoRegistroCorpos
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
             // The control of the cost, tried before the one of the product, saved the event once: the product is only looked up with the version it left.
             "salvarFinanceiroDoEvento" => new { tipo = "B-Pagode", atracao = "B-Banda", custos = new[] { new { custoId = Id("custo-do-evento"), descricao = "B-Cache", previstoCentavos = 80_000L } }, couvertCentavos = 1_500L, produtoId = foco == "produto" ? Id("produto") : null, versao = foco == "produto" ? 2 : 1 },
+            "gerarContaDoEvento" => new { custoId = Id("custo-do-evento"), valorCentavos = 80_000L, venceEm = Hoje, categoriaId = Id("categoria") },
             "confirmarPresencaNoCalendario" => new { resposta = "aceito" },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },
             "importarNfe" => new
@@ -152,6 +153,9 @@ internal static class IsolamentoRegistroCorpos
             },
             "definirPracasDaUnidade" => SoEsta(Id("praca")),
             "alterarPraca" => new { nome = "B-Cozinha", ordem = 1, ativa = true },
+            "simularPrecos" => foco == "categoria"
+                ? new { produtoIds = (Guid?[]?)null, categoriaId = (Guid?)Id("categoria"), modo = "alvo" }
+                : new { produtoIds = (Guid?[]?)new[] { Id("produto") }, categoriaId = (Guid?)null, modo = "alvo" },
             "definirAlvoDeMargemDeProduto" or "definirAlvoDeMargemDeCategoria" => new { percentual = 40 },
             "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
             "retirarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId") },

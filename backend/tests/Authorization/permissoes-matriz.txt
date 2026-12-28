@@ -142,6 +142,7 @@ insumo:criar                          -                  -                  A   
 insumo:desativar                      -                  -                  A                  A                  -                  -                  A                  -
 insumo:editar                         -                  -                  A                  A                  -                  -                  A                  -
 margem:configurar-alvo                -                  -                  A                  -                  -                  -                  A                  -
+margem:simular                        -                  -                  A                  -                  A                  -                  A                  -
 margem:ver                            -                  -                  A                  -                  A                  -                  A                  -
 mesa:gerenciar                        -                  -                  A                  -                  -                  -                  A                  -
 mesa:ver                              A                  A                  A                  -                  -                  A                  A                  -

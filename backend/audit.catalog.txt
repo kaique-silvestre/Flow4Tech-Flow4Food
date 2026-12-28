@@ -177,6 +177,7 @@ estoque:inventario-registrar
 estoque:registrar-perda
 estoque:transferir
 evento:alterar-financeiro
+evento:gerar-conta
 evento:remover-financeiro-da-data
 exportacao:executar
 fiado:definir-limite

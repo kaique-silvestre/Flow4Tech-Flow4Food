@@ -95,8 +95,9 @@ export function CalendarioPage() {
   const exportar = permissoes.pode("calendario:exportar-ical");
   const configuraCamadas = permissoes.pode("calendario:configurar-camadas");
   const configuraAvisos = permissoes.pode("calendario:configurar-notificacoes");
+  const funcionalidades = useFuncionalidades();
   const verFinanceiro =
-    useFuncionalidades().ligadaComCerteza("resultado-de-evento") && permissoes.pode("evento:ver-resultado");
+    funcionalidades.ligadaComCerteza("resultado-de-evento") && permissoes.pode("evento:ver-resultado");
   const [configurando, setConfigurando] = useState(false);
   const [assinando, setAssinando] = useState(false);
   const [escolhida, setEscolhida] = useState<Visao | null>(null);
@@ -507,7 +508,15 @@ export function CalendarioPage() {
           tarefaDeOutro={painel.ocorrencia.tipo === "tarefa" && !marcavel(painel.ocorrencia)}
           financeiro={
             verFinanceiro
-              ? { editar: permissoes.pode("evento:editar-financeiro"), verProdutos: permissoes.pode("produto:ver") }
+              ? {
+                  editar: permissoes.pode("evento:editar-financeiro"),
+                  verProdutos: permissoes.pode("produto:ver"),
+                  // The categories of a bill are read with the right to see bills.
+                  gerarConta:
+                    funcionalidades.ligada("financeiro") &&
+                    permissoes.pode("conta-pagar:criar") &&
+                    permissoes.pode("conta-pagar:ver"),
+                }
               : null
           }
           onFechar={() => setPainel(null)}

@@ -583,6 +583,35 @@ public sealed class PostgresCompraStore : ICompraStore
         return [.. (await linhas.Take(limite).ToListAsync(cancellationToken)).Select(l => new PrecoPago(l.Numero, l.FornecedorId, l.InsumoId, l.RecebidaEm!.Value, l.QuantidadeRecebida, l.ValorRecebidoCentavos))];
     }
 
+    public async Task<IReadOnlyList<ItemAChegar>> AChegarAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await (
+            from compra in context.Compras.AsNoTracking()
+            join item in context.Itens.AsNoTracking() on compra.Id equals item.CompraId
+            where compra.UnidadeId == unitId && (compra.Situacao == Compra.Aguardando || compra.Situacao == Compra.Parcial)
+                && insumoIds.Contains(item.InsumoId) && item.QuantidadeBase > item.QuantidadeRecebida
+            select new { item.InsumoId, compra.Id, compra.Numero, compra.PrevistoPara, Falta = item.QuantidadeBase - item.QuantidadeRecebida }).ToListAsync(cancellationToken);
+        return [.. linhas
+            .GroupBy(l => (l.InsumoId, l.Id, l.Numero, l.PrevistoPara), (chave, g) => new ItemAChegar(chave.InsumoId, chave.Id, chave.Numero, chave.PrevistoPara, g.Sum(l => l.Falta)))
+            .OrderBy(i => i.PrevistoPara ?? DateTimeOffset.MaxValue)
+            .ThenBy(i => i.Numero)];
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string?>> UltimasMedidasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = insumoIds.ToArray();
+        return (await context.Database.SqlQuery<UltimaMedida>($"""
+            SELECT DISTINCT ON (i.insumo_id) i.insumo_id AS "InsumoId", i.medida AS "Medida"
+            FROM compra_itens i JOIN compras c ON c.id = i.compra_id
+            WHERE c.unidade_id = {unitId} AND c.situacao NOT IN ({Compra.Cancelada}, {Compra.Estornada}) AND i.insumo_id = ANY({ids})
+            ORDER BY i.insumo_id, c.numero DESC, i.linha DESC
+            """).ToListAsync(cancellationToken)).ToDictionary(m => m.InsumoId, m => m.Medida);
+    }
+
+    private sealed record UltimaMedida(Guid InsumoId, string? Medida);
+
     public async Task<IReadOnlyList<CompraRegistrada>> ListarAsync(Guid organizationId, Guid unitId, long? antesDoNumero, Guid? fornecedorId, int limite, CancellationToken cancellationToken)
     {
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
@@ -666,6 +695,7 @@ public static class ComprasServiceCollectionExtensions
         services.AddSingleton<ImportadorDeFornecedores>();
         services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeFornecedores>());
         services.AddSingleton<GestaoDeCompras>();
+        services.AddSingleton<ListaAPedir>();
         services.AddSingleton<GestaoDaImportacaoDeEstoque>();
         services.AddSingleton<PostgresNotaStore>();
         services.AddSingleton<INotaStore>(p => p.GetRequiredService<PostgresNotaStore>());

@@ -2020,6 +2020,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/margem/simulacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["simularPrecos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/insumos": {
         parameters: {
             query?: never;
@@ -2558,6 +2574,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["estornarCompra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/a-pedir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAPedir"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3823,6 +3855,22 @@ export interface paths {
         put: operations["salvarFinanceiroDoEvento"];
         post?: never;
         delete: operations["removerFinanceiroDaData"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/itens/{id}/financeiro/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["gerarContaDoEvento"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6708,6 +6756,18 @@ export interface components {
             variacaoDaReceitaPontosBase: null | number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
+        APedirDoFornecedorDto: {
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            proximoPedido: null | components["schemas"]["ProximoPedidoDto"];
+            itens: components["schemas"]["ItemAPedirDto"][];
+        };
+        APedirDto: {
+            fornecedores: components["schemas"]["APedirDoFornecedorDto"][];
+            semFornecedor: components["schemas"]["ItemAPedirDto"][];
+            jaPedidos: components["schemas"]["ItemAPedirDto"][];
+        };
         AplicarDescontoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -7505,6 +7565,16 @@ export interface components {
             totalCentavos: number | string;
             itens: components["schemas"]["ItemDaComposicao"][];
         };
+        CompraAChegarDto: {
+            /** Format: uuid */
+            compraId: string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: date-time */
+            previstoPara: null | string;
+            /** Format: double */
+            quantidadeNaBase: number | string;
+        };
         CompraAgendada: {
             /** Format: uuid */
             compraId: string;
@@ -7894,6 +7964,17 @@ export interface components {
             lancamentos: components["schemas"]["LancamentoDeFiadoDto"][];
             /** Format: int32 */
             prazoDias: null | number | string;
+        };
+        ContaDoCustoDto: {
+            /** Format: uuid */
+            id: string;
+            situacao: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            pagoCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
         };
         ContadoresDeAvisosDto: {
             /** Format: int32 */
@@ -8382,6 +8463,8 @@ export interface components {
             previstoCentavos: null | number | string;
             /** Format: int64 */
             realCentavos: null | number | string;
+            contaGerada: boolean;
+            conta: null | components["schemas"]["ContaDoCustoDto"];
         };
         CustoDoInsumoDto: {
             /** Format: int64 */
@@ -8696,6 +8779,14 @@ export interface components {
             contatoEmail: null | string;
             contatoTelefone: null | string;
             motivo: null | string;
+        };
+        EfeitoNoPeriodoDto: {
+            /** Format: int64 */
+            quantidade: number | string;
+            antes: components["schemas"]["ResultadoSimuladoDto"];
+            depois: components["schemas"]["ResultadoSimuladoDto"];
+            /** Format: double */
+            quedaMaximaPercentual: null | number | string;
         };
         EmbalagemDto: {
             nome: string;
@@ -9204,6 +9295,18 @@ export interface components {
             /** Format: double */
             ml?: null | number | string;
         };
+        GerarContaDoEventoRequest: {
+            /** Format: uuid */
+            custoId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            /** Format: uuid */
+            categoriaId: string;
+            /** Format: date */
+            data?: null | string;
+        };
         GrupoDeDespesaDoDre: {
             grupo: string;
             /** Format: int64 */
@@ -9495,6 +9598,24 @@ export interface components {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
             comandaVersao: number | string;
+        };
+        ItemAPedirDto: {
+            /** Format: uuid */
+            insumoId: string;
+            insumo: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            minimo: number | string;
+            /** Format: int32 */
+            duraDias: null | number | string;
+            /** Format: double */
+            quantidade: null | number | string;
+            medida: null | string;
+            /** Format: double */
+            quantidadeNaBase: null | number | string;
+            aChegar: components["schemas"]["CompraAChegarDto"][];
         };
         ItemAReceberDto: {
             origem: string;
@@ -11360,6 +11481,27 @@ export interface components {
             /** Format: int64 */
             receitaCentavos: number | string;
         };
+        ProdutoSimuladoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            codigo: string;
+            nome: string;
+            /** Format: int32 */
+            alvoPercentual: number | string;
+            /** Format: int64 */
+            precoAntesCentavos: number | string;
+            /** Format: int64 */
+            precoDepoisCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: null | number | string;
+            /** Format: double */
+            margemAntesPercentual: null | number | string;
+            /** Format: double */
+            margemDepoisPercentual: null | number | string;
+            /** Format: int64 */
+            quantidade: number | string;
+            efeito: null | components["schemas"]["EfeitoNoPeriodoDto"];
+        };
         PromocaoDto: {
             /** Format: int64 */
             precoCentavos: number | string;
@@ -11693,6 +11835,16 @@ export interface components {
             /** Format: date-time */
             vigenteAPartirDe: null | string;
             motivo: null | string;
+        };
+        ResultadoSimuladoDto: {
+            /** Format: int64 */
+            receitaCentavos: number | string;
+            /** Format: int64 */
+            custoCentavos: number | string;
+            /** Format: int64 */
+            lucroCentavos: number | string;
+            /** Format: int64 */
+            cmvPontosBase: null | number | string;
         };
         ResumoDaCozinhaDto: {
             usaFila: boolean;
@@ -12053,6 +12205,32 @@ export interface components {
         };
         SilenciarAlertaRequest: {
             silenciado: boolean;
+        };
+        SimulacaoDePrecosDto: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            terminacao: string;
+            terminacaoDaCasa: string;
+            produtos: components["schemas"]["ProdutoSimuladoDto"][];
+            total: null | components["schemas"]["EfeitoNoPeriodoDto"];
+            origem: components["schemas"]["OrigemDoPeriodoDto"];
+        };
+        SimularPrecosRequest: {
+            produtoIds: null | string[];
+            /** Format: uuid */
+            categoriaId: null | string;
+            modo: string;
+            /** Format: double */
+            percentual: null | number | string;
+            /** Format: int64 */
+            precoCentavos: null | number | string;
+            terminacao: null | string;
+            /** Format: double */
+            quedaPercentual: null | number | string;
+            /** Format: int32 */
+            dias: null | number | string;
         };
         SituacaoDoAssistenteDto: {
             pronto: boolean;
@@ -20077,6 +20255,62 @@ export interface operations {
             };
         };
     };
+    simularPrecos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimularPrecosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoDePrecosDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
     listInsumos: {
         parameters: {
             query?: never;
@@ -22357,6 +22591,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ComprasErro"];
                 };
+            };
+        };
+    };
+    listAPedir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APedirDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -27278,6 +27546,73 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    gerarContaDoEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarContaDoEventoRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

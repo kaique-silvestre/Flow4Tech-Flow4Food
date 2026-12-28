@@ -12,10 +12,10 @@
 
 **Migrações reservadas:** 0850..0859
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] FsCheck: o preço sugerido nunca fica abaixo do alvo e sempre tem a terminação pedida
-- [ ] Cortesia e brinde fora do volume; período até 92 dias
-- [ ] Produto sem venda no período mostra só preço e margem, sem lucro inventado
-- [ ] `margem:simular` permite simular sem poder aplicar; permitido, negado, outra organização
-- [ ] axe limpo; imagens para o dono ver
+- [x] FsCheck: o preço sugerido nunca fica abaixo do alvo e sempre tem a terminação pedida
+- [x] Cortesia e brinde fora do volume; período até 92 dias
+- [x] Produto sem venda no período mostra só preço e margem, sem lucro inventado
+- [x] `margem:simular` permite simular sem poder aplicar; permitido, negado, outra organização
+- [x] axe limpo; imagens para o dono ver
