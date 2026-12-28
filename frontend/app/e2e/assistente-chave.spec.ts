@@ -5,26 +5,25 @@ import { semAnimacao, simularApi } from "./api-simulada";
 import { axe, permitir, semRolagemLateral } from "./capturas";
 
 /**
- * F4-0372: the AI key of the house, at the computer and the phone, light and dark, with axe. The API is answered inside the browser: no provider is ever called.
- * `CAPTURAS=1` also keeps the pictures in `.scratch/S-12-gestao-avancada/shots/F4-0372/`.
+ * F4-0372, F4-0378: the AI key of the house and its three providers, at the computer and the phone, light and dark, with axe. The API is answered inside the browser: no provider is ever called.
+ * `CAPTURAS=1` also keeps the pictures in `.scratch/S-12-gestao-avancada/shots/F4-0378/`.
  */
 test.use({ serviceWorkers: "block", locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
 
 type Configuracao = components["schemas"]["ConfiguracaoDoAssistenteDto"];
+const provedor = (id: string, nome: string) => ({
+  id,
+  nome,
+  aviso: [
+    `Para responder, o assistente envia à ${nome} a pergunta e os dados da casa usados na resposta, como vendas, estoque e contas.`,
+    "Ele só usa o que a pessoa que pergunta já pode ver. O sistema não envia nome, telefone nem documento de clientes.",
+    `A ${nome} trata esses dados pelas regras dela e cobra o uso direto na conta dona da chave.`,
+  ],
+});
 const VAZIA: Configuracao = {
   disponivel: true,
   avisoVersao: 1,
-  provedores: [
-    {
-      id: "anthropic",
-      nome: "Anthropic",
-      aviso: [
-        "Para responder, o assistente envia à Anthropic a pergunta e os dados da casa usados na resposta, como vendas, estoque e contas.",
-        "Ele só usa o que a pessoa que pergunta já pode ver. O sistema não envia nome, telefone nem documento de clientes.",
-        "A Anthropic trata esses dados pelas regras dela e cobra o uso direto na conta dona da chave.",
-      ],
-    },
-  ],
+  provedores: [provedor("anthropic", "Anthropic"), provedor("openai", "OpenAI"), provedor("google", "Google")],
   daOrganizacao: null,
   daUnidade: null,
   unidadeSemIa: false,
@@ -85,7 +84,7 @@ for (const [aparelho, viewport] of [
             ".scratch",
             "S-12-gestao-avancada",
             "shots",
-            "F4-0372",
+            "F4-0378",
           );
           await page.screenshot({ path: join(pasta, `${nome}-${aparelho}-${tema}.png`) });
         }

@@ -402,7 +402,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0375 | Limites de uso e consumo | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0375-limites-e-consumo.md` | - | - | pendente |
 | F4-0376 | Abrir comanda e lançar itens pelo assistente | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0376-abrir-e-lancar-pelo-assistente.md` | - | - | pendente |
 | F4-0377 | Desconto e cancelamento pelo assistente | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0377-desconto-e-cancelamento-pelo-assistente.md` | - | - | pendente |
-| F4-0378 | OpenAI e Google como provedores | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0378-outros-provedores-de-ia.md` | - | - | pendente |
+| F4-0378 | OpenAI e Google como provedores | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0378-outros-provedores-de-ia.md` | `claude/project-thread-8dst69` | - | done |
 | F4-0379 | O assistente responde sobre lucro, pedidos e eventos | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0379-assistente-conhece-a-fase.md` | - | - | pendente |
 | F4-0380 | Critério de saída e fechamento da Fase 8 | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0380-fechamento-da-fase.md` | - | - | pendente |
 | F4-0381 | Limite de tamanho do app para as telas da fase 8 (JS total 550 kB; aprovado pelo dono) | governanca | - | - | `claude/project-thread-jqrdfz` | - | done |

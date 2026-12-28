@@ -95,6 +95,8 @@ public static class AssistenteServices
         services.AddSingleton<ICofreDeChaves>(provider => new CofreDeChaves(chaveMestra(provider)));
         services.AddSingleton(_ => new TransporteDosProvedores(TransporteDosProvedores.Rede()));
         services.AddSingleton<IProvedorDeIa, ProvedorAnthropic>();
+        services.AddSingleton<IProvedorDeIa, ProvedorOpenAi>();
+        services.AddSingleton<IProvedorDeIa, ProvedorGoogle>();
         services.AddSingleton<IChavesDeIaStore, PostgresChavesDeIaStore>();
         services.AddSingleton<ChaveDoAssistente>();
         services.AddSingleton(_ => ConhecimentoGerado.Ler());
