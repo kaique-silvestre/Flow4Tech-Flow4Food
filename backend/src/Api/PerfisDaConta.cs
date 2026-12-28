@@ -218,8 +218,8 @@ internal sealed class UnidadesDeTransferencia(UnidadesDoUsuario unidades, IAutho
     }
 }
 
-/// <summary>Adapts the menu (Cardapio) and the accounts (Identidade) to the two questions the sales reports ask (F4-0228), so Relatorios references neither: the products of a category and its subcategories, and the names of the accounts.</summary>
-internal sealed class ConsultasDosRelatorios(ICardapioStore cardapio, IContaStore contas) : ICategoriasDoRelatorio, INomesDeContas
+/// <summary>Adapts the menu (Cardapio) and the accounts (Identidade) to the two questions the sales reports ask (F4-0228) and the names to the price history of the menu (F4-0355), so neither module references the other: the products of a category and its subcategories, and the names of the accounts.</summary>
+internal sealed class ConsultasDosRelatorios(ICardapioStore cardapio, IContaStore contas) : ICategoriasDoRelatorio, INomesDeContas, INomesDeQuemMudouPreco
 {
     public async Task<IReadOnlyList<Guid>?> ProdutosDaCategoriaAsync(OrganizationContext organization, Guid categoriaId, CancellationToken cancellationToken)
     {

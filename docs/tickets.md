@@ -379,7 +379,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0352 | O mesmo recebimento enviado duas vezes ao mesmo tempo devolve o recibo gravado, e não "sem saldo" | governanca | - | [F4-0352](../.scratch/governanca/issues/F4-0352-recebimento-repetido-ao-mesmo-tempo.md) | `claude/project-thread-8t1n5y` | #76 | done |
 | F4-0353 | Limite de tamanho do app para as telas da cozinha (JS total 500 kB, CSS 34 kB; aprovado pelo dono) | governanca | - | - | `dev-v2` | - | done |
 | F4-0354 | Spec da Fase 8: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | done |
-| F4-0355 | Histórico de preços do produto | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0355-historico-de-precos.md` | - | - | pendente |
+| F4-0355 | Histórico de preços do produto | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0355-historico-de-precos.md` | `claude/project-thread-jqrdfz` | - | done |
 | F4-0356 | Margem-alvo e lista do que dá pouco lucro | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0356-margem-alvo.md` | - | - | pendente |
 | F4-0357 | Aviso quando o custo sobe e o lucro cai | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0357-aviso-de-margem.md` | - | - | pendente |
 | F4-0358 | Simulador de preço | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0358-simulador-de-preco.md` | - | - | pendente |
@@ -394,7 +394,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0367 | A pedir: o que está faltando, por fornecedor | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0367-a-pedir.md` | - | - | pendente |
 | F4-0368 | Pedido ao fornecedor, do rascunho ao recebimento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0368-pedido-ao-fornecedor.md` | - | - | pendente |
 | F4-0369 | Pedido em PDF para baixar ou compartilhar | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0369-pedido-em-pdf.md` | - | - | pendente |
-| F4-0370 | Orçamento por categoria | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0370-orcamento.md` | - | - | pendente |
+| F4-0370 | Orçamento por categoria | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0370-orcamento.md` | `claude/project-thread-mgdp6i` | - | done |
 | F4-0371 | Aviso ao chegar em 80% e 100% do orçamento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0371-avisos-de-orcamento.md` | - | - | pendente |
 | F4-0372 | Ligar o assistente com a chave da casa | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0372-ligar-o-assistente.md` | - | - | pendente |
 | F4-0373 | Conversar: dúvidas do sistema e ir para a tela | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0373-conversar-com-o-assistente.md` | - | - | pendente |

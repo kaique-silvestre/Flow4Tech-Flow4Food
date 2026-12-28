@@ -3,7 +3,8 @@ using Flow4Tech.Plataforma.Domain;
 
 namespace Flow4Tech.Api;
 
-internal sealed record CatalogoItemResponse(string Chave, string Nome, string Grupo);
+/// <summary><c>LigadaPorPadrao</c>: the state of the area while no rule names it.</summary>
+internal sealed record CatalogoItemResponse(string Chave, string Nome, string Grupo, bool LigadaPorPadrao);
 
 internal sealed record RegraDeFuncionalidadeResponse(string Funcionalidade, Guid? OrganizacaoId, string? OrganizacaoNome, Guid? UnidadeId, string? UnidadeNome, bool Ligada, string Motivo, string Autor, DateTimeOffset AlteradaEm, Guid? PlanoId, string? PlanoNome);
 
@@ -44,7 +45,7 @@ internal static class ControlFuncionalidadesEComunicados
                 http.Response.Headers.CacheControl = "no-store";
                 var m = r.Valor!;
                 return Results.Ok(new MatrizDeFuncionalidadesResponse(
-                    [.. m.Catalogo.Select(c => new CatalogoItemResponse(c.Chave, c.Nome, c.Grupo))],
+                    [.. m.Catalogo.Select(c => new CatalogoItemResponse(c.Chave, c.Nome, c.Grupo, c.LigadaPorPadrao))],
                     [.. m.Regras.Select(x => new RegraDeFuncionalidadeResponse(x.Funcionalidade, x.OrganizacaoId, x.OrganizacaoNome, x.UnidadeId, x.UnidadeNome, x.Ligada, x.Motivo, x.AdministradorNome, x.AlteradaEm, x.PlanoId, x.PlanoNome))],
                     m.PodeAlterarGlobal,
                     [.. (m.Planos ?? []).Select(p => new PlanoDaMatrizResponse(p.Id, p.Nome, p.Ativo))]));

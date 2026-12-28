@@ -66,6 +66,33 @@ internal sealed class ProdutoRow
     public DateTimeOffset AtualizadoEm { get; set; }
 }
 
+internal sealed class PrecoMudadoRow
+{
+    public Guid Id { get; set; }
+
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid ProdutoId { get; set; }
+
+    public Guid? UnidadeId { get; set; }
+
+    public string Tipo { get; set; } = "";
+
+    public long? DeCentavos { get; set; }
+
+    public long? ParaCentavos { get; set; }
+
+    public DateTimeOffset? Inicio { get; set; }
+
+    public DateTimeOffset? Fim { get; set; }
+
+    public string Origem { get; set; } = "";
+
+    public Guid UsuarioId { get; set; }
+
+    public DateTimeOffset CriadoEm { get; set; }
+}
+
 internal sealed class PrecoDaUnidadeRow
 {
     public Guid OrganizacaoId { get; set; }
@@ -225,6 +252,8 @@ internal sealed class CardapioDbContext(TenantTransaction transaction) : TenantD
 
     public DbSet<PrecoDaUnidadeRow> PrecosDaUnidade => Set<PrecoDaUnidadeRow>();
 
+    public DbSet<PrecoMudadoRow> PrecosMudados => Set<PrecoMudadoRow>();
+
     public DbSet<SemEstoqueRow> SemEstoque => Set<SemEstoqueRow>();
 
     public DbSet<AcabouRow> Acabou => Set<AcabouRow>();
@@ -303,6 +332,23 @@ internal sealed class CardapioDbContext(TenantTransaction transaction) : TenantD
             e.Property(x => x.ProdutoId).HasColumnName("produto_id");
             e.Property(x => x.PrecoCentavos).HasColumnName("preco_centavos");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
+        });
+        modelBuilder.Entity<PrecoMudadoRow>(e =>
+        {
+            e.ToTable("produtos_historico_precos");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.ProdutoId).HasColumnName("produto_id");
+            e.Property(x => x.UnidadeId).HasColumnName("unidade_id");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.DeCentavos).HasColumnName("de_centavos");
+            e.Property(x => x.ParaCentavos).HasColumnName("para_centavos");
+            e.Property(x => x.Inicio).HasColumnName("inicio");
+            e.Property(x => x.Fim).HasColumnName("fim");
+            e.Property(x => x.Origem).HasColumnName("origem");
+            e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
+            e.Property(x => x.CriadoEm).HasColumnName("criado_em");
         });
         modelBuilder.Entity<ProdutoFrequenciaRow>(e =>
         {
@@ -502,6 +548,13 @@ public sealed class PostgresCardapioStore : ICardapioStore
         return found is null ? null : Mapa(found);
     }
 
+    public async Task TravarProdutoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        // NO KEY: a launch that only points to the product (its foreign key) does not wait.
+        _ = await context.Database.ExecuteSqlAsync($"SELECT 1 FROM produtos WHERE id = {id} FOR NO KEY UPDATE", cancellationToken);
+    }
+
     public async Task<bool> CodigoEmUsoAsync(Guid organizationId, string codigo, Guid? exceto, CancellationToken cancellationToken)
     {
         await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
@@ -588,6 +641,48 @@ public sealed class PostgresCardapioStore : ICardapioStore
         x.Unidade,
         x.SemEstoque,
         x.Acabou);
+}
+
+/// <summary>The price history on PostgreSQL. Joins the caller's unit of work.</summary>
+public sealed class PostgresHistoricoDePrecosStore : IHistoricoDePrecosStore
+{
+    public async Task RegistrarAsync(Guid organizationId, Guid produtoId, IReadOnlyList<MudancaDePreco> mudancas, string origem, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(mudancas);
+        if (mudancas.Count == 0)
+        {
+            return;
+        }
+
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        context.PrecosMudados.AddRange(mudancas.Select(m => new PrecoMudadoRow
+        {
+            Id = EntityId.New().Value,
+            OrganizacaoId = organizationId,
+            ProdutoId = produtoId,
+            UnidadeId = m.UnidadeId,
+            Tipo = m.Tipo,
+            DeCentavos = m.DeCentavos,
+            ParaCentavos = m.ParaCentavos,
+            Inicio = m.Inicio,
+            Fim = m.Fim,
+            Origem = origem,
+            UsuarioId = usuarioId,
+            CriadoEm = now,
+        }));
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PrecoMudado>> ListarAsync(Guid organizationId, Guid unitId, Guid produtoId, int limite, CancellationToken cancellationToken)
+    {
+        await using var context = new CardapioDbContext(TenantUnitOfWork.Require(organizationId));
+        var rows = await context.PrecosMudados.AsNoTracking()
+            .Where(x => x.ProdutoId == produtoId && (x.UnidadeId == null || x.UnidadeId == unitId))
+            .OrderByDescending(x => x.CriadoEm).ThenByDescending(x => x.Id)
+            .Take(limite)
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(x => new PrecoMudado(x.Id, new MudancaDePreco(x.Tipo, x.DeCentavos, x.ParaCentavos, x.UnidadeId, x.Inicio, x.Fim), x.Origem, x.UsuarioId, x.CriadoEm))];
+    }
 }
 
 /// <summary>The automatic mark on PostgreSQL. Joins the caller's unit of work.</summary>
@@ -1038,6 +1133,8 @@ public static class CardapioServices
         services.AddSingleton<ICardapioStore, PostgresCardapioStore>();
         services.AddSingleton<IDisponibilidadeDoCardapio, PostgresDisponibilidadeDoCardapio>();
         services.AddSingleton<IEventosDoCardapio, OutboxEventosDoCardapio>();
+        services.AddSingleton<IHistoricoDePrecosStore, PostgresHistoricoDePrecosStore>();
+        services.AddSingleton<HistoricoDePrecos>();
         services.AddSingleton<GestaoDoCardapio>();
         services.AddSingleton<IOpcoesStore, PostgresOpcoesStore>();
         services.AddSingleton<GestaoDeOpcoes>();

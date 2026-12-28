@@ -1,0 +1,23 @@
+# 040. Margem-alvo e histórico de preços
+
+- Status: accepted
+- Date: 2026-12-28
+
+## Context
+A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço chegou onde está (F4-0355) e quanto cada produto deveria render (F4-0356). A auditoria já guarda o antes e o depois, mas é uma trilha de segurança: fala de ações, não de preços, e tem permissão própria.
+
+## Decision
+- **Histórico em tabela própria do `Cardapio`** (`produtos_historico_precos`, migração 0820), só de acréscimo, gravada na mesma unidade de trabalho da mudança por todo caminho que muda preço de um produto existente: cadastro (preço normal, promoção, preço da unidade) e planilha. Cada linha diz quem, quando, de quanto, para quanto, qual preço e a origem. O simulador (F4-0359) usa a origem `simulador`, que a tabela já aceita.
+- **Só mudança vira linha.** Criar o produto não é mudança, e salvar o mesmo preço não grava. Mudar só as datas da promoção grava, porque muda o que o cliente paga.
+- **Começa vazio.** O passado não é reconstruído pela auditoria.
+- **A regra é pura** (`RegrasDoHistoricoDePrecos`) e o preço da unidade trava a linha do produto antes de ler o valor atual, para que duas mudanças ao mesmo tempo formem uma sequência.
+- **Ler pede `produto:gerenciar`** e mostra o que vale para toda a organização mais o preço da unidade da sessão, nunca o de outra unidade. No máximo as 100 mudanças mais recentes.
+
+## Consequences
+- Um caminho novo que mude preço precisa chamar `IHistoricoDePrecosStore.RegistrarAsync`; nada no banco obriga.
+- A importação do cardápio não tem desfazer, então não há origem para ele. Se um dia tiver, a volta do preço é uma mudança como outra.
+- Preço de adicional (`opcoes`) não entra: o histórico é do produto.
+
+## Alternatives considered
+- Ler a auditoria: mistura permissões e obriga a tela a interpretar JSON de várias ações.
+- Gatilho no banco: pega todo caminho, mas não conhece o usuário nem a origem.

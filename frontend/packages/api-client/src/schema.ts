@@ -1828,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/produtos/{id}/historico-de-precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHistoricoDePrecos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cardapio/produtos/{id}/acabou": {
         parameters: {
             query?: never;
@@ -3534,6 +3550,38 @@ export interface paths {
         get: operations["getFluxoDeCaixa"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/orcamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrcamento"];
+        put: operations["definirOrcamento"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/financeiro/orcamento/copia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["copiarOrcamentoDoMesAnterior"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6880,6 +6928,7 @@ export interface components {
             chave: string;
             nome: string;
             grupo: string;
+            ligadaPorPadrao: boolean;
         };
         CategoriaDeDespesaDto: {
             /** Format: uuid */
@@ -6888,6 +6937,23 @@ export interface components {
             ativo: boolean;
             tipo: string;
             grupo: string;
+        };
+        CategoriaDoOrcamentoDto: {
+            /** Format: uuid */
+            categoriaId: string;
+            categoria: string;
+            grupo: string;
+            ativa: boolean;
+            /** Format: int64 */
+            orcadoCentavos: null | number | string;
+            /** Format: int64 */
+            gastoCentavos: number | string;
+            /** Format: int64 */
+            faltaCentavos: null | number | string;
+            /** Format: int32 */
+            percentual: null | number | string;
+            /** Format: int32 */
+            faixa: number | string;
         };
         CategoriaDto: {
             /** Format: uuid */
@@ -7923,6 +7989,10 @@ export interface components {
             expiraEm: string;
             emailEnviado: boolean;
         };
+        CopiarOrcamentoRequest: {
+            /** Format: date */
+            mes: string;
+        };
         CortesiaDto: {
             /** Format: uuid */
             itemId: string;
@@ -8210,6 +8280,11 @@ export interface components {
         };
         DefinirMostrarRequest: {
             mostrar: boolean;
+        };
+        DefinirOrcamentoRequest: {
+            /** Format: date */
+            mes: string;
+            itens: components["schemas"]["ItemDoOrcamentoRequest"][];
         };
         DefinirOverridesRequest: {
             regras: null | components["schemas"]["RegraDto"][];
@@ -9366,6 +9441,12 @@ export interface components {
             descricao: string;
             projetado: boolean;
         };
+        ItemDoOrcamentoRequest: {
+            /** Format: uuid */
+            categoriaDeDespesaId: string;
+            /** Format: int64 */
+            valorCentavos: null | number | string;
+        };
         ItemDoSistemaDto: {
             camada: string;
             origem: string;
@@ -10101,6 +10182,25 @@ export interface components {
             /** Format: date-time */
             verificadoEm: string;
         };
+        OrcamentoCopiadoDto: {
+            /** Format: int32 */
+            copiadas: number | string;
+        };
+        OrcamentoDoMesDto: {
+            /** Format: date */
+            mes: string;
+            /** Format: int64 */
+            orcadoCentavos: number | string;
+            /** Format: int64 */
+            gastoCentavos: number | string;
+            /** Format: int64 */
+            gastoComOrcamentoCentavos: number | string;
+            /** Format: int64 */
+            faltaCentavos: number | string;
+            /** Format: int32 */
+            copiaveisDoMesAnterior: number | string;
+            categorias: components["schemas"]["CategoriaDoOrcamentoDto"][];
+        };
         OrganizacaoCriadaResponse: {
             /** Format: uuid */
             organizacaoId: string;
@@ -10802,6 +10902,23 @@ export interface components {
             ativa: boolean;
             naUnidade: boolean;
             padrao: boolean;
+        };
+        PrecoMudadoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            em: string;
+            quem: null | string;
+            tipo: string;
+            /** Format: int64 */
+            deCentavos: null | number | string;
+            /** Format: int64 */
+            paraCentavos: null | number | string;
+            /** Format: date-time */
+            inicio: null | string;
+            /** Format: date-time */
+            fim: null | string;
+            origem: string;
         };
         PrecoPagoDto: {
             /** Format: int64 */
@@ -18891,6 +19008,51 @@ export interface operations {
             };
         };
     };
+    listHistoricoDePrecos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoMudadoDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardapioErro"];
+                };
+            };
+        };
+    };
     marcarAcabouNaUnidade: {
         parameters: {
             query?: never;
@@ -25520,6 +25682,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FinanceiroErro"];
                 };
+            };
+        };
+    };
+    getOrcamento: {
+        parameters: {
+            query?: {
+                mes?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrcamentoDoMesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirOrcamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinirOrcamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+        };
+    };
+    copiarOrcamentoDoMesAnterior: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopiarOrcamentoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrcamentoCopiadoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

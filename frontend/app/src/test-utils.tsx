@@ -114,6 +114,7 @@ const TODAS_AS_FUNCIONALIDADES = [
   "promocoes",
   "equipe",
   "calendario",
+  "orcamento",
 ];
 
 export function stubRede(informadas: Record<string, Resposta>) {

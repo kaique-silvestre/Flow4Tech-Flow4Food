@@ -279,6 +279,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(new ResumoImportacaoBody(0, 0, 0, 1, 0, 1, 0, 1), maisCaro.Resumo);
         Assert.Equal((2L, 2L, 1L, 2L), (await CountAsync("categorias"), await CountAsync("produtos"), await CountAsync("grupos_opcao"), await CountAsync("opcoes")));
         Assert.Equal((chopp, 1000L, 2), (await QueryAsync(OrgA, UnitA, "SELECT id, preco_centavos, versao FROM produtos WHERE codigo = 'CH01'", x => (x.GetGuid(0), x.GetInt64(1), x.GetInt32(2)))).Single());
+        Assert.Equal(("normal", 950L, 1000L, "planilha", chopp), (await QueryAsync(OrgA, UnitA, "SELECT tipo, de_centavos, para_centavos, origem, produto_id FROM produtos_historico_precos", x => (x.GetString(0), x.GetInt64(1), x.GetInt64(2), x.GetString(3), x.GetGuid(4)))).Single());
         Assert.Equal(50L, (await QueryAsync(OrgA, UnitA, "SELECT preco_centavos FROM opcoes WHERE nome = 'Pequeno'", x => x.GetInt64(0))).Single());
         Assert.Equal(3L, await CountAsync("importacoes_cardapio"));
         Assert.Equal(3L, await CountAsync("auditoria_registros WHERE acao = 'cardapio:importar'"));
@@ -474,6 +475,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.Equal(HttpStatusCode.Forbidden, semPreco.StatusCode);
         Assert.Equal(950L, await PriceOfAsync("CH01"));
         Assert.Equal((2L, 1L), (await CountAsync("categorias"), await CountAsync("importacoes_cardapio")));
+        Assert.Equal(0L, await CountAsync("produtos_historico_precos"));
 
         // Inside the limit it applies; and creating new rows needs no price permission at all.
         using var dentro = await ImportAsync(client, comLimite, Guid.CreateVersion7(), Base64(Planilha.Replace("9,50", "9,90", StringComparison.Ordinal)));

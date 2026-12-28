@@ -9,6 +9,33 @@ public sealed class CardapioRulesTests
     private static readonly DateTimeOffset Fim = new(2026, 11, 8, 22, 0, 0, TimeSpan.Zero);
     private static readonly Promocao Happy = new(800, Inicio, Fim);
 
+    private static Produto Item(long preco, Promocao? promocao = null) => new(Guid.Empty, Guid.Empty, "X", "Item", preco, "BRL", true, 1, false, promocao);
+
+    [Fact]
+    public void The_history_records_each_price_that_moved_and_nothing_when_none_did()
+    {
+        Assert.Empty(RegrasDoHistoricoDePrecos.DoProduto(Item(1000, Happy), Item(1000, Happy) with { Nome = "Outro", Ativo = false, Versao = 2, PrecoDaUnidadeCentavos = 5 }));
+        Assert.Equal([new MudancaDePreco("normal", 1000, 1200)], RegrasDoHistoricoDePrecos.DoProduto(Item(1000, Happy), Item(1200, Happy)));
+        Assert.Equal([new MudancaDePreco("promocao", null, 800, null, Inicio, Fim)], RegrasDoHistoricoDePrecos.DoProduto(Item(1000), Item(1000, Happy)));
+        Assert.Equal([new MudancaDePreco("promocao", 800, null)], RegrasDoHistoricoDePrecos.DoProduto(Item(1000, Happy), Item(1000)));
+        Assert.Equal([new MudancaDePreco("promocao", 800, 800, null, Inicio, Fim.AddHours(1))], RegrasDoHistoricoDePrecos.DoProduto(Item(1000, Happy), Item(1000, Happy with { Fim = Fim.AddHours(1) })));
+        Assert.Equal(["normal", "promocao"], RegrasDoHistoricoDePrecos.DoProduto(Item(1000, Happy), Item(1200)).Select(m => m.Tipo));
+    }
+
+    [Theory]
+    [InlineData(null, 900L, 1)]
+    [InlineData(900L, null, 1)]
+    [InlineData(900L, 950L, 1)]
+    [InlineData(900L, 900L, 0)]
+    [InlineData(null, null, 0)]
+    public void The_history_of_a_unit_price_names_the_unit_and_skips_the_same_price(long? antes, long? depois, int esperadas)
+    {
+        var unidade = Guid.NewGuid();
+        var mudancas = RegrasDoHistoricoDePrecos.DaUnidade(unidade, antes, depois);
+        Assert.Equal(esperadas, mudancas.Count);
+        Assert.All(mudancas, m => Assert.Equal(new MudancaDePreco("unidade", antes, depois, unidade), m));
+    }
+
     [Fact]
     public void Without_promotion_or_override_the_base_price_is_charged() =>
         Assert.Equal(1000, RegrasDePreco.Efetivo(1000, null, null, Inicio));

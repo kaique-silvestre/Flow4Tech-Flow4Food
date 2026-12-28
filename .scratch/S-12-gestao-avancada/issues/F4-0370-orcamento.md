@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0970..0979
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] O realizado bate com o DRE por competência no mesmo mês, com rateio entre unidades
-- [ ] Copiar não sobrescreve o que já foi preenchido
-- [ ] Categoria sem orçamento mostra só o gasto
-- [ ] `orcamento:ver` e `orcamento:gerenciar`; permitido, negado, outra organização; axe limpo; imagens para o dono ver
+- [x] O realizado bate com o DRE por competência no mesmo mês, com rateio entre unidades
+- [x] Copiar não sobrescreve o que já foi preenchido
+- [x] Categoria sem orçamento mostra só o gasto
+- [x] `orcamento:ver` e `orcamento:gerenciar`; permitido, negado, outra organização; axe limpo; imagens para o dono ver

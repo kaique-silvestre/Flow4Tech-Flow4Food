@@ -18,6 +18,7 @@ import { useDestinoDePreparo } from "../cozinha/destino";
 import { FichaDoProduto } from "../estoque/FichaDoProduto";
 import { OpcoesDeCategoria } from "./comum";
 import type { Resultado } from "./dados";
+import { HistoricoDePrecos } from "./HistoricoDePrecos";
 import type { CategoriaGestao, Mudanca, ProdutoGestao } from "./logica";
 import { OpcoesDoProduto } from "./OpcoesDoProduto";
 import { type GravarNaUnidade, PrecoDaUnidade } from "./PrecoDaUnidade";
@@ -224,6 +225,7 @@ function Conteudo({
               </SectionCard>
             ) : null}
             {produto && podePreco ? <PrecoDaUnidade produto={produto} onGravar={onGravarNaUnidade} /> : null}
+            {produto ? <HistoricoDePrecos produtoId={produto.id} /> : null}
             <SectionCard
               title="Produto ativo"
               description="Inativo sai do lançamento de comandas. O que já foi lançado não muda."
