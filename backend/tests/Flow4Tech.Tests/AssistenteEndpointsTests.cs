@@ -156,7 +156,7 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
         var vazia = await LerAsync(dono);
         Assert.True(vazia.Disponivel);
         Assert.Null(vazia.DaOrganizacao);
-        Assert.Equal(["anthropic"], vazia.Provedores.Select(p => p.Id));
+        Assert.Equal(["anthropic", "openai", "google"], vazia.Provedores.Select(p => p.Id));
         Assert.Contains("Anthropic", vazia.Provedores[0].Aviso[0], StringComparison.Ordinal);
 
         using var teste = await dono.PostAsJsonAsync("/assistente/chave/testar", new { camada = "organizacao", provedor = "anthropic", chave = Chave });
