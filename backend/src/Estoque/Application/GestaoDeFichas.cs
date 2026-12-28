@@ -158,6 +158,7 @@ public sealed class GestaoDeFichas(
     ISettings settings,
     IMargemStore margens,
     DisponibilidadeDosProdutos disponibilidade,
+    IEventosDoEstoque eventos,
     IClock clock)
 {
     public Task<PainelDeFichas> PainelAsync(IRequestContext request, CancellationToken cancellationToken = default)
@@ -322,7 +323,7 @@ public sealed class GestaoDeFichas(
                     await store.RemoverVariasAsync(org, [.. removidas.Select(f => f.Id)], ct);
                 }
 
-                await RevisarCardapioAsync(org, [.. novas, .. removidas], ct);
+                await RevisarCardapioAsync(request.Organization, [.. novas, .. removidas], ct);
                 return new RespostaDoLote(ResultadoDaFicha.Ok, Versoes: [.. produtos.Select(p => p.Itens.Count == 0 ? 0 : novas.Single(n => n.Id == p.ProdutoId).Versao)]);
             },
             cancellationToken);
@@ -394,7 +395,7 @@ public sealed class GestaoDeFichas(
                     return new RespostaDaFicha(ResultadoDaFicha.NomeEmUso);
                 }
 
-                await GravarERevisarAsync(org, [nova], ct);
+                await GravarERevisarAsync(request.Organization, [nova], ct);
                 await RegistrarAsync(request, FichaAuditActions.Alterar, nova.Id, atual, nova, ct);
                 return new RespostaDaFicha(ResultadoDaFicha.Ok, nova.Id, nova.Versao);
             },
@@ -506,33 +507,34 @@ public sealed class GestaoDeFichas(
             return new RespostaDaFicha(ResultadoDaFicha.ReceitaEmUso);
         }
 
-        await RemoverERevisarAsync(request.Organization.OrganizationId, [atual], ct);
+        await RemoverERevisarAsync(request.Organization, [atual], ct);
         await RegistrarAsync(request, FichaAuditActions.Remover, atual.Id, atual, null, ct);
         return new RespostaDaFicha(ResultadoDaFicha.Removida, atual.Id);
     }
 
-    /// <summary>An add-on's recipe takes no product off; a sub-recipe may be inside any. One revision for the whole set.</summary>
-    private Task RevisarCardapioAsync(Guid org, IReadOnlyList<Ficha> mudadas, CancellationToken ct)
+    /// <summary>An add-on's recipe takes no product off and has no margin of its own to watch; a sub-recipe may be inside any. One revision for the whole set.</summary>
+    private async Task RevisarCardapioAsync(OrganizationContext organization, IReadOnlyList<Ficha> mudadas, CancellationToken ct)
     {
-        if (mudadas.Any(f => f.Tipo == TiposDeFicha.Receita))
+        var produtos = mudadas.Any(f => f.Tipo == TiposDeFicha.Receita) ? null : mudadas.Where(f => f.Tipo == TiposDeFicha.Produto).Select(f => f.Id).ToList();
+        if (produtos is { Count: 0 })
         {
-            return disponibilidade.AposMudancaNasFichasAsync(org, null, ct);
+            return;
         }
 
-        var produtos = mudadas.Where(f => f.Tipo == TiposDeFicha.Produto).Select(f => f.Id).ToList();
-        return produtos.Count == 0 ? Task.CompletedTask : disponibilidade.AposMudancaNasFichasAsync(org, produtos, ct);
+        await disponibilidade.AposMudancaNasFichasAsync(organization.OrganizationId, produtos, ct);
+        await eventos.PublicarAsync(organization, new MargemAReavaliar(EntityId.New().Value, produtos), ct);
     }
 
-    private async Task GravarERevisarAsync(Guid org, IReadOnlyList<Ficha> fichas, CancellationToken ct)
+    private async Task GravarERevisarAsync(OrganizationContext organization, IReadOnlyList<Ficha> fichas, CancellationToken ct)
     {
-        await store.GravarVariasAsync(org, fichas, clock.UtcNow, ct);
-        await RevisarCardapioAsync(org, fichas, ct);
+        await store.GravarVariasAsync(organization.OrganizationId, fichas, clock.UtcNow, ct);
+        await RevisarCardapioAsync(organization, fichas, ct);
     }
 
-    private async Task RemoverERevisarAsync(Guid org, IReadOnlyList<Ficha> fichas, CancellationToken ct)
+    private async Task RemoverERevisarAsync(OrganizationContext organization, IReadOnlyList<Ficha> fichas, CancellationToken ct)
     {
-        await store.RemoverVariasAsync(org, [.. fichas.Select(f => f.Id)], ct);
-        await RevisarCardapioAsync(org, fichas, ct);
+        await store.RemoverVariasAsync(organization.OrganizationId, [.. fichas.Select(f => f.Id)], ct);
+        await RevisarCardapioAsync(organization, fichas, ct);
     }
 
     /// <summary>The items and sub-recipes a recipe names exist (a sub-recipe may be the recipe itself only while being created).</summary>

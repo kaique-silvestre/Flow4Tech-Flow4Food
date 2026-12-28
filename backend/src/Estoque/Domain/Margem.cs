@@ -79,6 +79,37 @@ public static class RegrasDeMargem
             : new AvaliacaoDaMargem(SituacaoDaMargem.SemPreco, custo, null, maisPesa);
     }
 
+    /// <summary>
+    /// Whether the cost of an item moved enough since the products that use it were last judged. <paramref name="referencia"/> is the cost of one base unit then, null when nobody judged them with it. The balance is kept in
+    /// whole cents, so a difference of up to one cent in all that is in stock is rounding, never a price.
+    /// </summary>
+    public static bool CustoMudou(decimal? referencia, EstoqueDoInsumo atual, int limitePercentual)
+    {
+        ArgumentNullException.ThrowIfNull(atual);
+        if (RegrasDeFicha.CustoDoInsumo(1, atual) is not { } custo)
+        {
+            return false;
+        }
+
+        if (referencia is not { } antes)
+        {
+            return true;
+        }
+
+        var diferenca = Math.Abs(custo - antes);
+        return diferenca * 100 > antes * limitePercentual && (!atual.Controla || diferenca * atual.Quantidade > 1);
+    }
+
+    /// <summary>
+    /// Whether the product is in a fall after being judged. A cost that became unknown (the item ran out) says nothing new, so the fall stays as it was: the same product is not told again every time an item comes back.
+    /// </summary>
+    public static bool EmQueda(bool antes, SituacaoDaMargem agora) => agora switch
+    {
+        SituacaoDaMargem.Abaixo => true,
+        SituacaoDaMargem.CustoIncompleto => antes,
+        _ => false,
+    };
+
     /// <summary>Null when no item costs anything. A tie goes to the smaller id, so the answer does not change between two reads.</summary>
     private static InsumoQueMaisPesa? MaisPesa(IReadOnlyDictionary<Guid, decimal> consumos, IReadOnlyDictionary<Guid, EstoqueDoInsumo> estoque) =>
         consumos
