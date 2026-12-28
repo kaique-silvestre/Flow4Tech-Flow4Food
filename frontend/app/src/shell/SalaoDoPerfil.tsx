@@ -13,9 +13,14 @@ export function SalaoDoPerfil() {
   const funcionalidades = useFuncionalidades();
   const caminho = useRouterState({ select: (s) => s.location.pathname });
   if (permissoes.carregado && !permissoes.pode("comanda:ver") && caminho === "/salao") {
-    const primeira = abasVisiveis(abas, permissoes.pode, false, undefined, funcionalidades.ligada).find(
-      (aba) => aba.to !== "/salao",
-    );
+    const primeira = abasVisiveis(
+      abas,
+      permissoes.pode,
+      false,
+      undefined,
+      funcionalidades.ligada,
+      funcionalidades.ligadaComCerteza,
+    ).find((aba) => aba.to !== "/salao");
     if (primeira) {
       return <Navigate to={primeira.to} replace />;
     }

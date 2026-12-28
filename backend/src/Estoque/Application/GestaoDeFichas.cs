@@ -42,7 +42,7 @@ public static class FichaSettings
         SettingType.Inteiro,
         "30",
         SettingLayers.OrganizacaoEUnidade,
-        "Margem (%) abaixo da qual o produto é avisado como de margem baixa.")
+        "Margem-alvo da casa (%): abaixo dela o produto é avisado como de margem baixa. Vale para o que não tem alvo próprio nem da categoria.")
     {
         Minimum = 0,
         Maximum = 99,
@@ -156,6 +156,7 @@ public sealed class GestaoDeFichas(
     IAuditLog audit,
     IPermissaoDoEstoque permissoes,
     ISettings settings,
+    IMargemStore margens,
     DisponibilidadeDosProdutos disponibilidade,
     IClock clock)
 {
@@ -170,10 +171,9 @@ public sealed class GestaoDeFichas(
                 var fichas = (await store.ListarAsync(org, ct)).ToDictionary(f => f.Id);
                 var (lista, estoque) = await EstoqueAsync(org, unit, ct);
                 var veCusto = await permissoes.PodeAsync(request, FichaPermissions.VerCusto, ct);
-                var precos = veCusto ? await PrecosAsync(org, unit, ct) : [];
-                var minima = veCusto ? (await settings.ResolveAsync(FichaSettings.MargemMinima, org, unit, clock.UtcNow, ct)).AsDecimal() : 0;
+                var (precos, alvos) = veCusto ? await PrecosEAlvosAsync(org, unit, ct) : ([], []);
                 return new PainelDeFichas(
-                    [.. fichas.Values.Select(f => NaUnidade(f, fichas, estoque, veCusto, precos, minima))],
+                    [.. fichas.Values.Select(f => NaUnidade(f, fichas, estoque, veCusto, precos, alvos))],
                     [.. lista.Select(i => new InsumoParaFicha(i, estoque[i.Id].Quantidade - estoque[i.Id].Reservado))]);
             },
             cancellationToken);
@@ -440,7 +440,7 @@ public sealed class GestaoDeFichas(
         }
     }
 
-    private static FichaNaUnidade NaUnidade(Ficha ficha, Dictionary<Guid, Ficha> fichas, Dictionary<Guid, EstoqueDoInsumo> estoque, bool veCusto, Dictionary<Guid, long> precos, decimal minima)
+    private static FichaNaUnidade NaUnidade(Ficha ficha, Dictionary<Guid, Ficha> fichas, Dictionary<Guid, EstoqueDoInsumo> estoque, bool veCusto, Dictionary<Guid, long> precos, Dictionary<Guid, int> alvos)
     {
         var consumos = RegrasDeFicha.Explodir(ficha, fichas);
         var receita = ficha.Tipo == TiposDeFicha.Receita;
@@ -458,30 +458,40 @@ public sealed class GestaoDeFichas(
             .Select(linha => RegrasDeFicha.Custo(RegrasDeFicha.Explodir(linha, fichas), estoque).Centavos)
             .ToList();
         var margem = !receita && custo.Completo && precos.TryGetValue(ficha.Id, out var preco) ? RegrasDeFicha.Margem(preco, custo.Centavos) : null;
-        return new FichaNaUnidade(ficha, producao, custo, linhas, margem, margem is null ? null : margem < minima);
+        return new FichaNaUnidade(ficha, producao, custo, linhas, margem, margem is null ? null : margem < alvos[ficha.Id]);
     }
 
     private async Task<(IReadOnlyList<Insumo> Lista, Dictionary<Guid, EstoqueDoInsumo> Estoque)> EstoqueAsync(Guid org, Guid unit, CancellationToken ct)
     {
         var lista = await insumos.ListarAsync(org, ct);
-        var saldos = await insumos.SaldosAsync(org, unit, ct);
-        return (lista, lista.ToDictionary(
-            i => i.Id,
-            i => saldos.GetValueOrDefault(i.Id) is { } s
-                ? new EstoqueDoInsumo(i.ControlaEstoque, s.Quantidade, s.ValorCentavos, s.Reservado)
-                : new EstoqueDoInsumo(i.ControlaEstoque, 0, 0, 0)));
+        return (lista, EstoqueParaFichas.De(lista, await insumos.SaldosAsync(org, unit, ct)));
     }
 
-    /// <summary>The price of each product in the unit (a timed promotion is not counted) and of each option.</summary>
-    private async Task<Dictionary<Guid, long>> PrecosAsync(Guid org, Guid unit, CancellationToken ct)
+    /// <summary>
+    /// The price of each product in the unit (a timed promotion is not counted) and of each option, and the target margin each is measured against (F4-0356), the same of the tab "Lucro por produto". An option has no
+    /// target of its own: it follows the house's.
+    /// </summary>
+    private async Task<(Dictionary<Guid, long> Precos, Dictionary<Guid, int> Alvos)> PrecosEAlvosAsync(Guid org, Guid unit, CancellationToken ct)
     {
-        var precos = (await cardapio.ListarProdutosAsync(org, unit, true, ct)).ToDictionary(p => p.Id, p => p.PrecoDaUnidadeCentavos ?? p.PrecoCentavos);
+        var daCasa = (int)(await settings.ResolveAsync(FichaSettings.MargemMinima, org, unit, clock.UtcNow, ct)).AsDecimal();
+        var definidos = await margens.ListarAsync(org, ct);
+        var pais = (await cardapio.ListarCategoriasAsync(org, ct)).ToDictionary(c => c.Id, c => c.CategoriaPaiId);
+        Dictionary<Guid, long> precos = [];
+        Dictionary<Guid, int> alvos = [];
+        foreach (var produto in await cardapio.ListarProdutosAsync(org, unit, true, ct))
+        {
+            int? proprio = definidos.Produtos.TryGetValue(produto.Id, out var definido) ? definido : null;
+            precos[produto.Id] = produto.PrecoDaUnidadeCentavos ?? produto.PrecoCentavos;
+            alvos[produto.Id] = RegrasDeMargem.Resolver(proprio, produto.CategoriaId, definidos.Categorias, pais, daCasa).Percentual;
+        }
+
         foreach (var opcao in (await opcoes.ListarGruposAsync(org, true, ct)).SelectMany(g => g.Opcoes))
         {
             precos[opcao.Id] = opcao.PrecoCentavos;
+            alvos[opcao.Id] = daCasa;
         }
 
-        return precos;
+        return (precos, alvos);
     }
 
     private async Task<RespostaDaFicha> RemoverAsync(IRequestContext request, Ficha? atual, Dictionary<Guid, Ficha> fichas, CancellationToken ct)

@@ -50,9 +50,7 @@ public sealed class GestaoDoOrcamento(IUnitOfWork unitOfWork, IOrcamentoStore st
 {
     public const int MaximoDeMudancas = 200;
 
-    /// <summary>
-    /// 
-    /// </summary>
+    /// <summary>The month of the active unit: each category with its ceiling and what was spent.</summary>
     /// <param name="request">The caller, with the active unit.</param>
     /// <param name="mes">Any day of the month; null is the current month.</param>
     /// <param name="cancellationToken">Cancels the read.</param>

@@ -380,7 +380,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0353 | Limite de tamanho do app para as telas da cozinha (JS total 500 kB, CSS 34 kB; aprovado pelo dono) | governanca | - | - | `dev-v2` | - | done |
 | F4-0354 | Spec da Fase 8: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | done |
 | F4-0355 | Histórico de preços do produto | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0355-historico-de-precos.md` | `claude/project-thread-jqrdfz` | - | done |
-| F4-0356 | Margem-alvo e lista do que dá pouco lucro | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0356-margem-alvo.md` | - | - | pendente |
+| F4-0356 | Margem-alvo e lista do que dá pouco lucro | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0356-margem-alvo.md` | `claude/project-thread-g1s0ff` | - | done |
 | F4-0357 | Aviso quando o custo sobe e o lucro cai | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0357-aviso-de-margem.md` | - | - | pendente |
 | F4-0358 | Simulador de preço | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0358-simulador-de-preco.md` | - | - | pendente |
 | F4-0359 | Aplicar os preços simulados | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0359-aplicar-precos.md` | - | - | pendente |

@@ -111,7 +111,14 @@ export function Shell({ children, tabs = salaoTabs }: { children?: ReactNode; ta
   const celular = faixa === "celular";
   const funcionalidades = useFuncionalidades();
   const assinatura = useEstadoDaAssinatura().data;
-  const visiveis = abasVisiveis(tabs, permissoes.pode, temMesas, faixa, funcionalidades.ligada);
+  const visiveis = abasVisiveis(
+    tabs,
+    permissoes.pode,
+    temMesas,
+    faixa,
+    funcionalidades.ligada,
+    funcionalidades.ligadaComCerteza,
+  );
   const [escolha, guardarEscolha] = useEscolhaDoMenu();
   const recolhido = menuRecolhido(faixa, escolha);
   const alternarMenu = () => guardarEscolha(recolhido ? "completo" : "trilho");

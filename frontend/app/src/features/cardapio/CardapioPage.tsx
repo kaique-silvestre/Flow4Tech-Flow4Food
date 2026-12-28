@@ -1,9 +1,10 @@
 import type { components } from "@flow4tech/api-client";
 import { Button, EmptyState, Notice, Skeleton, Tab, TabList, TabPanel, Tabs, useFaixa } from "@flow4tech/design-system";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { TituloDaTela } from "../pagina/titulo";
+import { useFuncionalidades } from "../sessao/funcionalidades";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { Categorias, type FolhaDeCategoria } from "./Categorias";
@@ -28,9 +29,12 @@ import {
   paraProdutoGestao,
   situacaoDe,
 } from "./logica";
+import { AREA_DA_MARGEM, CHAVE_DO_LUCRO, VER_MARGEM } from "./lucro";
 import { ProdutosLista } from "./ProdutosLista";
 import { ProdutosTabela } from "./ProdutosTabela";
 import "./cardapio.css";
+
+const LucroPorProduto = lazy(() => import("./LucroPorProduto").then((m) => ({ default: m.LucroPorProduto })));
 
 type ProdutoDto = components["schemas"]["ProdutoDto"];
 
@@ -40,11 +44,38 @@ function metaDoProduto(produto: ProdutoGestao, categoria: { nome: string; pai: s
   return `${caminho} · cód. ${produto.codigo} · ${NOME_DA_SITUACAO[situacaoDe(produto)]}`;
 }
 
-/** Menu management: who may manage products creates them and their categories, edits data, options and prices, and toggles "acabou" and active in one tap. The server decides every write; the screen only shows its answer. */
+function Lucro({ onAbrir }: { onAbrir?: (id: string) => void }) {
+  return (
+    <Suspense fallback={<Skeleton rows={6} label="Calculando o lucro dos produtos" />}>
+      <LucroPorProduto onAbrir={onAbrir} />
+    </Suspense>
+  );
+}
+
+/** Menu management, with the tab of the profit of each product where the area is on. Who only sees the profit (finance) gets that part alone. */
 export function CardapioPage() {
+  const permissoes = usePermissoes();
+  const areaLigada = useFuncionalidades().ligadaComCerteza(AREA_DA_MARGEM);
+  const comLucro = areaLigada && permissoes.pode(VER_MARGEM);
+  if (comLucro && permissoes.carregado && !permissoes.pode("produto:gerenciar")) {
+    return (
+      <section className="cdp" aria-labelledby="cardapio-titulo">
+        <TituloDaTela titleId="cardapio-titulo" title="Cardápio" subtitle="Quanto cada produto dá de lucro." />
+        <Lucro />
+      </section>
+    );
+  }
+
+  return <Gestao comLucro={comLucro} />;
+}
+
+/** Who may manage products creates them and their categories, edits data, options and prices, and toggles "acabou" and active in one tap. The server decides every write; the screen only shows its answer. */
+function Gestao({ comLucro }: { comLucro: boolean }) {
+  const cliente = useQueryClient();
   const atualizar = useAtualizarCardapio();
   const navigate = useNavigate();
-  const aba: string = useSearch({ strict: false }).aba ?? "produtos";
+  const pedida: string = useSearch({ strict: false }).aba ?? "produtos";
+  const aba = pedida === "lucro" && !comLucro ? "produtos" : pedida;
   const permissoes = usePermissoes();
   const dados = useQuery({ queryKey: CHAVE_DA_GESTAO, queryFn: carregarGestao });
   const celular = useFaixa() === "celular";
@@ -153,6 +184,7 @@ export function CardapioPage() {
   const escolhido = produtos.find((p) => p.id === aberto?.id) ?? null;
   const vazio = produtos.length === 0;
   const emCategorias = aba === "categorias";
+  const emLucro = aba === "lucro";
   const podePreco = permissoes.pode("cardapio:preco-alterar");
   const acoes = (
     <>
@@ -188,12 +220,14 @@ export function CardapioPage() {
         subtitle={
           emCategorias
             ? "Categorias em dois níveis. Elas organizam as abas do lançamento."
-            : "Marque o que acabou, desative o que saiu do cardápio e ajuste preços."
+            : emLucro
+              ? "Quanto sobra de cada venda, depois de pagar os insumos."
+              : "Marque o que acabou, desative o que saiu do cardápio e ajuste preços."
         }
         actions={
           emCategorias ? (
             <Button onClick={() => setFolhaDeCategoria({ tipo: "nova", pai: null })}>Nova categoria</Button>
-          ) : vazio ? null : (
+          ) : vazio || emLucro ? null : (
             acoes
           )
         }
@@ -202,12 +236,16 @@ export function CardapioPage() {
       <Tabs
         value={aba}
         onValueChange={(proxima) =>
-          void navigate({ to: "/salao/cardapio", search: proxima === "categorias" ? { aba: proxima } : {} })
+          void navigate({
+            to: "/salao/cardapio",
+            search: proxima === "categorias" || proxima === "lucro" ? { aba: proxima } : {},
+          })
         }
       >
         <TabList aria-label="Seções do cardápio">
           <Tab value="produtos">Produtos</Tab>
           <Tab value="categorias">Categorias</Tab>
+          {comLucro ? <Tab value="lucro">Lucro por produto</Tab> : null}
         </TabList>
         <TabPanel value="produtos" className="cdp">
           {vazio ? (
@@ -230,6 +268,11 @@ export function CardapioPage() {
             onRecarregar={() => void dados.refetch()}
           />
         </TabPanel>
+        {comLucro ? (
+          <TabPanel value="lucro" className="cdp">
+            {emLucro ? <Lucro onAbrir={(id) => setAberto({ id, janela: true })} /> : null}
+          </TabPanel>
+        ) : null}
       </Tabs>
 
       <FolhaDePreco
@@ -248,7 +291,11 @@ export function CardapioPage() {
         comOpcoes={permissoes.pode("produto:ver")}
         comFicha={permissoes.pode("cardapio:ficha-ver")}
         podePreco={podePreco}
-        onFechar={() => setAberto(null)}
+        onFechar={() => {
+          setAberto(null);
+          // The recipe or the price may have changed in the window: the profit is computed again.
+          void cliente.invalidateQueries({ queryKey: CHAVE_DO_LUCRO });
+        }}
         onAtivo={(ativo) => escolhido && void alternar(escolhido, { ativo })}
         onSalvar={gravar}
         onCriar={criar}

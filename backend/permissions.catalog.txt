@@ -127,6 +127,8 @@ impressora:gerenciar
 insumo:criar
 insumo:desativar
 insumo:editar
+margem:configurar-alvo
+margem:ver
 mesa:gerenciar
 mesa:ver
 metodo-pagamento:gerenciar

@@ -106,7 +106,8 @@ const cardapioRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/salao/cardapio",
   staticData: { titulo: "Cardápio", grupo: "Operação" },
-  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "categorias" } => (aba === "categorias" ? { aba } : {}),
+  validateSearch: ({ aba }: Record<string, unknown>): { aba?: "categorias" | "lucro" } =>
+    aba === "categorias" || aba === "lucro" ? { aba } : {},
   component: lazyRouteComponent(() => import("./features/cardapio/CardapioPage"), "CardapioPage"),
 });
 
