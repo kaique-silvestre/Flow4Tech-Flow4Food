@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json, jsonDoContrato, renderEm, sessaoJson, stubRede } from "../../test-utils";
-import { ajustesDe, destinoDoAviso, nomeDoSino, recebimentoDe } from "./rotulos";
+import { ajustesDe, destinoDoAviso, nomeDoSino, recebimentoDe, rotuloDoTipo } from "./rotulos";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -43,6 +43,11 @@ describe("regras", () => {
     expect(destinoDoAviso("/financeiro?aba=receber")).toBe("/gestao/financeiro?aba=receber");
     expect(destinoDoAviso("/financeiro?aba=pagar")).toBe("/gestao/financeiro?aba=pagar");
     expect(destinoDoAviso("/gestao/financeiro")).toBe("/gestao/financeiro");
+  });
+
+  it("names the low profit notice and keeps its link to the tab of the menu", () => {
+    expect(rotuloDoTipo("margem.produto-abaixo")).toBe("Lucro abaixo do alvo");
+    expect(destinoDoAviso("/salao/cardapio?aba=lucro")).toBe("/salao/cardapio?aba=lucro");
   });
 
   it("sends only the profiles that left the default", () => {

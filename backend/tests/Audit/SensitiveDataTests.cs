@@ -79,6 +79,7 @@ public sealed class SensitiveDataTests
     [InlineData("usou o header Authorization: Bearer abcdef0123456789abcdef ontem")]
     [InlineData("a chave e sk-teste-abcdefghij0123456789")]
     [InlineData("AIza" + "aaaaaaaaaabbbbbbbbbbccccccccccddddd")]
+    [InlineData("AQ." + "aaaaaaaaaabbbbbbbbbbccccccccccddddd")]
     public void Values_that_look_like_a_secret_are_detected(string value) => Assert.True(SensitiveData.LooksLikeSecret(value), value);
 
     [Theory]

@@ -167,7 +167,7 @@ public sealed record NovoInsumo(DadosDoInsumo Dados, string UnidadeBase);
 public sealed record InsumoCriado(Guid Id, JsonObject Retrato);
 
 /// <summary>Registering and changing stock items. Who may call is the route's job; each change and its audit record are ONE unit of work.</summary>
-public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, DisponibilidadeDosProdutos disponibilidade, IClock clock)
+public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, IAuditLog audit, IPermissaoDoEstoque permissoes, DisponibilidadeDosProdutos disponibilidade, IEventosDoEstoque eventos, IClock clock)
 {
     public Task<IReadOnlyList<InsumoNaUnidade>> ListarAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
@@ -328,6 +328,7 @@ public sealed class GestaoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store, 
         if (antes.ControlaEstoque != depois.ControlaEstoque)
         {
             await disponibilidade.AposMudancaNoInsumoAsync(request.Organization.OrganizationId, depois.Id, ct);
+            await eventos.PublicarAsync(request.Organization, new MargemAReavaliar(EntityId.New().Value), ct); // it costs nothing now, or started to cost
         }
 
         await RegistrarAsync(request, acao, antes, depois, ct);

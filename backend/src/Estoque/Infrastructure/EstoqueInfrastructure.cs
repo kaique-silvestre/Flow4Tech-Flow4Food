@@ -290,7 +290,15 @@ public static class EstoqueServiceCollectionExtensions
         services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeSaldosIniciais>());
         services.AddSingleton<GestaoDeFichas>();
         services.AddSingleton<IMargemStore, PostgresMargemStore>();
+        services.AddSingleton<CalculoDeMargem>();
         services.AddSingleton<GestaoDeMargem>();
+        services.AddSingleton<IMonitorDeMargemStore, PostgresMonitorDeMargemStore>();
+        services.AddSingleton<AvisosDeMargem>();
+        foreach (var gatilho in GatilhosDaMargem.Todos)
+        {
+            services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDaMargem(gatilho, provider.GetRequiredService<AvisosDeMargem>()));
+        }
+
         services.AddSingleton<SimulacaoDePrecos>();
         services.AddSingleton<IContagemStore, PostgresContagemStore>();
         services.AddSingleton<GestaoDeContagens>();

@@ -15,6 +15,8 @@ import { type Camada, type Configuracao, chamar, type Modelo } from "./dados";
 /** Where the owner finds a key of each provider. */
 const ONDE_CRIAR: Record<string, string> = {
   anthropic: "Crie em platform.claude.com, na parte de API keys. Depois de salva, ela não aparece mais.",
+  openai: "Crie em platform.openai.com, na parte de API keys. Depois de salva, ela não aparece mais.",
+  google: "Crie em aistudio.google.com, na parte de API keys. Depois de salva, ela não aparece mais.",
 };
 
 /**
@@ -184,7 +186,7 @@ export function JanelaDaChave({
             {soModelo ? null : <Notice tone="info">A chave funciona. Escolha o modelo.</Notice>}
             <Select
               label="Modelo"
-              hint="Os mais novos vêm primeiro. O preço de cada um está no site do provedor."
+              hint="O preço de cada um está no site do provedor."
               value={modelo}
               onChange={(e) => setModelo(e.target.value)}
               error={erros.modelo}
