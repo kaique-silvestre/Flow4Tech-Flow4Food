@@ -10205,7 +10205,7 @@ export interface components {
         };
         ItemDaPropostaDto: {
             /** Format: int32 */
-            quantidade: number | string;
+            quantidade: null | number | string;
             nome: string;
             detalhe: null | string;
             /** Format: int64 */
@@ -12085,6 +12085,7 @@ export interface components {
         PropostaDoAssistenteDto: {
             /** Format: uuid */
             id: string;
+            acao: string;
             titulo: string;
             comanda: string;
             itens: components["schemas"]["ItemDaPropostaDto"][];
@@ -12095,6 +12096,7 @@ export interface components {
             /** Format: int64 */
             depoisCentavos: null | number | string;
             avisos: string[];
+            motivo: null | string;
             estado: string;
             /** Format: date-time */
             venceEm: string;

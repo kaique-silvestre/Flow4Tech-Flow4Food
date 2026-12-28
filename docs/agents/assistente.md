@@ -49,4 +49,9 @@ Arestas `Assistente -> Organizacao` e `Assistente -> Notificacoes`. Decisões: A
 - **Auditoria**: `IRequestContext.Assistida` põe `depois.assistente` (cartão, pedido, modelo) em todo registro que a ação gera; não há ação de auditoria própria para confirmar.
 - **O modelo recebe** só produtos, preços, opções, mesas e números de comanda. Nome dado à comanda aparece no cartão da pessoa e nunca volta ao modelo.
 - **`assistente.acoes`**: organização ou unidade, desligada por padrão, `ia:configurar-dados`. A tela muda a camada que está valendo; escolher por unidade pela primeira vez é pela rota `PUT /assistente/acoes`.
+- **Desconto e cancelamento** (F4-0377, `Api/AcoesNaConta.cs`): herdam `AcaoNaConta`, que acha a comanda aberta e a linha dela (numerada na ordem do lançamento). `dar_desconto` declara só `comanda:ver`, como a rota; o limite é decidido no serviço, com os valores da comanda, no ensaio e de novo ao confirmar. O ensaio desfaz a reserva do limite do dia.
+- **Recusa do motor dentro do ensaio**: o registro `acesso:negar` precisa de transação própria. Use a versão do serviço que lança a exceção (`GestaoDeDescontos.AplicarNaUnidadeAsync`) e registre depois: em `ProporAsync` ao pegar a exceção, na confirmação em `DepoisDaRecusaAsync`.
+- **`LimiteDeDesconto`** só põe em palavras o limite de quem pede; quem decide é o motor. Quem não pode dar desconto nem recebe a ferramenta.
+- **Motivo**: sem ele não há cartão, mas a recusa (limite, conta já paga) é dita antes de perguntar por ele.
+- **Aviso da cozinha**: `PreparoDoItem` lê o `ResumoDaCozinha`; a etapa exata só para quem tem `cozinha:ver-fila`. Se o preparo começa depois do cartão, a recusa é `mudou`.
 - **App**: `CartaoDaAcao.tsx` pede sempre direto ao servidor; sem conexão o botão espera, e nada vai para a fila.

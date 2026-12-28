@@ -262,6 +262,7 @@ const ABRIR = "0197e2e0-0000-7000-8000-0000000000a1";
 const LANCAR = "0197e2e0-0000-7000-8000-0000000000a2";
 const abrir: Proposta = {
   id: ABRIR,
+  acao: "abrir_comanda",
   titulo: "Abrir comanda",
   comanda: "Mesa 12",
   itens: [],
@@ -269,6 +270,7 @@ const abrir: Proposta = {
   antesCentavos: null,
   depoisCentavos: null,
   avisos: ["Esta mesa já tem uma comanda aberta."],
+  motivo: null,
   estado: "pendente",
   venceEm: "2030-01-01T00:00:00Z",
   dependeDe: null,
@@ -277,6 +279,7 @@ const abrir: Proposta = {
 const lancar: Proposta = {
   ...abrir,
   id: LANCAR,
+  acao: "lancar_itens",
   titulo: "Lançar itens",
   comanda: "Mesa 12 · comanda nova",
   itens: [{ quantidade: 3, nome: "Chopp <b>300ml</b>", detalhe: "bem gelado", valorCentavos: 3000 }],
@@ -357,6 +360,7 @@ describe("cartões do assistente", () => {
     ["mudou", /mudou depois deste cartão/, false],
     ["vencida", /passou do tempo/, false],
     ["sem-estoque", /não cobre mais/, true],
+    ["acima-do-limite", /passa do seu limite/, true],
     ["nao-permitida", /acesso ou uma escolha/, true],
   ])(
     "refused with %s it says why, and a card that is over can only be asked for again",
@@ -373,6 +377,56 @@ describe("cartões do assistente", () => {
       expect(itens.queryByRole("button", { name: "Pedir de novo" }) !== null).toBe(!continua);
     },
   );
+
+  it("a discount shows what it takes, the reason and the bill before and after", async () => {
+    const desconto: Proposta = {
+      ...lancar,
+      acao: "dar_desconto",
+      titulo: "Dar desconto",
+      comanda: "Mesa 12",
+      itens: [{ quantidade: null, nome: "Desconto de 10%", detalhe: null, valorCentavos: -1000 }],
+      totalCentavos: -1000,
+      antesCentavos: 11000,
+      depoisCentavos: 9900,
+      motivo: "Aniversário",
+      dependeDe: null,
+    };
+    stubRede(base({ [`GET /assistente/conversas/${ID}`]: conversa(trocaDe({ propostas: [desconto] })) }));
+    await renderEm(TELA);
+
+    const item = await cartao("Dar desconto");
+    expect(item.getByText("Desconto de 10%")).toBeVisible();
+    expect(item.getByText(/^-\s?R\$\s10,00$/)).toBeVisible();
+    expect(item.getByText("Motivo: Aniversário")).toBeVisible();
+    expect(item.getByText(/R\$\s110,00 → R\$\s99,00/)).toBeVisible();
+  });
+
+  it("the card that cancels an item warns about the kitchen and says no without the word cancel", async () => {
+    const usuario = userEvent.setup();
+    const cancelar: Proposta = {
+      ...lancar,
+      acao: "cancelar_item",
+      titulo: "Cancelar item",
+      itens: [{ quantidade: 1, nome: "Caipirinha", detalhe: "Limão", valorCentavos: -2000 }],
+      avisos: ["Este item já está em preparo na cozinha ou no bar."],
+      motivo: "cliente desistiu",
+      dependeDe: null,
+    };
+    const chamadas = stubRede(
+      base({
+        [`GET /assistente/conversas/${ID}`]: conversa(trocaDe({ propostas: [cancelar] })),
+        [tocar(LANCAR, "descartar")]: feita(cancelar, "descartada"),
+      }),
+    );
+    await renderEm(TELA);
+
+    const item = await cartao("Cancelar item");
+    expect(item.getByText("Este item já está em preparo na cozinha ou no bar.")).toBeVisible();
+    expect(item.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    await usuario.click(item.getByRole("button", { name: "Não cancelar" }));
+    expect(await item.findByText("O item continua na comanda.")).toBeVisible();
+    expect(chamadas.some((c) => c.path.endsWith("/confirmar"))).toBe(false);
+  });
 
   it("without a connection it waits for one: nothing goes to the queue", async () => {
     stubRede(

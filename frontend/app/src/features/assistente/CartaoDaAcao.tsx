@@ -14,12 +14,13 @@ const PASSOU = "Este cartão passou do tempo. Nada foi gravado.";
 /** Why it was not done, by the code of the server. */
 const RECUSAS: Record<string, string> = {
   vencida: PASSOU,
-  mudou: "A comanda, a mesa ou um preço mudou depois deste cartão. Nada foi gravado.",
+  mudou: "A comanda, o preparo ou um preço mudou depois deste cartão. Nada foi gravado.",
   descartada: "Cancelado. Nada foi gravado.",
   "abrir-antes": "Confirme primeiro a abertura da comanda.",
   "nao-permitida": "Seu acesso ou uma escolha da casa mudou. Nada foi gravado.",
   "fora-do-horario": "A casa está fora do horário de funcionamento. Nada foi gravado.",
   "sem-estoque": "O estoque não cobre mais estes itens. Nada foi gravado.",
+  "acima-do-limite": "Este desconto passa do seu limite. Nada foi gravado.",
   indisponivel: "Um produto ou opção saiu do cardápio. Nada foi gravado.",
 };
 /** These end the card: the way on is to ask again. */
@@ -79,6 +80,8 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
   }
 
   const antes = Number(p.antesCentavos ?? 0);
+  // "Cancelar" on the card that cancels an item would read as the thing itself.
+  const cancelaItem = p.acao === "cancelar_item";
   return (
     <section className="cv-cartao" aria-label={`${p.titulo}: ${p.comanda}`} data-estado={p.estado}>
       <h3>{p.titulo}</h3>
@@ -89,7 +92,7 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
             // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a card never change.
             <li key={n}>
               <span>
-                {i.quantidade}x {i.nome}
+                {i.quantidade == null ? i.nome : `${i.quantidade}x ${i.nome}`}
                 {i.detalhe ? <small>{i.detalhe}</small> : null}
               </span>
               <b>{reais(i.valorCentavos)}</b>
@@ -97,6 +100,7 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
           ))}
         </ul>
       ) : null}
+      {p.motivo ? <p className="cv-nota">Motivo: {p.motivo}</p> : null}
       {p.depoisCentavos == null ? null : (
         <p className="cv-conta">
           <span>Conta com a taxa</span>
@@ -112,7 +116,9 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
         : null}
       <div role="status">
         {p.estado === "confirmada" ? <p className="cv-feito">✓ Feito.</p> : null}
-        {p.estado === "descartada" ? <p className="cv-nota">{RECUSAS["descartada"]}</p> : null}
+        {p.estado === "descartada" ? (
+          <p className="cv-nota">{cancelaItem ? "O item continua na comanda." : RECUSAS["descartada"]}</p>
+        ) : null}
         {p.estado === "vencida" && !recusa ? <p className="cv-nota">{PASSOU}</p> : null}
         {recusa ? <Notice tone="warning">{recusa}</Notice> : null}
         {p.estado === "pendente" && !online ? (
@@ -136,7 +142,7 @@ export function CartaoDaAcao({ proposta: p, esperar, onMudou, onPedirDeNovo }: P
             disabled={esperar === "resposta" || !online || enviando !== null}
             onClick={() => void enviar("descartar")}
           >
-            Cancelar
+            {cancelaItem ? "Não cancelar" : "Cancelar"}
           </Button>
         </div>
       ) : null}

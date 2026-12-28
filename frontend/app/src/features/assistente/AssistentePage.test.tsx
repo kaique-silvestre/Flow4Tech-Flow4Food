@@ -141,7 +141,7 @@ describe("assistente de IA", () => {
     );
     await renderEm(TELA);
 
-    const acoes = await screen.findByRole("switch", { name: "Abrir comanda e lançar itens" });
+    const acoes = await screen.findByRole("switch", { name: "Abrir comanda, lançar e cancelar itens, dar desconto" });
     expect(acoes).not.toBeChecked();
     await usuario.click(acoes);
     await waitFor(() => expect(acoes).toBeChecked());

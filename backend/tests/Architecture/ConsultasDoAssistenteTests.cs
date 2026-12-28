@@ -63,7 +63,7 @@ public sealed class ConsultasDoAssistenteTests
             .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []).Select(v => (Rota: $"{v} {e.RoutePattern.RawText}", Endpoint: e)))
             .ToLookup(r => r.Rota, r => r.Endpoint);
         var acoes = api.Services.GetServices<IFerramentaDoAssistente>().OfType<AcaoNaCasa>().ToList();
-        Assert.Equal(["abrir_comanda", "lancar_itens"], acoes.Select(a => a.Nome));
+        Assert.Equal(["abrir_comanda", "lancar_itens", "dar_desconto", "cancelar_item"], acoes.Select(a => a.Nome));
         foreach (var acao in acoes)
         {
             var declaradas = acao.Rotas.SelectMany(r => Assert.Single(rotas[r]).Metadata.GetOrderedMetadata<PermissionDeclaration>()).Select(m => m.Name).Distinct().Order().ToList();

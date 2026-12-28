@@ -46,7 +46,7 @@ export function AcoesDaIa() {
       {data ? (
         <div className="ia-dados">
           <Switch
-            label="Abrir comanda e lançar itens"
+            label="Abrir comanda, lançar e cancelar itens, dar desconto"
             checked={data.ligada}
             loading={salvando}
             disabled={salvando}

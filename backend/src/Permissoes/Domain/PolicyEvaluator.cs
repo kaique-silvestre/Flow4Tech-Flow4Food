@@ -22,6 +22,14 @@ public static class PolicyEvaluator
         return [.. policies.Rules.Where(r => r.Permission == permission && who.Profiles.Contains(r.Profile))];
     }
 
+    /// <summary>The rules that let the subject do <paramref name="permission"/> there, each with its limits: what to tell a person about their own limit. None when something denies it.</summary>
+    public static IReadOnlyList<Rule> AllowingRules(PolicySet policies, Subject who, string permission, Scope where)
+    {
+        ArgumentNullException.ThrowIfNull(where);
+        var applicable = RulesHeldBy(policies, who, permission).Where(r => InUnit(r, where)).ToList();
+        return applicable.Exists(r => r.Effect == RuleEffect.Deny) ? [] : applicable;
+    }
+
     /// <summary>The rules that belong to one profile key (to copy a factory or custom profile).</summary>
     public static IReadOnlyList<Rule> RulesOfProfile(PolicySet policies, string key)
     {

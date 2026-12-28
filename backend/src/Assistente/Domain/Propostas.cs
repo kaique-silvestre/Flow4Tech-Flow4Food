@@ -15,14 +15,15 @@ public enum EstadoDaProposta
     Vencida,
 }
 
-/// <summary>A line of the card. <c>Detalhe</c>: options, note and promotion, in words.</summary>
-public sealed record ItemDoCartao(int Quantidade, string Nome, string? Detalhe, long ValorCentavos);
+/// <summary>A line of the card. <c>Quantidade</c>: null when the line is not a product, like a discount. <c>Detalhe</c>: options, note and promotion, in words. <c>ValorCentavos</c>: below zero for what leaves the bill.</summary>
+public sealed record ItemDoCartao(int? Quantidade, string Nome, string? Detalhe, long ValorCentavos);
 
 /// <summary>
 /// What the person reads before confirming, written by the server from what it will do and never from the words of the model. <c>Comanda</c>: which one, in words. <c>TotalCentavos</c>: what the action adds.
-/// <c>AntesCentavos</c> and <c>DepoisCentavos</c>: the bill, with the service fee. <c>Avisos</c>: what is worth knowing first.
+/// <c>AntesCentavos</c> and <c>DepoisCentavos</c>: the bill, with the service fee. <c>Avisos</c>: what is worth knowing first. <c>Motivo</c>: the reason that will be
+/// recorded, when the action asks for one.
 /// </summary>
-public sealed record CartaoDaAcao(string Titulo, string Comanda, IReadOnlyList<ItemDoCartao> Itens, long? TotalCentavos, long? AntesCentavos, long? DepoisCentavos, IReadOnlyList<string> Avisos);
+public sealed record CartaoDaAcao(string Titulo, string Comanda, IReadOnlyList<ItemDoCartao> Itens, long? TotalCentavos, long? AntesCentavos, long? DepoisCentavos, IReadOnlyList<string> Avisos, string? Motivo = null);
 
 /// <summary>The pure rules of a card that waits for the person: no database, no clock of its own.</summary>
 public static class RegrasDaProposta

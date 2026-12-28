@@ -179,6 +179,8 @@ internal static class EmTexto
 
     public static string Percentual(long pontosBase) => string.Create(Brasil, $"{pontosBase / 100m:0.#}%");
 
+    public static string PorCento(decimal percentual) => string.Create(Brasil, $"{percentual:0.##}%");
+
     /// <summary>How much it moved, or that there is nothing to compare with.</summary>
     public static string Variacao(long atual, long antes) => antes <= 0 ? "sem valor antes para comparar" : Variacao((long)Math.Round((atual - antes) * 10_000m / antes, MidpointRounding.AwayFromZero));
 

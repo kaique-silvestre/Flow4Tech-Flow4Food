@@ -42,6 +42,9 @@ public interface IAcaoDoAssistente : IFerramentaDoAssistente
 
     /// <summary>Does it, inside the unit of work in progress. Null: done. Otherwise one of <see cref="RecusaDaProposta"/>, and everything is rolled back.</summary>
     Task<string?> ConfirmarAsync(IRequestContext request, Proposta proposta, CancellationToken cancellationToken);
+
+    /// <summary>After <see cref="ConfirmarAsync"/> refused and everything was undone: for what is recorded about a refusal, which needs a transaction of its own.</summary>
+    Task DepoisDaRecusaAsync(IRequestContext request, Proposta proposta, string recusa, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>Why a card was not done, in a stable code; the sentence for the person is the app's.</summary>
@@ -67,6 +70,9 @@ public static class RecusaDaProposta
 
     /// <summary>A product or an option left the menu.</summary>
     public const string Indisponivel = "indisponivel";
+
+    /// <summary>A discount beyond what this person may give, by itself or with what they already gave today.</summary>
+    public const string AcimaDoLimite = "acima-do-limite";
 }
 
 /// <summary><c>Proposta</c> null: there is none for this person here. <c>Recusa</c> null: done, now or by an earlier tap.</summary>
@@ -178,6 +184,7 @@ public sealed class PropostasDoAssistente(IUnitOfWork unitOfWork, IPropostasStor
                 await unitOfWork.ExecuteAsync(request.Organization, ct => store.MudarAsync(dono, id, EstadoDaProposta.Vencida, clock.UtcNow, ct), cancellationToken);
             }
 
+            await acao.DepoisDaRecusaAsync(assistido, resultado.Proposta!, resultado.Recusa!, cancellationToken);
             return resultado;
         }
     }

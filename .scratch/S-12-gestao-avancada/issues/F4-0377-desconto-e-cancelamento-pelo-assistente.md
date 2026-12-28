@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 1040..1049
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Acima do limite não há cartão: explica o limite da pessoa
-- [ ] Limite cumulativo conferido de novo ao confirmar, com valores do servidor
-- [ ] Item cancelado fica riscado na cozinha até o Ciente, como pela tela
-- [ ] Comanda paga, item já cancelado e item ambíguo são explicados
+- [x] Acima do limite não há cartão: explica o limite da pessoa
+- [x] Limite cumulativo conferido de novo ao confirmar, com valores do servidor
+- [x] Item cancelado fica riscado na cozinha até o Ciente, como pela tela
+- [x] Comanda paga, item já cancelado e item ambíguo são explicados

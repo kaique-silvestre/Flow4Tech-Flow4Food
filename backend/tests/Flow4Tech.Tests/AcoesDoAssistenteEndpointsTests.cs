@@ -22,10 +22,10 @@ public sealed partial class AssistenteEndpointsTests
     private static readonly string[] Limao = ["limao"];
     private static readonly string[] SoConversa = ["ia:usar", "comanda:ver"];
 
-    private sealed record LinhaBody(int Quantidade, string Nome, string? Detalhe, long ValorCentavos);
+    private sealed record LinhaBody(int? Quantidade, string Nome, string? Detalhe, long ValorCentavos);
 
     private sealed record CartaoBody(
-        Guid Id, string Titulo, string Comanda, List<LinhaBody> Itens, long? TotalCentavos, long? AntesCentavos, long? DepoisCentavos, List<string> Avisos, string Estado, DateTimeOffset VenceEm, Guid? DependeDe, Guid ComandaId);
+        Guid Id, string Titulo, string Comanda, List<LinhaBody> Itens, long? TotalCentavos, long? AntesCentavos, long? DepoisCentavos, List<string> Avisos, string Estado, DateTimeOffset VenceEm, Guid? DependeDe, Guid ComandaId, string Acao, string? Motivo);
 
     private sealed record Casa(Guid Chopp, Guid Caipirinha, Guid Categoria, Guid Barril, Guid Mesa7, Guid Mesa8, Guid Mesa12, Guid Limao);
 
@@ -469,13 +469,13 @@ public sealed partial class AssistenteEndpointsTests
 
     private Task<List<string>> ColunaAsync(string sql) => ConsultarAsync(OrgA, UnitA, sql, r => r.GetString(0));
 
-    /// <summary>Everything an action would change, counted: comandas, numbers, rounds, items, stock, events and the trail of the salon.</summary>
+    /// <summary>Everything an action would change, counted: comandas, numbers, rounds, items, discounts, daily limits, stock, events and the trail of the salon.</summary>
     private async Task<string> FotoAsync()
     {
         await EsperarFilaAsync();
         return (await ColunaAsync(
             """
-            SELECT concat_ws(' ', (SELECT count(*) || ':' || coalesce(sum(versao), 0) FROM comandas), (SELECT string_agg(n::text, ',' ORDER BY n::text) FROM comanda_numeracao n), (SELECT count(*) FROM rodadas), (SELECT count(*) FROM itens_comanda),
+            SELECT concat_ws(' ', (SELECT count(*) || ':' || coalesce(sum(versao), 0) FROM comandas), (SELECT string_agg(n::text, ',' ORDER BY n::text) FROM comanda_numeracao n), (SELECT count(*) FROM rodadas), (SELECT count(*) || ':' || count(cancelado_em) FROM itens_comanda), (SELECT count(*) FROM descontos_comanda), (SELECT coalesce(sum(consumido_centavos), 0) FROM limites_consumo),
                    (SELECT count(*) FROM estoque_movimentos), (SELECT count(*) FROM outbox_eventos WHERE tipo NOT LIKE 'seguranca.%'), (SELECT count(*) FROM auditoria_registros WHERE acao LIKE 'comanda:%'))
             """)).Single();
     }

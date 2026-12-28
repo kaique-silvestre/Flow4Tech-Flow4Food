@@ -114,110 +114,123 @@ public sealed class GestaoDeDescontos(
         ArgumentNullException.ThrowIfNull(request);
         try
         {
-            return await unitOfWork.ExecuteAsync(
-                request,
-                async ct =>
-                {
-                    var umSo = (percentual is null) != (valorCentavos is null);
-                    if (versao < 1 || !umSo || (percentual is { } p && !RegrasDeDesconto.PercentualValido(p)) || (valorCentavos is { } v && !RegrasDeDesconto.ValorValido(v)) || !MotivoValido(motivo, out var texto))
-                    {
-                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.Invalido);
-                    }
-
-                    var org = request.Organization;
-                    var comanda = await AcharVisivelAsync(request, comandaId, ct);
-                    if (comanda is null)
-                    {
-                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ComandaNaoEncontrada);
-                    }
-
-                    if (comanda.Estado != EstadoDaComanda.Aberta)
-                    {
-                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ComandaNaoAberta);
-                    }
-
-                    var itens = await rodadas.ListarItensAsync(org.OrganizationId, comandaId, ct);
-                    var dados = await descontos.ListarAsync(org.OrganizationId, comandaId, ct);
-                    long baseCentavos;
-                    if (itemId is { } alvo)
-                    {
-                        var item = itens.FirstOrDefault(i => i.Id == alvo);
-                        if (item is null)
-                        {
-                            return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ItemNaoEncontrado);
-                        }
-
-                        if (item.Estado == EstadoDoItem.Cancelado)
-                        {
-                            return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ItemJaCancelado);
-                        }
-
-                        baseCentavos = RegrasDeDesconto.BaseDoItem(item, dados);
-                    }
-                    else
-                    {
-                        baseCentavos = RegrasDeDesconto.BaseDaComanda(itens.ToList(), dados.ToList());
-                    }
-
-                    var aplicado = percentual is { } pedido ? RegrasDeDesconto.DoPercentual(baseCentavos, pedido) : valorCentavos!.Value;
-                    if (aplicado < 1 || aplicado > baseCentavos)
-                    {
-                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.DescontoExcede);
-                    }
-
-                    var novo = new Desconto(
-                        EntityId.New().Value,
-                        comandaId,
-                        itemId,
-                        percentual is null ? FormaDoDesconto.Valor : FormaDoDesconto.Percentual,
-                        percentual,
-                        valorCentavos,
-                        aplicado,
-                        texto!,
-                        request.UserId,
-                        RegrasDeRodada.Microssegundos(clock.UtcNow));
-                    var depois = await ContaDepoisAsync(request, comanda, itens, [.. dados, novo], ct);
-                    if (depois.SaldoCentavos < 0)
-                    {
-                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ValorJaRecebido);
-                    }
-
-                    if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
-                    {
-                        return await FalhaDeVersaoAsync(org, comandaId, ct);
-                    }
-
-                    // The question comes after the row lock and measures the SERVER's numbers: the percent asked (or, for a value, the real share of the base) and the cents taken.
-                    var medido = percentual ?? RegrasDeDesconto.PercentualDoValor(aplicado, baseCentavos);
-                    if (!await decisao.PodeAsync(request, ComandaPermissions.Desconto, medido, aplicado, ct))
-                    {
-                        throw new DecisaoDeDescontoNegadaException();
-                    }
-
-                    await descontos.InserirAsync(org.OrganizationId, comanda.UnidadeId, novo, ct);
-                    var json = new JsonObject
-                    {
-                        ["comandaNumero"] = comanda.Numero,
-                        ["itemId"] = itemId?.ToString("D"),
-                        ["forma"] = RegrasDeDesconto.Palavra(novo.Forma),
-                        ["percentual"] = percentual,
-                        ["valorCentavos"] = valorCentavos,
-                        ["aplicadoCentavos"] = aplicado,
-                        ["motivo"] = texto,
-                        ["versao"] = versao + 1,
-                    };
-                    await audit.RecordAsync(request, new AuditEntry { Action = ComandasAuditActions.DarDesconto, ObjectType = "comanda", ObjectId = comandaId.ToString("D"), After = json }, ct);
-                    await eventos.PublicarAsync(org, new DescontoAplicado(EntityId.New().Value, comandaId, novo.Id, comanda.UnidadeId, itemId, RegrasDeDesconto.Palavra(novo.Forma), percentual, aplicado, texto!, request.UserId), ct);
-                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.Ok, comanda with { Versao = versao + 1 }, Desconto: novo, Conta: depois);
-                },
-                cancellationToken);
+            return await AplicarNaUnidadeAsync(request, comandaId, versao, itemId, percentual, valorCentavos, motivo, cancellationToken);
         }
         catch (DecisaoDeDescontoNegadaException)
         {
-            await RegistrarNegacaoAsync(request, comandaId, ComandaPermissions.Desconto, cancellationToken);
+            await RegistrarNegacaoAsync(request, comandaId, cancellationToken);
             return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.Negado);
         }
     }
+
+    /// <summary>
+    /// The same, for a caller that has a unit of work of its own: a refusal by the engine leaves as <see cref="DecisaoDeDescontoNegadaException"/>, because its record needs a transaction of its own. That caller ends the unit
+    /// and then calls <see cref="RegistrarNegacaoAsync(IRequestContext, Guid, CancellationToken)"/>.
+    /// </summary>
+    public Task<ResultadoDeDescontoDaComanda> AplicarNaUnidadeAsync(IRequestContext request, Guid comandaId, int versao, Guid? itemId, decimal? percentual, long? valorCentavos, string? motivo, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                var umSo = (percentual is null) != (valorCentavos is null);
+                if (versao < 1 || !umSo || (percentual is { } p && !RegrasDeDesconto.PercentualValido(p)) || (valorCentavos is { } v && !RegrasDeDesconto.ValorValido(v)) || !MotivoValido(motivo, out var texto))
+                {
+                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.Invalido);
+                }
+
+                var org = request.Organization;
+                var comanda = await AcharVisivelAsync(request, comandaId, ct);
+                if (comanda is null)
+                {
+                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ComandaNaoEncontrada);
+                }
+
+                if (comanda.Estado != EstadoDaComanda.Aberta)
+                {
+                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ComandaNaoAberta);
+                }
+
+                var itens = await rodadas.ListarItensAsync(org.OrganizationId, comandaId, ct);
+                var dados = await descontos.ListarAsync(org.OrganizationId, comandaId, ct);
+                long baseCentavos;
+                if (itemId is { } alvo)
+                {
+                    var item = itens.FirstOrDefault(i => i.Id == alvo);
+                    if (item is null)
+                    {
+                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ItemNaoEncontrado);
+                    }
+
+                    if (item.Estado == EstadoDoItem.Cancelado)
+                    {
+                        return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ItemJaCancelado);
+                    }
+
+                    baseCentavos = RegrasDeDesconto.BaseDoItem(item, dados);
+                }
+                else
+                {
+                    baseCentavos = RegrasDeDesconto.BaseDaComanda(itens.ToList(), dados.ToList());
+                }
+
+                var aplicado = percentual is { } pedido ? RegrasDeDesconto.DoPercentual(baseCentavos, pedido) : valorCentavos!.Value;
+                if (aplicado < 1 || aplicado > baseCentavos)
+                {
+                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.DescontoExcede);
+                }
+
+                var novo = new Desconto(
+                    EntityId.New().Value,
+                    comandaId,
+                    itemId,
+                    percentual is null ? FormaDoDesconto.Valor : FormaDoDesconto.Percentual,
+                    percentual,
+                    valorCentavos,
+                    aplicado,
+                    texto!,
+                    request.UserId,
+                    RegrasDeRodada.Microssegundos(clock.UtcNow));
+                var depois = await ContaDepoisAsync(request, comanda, itens, [.. dados, novo], ct);
+                if (depois.SaldoCentavos < 0)
+                {
+                    return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.ValorJaRecebido);
+                }
+
+                if (!await comandas.AvancarVersaoAsync(org.OrganizationId, comandaId, versao, ct))
+                {
+                    return await FalhaDeVersaoAsync(org, comandaId, ct);
+                }
+
+                // The question comes after the row lock and measures the SERVER's numbers: the percent asked (or, for a value, the real share of the base) and the cents taken.
+                var medido = percentual ?? RegrasDeDesconto.PercentualDoValor(aplicado, baseCentavos);
+                if (!await decisao.PodeAsync(request, ComandaPermissions.Desconto, medido, aplicado, ct))
+                {
+                    throw new DecisaoDeDescontoNegadaException();
+                }
+
+                await descontos.InserirAsync(org.OrganizationId, comanda.UnidadeId, novo, ct);
+                var json = new JsonObject
+                {
+                    ["comandaNumero"] = comanda.Numero,
+                    ["itemId"] = itemId?.ToString("D"),
+                    ["forma"] = RegrasDeDesconto.Palavra(novo.Forma),
+                    ["percentual"] = percentual,
+                    ["valorCentavos"] = valorCentavos,
+                    ["aplicadoCentavos"] = aplicado,
+                    ["motivo"] = texto,
+                    ["versao"] = versao + 1,
+                };
+                await audit.RecordAsync(request, new AuditEntry { Action = ComandasAuditActions.DarDesconto, ObjectType = "comanda", ObjectId = comandaId.ToString("D"), After = json }, ct);
+                await eventos.PublicarAsync(org, new DescontoAplicado(EntityId.New().Value, comandaId, novo.Id, comanda.UnidadeId, itemId, RegrasDeDesconto.Palavra(novo.Forma), percentual, aplicado, texto!, request.UserId), ct);
+                return new ResultadoDeDescontoDaComanda(ResultadoDoDesconto.Ok, comanda with { Versao = versao + 1 }, Desconto: novo, Conta: depois);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>The record of a discount the engine refused, written after the unit of work of the attempt ended.</summary>
+    public Task RegistrarNegacaoAsync(IRequestContext request, Guid comandaId, CancellationToken cancellationToken = default) => RegistrarNegacaoAsync(request, comandaId, ComandaPermissions.Desconto, cancellationToken);
 
     /// <summary>
     /// Does the caller hold ANY rule for discount, courtesy and gift? Asks the engine for the smallest possible operation (zero percent, zero cents): it is allowed exactly when some rule of the permission applies,

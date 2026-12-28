@@ -52,6 +52,8 @@ O assistente responde perguntas como "quanto vendi ontem?" e abre a tela certa. 
 2. Escolha quais assuntos da casa ele pode consultar.
 3. Defina **Perguntas por pessoa, por dia** e o **Teto do mês para a casa**.
 
+Ele também pode preparar ações na comanda. Para ligar, em **O que a IA pode fazer**, ative **Abrir comanda, lançar e cancelar itens, dar desconto**. Aí dá para pedir "abre a mesa 12 e lança 3 chopes", "dá 10% na mesa 12" ou "cancela a última caipirinha". Ele mostra um cartão com o que vai ser feito, e nada é gravado antes de tocar em **Confirmar**. Desconto e cancelamento pedem um motivo, e o desconto respeita o limite de quem pede.
+
 O assistente pode errar. Confira antes de agir.
 
 ## Rotina sugerida

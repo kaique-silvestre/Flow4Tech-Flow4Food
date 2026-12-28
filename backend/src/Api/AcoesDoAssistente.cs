@@ -20,6 +20,10 @@ internal static class AcoesDoAssistente
         services.AddSingleton<AbrirComandaPeloAssistente>();
         services.AddSingleton<IFerramentaDoAssistente>(p => p.GetRequiredService<AbrirComandaPeloAssistente>());
         services.AddSingleton<IFerramentaDoAssistente, LancarItensPeloAssistente>();
+        services.AddSingleton<LimiteDeDesconto>();
+        services.AddSingleton<PreparoDoItem>();
+        services.AddSingleton<IFerramentaDoAssistente, DarDescontoPeloAssistente>();
+        services.AddSingleton<IFerramentaDoAssistente, CancelarItemPeloAssistente>();
         return services;
     }
 }
@@ -101,7 +105,7 @@ internal abstract class AcaoNaCasa(PecasDaAcao pecas) : IAcaoDoAssistente
 
     protected PecasDaAcao Pecas => pecas;
 
-    public Task<FerramentaOferecida?> DescreverAsync(IRequestContext request, CancellationToken cancellationToken)
+    public virtual Task<FerramentaOferecida?> DescreverAsync(IRequestContext request, CancellationToken cancellationToken)
     {
         using var esquema = JsonDocument.Parse(Esquema);
         return Task.FromResult<FerramentaOferecida?>(new FerramentaOferecida(Nome, Descricao, esquema.RootElement.Clone()));
@@ -110,6 +114,8 @@ internal abstract class AcaoNaCasa(PecasDaAcao pecas) : IAcaoDoAssistente
     public Task<ResultadoDaFerramenta> ExecutarAsync(IRequestContext request, JsonElement entrada, CancellationToken cancellationToken) => ProporAsync(request, entrada, [], cancellationToken);
 
     public abstract Task<ResultadoDaFerramenta> ProporAsync(IRequestContext request, JsonElement entrada, IReadOnlyList<Proposta> daConversa, CancellationToken cancellationToken);
+
+    public virtual Task DepoisDaRecusaAsync(IRequestContext request, Proposta proposta, string recusa, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public abstract Task<string?> ConfirmarAsync(IRequestContext request, Proposta proposta, CancellationToken cancellationToken);
 
@@ -157,11 +163,62 @@ internal abstract class AcaoNaCasa(PecasDaAcao pecas) : IAcaoDoAssistente
         static string SemPalavra(string s) => s.StartsWith("MESA ", StringComparison.Ordinal) ? s[5..].TrimStart().TrimStart('0') : s.TrimStart('0');
     }
 
+    /// <summary>The one with exactly this name, or else all that contain it.</summary>
+    protected static List<T> Mais<T>(IEnumerable<T> todos, Func<T, string> nome, string dito)
+    {
+        var procurado = RegrasDeBusca.Normalizar(dito);
+        var lista = todos.ToList();
+        var exatos = lista.Where(t => RegrasDeBusca.Normalizar(nome(t)) == procurado).ToList();
+        var contem = lista.Where(t => procurado.Length > 0 && RegrasDeBusca.Normalizar(nome(t)).Contains(procurado, StringComparison.Ordinal)).ToList();
+        return exatos.Count > 0 ? exatos : contem;
+    }
+
     protected static ResultadoDaFerramenta QualMesa(IReadOnlyList<MesaNoMapa> mesas, IReadOnlyList<MesaNoMapa> achadas) => mesas.Count == 0
         ? Falta("Esta casa não usa mesas, ou a pessoa não pode ver as mesas. Dá para abrir a comanda com um nome.")
         : Escolher(
             achadas.Count > 1 ? "Há mais de uma mesa assim. Pergunte qual." : "Não há mesa com esse nome. Pergunte qual é.",
             [.. (achadas.Count > 1 ? achadas : mesas).Take(MaximoDeOpcoes).Select(m => (JsonNode)m.Mesa.Identificacao)]);
+}
+
+/// <summary>An open comanda the person named. <c>Qual</c>: which one, in words, for the card only.</summary>
+internal sealed record ComandaAchada(Guid Id, int Versao, string Qual, bool ContaPedida);
+
+/// <summary>An action on a comanda that is open: finds the one the person named, among the ones they may see.</summary>
+internal abstract class AcaoEmComanda(PecasDaAcao pecas, GestaoDeComandas comandas) : AcaoNaCasa(pecas)
+{
+    protected const string AvisoDeContaPedida = "A conta desta comanda já foi pedida.";
+
+    /// <summary>The open ones, by table, number or (part of the) name. The one with exactly this name wins over the ones that contain it.</summary>
+    protected async Task<List<ComandaDaLista>> AbertasAsync(IRequestContext request, MesaNoMapa? mesa, int? numero, string? nome, CancellationToken cancellationToken)
+    {
+        var abertas = (await comandas.ConsultarCentralAsync(request, new FiltroDaCentral(MesaId: mesa?.Mesa.Id, Numero: numero), cancellationToken)).Comandas;
+        return nome is null ? [.. abertas] : Mais(abertas, c => c.Comanda.Identificacao, nome);
+    }
+
+    protected static ComandaAchada Achada(ComandaDaLista aberta, IReadOnlyList<MesaNoMapa> mesas)
+    {
+        var c = aberta.Comanda;
+        var nomes = new[] { c.Identificacao, mesas.FirstOrDefault(m => m.Mesa.Id == c.MesaId)?.Mesa.Identificacao, RegrasDeComanda.IdentificacaoPadrao(c.Numero) };
+        return new ComandaAchada(c.Id, c.Versao, string.Join(" · ", nomes.OfType<string>().Distinct()), c.ContaPedidaEm is not null);
+    }
+
+    protected ResultadoDaFerramenta QualComanda(IReadOnlyList<ComandaDaLista> abertas, IReadOnlyList<MesaNoMapa> mesas)
+    {
+        var agora = Pecas.Agora;
+        return Escolher("Há mais de uma comanda assim. Pergunte qual, pelo número.", [.. abertas.Take(MaximoDeOpcoes).Select(c => (JsonNode)new JsonObject
+        {
+            ["comanda"] = c.Comanda.Numero,
+            ["mesa"] = mesas.FirstOrDefault(m => m.Mesa.Id == c.Comanda.MesaId)?.Mesa.Identificacao,
+            ["abertaHa"] = EmTexto.Duracao(agora - c.Comanda.AbertaEm),
+            ["consumo"] = EmTexto.Dinheiro(c.Resumo.ConsumoCentavos),
+        })]);
+    }
+
+    /// <summary>Nothing open there. <paramref name="semMesa"/>, <paramref name="semComanda"/>: what to say when it is simply not there.</summary>
+    protected static ResultadoDaFerramenta NenhumaAberta(MesaNoMapa? mesa, string semMesa, string semComanda) => Falta(
+        mesa is { ComandasAbertas: > 0 } ? "A comanda dessa mesa é de outra pessoa, e quem pergunta só vê as próprias."
+        : mesa is not null ? semMesa
+        : semComanda);
 }
 
 internal sealed record AberturaPedida(string? Mesa = null, string? Nome = null, int? Pessoas = null);
@@ -277,7 +334,7 @@ internal sealed record LancamentoPedido(
     IReadOnlyList<ItemPedido>? Itens = null);
 
 internal sealed class LancarItensPeloAssistente(PecasDaAcao pecas, AbrirComandaPeloAssistente abertura, GestaoDeComandas comandas, GestaoDeRodadas rodadas, GestaoDoRecebimento recebimento, GestaoDoCardapio cardapio, GestaoDeOpcoes opcoes)
-    : AcaoNaCasa(pecas)
+    : AcaoEmComanda(pecas, comandas)
 {
     /// <summary>What fits on a card a person really reads.</summary>
     private const int MaximoDeLinhas = 20;
@@ -360,7 +417,7 @@ internal sealed class LancarItensPeloAssistente(PecasDaAcao pecas, AbrirComandaP
             linhas.Sum(l => l.ValorCentavos),
             antes,
             depois,
-            alvo.ContaPedida ? ["A conta desta comanda já foi pedida."] : []);
+            alvo.ContaPedida ? [AvisoDeContaPedida] : []);
         return Cartao(new PropostaNova(id, Nome, alvo.ComandaId, alvo.Versao, alvo.Abertura?.Id, new JsonObject { ["itens"] = JsonSerializer.SerializeToNode(lancar, JsonSerializerOptions.Web) }, cartao));
     }
 
@@ -416,42 +473,26 @@ internal sealed class LancarItensPeloAssistente(PecasDaAcao pecas, AbrirComandaP
             }
         }
 
-        var abertas = (await comandas.ConsultarCentralAsync(request, new FiltroDaCentral(MesaId: mesa?.Mesa.Id, Numero: pedido.Comanda), cancellationToken)).Comandas.Where(c => pedido switch
+        var abertas = await AbertasAsync(request, mesa, pedido.Comanda, pedido.NovaComanda ? null : pedido.Nome, cancellationToken);
+        if (pedido.NovaComanda)
         {
-            { NovaComanda: true } => c.Comanda.Id == aberturas[^1].Cartao.Id,
-            { Nome: { } nome } => RegrasDeBusca.Normalizar(c.Comanda.Identificacao).Contains(RegrasDeBusca.Normalizar(nome), StringComparison.Ordinal),
-            _ => true,
-        }).ToList();
-        if (pedido is { NovaComanda: false, Nome: { } exato } && abertas.Where(c => RegrasDeBusca.Normalizar(c.Comanda.Identificacao) == RegrasDeBusca.Normalizar(exato)).ToList() is [var unica])
-        {
-            abertas = [unica];
+            abertas = [.. abertas.Where(c => c.Comanda.Id == aberturas[^1].Cartao.Id)];
         }
 
         if (abertas is [var so])
         {
-            var c = so.Comanda;
-            var nomes = new[] { c.Identificacao, mesas.FirstOrDefault(m => m.Mesa.Id == c.MesaId)?.Mesa.Identificacao, RegrasDeComanda.IdentificacaoPadrao(c.Numero) };
-            return (new Alvo(c.Id, c.Versao, string.Join(" · ", nomes.OfType<string>().Distinct()), c.ContaPedidaEm is not null, null), null);
+            var c = Achada(so, mesas);
+            return (new Alvo(c.Id, c.Versao, c.Qual, c.ContaPedida, null), null);
         }
 
-        if (abertas.Count == 0)
+        if (abertas.Count > 0)
         {
-            return pedido.Comanda is null && aberturas.LastOrDefault(a => a.Cartao.Estado == EstadoDaProposta.Pendente).Cartao is { } espera
-                ? (NaNova(espera), null)
-                : (null, Falta(
-                    mesa is { ComandasAbertas: > 0 } ? "A comanda dessa mesa é de outra pessoa, e quem pergunta só vê as próprias."
-                    : mesa is not null ? "Essa mesa não tem comanda aberta. Se a pessoa quiser, prepare a abertura antes."
-                    : "Não há comanda aberta assim entre as que esta pessoa pode ver."));
+            return (null, QualComanda(abertas, mesas));
         }
 
-        var agora = Pecas.Agora;
-        return (null, Escolher("Há mais de uma comanda assim. Pergunte qual, pelo número.", [.. abertas.Take(MaximoDeOpcoes).Select(c => (JsonNode)new JsonObject
-        {
-            ["comanda"] = c.Comanda.Numero,
-            ["mesa"] = mesas.FirstOrDefault(m => m.Mesa.Id == c.Comanda.MesaId)?.Mesa.Identificacao,
-            ["abertaHa"] = EmTexto.Duracao(agora - c.Comanda.AbertaEm),
-            ["consumo"] = EmTexto.Dinheiro(c.Resumo.ConsumoCentavos),
-        })]));
+        return pedido.Comanda is null && aberturas.LastOrDefault(a => a.Cartao.Estado == EstadoDaProposta.Pendente).Cartao is { } naFila
+            ? (NaNova(naFila), null)
+            : (null, NenhumaAberta(mesa, "Essa mesa não tem comanda aberta. Se a pessoa quiser, prepare a abertura antes.", "Não há comanda aberta assim entre as que esta pessoa pode ver."));
 
         static Alvo NaNova(Proposta espera) => new(espera.Id, 1, $"{espera.Cartao.Comanda} · comanda nova", false, espera);
     }
@@ -518,16 +559,6 @@ internal sealed class LancarItensPeloAssistente(PecasDaAcao pecas, AbrirComandaP
             ["problema"] = achados.Count > 0 ? "Há mais de um produto assim. Pergunte qual." : parecidos.Count > 0 ? "Não há produto com esse nome. Pergunte se é um destes." : "Não há produto com esse nome no cardápio.",
             ["produtos"] = new JsonArray([.. parecidos.Where(p => p.Lancavel).Take(MaximoDeOpcoes).Select(p => new JsonObject { ["produto"] = p.Nome, ["preco"] = EmTexto.Dinheiro(p.PrecoEfetivo(agora)) })]),
         });
-    }
-
-    /// <summary>The one with exactly this name, or else all that contain it (the search also finds by code).</summary>
-    private static List<T> Mais<T>(IEnumerable<T> todos, Func<T, string> nome, string dito)
-    {
-        var procurado = RegrasDeBusca.Normalizar(dito);
-        var lista = todos.ToList();
-        var exatos = lista.Where(t => RegrasDeBusca.Normalizar(nome(t)) == procurado).ToList();
-        var contem = lista.Where(t => procurado.Length > 0 && RegrasDeBusca.Normalizar(nome(t)).Contains(procurado, StringComparison.Ordinal)).ToList();
-        return exatos.Count > 0 ? exatos : contem;
     }
 
     /// <summary>"chopes" is on no menu; "chop" is.</summary>

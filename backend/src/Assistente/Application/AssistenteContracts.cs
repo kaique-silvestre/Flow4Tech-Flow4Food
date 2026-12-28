@@ -46,7 +46,7 @@ public static class AssistenteSettings
         SettingType.Booleano,
         "false",
         SettingLayers.OrganizacaoEUnidade,
-        "O assistente de IA pode preparar acoes na comanda (abrir e lancar itens). Nada e gravado sem a pessoa confirmar.")
+        "O assistente de IA pode preparar acoes na comanda (abrir, lancar e cancelar itens e dar desconto). Nada e gravado sem a pessoa confirmar.")
     {
         Permissao = AssistentePermissions.ConfigurarDados,
     };

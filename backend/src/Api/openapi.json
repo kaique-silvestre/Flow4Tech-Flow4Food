@@ -42055,6 +42055,7 @@
           "quantidade": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
@@ -49867,6 +49868,7 @@
       "PropostaDoAssistenteDto": {
         "required": [
           "id",
+          "acao",
           "titulo",
           "comanda",
           "itens",
@@ -49874,6 +49876,7 @@
           "antesCentavos",
           "depoisCentavos",
           "avisos",
+          "motivo",
           "estado",
           "venceEm",
           "dependeDe",
@@ -49884,6 +49887,9 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "acao": {
+            "type": "string"
           },
           "titulo": {
             "type": "string"
@@ -49929,6 +49935,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "estado": {
             "type": "string"
