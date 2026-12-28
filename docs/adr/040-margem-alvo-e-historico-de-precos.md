@@ -17,6 +17,11 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 - **A margem é calculada na leitura, por unidade**, com o custo médio e o preço da unidade, sem contar promoção. Compara-se o número com uma casa decimal, o mesmo que a tela mostra. Sem ficha, sem preço ou com custo incompleto não há margem, e a tela diz o que falta.
 - **Mora no `Estoque`**, que já conhece ficha e custo e já depende do `Cardapio`; o contrário criaria um ciclo.
 - **Área `margem` nasce desligada** (`LigadaPorPadrao` no catálogo de funcionalidades). Ver pede `margem:ver` e mudar pede `margem:configurar-alvo`; o alvo da casa segue pedindo `organizacao:configurar`.
+- **Simulador (F4-0358): uma conta, nada gravado.** `POST /cardapio/margem/simulacao` é POST só porque o pedido leva uma lista; não muda estado e por isso não audita. Pede `margem:simular`, separada de aplicar (F4-0359).
+- **O preço sugerido só arredonda para cima**, até a próxima terminação da casa (`margem.terminacao-do-preco`, ,90 por padrão), então nunca fica abaixo do alvo. No modo "chegar ao alvo", quem já está no alvo não muda.
+- **Antes e depois usam o mesmo volume, o preço e o custo de hoje.** O volume vem das vendas do período (30 dias por padrão, até 92), sem cortesia nem brinde. Assim a diferença é só a do preço. Sem venda, mostra preço e margem e nenhum lucro.
+- **A queda de vendas é informada pela pessoa**, nunca prevista, e vale só para o que mudou de preço. A tela diz também a maior queda que ainda compensa, arredondada para baixo.
+- **O preço simulado mora no `Estoque` e o resultado no `Relatorios`**, que já lê as vendas e já depende do `Estoque`.
 
 ## Consequences
 - Um caminho novo que mude preço precisa chamar `IHistoricoDePrecosStore.RegistrarAsync`; nada no banco obriga.
@@ -27,4 +32,5 @@ A S-12 ajuda o dono a decidir preço. Para isso ele precisa ver como cada preço
 - Ler a auditoria: mistura permissões e obriga a tela a interpretar JSON de várias ações.
 - Gatilho no banco: pega todo caminho, mas não conhece o usuário nem a origem.
 - Guardar a margem calculada: ficaria velha a cada compra; a leitura já tem tudo em memória.
+- Simular com o faturamento histórico no "antes": mistura promoção e preço antigo, e a diferença deixaria de ser só a do preço novo.
 - Alvo por unidade para produto e categoria: mais uma escolha para uma necessidade que ninguém pediu. A unidade já pode ter o seu alvo da casa.

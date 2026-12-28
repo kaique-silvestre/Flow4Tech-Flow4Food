@@ -7511,6 +7511,63 @@
         "x-permission": "margem:configurar-alvo"
       }
     },
+    "/cardapio/margem/simulacao": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "simularPrecos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimularPrecosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulacaoDePrecosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstoqueErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "margem:simular"
+      }
+    },
     "/estoque/insumos": {
       "get": {
         "tags": [
@@ -35932,6 +35989,40 @@
           }
         }
       },
+      "EfeitoNoPeriodoDto": {
+        "required": [
+          "quantidade",
+          "antes",
+          "depois",
+          "quedaMaximaPercentual"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "antes": {
+            "$ref": "#/components/schemas/ResultadoSimuladoDto"
+          },
+          "depois": {
+            "$ref": "#/components/schemas/ResultadoSimuladoDto"
+          },
+          "quedaMaximaPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "EmbalagemDto": {
         "required": [
           "nome",
@@ -47103,6 +47194,103 @@
           }
         }
       },
+      "ProdutoSimuladoDto": {
+        "required": [
+          "produtoId",
+          "codigo",
+          "nome",
+          "alvoPercentual",
+          "precoAntesCentavos",
+          "precoDepoisCentavos",
+          "custoCentavos",
+          "margemAntesPercentual",
+          "margemDepoisPercentual",
+          "quantidade",
+          "efeito"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "alvoPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "precoAntesCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "precoDepoisCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "margemAntesPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "margemDepoisPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "efeito": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EfeitoNoPeriodoDto"
+              }
+            ]
+          }
+        }
+      },
       "PromocaoDto": {
         "required": [
           "precoCentavos",
@@ -48478,6 +48666,50 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ResultadoSimuladoDto": {
+        "required": [
+          "receitaCentavos",
+          "custoCentavos",
+          "lucroCentavos",
+          "cmvPontosBase"
+        ],
+        "type": "object",
+        "properties": {
+          "receitaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "custoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "lucroCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cmvPontosBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -50107,6 +50339,130 @@
         "properties": {
           "silenciado": {
             "type": "boolean"
+          }
+        }
+      },
+      "SimulacaoDePrecosDto": {
+        "required": [
+          "de",
+          "ate",
+          "terminacao",
+          "terminacaoDaCasa",
+          "produtos",
+          "total",
+          "origem"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "terminacao": {
+            "type": "string"
+          },
+          "terminacaoDaCasa": {
+            "type": "string"
+          },
+          "produtos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProdutoSimuladoDto"
+            }
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EfeitoNoPeriodoDto"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoPeriodoDto"
+          }
+        }
+      },
+      "SimularPrecosRequest": {
+        "required": [
+          "produtoIds",
+          "categoriaId",
+          "modo",
+          "percentual",
+          "precoCentavos",
+          "terminacao",
+          "quedaPercentual",
+          "dias"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "categoriaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "modo": {
+            "type": "string"
+          },
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "precoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "terminacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quedaPercentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

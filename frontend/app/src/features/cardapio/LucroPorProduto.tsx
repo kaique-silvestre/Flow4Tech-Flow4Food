@@ -24,8 +24,10 @@ import {
   origemDoAlvo,
   PORQUE,
   porcento,
+  SIMULAR_PRECO,
   useLucro,
 } from "./lucro";
+import { Simulador } from "./Simulador";
 
 const GRUPOS: [Grupo, string][] = [
   ["abaixo", "Abaixo do alvo"],
@@ -46,11 +48,15 @@ const POR_PAGINA = 10;
 export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) | undefined }) {
   const lucro = useLucro();
   const celular = useFaixa() === "celular";
-  const podeAlvo = usePermissoes().pode(CONFIGURAR_ALVO);
+  const permissoes = usePermissoes();
+  const podeAlvo = permissoes.pode(CONFIGURAR_ALVO);
+  const podeSimular = permissoes.pode(SIMULAR_PRECO);
   const [escolhido, setEscolhido] = useState<Grupo>();
   const [pagina, setPagina] = useState(1);
   /** The target on screen: a product's (its id) or the general ones. */
   const [alvoDe, setAlvoDe] = useState<{ produto: string | null } | null>(null);
+  /** What the simulator opened on: a product (its id) or the list. */
+  const [simulando, setSimulando] = useState<{ produto: string | null } | null>(null);
 
   if (lucro.isPending) {
     return <Skeleton rows={6} label="Calculando o lucro dos produtos" />;
@@ -116,15 +122,29 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
       <small className="cdp-nota">{origemDoAlvo(p.alvo, categorias)}</small>
     </>
   );
-  const mudar = (p: LucroDoProduto) => (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-label={`Mudar alvo de ${p.nome}`}
-      onClick={() => setAlvoDe({ produto: p.id })}
-    >
-      Mudar alvo
-    </Button>
+  const acoes = (p: LucroDoProduto) => (
+    <span className="cdp-acoes">
+      {podeSimular ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Simular preço de ${p.nome}`}
+          onClick={() => setSimulando({ produto: p.id })}
+        >
+          Simular
+        </Button>
+      ) : null}
+      {podeAlvo ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Mudar alvo de ${p.nome}`}
+          onClick={() => setAlvoDe({ produto: p.id })}
+        >
+          Mudar alvo
+        </Button>
+      ) : null}
+    </span>
   );
   const dinheiro = (centavos: number | null) => (
     <span className="f4-num">{centavos === null ? "–" : formatBRL(centavos)}</span>
@@ -170,13 +190,14 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
                 "–"
               ),
           },
-          ...(podeAlvo
+          ...(podeAlvo || podeSimular
             ? [
                 {
                   key: "acoes",
                   header: <span className="f4-visually-hidden">Ações</span>,
                   align: "end",
-                  cell: mudar,
+                  className: "cdp-botoes",
+                  cell: acoes,
                 } satisfies Column<LucroDoProduto>,
               ]
             : []),
@@ -197,11 +218,16 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
               : `Preço e custo desta unidade, sem promoção. A casa espera que sobrem ${porcento(painel.alvoDaCasa)} do preço.`}
           </p>
         </div>
-        {podeAlvo ? (
-          <Button variant="secondary" onClick={() => setAlvoDe({ produto: null })}>
-            Lucro esperado
-          </Button>
-        ) : null}
+        <span className="cdp-acoes">
+          {podeAlvo ? (
+            <Button variant="secondary" onClick={() => setAlvoDe({ produto: null })}>
+              Lucro esperado
+            </Button>
+          ) : null}
+          {podeSimular && !semNumero ? (
+            <Button onClick={() => setSimulando({ produto: null })}>Simular preço</Button>
+          ) : null}
+        </span>
       </div>
 
       <fieldset className="cdp-chips" aria-label="Quais produtos">
@@ -242,7 +268,7 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
                       {`Custa ${formatBRL(p.custoCentavos ?? 0)}, vende a ${formatBRL(p.precoCentavos)}. Alvo ${porcento(p.alvo.percentual)}, ${origemDoAlvo(p.alvo, categorias)}.`}
                       {p.maisPesa ? ` Mais pesa: ${p.maisPesa.nome} (${formatBRL(p.maisPesa.centavos)}).` : ""}
                     </small>
-                    {podeAlvo ? <span className="cdp-acoes">{mudar(p)}</span> : null}
+                    {podeAlvo || podeSimular ? acoes(p) : null}
                   </div>
                 )}
               </li>
@@ -261,6 +287,13 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
         />
       )}
 
+      {simulando ? (
+        <Simulador
+          painel={painel}
+          produto={produtos.find((p) => p.id === simulando.produto) ?? null}
+          onFechar={() => setSimulando(null)}
+        />
+      ) : null}
       {alvoDe ? (
         <JanelaDoAlvo
           painel={painel}
