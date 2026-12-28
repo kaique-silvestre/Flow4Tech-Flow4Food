@@ -2,10 +2,10 @@
 
 Fatia: S-12
 Aberta: 2026-12-27
-Fechada: em andamento
+Fechada: 2026-12-28
 Tickets: F4-0354..F4-0380
 
-Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar; o que falta o dono responder está em "Decisões do dono". Origem: R11 de `06-roadmap.md` (Fase 8); F18.3, F18.4, F18.7, F18.8 e F19 de `02-features.md`; §Gestão avançada e §Assistente de IA de `02d`; `02f` (margem corroída); U de Compras e U3 de `05-ux-design.md`; telas de Compras (abas "A pedir" e "Preços", janela da compra) e assistente em `prototipos/index.html`. Spec: F4-0354.
+Status: done. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar; o que falta o dono responder está em "Decisões do dono". Origem: R11 de `06-roadmap.md` (Fase 8); F18.3, F18.4, F18.7, F18.8 e F19 de `02-features.md`; §Gestão avançada e §Assistente de IA de `02d`; `02f` (margem corroída); U de Compras e U3 de `05-ux-design.md`; telas de Compras (abas "A pedir" e "Preços", janela da compra) e assistente em `prototipos/index.html`. Spec: F4-0354.
 
 ## Problem Statement
 O sistema já registra venda, ficha, estoque, compra e financeiro, mas o dono ainda precisa cruzar tudo de cabeça:

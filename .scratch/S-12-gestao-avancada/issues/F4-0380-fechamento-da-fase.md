@@ -12,13 +12,13 @@
 
 **Migrações reservadas:** 1070..1079
 
-**Status:** in-progress
+**Status:** done
 
 - [x] Testes `R11_` da simulação passam: `CriterioDeSaidaR11EndpointsTests` (o mês contra valores calculados à parte; arquivar e voltar sem mudar resultado)
 - [x] Envio da rodada dentro da meta com os consumidores novos ligados: p95 de 59 ms no pico, meta de 300 (`docs/runbooks/carga-relatorio-2026-12-28.md`; medido antes de F4-0376, F4-0377 e F4-0379)
 - [x] Mês com evento e venda arquiva e volta; tabelas novas nos testes de isolamento: o teste de RLS e a varredura `DoisTenants` leem as tabelas do catálogo do banco
 - [x] Com tudo desligado, os menus e as telas ficam como antes da fase: `shell/abas.test.ts` e `e2e/agenda-funcionamento.spec.ts`
-- [ ] Suíte completa e CI verdes no `dev-v2`; guias de uso e `docs/agents` atualizados
+- [x] Suíte completa e CI verdes no `dev-v2`; guias de uso e `docs/agents` atualizados: https://github.com/kaique-silvestre/Flow4Tech-Flow4Food/actions/runs/52259203150 (ac710516)
 - [x] Um mês de operação real registrado como pendência do piloto: ver "Pendências do piloto"
 
 ## Pendências do piloto
