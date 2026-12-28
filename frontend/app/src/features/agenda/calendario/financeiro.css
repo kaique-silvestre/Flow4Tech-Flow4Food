@@ -64,3 +64,54 @@
   gap: var(--f4-space-4);
   padding-top: var(--f4-space-2);
 }
+
+/* Was it worth it (F4-0363): the answer first, the sum behind it on demand. */
+.cal-res {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-2);
+  padding-bottom: var(--f4-space-3);
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.cal-res-frase {
+  margin: 0;
+  font-size: var(--f4-text-total);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-res-frase[data-tom="ruim"] {
+  color: var(--f4-error);
+}
+
+.cal-res-frase[data-tom="bom"] {
+  color: var(--f4-success);
+}
+
+.cal-res details > * + * {
+  margin-top: var(--f4-space-2);
+}
+
+.cal-res-conta,
+.cal-res-conta dd {
+  margin: 0;
+}
+
+.cal-res-conta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--f4-space-4);
+  padding: var(--f4-space-2) 0;
+  border-top: 1px solid var(--f4-border);
+}
+
+.cal-res-conta dd {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-res-conta small {
+  display: block;
+  color: var(--f4-ink-muted);
+}

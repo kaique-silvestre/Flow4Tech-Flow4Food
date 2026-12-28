@@ -1,9 +1,10 @@
 import type { components } from "@flow4tech/api-client";
-import { centsFromDigits } from "@flow4tech/design-system";
+import { centsFromDigits, formatBRL } from "@flow4tech/design-system";
 import { api } from "../../sessao/sessao";
 import { mensagemDeErro } from "./logica";
 
 export type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
+export type Resultado = components["schemas"]["ResultadoDoEventoDto"];
 type Corpo = components["schemas"]["SalvarFinanceiroDoEventoRequest"];
 
 /** The same ceilings as the server. */
@@ -167,3 +168,65 @@ export const salvarFinanceiro = (id: string, body: Corpo): Promise<RespostaDoFin
 
 export const voltarParaASerie = (id: string, data: string, versao: number): Promise<RespostaDoFinanceiro> =>
   enviar(() => api.DELETE("/calendario/itens/{id}/financeiro", { params: { path: { id }, query: { data, versao } } }));
+
+export const plural = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`;
+
+/** The answer of the tab, in one sentence. */
+export function fraseDoResultado(centavos: number, provisorio: boolean): string {
+  const frase = centavos === 0 ? "Empatou" : `${centavos > 0 ? "Sobrou" : "Faltou"} ${formatBRL(Math.abs(centavos))}`;
+  return provisorio ? `Por enquanto, ${frase.charAt(0).toLowerCase()}${frase.slice(1)}` : frase;
+}
+
+/** What still may change it, or why there is none; null when it is final. */
+export function notaDoResultado(r: Pick<Resultado, "estado" | "comandasAbertas">): string | null {
+  switch (r.estado) {
+    case "nao-comecou":
+      return "O resultado aparece aqui quando o evento começar.";
+    case "mes-arquivado":
+      return "As vendas deste mês já foram arquivadas, então não dá mais para calcular o resultado.";
+    case "provisorio":
+      return Number(r.comandasAbertas) > 0
+        ? `Provisório: ${plural(Number(r.comandasAbertas), "comanda do evento ainda está aberta", "comandas do evento ainda estão abertas")} e não ${Number(r.comandasAbertas) === 1 ? "entrou" : "entraram"} na conta.`
+        : "Provisório: o evento ainda não acabou.";
+    default:
+      return null;
+  }
+}
+
+const doResultado = (id: string, data: string | null) => ({ params: { path: { id }, query: data ? { data } : {} } });
+
+export async function carregarResultado(id: string, data: string | null): Promise<Resultado> {
+  const { data: resposta } = await api.GET("/calendario/itens/{id}/financeiro/resultado", doResultado(id, data));
+  if (!resposta) {
+    throw new Error("resultado");
+  }
+
+  return resposta;
+}
+
+export async function recalcularResultado(
+  id: string,
+  data: string | null,
+): Promise<{ ok: true; resultado: Resultado } | { ok: false; mensagem: string }> {
+  try {
+    const {
+      data: resposta,
+      response,
+      error,
+    } = await api.POST("/calendario/itens/{id}/financeiro/resultado/recalcular", doResultado(id, data));
+    if (resposta) {
+      return { ok: true, resultado: resposta };
+    }
+
+    const codigo = error?.codigo;
+    return {
+      ok: false,
+      mensagem:
+        codigo === "mes-arquivado"
+          ? "As vendas deste mês já foram arquivadas. O resultado que aparece é o final."
+          : mensagemDeErro(response.status, codigo),
+    };
+  } catch {
+    return { ok: false, mensagem: "Sem conexão. Tente de novo." };
+  }
+}

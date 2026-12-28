@@ -470,6 +470,10 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Format and the obvious order only; what a series may be is the server's answer, shown as its message. `serie` false hides the repeat fields (editing one occurrence alone). */
+/** Only an event may cross midnight; a start equal to the end says nothing. */
+export const terminaNoDiaSeguinte = (f: Pick<Formulario, "tipo" | "horaInicio" | "horaFim">): boolean =>
+  f.tipo === "evento" && HORA.test(f.horaInicio) && HORA.test(f.horaFim) && f.horaFim < f.horaInicio;
+
 export function validar(f: Formulario, serie = true): Erros {
   const erros: Erros = {};
   if (f.titulo.trim() === "") {
@@ -488,7 +492,9 @@ export function validar(f: Formulario, serie = true): Erros {
     if (f.horaFim !== "" && !HORA.test(f.horaFim)) {
       erros.horaFim = "Use o formato HH:mm.";
     } else if (HORA.test(f.horaInicio) && HORA.test(f.horaFim) && f.horaFim <= f.horaInicio) {
-      erros.horaFim = "O fim vem depois do início.";
+      if (!terminaNoDiaSeguinte(f)) {
+        erros.horaFim = "O fim vem depois do início.";
+      }
     }
   }
 

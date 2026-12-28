@@ -3828,6 +3828,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/itens/{id}/financeiro/resultado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getResultadoDoEvento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendario/itens/{id}/financeiro/resultado/recalcular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recalcularResultadoDoEvento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cozinha/pracas": {
         parameters: {
             query?: never;
@@ -8313,6 +8345,16 @@ export interface components {
             custoMedioCentavos: number | string;
             custoMedioPor: string;
         };
+        CustosDoResultadoDto: {
+            /** Format: int64 */
+            previstoCentavos: number | string;
+            /** Format: int64 */
+            realCentavos: null | number | string;
+            /** Format: int64 */
+            usadoCentavos: number | string;
+            /** Format: int32 */
+            semReal: number | string;
+        };
         DarComoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -11614,6 +11656,24 @@ export interface components {
             vigenteAPartirDe: null | string;
             motivo: null | string;
         };
+        ResultadoDoEventoDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: date */
+            data: null | string;
+            motivo: null | string;
+            estado: null | string;
+            /** Format: int64 */
+            resultadoCentavos: null | number | string;
+            vendas: null | components["schemas"]["VendasDoResultadoDto"];
+            custos: null | components["schemas"]["CustosDoResultadoDto"];
+            /** Format: int32 */
+            comandas: number | string;
+            /** Format: int32 */
+            comandasAbertas: number | string;
+            naMesmaHora: string[];
+            podeRecalcular: boolean;
+        };
         ResumoDaCozinhaDto: {
             usaFila: boolean;
             /** Format: int64 */
@@ -12344,6 +12404,18 @@ export interface components {
             porOperador: components["schemas"]["VendasPorOperadorDto"][];
             origem: components["schemas"]["OrigemDoPeriodoDto"];
             legado: null | components["schemas"]["VendasLegadasDoDiaDto"];
+        };
+        VendasDoResultadoDto: {
+            /** Format: int64 */
+            consumoCentavos: number | string;
+            /** Format: int64 */
+            couvertCentavos: number | string;
+            /** Format: int64 */
+            couvertQuantidade: number | string;
+            /** Format: int64 */
+            custoDoVendidoCentavos: number | string;
+            /** Format: int32 */
+            produtosSemCusto: number | string;
         };
         VendasDoResumo: {
             /** Format: int64 */
@@ -27190,6 +27262,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    getResultadoDoEvento: {
+        parameters: {
+            query?: {
+                data?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    recalcularResultadoDoEvento: {
+        parameters: {
+            query?: {
+                data?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoDoEventoDto"];
                 };
             };
             /** @description Bad Request */

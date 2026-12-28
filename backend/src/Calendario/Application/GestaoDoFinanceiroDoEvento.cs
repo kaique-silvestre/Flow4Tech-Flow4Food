@@ -197,7 +197,7 @@ public sealed class GestaoDoFinanceiroDoEvento(IUnitOfWork unitOfWork, GestaoDoC
     }
 
     /// <summary>The item the caller may see, on a date it really has; or why not (the view of a refusal carries the reason and no value).</summary>
-    private async Task<(RespostaDoFinanceiro? Falha, ItemComExcecoes? Alvo)> AlvoAsync(IRequestContext request, Guid itemId, DateOnly? data, CancellationToken ct)
+    internal async Task<(RespostaDoFinanceiro? Falha, ItemComExcecoes? Alvo)> AlvoAsync(IRequestContext request, Guid itemId, DateOnly? data, CancellationToken ct)
     {
         if (await calendario.AcharVisivelAsync(request, itemId, ct) is not { } achado)
         {

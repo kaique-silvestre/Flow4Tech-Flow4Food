@@ -53,14 +53,17 @@ public sealed class CalendarioRulesTests
         Assert.Equal(valida, RegrasDoCalendario.Recorrencia(new Recorrencia(frequencia, intervalo, terminaEmDias == 0 ? null : Inicio.AddDays(terminaEmDias), total == 0 ? null : total), Inicio));
 
     [Theory]
-    [InlineData(true, null, null, true)]
-    [InlineData(true, "09:00", null, false)]
-    [InlineData(false, null, null, false)]
-    [InlineData(false, "09:00", null, true)]
-    [InlineData(false, "09:00", "09:00", false)]
-    [InlineData(false, "09:00", "10:30", true)]
-    public void Hours_are_all_day_or_a_start_with_an_end_after_it(bool diaInteiro, string? inicio, string? fim, bool valido) =>
-        Assert.Equal(valido, RegrasDoCalendario.Horas(diaInteiro, inicio is null ? null : TimeOnly.Parse(inicio, System.Globalization.CultureInfo.InvariantCulture), fim is null ? null : TimeOnly.Parse(fim, System.Globalization.CultureInfo.InvariantCulture)));
+    [InlineData("evento", true, null, null, true)]
+    [InlineData("evento", true, "09:00", null, false)]
+    [InlineData("evento", false, null, null, false)]
+    [InlineData("evento", false, "09:00", null, true)]
+    [InlineData("evento", false, "09:00", "09:00", false)]
+    [InlineData("evento", false, "09:00", "10:30", true)]
+    [InlineData("evento", false, "20:00", "02:00", true)]
+    [InlineData("tarefa", false, "09:00", "10:30", true)]
+    [InlineData("tarefa", false, "20:00", "02:00", false)]
+    public void Hours_are_all_day_or_a_start_with_an_end_after_it_and_only_an_event_ends_on_the_next_day(string tipo, bool diaInteiro, string? inicio, string? fim, bool valido) =>
+        Assert.Equal(valido, RegrasDoCalendario.Horas(tipo, diaInteiro, inicio is null ? null : TimeOnly.Parse(inicio, System.Globalization.CultureInfo.InvariantCulture), fim is null ? null : TimeOnly.Parse(fim, System.Globalization.CultureInfo.InvariantCulture)));
 
     [Theory]
     [InlineData("Evento", "evento")]
@@ -133,6 +136,9 @@ public sealed class CalendarioRulesTests
         Assert.True(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(18, 0))));
         Assert.True(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(22, 0))));
         Assert.False(RegrasDoCalendario.LembreteDevido(noite, dia.ToDateTime(new TimeOnly(22, 1))));
+        var viraODia = Ocorrencia(dia, new TimeOnly(20, 0), new TimeOnly(2, 0), 120);
+        Assert.True(RegrasDoCalendario.LembreteDevido(viraODia, dia.AddDays(1).ToDateTime(new TimeOnly(2, 0))));
+        Assert.False(RegrasDoCalendario.LembreteDevido(viraODia, dia.AddDays(1).ToDateTime(new TimeOnly(2, 1))));
         var diaTodo = Ocorrencia(dia, null, null, 1440);
         Assert.False(RegrasDoCalendario.LembreteDevido(diaTodo, dia.AddDays(-2).ToDateTime(new TimeOnly(23, 59))));
         Assert.True(RegrasDoCalendario.LembreteDevido(diaTodo, dia.AddDays(-1).ToDateTime(TimeOnly.MinValue)));
@@ -141,6 +147,23 @@ public sealed class CalendarioRulesTests
         Assert.False(RegrasDoCalendario.LembreteDevido(Ocorrencia(dia, null, null, 0, concluida: true), dia.ToDateTime(TimeOnly.MinValue)));
         Assert.True(RegrasDoCalendario.Lembrete(null) && RegrasDoCalendario.Lembrete(0) && RegrasDoCalendario.Lembrete(10_080));
         Assert.False(RegrasDoCalendario.Lembrete(-1) || RegrasDoCalendario.Lembrete(10_081));
+    }
+
+    /// <summary>Against the obvious definition: two events share an hour when some minute belongs to both.</summary>
+    [Property]
+    public bool Two_events_are_at_the_same_time_when_some_minute_belongs_to_both(ushort inicioA, ushort fimA, ushort inicioB, ushort fimB, byte dias)
+    {
+        var dia = new DateOnly(2030, 1, 7);
+        var (a, b) = (Evento(dia, inicioA, fimA), Evento(dia.AddDays((dias % 3) - 1), inicioB, fimB));
+        var minutos = Enumerable.Range(-1440, 5 * 1440).Select(m => dia.ToDateTime(TimeOnly.MinValue).AddMinutes(m));
+
+        var esperado = minutos.Any(m => Contem(a, m) && Contem(b, m));
+
+        return RegrasDoCalendario.NaMesmaHora(a, b) == esperado && RegrasDoCalendario.NaMesmaHora(b, a) == esperado;
+
+        static bool Contem((DateOnly Data, TimeOnly Inicio, TimeOnly Fim) e, DateTime m) => m >= e.Data.ToDateTime(e.Inicio) && m < RegrasDoCalendario.Termino(e.Data, e.Inicio, e.Fim);
+        static (DateOnly Data, TimeOnly Inicio, TimeOnly Fim) Evento(DateOnly dia, ushort inicio, ushort fim) =>
+            (dia, TimeOnly.MinValue.AddMinutes(inicio % 1440), TimeOnly.MinValue.AddMinutes(fim % 1440));
     }
 
     [Property]

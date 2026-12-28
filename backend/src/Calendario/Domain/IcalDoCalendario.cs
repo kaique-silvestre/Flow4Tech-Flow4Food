@@ -41,7 +41,7 @@ public static class IcalDoCalendario
                 Linha(saida, $"DTSTART:{o.Data:yyyyMMdd}T{o.HoraInicio.Value:HHmmss}");
                 if (o.HoraFim is { } fim)
                 {
-                    Linha(saida, $"DTEND:{o.Data:yyyyMMdd}T{fim:HHmmss}");
+                    Linha(saida, $"DTEND:{RegrasDoCalendario.Termino(o.Data, o.HoraInicio.Value, fim):yyyyMMdd'T'HHmmss}");
                 }
             }
 
