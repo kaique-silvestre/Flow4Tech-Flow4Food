@@ -120,6 +120,10 @@ internal static class IsolamentoRegistroCorpos
             "criarFornecedor" or "alterarFornecedor" => new { nome = "B-Fornecedor", cnpj = NfeDeExemplo.Cnpj, insumoIds = new[] { Id("insumo") }, versao = 1 },
             "escolherFornecedorPreferido" => new { fornecedorId = Id("fornecedor") },
             "registrarCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m, valorTotalCentavos = 1_000L } } },
+            "criarPedidoDeCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m } } },
+            // Not the contents of the seed: the same contents write nothing.
+            "alterarPedidoDeCompra" => new { versao = 1, itens = new[] { new { insumoId = Id("insumo"), quantidade = 7m } } },
+            "enviarPedidoDeCompra" or "confirmarPedidoDeCompra" or "descartarPedidoDeCompra" => new { versao = 1 },
             "receberCompra" => new { chave = Id("chave:chave"), itens = new[] { new { linha = 1, quantidade = 1.0, valorTotalCentavos = 100L } }, encerrar = false },
             "criarColaborador" or "alterarColaborador" => new { nome = "B-Colaborador", funcao = "garcom", telefone = Telefone("(11) 97777-0001", marcador), usuarioId = foco == "conta" ? Id("conta") : null, unidadeIds = new[] { Id("unidade") }, ativo = true, versao = 1 },
             "criarContaAPagar" or "alterarContaAPagar" => new { categoriaId = Id("categoria"), valorCentavos = 10_000L, venceEm = DateTime.UtcNow.Date.AddDays(10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), descricao = "B-Conta", versao = 1 },
@@ -306,6 +310,17 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         var chaveDaCompra = Guid.CreateVersion7();
         _ids["chave:compra"] = chaveDaCompra.ToString("D");
         await Criar(HttpMethod.Post, "/compras", new { fornecedorId = fornecedor, chave = chaveDaCompra, itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos = 1_000L } } });
+        // F4-0368: one order per route that moves it along.
+        foreach (var chave in new[] { "pedido-de-compra", "pedido-a-enviar", "pedido-enviado", "pedido-a-descartar" })
+        {
+            if (await Criar(HttpMethod.Post, "/compras/pedidos", new { fornecedorId = fornecedor, chave = Guid.CreateVersion7(), itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos = 1_000L } } }) is { } pedido)
+            {
+                _ids[chave] = pedido.ToString("D");
+            }
+        }
+
+        await Ok(HttpMethod.Post, $"/compras/{_ids.GetValueOrDefault("pedido-enviado")}/pedido/envio", new { versao = 1 });
+
         // A supplier of its own whose price doubled: the purchases the other routes register at the first supplier would bring the price back down, and the list of what rose would have nothing of B to tell.
         var fornecedorQueSubiu = await Criar(HttpMethod.Post, "/compras/fornecedores", new { nome = "B-FornecedorCaro", cnpj = (string?)null, insumoIds = new[] { insumo } });
         foreach (var valorTotalCentavos in new[] { 1_000L, 2_000L })

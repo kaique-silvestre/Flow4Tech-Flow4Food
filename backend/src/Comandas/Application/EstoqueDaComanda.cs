@@ -14,7 +14,11 @@ public sealed record ConsumoCongelado(Guid InsumoId, decimal Quantidade, bool Co
 /// What a line with a recipe took and cost when it was launched, for <paramref name="Quantidade"/> units; a later quantity scales it. The cost is sensitive: it goes to a client only with
 /// <c>cardapio:custo-ver</c> (no route of the comanda sends it).
 /// </summary>
-public sealed record FichaCongelada(Guid ItemId, int Quantidade, long CustoCentavos, bool CustoCompleto, IReadOnlyList<ConsumoCongelado> Consumos);
+public sealed record FichaCongelada(Guid ItemId, int Quantidade, long CustoCentavos, bool CustoCompleto, IReadOnlyList<ConsumoCongelado> Consumos)
+{
+    /// <summary>The frozen cost scaled to <paramref name="quantidade"/> units, rounded to the cent (halves away from zero).</summary>
+    public long CustoPara(int quantidade) => (long)Math.Round((decimal)CustoCentavos * quantidade / Quantidade, MidpointRounding.AwayFromZero);
+}
 
 /// <summary>Port: the frozen recipes of the lines of the current organization. Runs inside a unit of work (RLS filters).</summary>
 public interface IConsumosStore
@@ -150,7 +154,7 @@ public sealed class EstoqueDaComanda(
         return [.. itens.Select(i =>
         {
             var ficha = fichas.GetValueOrDefault(i.Id);
-            long? custo = ficha is null ? null : (long)Math.Round((decimal)ficha.CustoCentavos * i.Quantidade / ficha.Quantidade, MidpointRounding.AwayFromZero);
+            var custo = ficha?.CustoPara(i.Quantidade);
             var receita = i.Tipo == TipoDoItem.Normal ? Math.Max(0, i.TotalCentavos - i.PromocaoCentavos) : 0;
             return new LinhaVendida(i.Id, i.ProdutoId, i.ProdutoNome, i.Quantidade, i.Tipo switch { TipoDoItem.Cortesia => "cortesia", TipoDoItem.Brinde => "brinde", _ => "normal" }, receita, custo, ficha?.CustoCompleto ?? true);
         })];

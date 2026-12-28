@@ -67,6 +67,22 @@ public sealed class ReposicaoRulesTests
         return RegrasDeReposicao.DuraDias(tem, gasta) is var dias && (gasta == 0 ? dias is null : dias is >= 0 and <= RegrasDeReposicao.MaximoDeDias);
     }
 
+    [Theory]
+    [InlineData(1200, 12, 48, 4800)]
+    [InlineData(100, 3, 1, 33)]
+    [InlineData(1, 2, 1, 1)] // half a cent goes up
+    [InlineData(0, 5, 9, 0)]
+    public void A_quantity_nobody_priced_costs_in_proportion_to_the_last_one(long pago, int por, int quantidade, long esperado) =>
+        Assert.Equal(esperado, RegrasDeReposicao.ValorEstimado(pago, por, quantidade));
+
+    [Property(MaxTest = 500)]
+    public bool The_same_quantity_costs_the_same_and_twice_as_much_costs_twice_but_for_a_cent(uint pago, uint por)
+    {
+        var quantidade = (por + 1) / 1000m;
+        var dobro = RegrasDeReposicao.ValorEstimado(pago, quantidade, 2 * quantidade);
+        return RegrasDeReposicao.ValorEstimado(pago, quantidade, quantidade) == pago && Math.Abs(dobro - (2L * pago)) <= 1;
+    }
+
     [Fact]
     public void The_average_is_over_28_days_or_the_days_the_item_is_known_and_never_divides_by_zero()
     {

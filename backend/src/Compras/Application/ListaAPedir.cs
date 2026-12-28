@@ -4,8 +4,8 @@ using Flow4Tech.Kernel;
 
 namespace Flow4Tech.Compras.Application;
 
-/// <summary>What is still to arrive of one item in one open purchase, in the base unit.</summary>
-public sealed record ItemAChegar(Guid InsumoId, Guid CompraId, long Numero, DateTimeOffset? PrevistoPara, decimal Falta);
+/// <summary>What is still to arrive of one item in one open purchase, in the base unit. <paramref name="Rascunho"/>: in an order the supplier has not received yet.</summary>
+public sealed record ItemAChegar(Guid InsumoId, Guid CompraId, long Numero, DateTimeOffset? PrevistoPara, decimal Falta, bool Rascunho = false);
 
 /// <summary>Whole packages: <paramref name="Quantidade"/> of <paramref name="Medida"/> (null: the base unit), which is <paramref name="NaBase"/>.</summary>
 public sealed record SugestaoDeCompra(decimal Quantidade, string? Medida, decimal NaBase);

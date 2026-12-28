@@ -103,10 +103,16 @@ public sealed class ImportacaoDeNfe(
                 var lembrados = fornecedor is null ? new Dictionary<string, Casamento>() : await notas.CasamentosAsync(org, fornecedor.Id, ct);
                 var catalogo = await insumos.TodosAsync(request, ct);
                 var ativa = await notas.AtivaAsync(org, nota.ChaveDeAcesso, ct);
+                List<SugestaoDaNota> itens = [.. nota.Itens.Select(i => Sugerir(i, lembrados, catalogo))];
+                var daNota = itens.Select(i => i.InsumoId).OfType<Guid>().ToHashSet();
+
+                // The one with most of the items of the note first: it is the one the screen offers.
                 IReadOnlyList<CompraRegistrada> pendentes = fornecedor is null
                     ? []
-                    : [.. (await compras.ListarAsync(request, null, fornecedor.Id, ct)).Itens.Where(c => c.Situacao is Compra.Aguardando or Compra.Parcial)];
-                return new NotaParaConferir(nota, fornecedor, ativa?.NumeroDaCompra, [.. nota.Itens.Select(i => Sugerir(i, lembrados, catalogo))], pendentes);
+                    : [.. (await compras.ListarAsync(request, null, fornecedor.Id, ct)).Itens
+                        .Where(c => c.Situacao is Compra.Aguardando or Compra.Parcial)
+                        .OrderByDescending(c => c.Itens.Where(i => i.QuantidadeRecebida < i.QuantidadeNaBase).Select(i => i.InsumoId).Distinct().Count(daNota.Contains))];
+                return new NotaParaConferir(nota, fornecedor, ativa?.NumeroDaCompra, itens, pendentes);
             },
             cancellationToken));
     }

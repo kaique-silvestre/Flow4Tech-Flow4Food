@@ -101,7 +101,7 @@ public sealed record ModelosDoProvedor(IReadOnlyList<ModeloDeIa> Modelos, FalhaD
 /// <summary>Port: one AI provider. The address is a constant of the adapter; nobody types it. A failure is an answer, never an exception, and never carries the key.</summary>
 public interface IProvedorDeIa
 {
-    /// <summary>The stable key of the provider ("anthropic").</summary>
+    /// <summary>The stable key of the provider ("anthropic", "openai", "google").</summary>
     string Id { get; }
 
     string Nome { get; }
@@ -142,6 +142,15 @@ public sealed record PedacoDeTexto(string Texto) : ParteDoPasso;
 /// <summary>The provider is alive and still thinking: nothing to show, but the connection to the person must not look dead.</summary>
 public sealed record SinalDeVida : ParteDoPasso;
 
+/// <summary>What a step cost, in tokens. <c>Entrada</c> counts what came from the provider's cache; <c>Saida</c>, the thinking of the model.</summary>
+public sealed record ConsumoDoPasso(long Entrada, long Saida)
+{
+    public long Total => Entrada + Saida;
+}
+
+/// <summary>What the step has cost so far, always the running total. Only from a provider that tells it before the end.</summary>
+public sealed record ConsumoParcial(ConsumoDoPasso Consumo) : ParteDoPasso;
+
 public enum MotivoDoFim
 {
     Terminou,
@@ -163,6 +172,9 @@ public sealed record ChamadaDeFerramenta(string Id, string Nome, JsonElement Ent
 /// <summary><c>Conteudo</c>: what to send back in <see cref="PassoAnterior"/> when tools were asked for. <c>Falha</c>: only when it failed.</summary>
 public sealed record FimDoPasso(MotivoDoFim Motivo, JsonElement Conteudo, IReadOnlyList<ChamadaDeFerramenta> Chamadas, FalhaDoProvedor? Falha = null) : ParteDoPasso
 {
+    /// <summary>Null when the provider did not say.</summary>
+    public ConsumoDoPasso? Consumo { get; init; }
+
     public static FimDoPasso PorFalha(FalhaDoProvedor falha) => new(MotivoDoFim.Falhou, default, [], falha);
 }
 

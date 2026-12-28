@@ -111,6 +111,25 @@ public static class RegrasDeDesconto
         return new DescontosDaConta(deItens, daComanda);
     }
 
+    /// <summary>
+    /// What each launched line is worth after every discount (F4-0363): the discounts given on it, then its share of the ones given on the whole comanda, in proportion to what the lines still had. Adds up to the
+    /// consumption minus <see cref="Calcular"/>, to the cent.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, long> LiquidoPorItem(IEnumerable<ItemDaComanda> itens, IEnumerable<Desconto> descontos)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        var lancados = itens.Where(i => i.Estado == EstadoDoItem.Lancado).ToList();
+        if (lancados.Count == 0)
+        {
+            return new Dictionary<Guid, long>();
+        }
+
+        var lista = descontos.ToList();
+        var bases = lancados.Select(i => BaseDoItem(i, lista)).ToList();
+        var daComanda = RegrasDeDivisao.Distribuir(Calcular(lancados, lista).DaComandaCentavos, bases);
+        return lancados.Select((i, n) => (i.Id, Liquido: bases[n] - daComanda[n])).ToDictionary(x => x.Id, x => x.Liquido);
+    }
+
     /// <summary>What is still chargeable on one item: its line minus the discounts already given on it. The most a new discount on the item can take.</summary>
     public static long BaseDoItem(ItemDaComanda item, IEnumerable<Desconto> descontos)
     {

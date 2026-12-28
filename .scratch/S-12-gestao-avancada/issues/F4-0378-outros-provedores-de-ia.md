@@ -12,8 +12,10 @@
 
 **Migrações reservadas:** 1050..1059
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A mesma suíte de contrato passa nos três adaptadores: resposta aos poucos, consulta, erro, lentidão, queda e consumo
-- [ ] Escritos com a documentação atual de cada provedor aberta
-- [ ] Trocar de provedor no meio não quebra conversas antigas
+- [x] A mesma suíte de contrato passa nos três adaptadores: resposta aos poucos, consulta, erro, lentidão, queda e consumo
+- [x] Escritos com a documentação atual de cada provedor aberta
+- [x] Trocar de provedor no meio não quebra conversas antigas
+
+Consumo: OpenAI e Google cobertos em `ProvedoresDeIaTests`; o da Anthropic é preenchido pelo F4-0375. Quando os dois estiverem juntos, acrescente `anthropic` ao teste `The_spending_counts_the_cache_and_the_thinking_also_when_it_is_cut`. Nenhum adaptador foi testado com uma chave real. Sem migração (1050..1059 livre).

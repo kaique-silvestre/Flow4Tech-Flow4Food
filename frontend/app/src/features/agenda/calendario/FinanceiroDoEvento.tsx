@@ -33,6 +33,7 @@ import {
   totais,
   voltarParaASerie,
 } from "./financeiro";
+import { ResultadoDoEvento } from "./ResultadoDoEvento";
 
 /** What the footer of the sheet offers: nothing to save, a form to save, or a save on its way. */
 export type EstadoDoFinanceiro = "nada" | "pronto" | "enviando";
@@ -105,6 +106,9 @@ export default function FinanceiroDoEvento({
             setSalvo(null);
           }}
         />
+      ) : null}
+      {data === null || alvo !== null ? (
+        <ResultadoDoEvento itemId={itemId} data={alvo} editar={editar} vez={vez} />
       ) : null}
       {salvo ? <Notice tone="info">{salvo}</Notice> : null}
       {consulta.isPending ? <Skeleton rows={4} label="Carregando os custos" /> : null}

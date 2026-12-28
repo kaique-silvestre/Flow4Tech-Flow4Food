@@ -483,6 +483,7 @@ app.MapFluxoDeCaixa();
 app.MapOrcamento();
 app.MapCalendario();
 app.MapFinanceiroDoEvento();
+app.MapResultadoDoEvento();
 app.MapCozinha();
 app.MapFilaDePreparo();
 app.MapResumoDaCozinha();

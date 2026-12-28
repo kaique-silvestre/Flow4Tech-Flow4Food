@@ -8,6 +8,7 @@ import { corpoDoFinanceiro, custoNovo, errosDosCustos, formularioDoFinanceiro, t
 
 type Ocorrencia = components["schemas"]["OcorrenciaDto"];
 type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
+type Resultado = components["schemas"]["ResultadoDoEventoDto"];
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -81,6 +82,36 @@ const daSerie: Financeiro = {
 };
 
 const ROTA = "/calendario/itens/{id}/financeiro" as const;
+const ROTA_DO_RESULTADO = "/calendario/itens/{id}/financeiro/resultado" as const;
+const semResultado: Resultado = {
+  itemId: "e1",
+  data: null,
+  motivo: null,
+  estado: "nao-comecou",
+  resultadoCentavos: null,
+  vendas: null,
+  custos: { previstoCentavos: 0, realCentavos: null, usadoCentavos: 0, semReal: 0 },
+  comandas: 0,
+  comandasAbertas: 0,
+  naMesmaHora: [],
+  podeRecalcular: false,
+};
+const sobrou: Resultado = {
+  ...semResultado,
+  estado: "fechado",
+  resultadoCentavos: 324000,
+  vendas: {
+    consumoCentavos: 600000,
+    couvertCentavos: 90000,
+    couvertQuantidade: 60,
+    custoDoVendidoCentavos: 250000,
+    produtosSemCusto: 1,
+  },
+  custos: { previstoCentavos: 105000, realCentavos: 91000, usadoCentavos: 116000, semReal: 1 },
+  comandas: 40,
+  podeRecalcular: true,
+};
+const resultado = (r: Resultado) => () => jsonDoContrato("get", ROTA_DO_RESULTADO, 200, r);
 const responde = (f: Financeiro) => () => jsonDoContrato("get", ROTA, 200, f);
 
 type Stubs = Parameters<typeof stubRede>[0];
@@ -95,6 +126,7 @@ const base = (extra: Stubs = {}, permissoes = EDITAR, evento = show, ligadas = [
   "POST /calendario/lembretes/receber": jsonDoContrato("post", "/calendario/lembretes/receber", 200, []),
   "GET /calendario/itens/:id": json({ id: "e1", versao: 1, recorrencia: null }),
   "GET /calendario/itens/:id/financeiro": responde(vazio),
+  "GET /calendario/itens/:id/financeiro/resultado": resultado(semResultado),
   "GET /cardapio/produtos": json([
     { id: "p1", categoriaId: "k1", codigo: "90", nome: "Couvert artístico", precoCentavos: 2000 },
   ]),
@@ -256,6 +288,86 @@ describe("aba Financeiro do evento", () => {
     expect(await janela.findByText(/Outra pessoa mudou estes valores/)).toBeVisible();
     await userEvent.click(janela.getByRole("button", { name: "Ver os valores atuais" }));
     await waitFor(() => expect(ler).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("resultado do evento", () => {
+  const RESULTADO = "GET /calendario/itens/:id/financeiro/resultado";
+
+  it("answers in one sentence and opens the sum behind it", async () => {
+    stubRede(base({ [RESULTADO]: resultado(sobrou) }, VER));
+    const janela = await abrirAba();
+    const parte = within(await janela.findByRole("region", { name: "Resultado do evento" }));
+    expect(parte.getByText("Sobrou R$ 3.240,00")).toBeVisible();
+    expect(parte.queryByText(/Provisório/)).toBeNull();
+    await userEvent.click(parte.getByText("Ver a conta"));
+    for (const texto of ["R$ 6.000,00", "Couvert (60)", "R$ 900,00", "-R$ 2.500,00", "-R$ 1.160,00"]) {
+      expect(parte.getByText(texto)).toBeVisible();
+    }
+    expect(parte.getByText("Previsto R$ 1.050,00 · Real R$ 910,00")).toBeVisible();
+    expect(parte.getByText("1 custo sem valor real entrou pelo previsto.")).toBeVisible();
+    expect(parte.getByText(/1 produto vendido não tem o custo completo/)).toBeVisible();
+    expect(parte.queryByRole("button", { name: "Calcular de novo" })).toBeNull();
+  });
+
+  it("says that it may still change, and that another event shares the hour", async () => {
+    stubRede(
+      base({
+        [RESULTADO]: resultado({
+          ...sobrou,
+          estado: "provisorio",
+          resultadoCentavos: -5000,
+          comandasAbertas: 2,
+          naMesmaHora: ["Jogo"],
+          podeRecalcular: false,
+        }),
+      }),
+    );
+    const janela = await abrirAba();
+    expect(await janela.findByText("Por enquanto, faltou R$ 50,00")).toBeVisible();
+    expect(
+      janela.getByText("Provisório: 2 comandas do evento ainda estão abertas e não entraram na conta."),
+    ).toBeVisible();
+    expect(janela.getByText(/Na mesma hora: Jogo\./)).toBeVisible();
+  });
+
+  it("calculates again on request, and says when the month is gone", async () => {
+    const respostas = [
+      jsonDoContrato("post", `${ROTA_DO_RESULTADO}/recalcular`, 200, { ...sobrou, resultadoCentavos: 0 }),
+      json({ codigo: "mes-arquivado" }, { status: 409 }),
+    ];
+    stubRede(
+      base({
+        [RESULTADO]: resultado(sobrou),
+        "POST /calendario/itens/:id/financeiro/resultado/recalcular": () => respostas.shift() as Response,
+      }),
+    );
+    const janela = await abrirAba();
+    await userEvent.click(await janela.findByText("Ver a conta"));
+    await userEvent.click(janela.getByRole("button", { name: "Calcular de novo" }));
+    expect(await janela.findByText("Empatou")).toBeVisible();
+    await userEvent.click(janela.getByRole("button", { name: "Calcular de novo" }));
+    expect(await janela.findByText(/já foram arquivadas/)).toBeVisible();
+  });
+
+  it("reads the result of the date, never of the whole series", async () => {
+    const chamadas = stubRede(base({ [RESULTADO]: resultado(sobrou) }, EDITAR, semanal));
+    const janela = await abrirAba();
+    expect(await janela.findByText("Sobrou R$ 3.240,00")).toBeVisible();
+    await userEvent.click(janela.getByRole("button", { name: "Todas as datas" }));
+    expect(await janela.findByText(/inclusive as que já passaram/)).toBeVisible();
+    expect(janela.queryByText("Sobrou R$ 3.240,00")).toBeNull();
+    expect(chamadas.filter((c) => c.path.endsWith("/resultado"))).toHaveLength(1);
+  });
+
+  it("explains why there is none, and keeps the form when it cannot be read", async () => {
+    const respostas = [json({}, { status: 500 }), resultado({ ...semResultado, estado: "mes-arquivado" })()];
+    stubRede(base({ [RESULTADO]: () => respostas.shift() as Response }));
+    const janela = await abrirAba();
+    expect(await janela.findByText("Não foi possível calcular o resultado do evento.")).toBeVisible();
+    expect(await janela.findByRole("button", { name: "Salvar valores" })).toBeVisible();
+    await userEvent.click(janela.getByRole("button", { name: "Tentar novamente" }));
+    expect(await janela.findByText(/arquivadas, então não dá mais/)).toBeVisible();
   });
 });
 

@@ -12,10 +12,10 @@
 
 **Migrações reservadas:** 0950..0959
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] O pedido é a compra agendada com estado próprio; compras agendadas de antes continuam iguais
-- [ ] Rascunho não aparece como entrega esperada, não é recebido e não casa com NF-e
-- [ ] Editar e receber ao mesmo tempo: um vence, o outro recebe conflito
-- [ ] `pedido-compra:criar` e `pedido-compra:enviar`; permitido, negado, outra organização; ADR-042
-- [ ] e2e: a pedir, criar, enviar, receber
+- [x] O pedido é a compra agendada com estado próprio; compras agendadas de antes continuam iguais
+- [x] Rascunho não aparece como entrega esperada, não é recebido e não casa com NF-e
+- [x] Editar e receber ao mesmo tempo: um vence, o outro recebe conflito
+- [x] `pedido-compra:criar` e `pedido-compra:enviar`; permitido, negado, outra organização; ADR-042
+- [x] e2e: a pedir, criar, enviar, receber
