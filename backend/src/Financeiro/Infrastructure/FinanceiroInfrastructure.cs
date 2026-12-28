@@ -376,7 +376,7 @@ internal sealed class FinanceiroDbContext(TenantTransaction transaction) : Tenan
 }
 
 /// <summary>The bills on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does). Updates are conditional on the stored version where a person can race another.</summary>
-public sealed class PostgresContaPagarStore : IContaPagarStore
+public sealed class PostgresContaPagarStore(OutboxWriter outbox) : IContaPagarStore
 {
     public async Task<IReadOnlyList<ContaAPagar>> ListarAsync(Guid organizationId, Guid unitId, FiltroDeContas filtro, DateOnly hoje, CancellationToken cancellationToken)
     {
@@ -487,12 +487,14 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
             AtualizadaEm = now,
         }));
         await context.SaveChangesAsync(cancellationToken);
+        await DespesasMudadas.AnunciarAsync(outbox, context, organizationId, [.. contas.Select(c => c.Id)], [], cancellationToken);
     }
 
     public async Task<bool> AlterarAsync(Guid organizationId, ContaAPagar nova, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(nova);
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var antes = await DespesasMudadas.LerAsync(context, [nova.Id], cancellationToken);
         var linhas = await context.Contas
             .Where(c => c.Id == nova.Id && c.Versao == versaoEsperada)
             .ExecuteUpdateAsync(
@@ -504,7 +506,13 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
                     .SetProperty(c => c.Versao, versaoEsperada + 1)
                     .SetProperty(c => c.AtualizadaEm, now),
                 cancellationToken);
-        return linhas == 1;
+        if (linhas != 1)
+        {
+            return false;
+        }
+
+        await DespesasMudadas.AnunciarAsync(outbox, context, organizationId, [nova.Id], antes, cancellationToken);
+        return true;
     }
 
     public async Task<IReadOnlyList<PagamentoDaConta>> PagamentosAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken)
@@ -565,6 +573,7 @@ public sealed class PostgresContaPagarStore : IContaPagarStore
                 .SetProperty(c => c.Versao, c => c.Versao + 1)
                 .SetProperty(c => c.AtualizadaEm, cancelamento.Em),
             cancellationToken);
+        await DespesasMudadas.AnunciarAsync(outbox, context, organizationId, [contaId], [], cancellationToken);
     }
 
     public async Task<IReadOnlyList<AnexoDaConta>> AnexosAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken)
@@ -746,7 +755,7 @@ public sealed class PostgresCategoriaDeDespesaStore : ICategoriaDeDespesaStore
 }
 
 /// <summary>The split of the bills among units on PostgreSQL. Joins the caller's unit of work; RLS scopes the organization.</summary>
-public sealed class PostgresRateioDeContaStore : IRateioDeContaStore
+public sealed class PostgresRateioDeContaStore(OutboxWriter outbox) : IRateioDeContaStore
 {
     public async Task<IReadOnlyList<PartilhaDoRateio>> ListarAsync(Guid organizationId, Guid contaId, CancellationToken cancellationToken)
     {
@@ -766,9 +775,11 @@ public sealed class PostgresRateioDeContaStore : IRateioDeContaStore
     {
         ArgumentNullException.ThrowIfNull(partilhas);
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var antes = await DespesasMudadas.LerAsync(context, [contaId], cancellationToken);
         _ = await context.Rateios.Where(r => r.ContaId == contaId).ExecuteDeleteAsync(cancellationToken);
         context.Rateios.AddRange(partilhas.Select((p, i) => new RateioRow { OrganizacaoId = organizationId, ContaId = contaId, UnidadeId = p.UnidadeId, Ordem = i, PercentualBp = p.PercentualBp }));
         await context.SaveChangesAsync(cancellationToken);
+        await DespesasMudadas.AnunciarAsync(outbox, context, organizationId, [contaId], antes, cancellationToken);
     }
 }
 
@@ -1174,6 +1185,8 @@ public static class FinanceiroServiceCollectionExtensions
         services.AddSingleton<GestaoDoFluxoDeCaixa>();
         services.AddSingleton<IOrcamentoStore, PostgresOrcamentoStore>();
         services.AddSingleton<GestaoDoOrcamento>();
+        services.AddSingleton<AvisosDeOrcamento>();
+        services.AddSingleton<IOutboxConsumer, AvisoDoOrcamento>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoRegistrado>();
         services.AddSingleton<IOutboxConsumer, ContaDoPagamentoEstornado>();
         services.AddSingleton<LancamentosAutomaticos>();
