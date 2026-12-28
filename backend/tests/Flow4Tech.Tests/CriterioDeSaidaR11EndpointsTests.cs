@@ -143,7 +143,7 @@ public sealed partial class InsumosEndpointsTests
         Assert.Contains("event: fim", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
-    private async Task<R11Mes> R11ViverOMesAsync(Api api, HttpClient client, R11Relogio relogio, ProvedorSimulado provedor)
+    private static async Task<R11Mes> R11ViverOMesAsync(Api api, HttpClient client, R11Relogio relogio, ProvedorSimulado provedor)
     {
         var token = await R11EntrarAsync(api, relogio, new DateOnly(2026, 11, 1), 9);
         var categoria = await GravarFichaAsync(client, HttpMethod.Post, "/cardapio/categorias", token, new { nome = "Pratos" });
