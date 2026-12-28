@@ -20,6 +20,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "calendario:ver-de-outros": "Ver itens pessoais de outras pessoas no calendário",
   "calendario:ver-promocoes": "Ver as promoções no calendário",
   "calendario:ver-recebiveis": "Ver os recebíveis no calendário",
+  "evento:editar-financeiro": "Informar cachê, custos e couvert de um evento",
+  "evento:ver-resultado": "Ver custos e resultado dos eventos",
   "cozinha:configurar-pracas": "Configurar as praças da cozinha e do bar",
   "cozinha:ver-fila": "Ver a fila de preparo",
   "cozinha:marcar-preparo": "Começar o preparo de um pedido",

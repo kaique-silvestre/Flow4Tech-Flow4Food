@@ -243,7 +243,7 @@ public sealed record ConsultaDoCalendario(IReadOnlyList<OcorrenciaDoCalendario> 
 /// Events and tasks with recurrence. Occurrences are computed on read inside the requested window; an exception row exists only for an occurrence that was skipped, edited or completed. Who may
 /// call is the route's job (and, for marking a task, the handler's); each change and its audit record are ONE unit of work.
 /// </summary>
-public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda, GestaoDeContasAPagar contas, GestaoDeCompras compras, GestaoDeContasAReceber receber, GestaoDoCardapio cardapio, GestaoDoCaixa caixa, CentralDeAvisos central)
+public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore store, IAuditLog audit, IClock clock, IPermissaoDoCalendario permissoes, AgendaDaUnidade agenda, GestaoDeContasAPagar contas, GestaoDeCompras compras, GestaoDeContasAReceber receber, GestaoDoCardapio cardapio, GestaoDoCaixa caixa, CentralDeAvisos central, IFinanceiroDoEventoStore financeiro)
 {
     /// <summary>The occurrences in [<paramref name="de"/>, <paramref name="ate"/>] (at most <see cref="RegrasDoCalendario.JanelaMaximaEmDias"/> days); null when the window is not valid.</summary>
     public async Task<ConsultaDoCalendario?> ConsultarAsync(IRequestContext request, DateOnly de, DateOnly ate, bool soUnidadeAtiva, Guid? responsavelId, string? tipo, CancellationToken cancellationToken = default)
@@ -509,7 +509,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
         return [.. itens.Where(i => RegrasDoCalendario.Visivel(i.Item, request.UserId, pode))];
     }
 
-    private async Task<ItemComExcecoes?> AcharVisivelAsync(IRequestContext request, Guid id, CancellationToken ct) =>
+    internal async Task<ItemComExcecoes?> AcharVisivelAsync(IRequestContext request, Guid id, CancellationToken ct) =>
         await store.AcharAsync(request.Organization.OrganizationId, id, ct) is { } achado && (await SoVisiveisAsync(request, [achado], ct)).Count == 1 ? achado : null;
 
     private Task<bool> PodeAsync(IRequestContext request, string permission, CancellationToken cancellationToken) =>
@@ -728,6 +728,8 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             await store.RemoverExcecoesAsync(org, novo.Id, orfas, ct);
         }
 
+        await FinanceiroNaSerie.ConverterAsync(financeiro, org, atual.Item, novo, request.UserId, clock.UtcNow, ct);
+
         // Who stays keeps their answer (the store does the same), so the reply shows it instead of an empty list.
         novo = novo with
         {
@@ -794,6 +796,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             }
         }
 
+        await FinanceiroNaSerie.DividirAsync(financeiro, org, atual.Item.Id, novo, ocorrencia, request.UserId, clock.UtcNow, ct);
         await RegistrarAsync(request, CalendarioAuditActions.Alterar, atual.Item.Id, Retrato(atual.Item), Escopo(Retrato(novo), "esta-e-seguintes", ocorrencia), ct);
         return new RespostaDoItem(ResultadoDoCalendario.Ok, novo);
     }

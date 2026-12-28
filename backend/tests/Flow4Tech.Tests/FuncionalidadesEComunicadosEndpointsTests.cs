@@ -275,6 +275,30 @@ public sealed partial class FuncionalidadesEComunicadosEndpointsTests(Plataforma
     }
 
     [Fact]
+    public async Task The_result_of_events_is_born_off_and_turning_it_on_opens_only_that_part_of_the_calendar()
+    {
+        var (_, super) = await SuperAsync();
+        var a = await CasaAsync();
+        var b = await CasaAsync();
+        var rota = $"/calendario/itens/{Guid.CreateVersion7():D}/financeiro";
+        foreach (var casa in new[] { a, b })
+        {
+            Assert.DoesNotContain("resultado-de-evento", await LigadasAsync(casa));
+            Assert.Contains("calendario", await LigadasAsync(casa));
+            using var recusada = await EnviarAsync(HttpMethod.Get, rota, casa.Dono, control: false);
+            Assert.Equal(HttpStatusCode.Forbidden, recusada.StatusCode);
+            Assert.Equal("resultado-de-evento", (await recusada.Content.ReadFromJsonAsync<ErroDto>(Web))!.Funcionalidade);
+        }
+
+        using var ligar = await DefinirAsync(super, "resultado-de-evento", a.Organizacao, null, true);
+        Assert.Equal(1, (await ligar.Content.ReadFromJsonAsync<AfetadasDto>(Web))!.Afetadas);
+        Assert.Contains("resultado-de-evento", await LigadasAsync(a));
+        Assert.DoesNotContain("resultado-de-evento", await LigadasAsync(b));
+        using var aberta = await EnviarAsync(HttpMethod.Get, rota, a.Dono, control: false);
+        Assert.Equal(HttpStatusCode.NotFound, aberta.StatusCode);
+    }
+
+    [Fact]
     public async Task The_exception_of_a_unit_beats_the_rule_of_the_organization()
     {
         var (_, super) = await SuperAsync();

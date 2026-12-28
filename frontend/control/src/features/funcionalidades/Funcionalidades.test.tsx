@@ -15,6 +15,25 @@ const catalogo = [
 const matriz = (regras: unknown[] = [], podeAlterarGlobal = true) => ({ catalogo, regras, podeAlterarGlobal });
 
 describe("funcionalidades", () => {
+  it("shows an area that is born off as off while no rule turns it on", async () => {
+    const evento = {
+      chave: "resultado-de-evento",
+      nome: "Resultado por evento",
+      grupo: "Gestão",
+      ligadaPorPadrao: false,
+    };
+    simularApi({
+      "POST /control/renovar": json(sessao()),
+      "GET /control/eu": json(gerente),
+      "GET /control/api/funcionalidades": json({ ...matriz(), catalogo: [...catalogo, evento] }),
+    });
+    renderizarControl("/funcionalidades");
+    expect(
+      await screen.findByRole("switch", { name: "Resultado por evento para todas as organizações" }),
+    ).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Estoque para todas as organizações" })).toBeChecked();
+  });
+
   it("shows every area with its state for all organizations and the exceptions with who set them", async () => {
     simularApi({
       "POST /control/renovar": json(sessao()),

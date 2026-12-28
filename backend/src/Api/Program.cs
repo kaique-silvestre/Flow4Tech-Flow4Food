@@ -462,6 +462,7 @@ app.MapContasAReceber();
 app.MapFluxoDeCaixa();
 app.MapOrcamento();
 app.MapCalendario();
+app.MapFinanceiroDoEvento();
 app.MapCozinha();
 app.MapFilaDePreparo();
 app.MapResumoDaCozinha();

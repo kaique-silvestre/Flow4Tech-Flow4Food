@@ -1,0 +1,66 @@
+/* The money of one event (F4-0361), inside the sheet of the occurrence. */
+.cal-fin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+}
+
+.cal-fin > .f4-seg {
+  align-self: start;
+}
+
+/* Side by side only where a whole name fits. */
+.cal-fin-par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--f4-space-4);
+}
+
+.cal-fin .cal-nota,
+.cal-fin-titulo {
+  margin: 0;
+}
+
+.cal-fin-titulo {
+  font-size: var(--f4-text-body);
+}
+
+.cal-form .cal-fin-custo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--f4-space-3);
+  padding-bottom: var(--f4-space-4);
+  border-bottom: 1px solid var(--f4-border);
+}
+
+.cal-fin-custo > .f4-field:first-of-type {
+  grid-column: 1 / -1;
+}
+
+/* Lined up with the inputs, below their labels. */
+.cal-fin-remover {
+  grid-column: -2;
+  margin-top: 1.4rem;
+}
+
+.cal-fin-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2) var(--f4-space-4);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-fin-mais summary {
+  min-height: var(--f4-hit-h);
+  align-content: center;
+  cursor: pointer;
+}
+
+.cal-fin-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f4-space-4);
+  padding-top: var(--f4-space-2);
+}

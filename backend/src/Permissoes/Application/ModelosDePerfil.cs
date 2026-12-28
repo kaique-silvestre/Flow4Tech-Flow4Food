@@ -28,7 +28,7 @@ public static class ModelosDePerfil
         "fornecedor:ver", "compra:ver-precos", "caixa:ver", "caixa:ver-todos", "pagamento:ver",
         "comissao:ver", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "dashboard:ver", "margem:ver", "margem:simular",
-        "calendario:ver", "calendario:concluir-tarefa",
+        "calendario:ver", "calendario:concluir-tarefa", "evento:ver-resultado",
     ];
 
     private static readonly string[] Garcom =
@@ -85,7 +85,7 @@ public static class ModelosDePerfil
         "conta-financeira:ver", "conta-financeira:lancar", "conta-financeira:transferir",
         "conta-receber:ver",
         "orcamento:ver",
-        "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical", "calendario:ver-recebiveis", "calendario:ver-promocoes", "calendario:ver-caixa", "calendario:configurar-camadas", "calendario:configurar-notificacoes",
+        "calendario:ver", "calendario:gerenciar", "calendario:concluir-tarefa", "calendario:ver-de-outros", "calendario:compartilhar", "calendario:exportar-ical", "calendario:ver-recebiveis", "calendario:ver-promocoes", "calendario:ver-caixa", "calendario:configurar-camadas", "calendario:configurar-notificacoes", "evento:ver-resultado", "evento:editar-financeiro",
     ];
 
     // Default limits (numbers a restaurant is expected to edit; the owner is the factory profile, uncapped; no daily cap by default).

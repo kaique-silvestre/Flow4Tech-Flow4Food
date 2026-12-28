@@ -608,7 +608,7 @@ public sealed partial class ComandasEndpointsTests
         Assert.Contains("dados:restaurar-arquivo", dono);
         Assert.Contains("notificacao:ver-proprios", garcom); // without it the app hides the bell
         Assert.DoesNotContain("dados:restaurar-arquivo", garcom);
-        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|dashboard|conta-pagar|conta-receber|conta-financeira|financeiro|orcamento|calendario|cozinha|impressora|margem|notificacao|painel-ao-vivo):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|marcar-indisponivel|preco-alterar|ficha-ver|ficha-editar|ficha-importar|custo-ver)$|usuario:redefinir-acesso$|dados:restaurar-arquivo$)", p));
+        Assert.All(dono, p => Assert.Matches("^((comanda|caixa|mesa|produto|pagamento|fiado|voucher|cliente|reserva|promocao|estoque|insumo|fornecedor|compra|equipe|comissao|relatorio|dashboard|conta-pagar|conta-receber|conta-financeira|financeiro|orcamento|calendario|evento|cozinha|impressora|margem|notificacao|painel-ao-vivo):|organizacao:configurar$|perfil:(ver|gerir)$|permissao:atribuir$|cardapio:(importar|marcar-indisponivel|preco-alterar|ficha-ver|ficha-editar|ficha-importar|custo-ver)$|usuario:redefinir-acesso$|dados:restaurar-arquivo$)", p));
         Assert.Equal(dono.Order(StringComparer.Ordinal).ToList(), dono);
 
         using var anonymous = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", null);

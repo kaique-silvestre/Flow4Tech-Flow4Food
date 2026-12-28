@@ -138,6 +138,8 @@ internal static class IsolamentoRegistroCorpos
             "ratearContaAPagar" => new { partilhas = new[] { new { unidadeDoRateioId = Id("unidade"), percentualBp = 10_000 } } },
             "anexarArquivoNaConta" => new { nome = "B-boleto.pdf", conteudoBase64 = Pdf },
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
+            // The control of the cost, tried before the one of the product, saved the event once: the product is only looked up with the version it left.
+            "salvarFinanceiroDoEvento" => new { tipo = "B-Pagode", atracao = "B-Banda", custos = new[] { new { custoId = Id("custo-do-evento"), descricao = "B-Cache", previstoCentavos = 80_000L } }, couvertCentavos = 1_500L, produtoId = foco == "produto" ? Id("produto") : null, versao = foco == "produto" ? 2 : 1 },
             "confirmarPresencaNoCalendario" => new { resposta = "aceito" },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },
             "importarNfe" => new
@@ -332,6 +334,20 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Criar(HttpMethod.Post, $"/financeiro/contas-a-pagar/{conta}/anexos", IsolamentoRegistroCorpos.Para("anexarArquivoNaConta", k => _ids.GetValueOrDefault(k)));
         await Ok(HttpMethod.Put, "/calendario/configuracao/avisos/calendario-lembrete", new { mostrar = true });
         await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "tarefa", titulo = "B-Tarefa", data = DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), diaInteiro = true });
+        // F4-0361: an event with money, and a series where today has values of its own (the route that gives them back needs one).
+        var diaDoEvento = DateTime.UtcNow.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "evento", titulo = "B-Show", data = diaDoEvento, horaInicio = "20:00", horaFim = "23:00" }) is { } show)
+        {
+            _ids["evento-com-financeiro"] = show.ToString("D");
+            await Ok(HttpMethod.Put, $"/calendario/itens/{show}/financeiro", new { tipo = "B-Pagode", atracao = "B-Banda", custos = new[] { new { descricao = "B-Cache", previstoCentavos = 80_000L } }, couvertCentavos = 1_500L, produtoId = produto });
+        }
+
+        if (await Criar(HttpMethod.Post, "/calendario/itens", new { tipo = "evento", titulo = "B-Roda", data = diaDoEvento, horaInicio = "20:00", horaFim = "23:00", recorrencia = new { frequencia = "semanal", intervalo = 1 } }) is { } roda)
+        {
+            _ids["evento-com-data-propria"] = roda.ToString("D");
+            await Ok(HttpMethod.Put, $"/calendario/itens/{roda}/financeiro", new { data = diaDoEvento, tipo = "B-Samba" });
+        }
+
         await Criar(HttpMethod.Post, "/perfis/modelos", new { });
         await Criar(HttpMethod.Post, "/convites", new { email = $"{marcador.ToUpperInvariant()}-{Guid.NewGuid():N}@exemplo.test", nome = "B-Convidado" });
 
@@ -787,6 +803,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
             ("pagamento-conta", "SELECT id FROM contas_pagar_pagamentos ORDER BY id LIMIT 1"),
             ("anexo", "SELECT id FROM contas_pagar_anexos ORDER BY id LIMIT 1"),
             ("calendario", "SELECT id FROM calendario_itens ORDER BY id LIMIT 1"),
+            ("custo-do-evento", "SELECT id FROM eventos_financeiro_custos ORDER BY id LIMIT 1"),
             ("convite", "SELECT id FROM convites ORDER BY id LIMIT 1"),
             ("perfil", "SELECT id FROM perfis ORDER BY id LIMIT 1"),
             // Nobody holds it and no invitation names it, so its deletion goes through (F4-0264): the other one answers 409.

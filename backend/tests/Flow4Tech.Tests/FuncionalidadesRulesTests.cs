@@ -34,6 +34,25 @@ public sealed class FuncionalidadesRulesTests
     }
 
     [Fact]
+    public void An_area_that_is_born_off_is_turned_on_by_any_rule_and_counts_who_changes()
+    {
+        const string area = CatalogoDeFuncionalidades.ResultadoDeEvento;
+        var organizacoes = new Dictionary<Guid, Guid?> { [Org] = null, [Outra] = null };
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva(area, [Regra(area, Org, null, true)], Org, Unidade));
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva(area, [Regra(area, Org, null, true)], Outra, null));
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas([], area, Org, null, true, organizacoes));
+        Assert.Equal(0, ResolucaoDeFuncionalidades.Afetadas([], area, Org, null, false, organizacoes));
+    }
+
+    [Fact]
+    public void The_money_of_an_event_belongs_to_its_own_area_and_the_rest_of_the_calendar_does_not()
+    {
+        Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("GET", "/calendario/itens/{id:guid}/financeiro"));
+        Assert.Equal(CatalogoDeFuncionalidades.ResultadoDeEvento, FuncionalidadesDasRotas.De("PUT", "/calendario/itens/{id:guid}/financeiro"));
+        Assert.Equal(CatalogoDeFuncionalidades.Calendario, FuncionalidadesDasRotas.De("GET", "/calendario/itens/{id:guid}"));
+    }
+
+    [Fact]
     public void The_unit_exception_beats_the_organization_which_beats_all()
     {
         var regras = new[]
