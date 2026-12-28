@@ -17,6 +17,9 @@ public interface IOrcamentoStore
     Task GravarAsync(Guid organizationId, Guid unitId, DateOnly mes, Guid categoriaId, long valorCentavos, Guid usuarioId, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task RemoverAsync(Guid organizationId, Guid unitId, DateOnly mes, Guid categoriaId, CancellationToken cancellationToken);
+
+    /// <summary>Announces, in the same unit of work, that the ceilings of the month changed (<see cref="DespesasMudaram"/>). <paramref name="retiradas"/>: the categories that have none any more.</summary>
+    Task AnunciarAsync(Guid organizationId, Guid unitId, DateOnly mes, IReadOnlyList<Guid> retiradas, CancellationToken cancellationToken);
 }
 
 /// <summary>The budget of a unit in a month. <c>CopiaveisDoMesAnterior</c>: how many categories a copy would fill.</summary>
@@ -67,8 +70,7 @@ public sealed class GestaoDoOrcamento(IUnitOfWork unitOfWork, IOrcamentoStore st
             {
                 var plano = await PlanoAsync(org, ct);
                 var orcados = await store.ListarAsync(org, unit, inicio, ct);
-                var gastos = (await despesas.LinhasAsync(org, [unit], inicio, RegrasDeOrcamento.UltimoDia(inicio), true, ct))
-                    .GroupBy(l => l.CategoriaId).ToDictionary(g => g.Key, g => g.Sum(l => l.ValorCentavos));
+                var gastos = await despesas.GastosDoMesAsync(org, unit, inicio, ct);
                 List<LinhaDoOrcamento> linhas =
                 [
                     .. plano.Where(c => c.Ativo || orcados.ContainsKey(c.Id) || gastos.ContainsKey(c.Id))
@@ -125,6 +127,7 @@ public sealed class GestaoDoOrcamento(IUnitOfWork unitOfWork, IOrcamentoStore st
                     }
                 }
 
+                await store.AnunciarAsync(org, unit, inicio, [.. reais.Where(m => m.ValorCentavos is null).Select(m => m.CategoriaId)], ct);
                 await AuditarAsync(
                     request,
                     FinanceiroAuditActions.DefinirOrcamento,
@@ -165,6 +168,7 @@ public sealed class GestaoDoOrcamento(IUnitOfWork unitOfWork, IOrcamentoStore st
                     await store.GravarAsync(org, unit, inicio, categoria.Id, valor, request.UserId, clock.UtcNow, ct);
                 }
 
+                await store.AnunciarAsync(org, unit, inicio, [], ct);
                 await AuditarAsync(request, FinanceiroAuditActions.CopiarOrcamento, inicio, null, Retrato(copiar.Select(c => (c.Categoria.Nome, (long?)c.Valor))), ct);
                 return new RespostaDaCopia(ResultadoDoOrcamento.Ok, copiar.Count);
             },

@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0980..0989
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pelo caminho real do outbox, com entrega repetida: um aviso por faixa, mês e categoria
-- [ ] Pular direto para mais de 100% gera só o aviso de estouro
-- [ ] Cancelar a conta ou aumentar o orçamento encerra o aviso
-- [ ] Área desligada não avisa
+- [x] Pelo caminho real do outbox, com entrega repetida: um aviso por faixa, mês e categoria
+- [x] Pular direto para mais de 100% gera só o aviso de estouro
+- [x] Cancelar a conta ou aumentar o orçamento encerra o aviso
+- [x] Área desligada não avisa
