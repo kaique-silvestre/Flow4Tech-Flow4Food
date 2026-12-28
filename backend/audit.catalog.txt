@@ -264,6 +264,11 @@ organizacao:tentar
 organizacao:trocar-plano
 pagamento:estornar
 pagamento:registrar
+pedido-compra:alterar
+pedido-compra:confirmar
+pedido-compra:criar
+pedido-compra:descartar
+pedido-compra:enviar
 perfil-organizacao:aplicar-modelo
 perfil:ativar
 perfil:atribuir

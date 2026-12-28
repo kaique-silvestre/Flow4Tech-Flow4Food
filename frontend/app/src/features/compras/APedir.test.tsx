@@ -48,7 +48,9 @@ const lista: components["schemas"]["APedirDto"] = {
       quantidade: null,
       medida: null,
       quantidadeNaBase: null,
-      aChegar: [{ compraId: "c1", numero: 12, previstoPara: "2099-01-05T12:00:00Z", quantidadeNaBase: 48 }],
+      aChegar: [
+        { compraId: "c1", numero: 12, previstoPara: "2099-01-05T12:00:00Z", quantidadeNaBase: 48, rascunho: false },
+      ],
     }),
   ],
 };
@@ -117,7 +119,7 @@ describe("A pedir", () => {
     // Without the permission to change suppliers there is nothing to press.
     expect(sem.queryByRole("button")).not.toBeInTheDocument();
     const pedido = within(screen.getByRole("region", { name: "Já pedido" }));
-    expect(pedido.getByText("Já pedido: 48 un na compra #12, chega em 05/01")).toBeInTheDocument();
+    expect(pedido.getByText("Já pedido: 48 un (#12), chega em 05/01")).toBeInTheDocument();
   });
 
   it("chooses the supplier of an item without one and reads the list again", async () => {

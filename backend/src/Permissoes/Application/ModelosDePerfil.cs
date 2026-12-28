@@ -16,7 +16,7 @@ public sealed record ModeloDePerfil(string Chave, string Nome, IReadOnlyList<str
 public static class ModelosDePerfil
 {
     // Stock keeper (F4-0197, 02d column E): the stock items, with cost. Later stock tickets add their permissions here.
-    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:marcar-indisponivel", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe"];
+    private static readonly string[] Estoquista = ["estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:transferir", "cardapio:marcar-indisponivel", "cardapio:ficha-ver", "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "pedido-compra:criar", "pedido-compra:enviar"];
 
     // Finance (F4-0232, decision of the agent, owner has not confirmed): payables, categories, suppliers' prices, sales and cash reports, the dashboard and commission payout. No salão operation.
     private static readonly string[] Financeiro =
@@ -78,7 +78,7 @@ public static class ModelosDePerfil
         "fiado:ver", "fiado:vender", "fiado:receber", "fiado:definir-limite", "voucher:ver", "voucher:emitir",
         "estoque:ver", "estoque:ver-custo", "insumo:criar", "insumo:editar", "insumo:desativar", "estoque:entrada-manual", "estoque:estornar-movimento", "estoque:registrar-perda", "estoque:consumo-interno", "estoque:consumo-interno-estornar", "estoque:alerta-configurar", "estoque:alerta-receber", "estoque:inventario-contar", "estoque:inventario-aprovar", "estoque:ajustar", "estoque:transferir", "estoque:importar",
         "cardapio:ficha-ver", "cardapio:ficha-editar", "cardapio:ficha-importar", "cardapio:custo-ver", "margem:ver", "margem:configurar-alvo", "margem:simular",
-        "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "compra:cancelar",
+        "fornecedor:ver", "fornecedor:gerenciar", "compra:criar", "compra:receber", "compra:ver-precos", "compra:importar-nfe", "pedido-compra:criar", "pedido-compra:enviar", "compra:cancelar",
         "equipe:ver", "equipe:gerenciar", "comissao:ver", "comissao:ver-proprias", "comissao:ajustar", "comissao:pagar",
         "relatorio:ver-vendas", "relatorio:ver-caixa", "relatorio:ver-perdas", "relatorio:exportar", "exportacao:executar", "relatorio:ver-resumo-do-dia", "relatorio:ver-cozinha", "dashboard:ver", "painel-ao-vivo:ver",
         "conta-pagar:ver", "conta-pagar:criar", "conta-pagar:editar", "conta-pagar:pagar", "conta-pagar:estornar", "conta-pagar:cancelar", "financeiro:categoria-gerenciar", "financeiro:ver", "financeiro:ver-dre",

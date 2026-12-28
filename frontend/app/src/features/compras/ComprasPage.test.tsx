@@ -74,6 +74,7 @@ const compra: components["schemas"]["CompraDto"] = {
       linha: 1,
       quantidadeRecebidaNaBase: 50000,
       valorRecebidoCentavos: 4000,
+      semPreco: false,
     },
   ],
   previstoPara: null,
@@ -81,6 +82,9 @@ const compra: components["schemas"]["CompraDto"] = {
   recebidoCentavos: 4000,
   motivoDoFim: null,
   recebimentos: [],
+  pedido: null,
+  versao: 1,
+  enviadoEm: null,
 };
 
 const agendada: components["schemas"]["CompraDto"] = {
@@ -198,6 +202,7 @@ describe("Compras", () => {
         itens: [{ linha: 1, quantidade: 1, valorTotalCentavos: null }],
         observacao: null,
         encerrar: false,
+        versao: 1,
       }),
     );
   });

@@ -8,7 +8,7 @@ public sealed partial class InsumosEndpointsTests
 {
     private const string APedir = "/compras/a-pedir";
 
-    private sealed record AChegarNaTela(Guid CompraId, long Numero, DateTimeOffset? PrevistoPara, decimal QuantidadeNaBase);
+    private sealed record AChegarNaTela(Guid CompraId, long Numero, DateTimeOffset? PrevistoPara, decimal QuantidadeNaBase, bool Rascunho);
 
     private sealed record ItemAPedirNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Disponivel, decimal Minimo, int? DuraDias, decimal? Quantidade, string? Medida, decimal? QuantidadeNaBase, List<AChegarNaTela> AChegar);
 

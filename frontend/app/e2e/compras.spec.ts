@@ -77,6 +77,7 @@ const COMPRAS: components["schemas"]["ListaDeComprasDto"] = {
           linha: 1,
           quantidadeRecebidaNaBase: 50000,
           valorRecebidoCentavos: 72000,
+          semPreco: false,
         },
       ],
       previstoPara: null,
@@ -84,6 +85,9 @@ const COMPRAS: components["schemas"]["ListaDeComprasDto"] = {
       recebidoCentavos: 72000,
       motivoDoFim: null,
       recebimentos: [],
+      pedido: null,
+      versao: 1,
+      enviadoEm: null,
     },
   ],
   proxima: null,
@@ -182,7 +186,15 @@ const APEDIR: components["schemas"]["APedirDto"] = {
           quantidade: 3,
           medida: "Fardo",
           quantidadeNaBase: 36,
-          aChegar: [{ compraId: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z", quantidadeNaBase: 12 }],
+          aChegar: [
+            {
+              compraId: "c2",
+              numero: 129,
+              previstoPara: "2026-12-20T13:00:00Z",
+              quantidadeNaBase: 12,
+              rascunho: false,
+            },
+          ],
         },
       ],
     },
@@ -227,7 +239,9 @@ const APEDIR: components["schemas"]["APedirDto"] = {
       quantidade: null,
       medida: null,
       quantidadeNaBase: null,
-      aChegar: [{ compraId: "c3", numero: 130, previstoPara: "2099-01-05T13:00:00Z", quantidadeNaBase: 80000 }],
+      aChegar: [
+        { compraId: "c3", numero: 130, previstoPara: "2099-01-05T13:00:00Z", quantidadeNaBase: 80000, rascunho: false },
+      ],
     },
   ],
 };
@@ -358,6 +372,7 @@ for (const tamanho of tamanhos) {
 
         await page.getByRole("tab", { name: "A pedir" }).click();
         await expect(page.getByText("4 insumos para pedir.")).toBeVisible();
+        await expect(page.getByRole("button", { name: /Criar pedido/ })).toHaveCount(0);
         await foto(page, "a-pedir");
         if (tamanho.width < 1000) {
           expect(await alvosMenoresQue44(page.getByRole("tabpanel"))).toEqual([]);
@@ -393,6 +408,165 @@ for (const tamanho of tamanhos) {
         if (tamanho.width < 1000) {
           expect(await alvosMenoresQue44(insumo)).toEqual([]);
         }
+      });
+
+      // F4-0368: from what is missing to what arrived. The API keeps one order, so each step answers what the one before left.
+      test("writes an order from what is missing, sends it, confirms and receives it, axe strict", async ({ page }) => {
+        const PEDIDO: components["schemas"]["CompraDto"] = {
+          ...AGENDADA,
+          id: "c9",
+          numero: 131,
+          situacao: "rascunho",
+          pedido: "rascunho",
+          previstoPara: "2026-12-29T15:00:00Z",
+          itens: [
+            { ...AGENDADA.itens[0]!, quantidade: 4, quantidadeNaBase: 100000, valorTotalCentavos: 144000 },
+            {
+              ...AGENDADA.itens[0]!,
+              linha: 2,
+              insumoId: "i2",
+              insumo: "Água com gás",
+              unidadeBase: "un",
+              quantidade: 3,
+              medida: "Fardo",
+              quantidadeNaBase: 36,
+              valorTotalCentavos: 0,
+              semPreco: true,
+            },
+          ],
+          totalCentavos: 144000,
+        };
+        let pedido: typeof PEDIDO | undefined;
+        const enviados: [string, unknown][] = [];
+        await page.route(
+          (url) => /^\/compras(\/pedidos|\/c9\/.*|\/a-pedir)?$/.test(url.pathname),
+          (route) => {
+            const caminho = new URL(route.request().url()).pathname;
+            if (caminho === "/compras/a-pedir") {
+              const [alvorada, ze] = APEDIR.fornecedores;
+              const aChegar = [
+                {
+                  compraId: "c9",
+                  numero: 131,
+                  previstoPara: PEDIDO.previstoPara,
+                  quantidadeNaBase: 100000,
+                  rascunho: pedido?.situacao === "rascunho",
+                },
+              ];
+              return route.fulfill({
+                json: {
+                  fornecedores: pedido ? [ze] : [alvorada, ze],
+                  semFornecedor: [],
+                  jaPedidos:
+                    pedido && pedido.situacao !== "recebida"
+                      ? [{ ...APEDIR_ITEM, quantidade: null, medida: null, quantidadeNaBase: null, aChegar }]
+                      : [],
+                },
+              });
+            }
+
+            if (route.request().method() === "GET") {
+              return route.fulfill({ json: { compras: pedido ? [pedido] : [], proxima: null } });
+            }
+
+            enviados.push([caminho, route.request().postDataJSON()]);
+            pedido = caminho.endsWith("/envio")
+              ? { ...PEDIDO, situacao: "aguardando", pedido: "enviado", enviadoEm: "2026-12-28T15:00:00Z" }
+              : caminho.endsWith("/confirmacao")
+                ? { ...PEDIDO, situacao: "aguardando", pedido: "confirmado", enviadoEm: "2026-12-28T15:00:00Z" }
+                : caminho.endsWith("/recebimentos")
+                  ? { ...PEDIDO, situacao: "recebida", pedido: "confirmado", enviadoEm: "2026-12-28T15:00:00Z" }
+                  : PEDIDO;
+            return route.fulfill({ status: caminho === "/compras/pedidos" ? 201 : 200, json: pedido });
+          },
+        );
+        await page.route(
+          (url) => url.pathname === "/estoque/insumos",
+          (route) =>
+            route.fulfill({
+              json: [
+                ...INSUMOS,
+                {
+                  ...INSUMOS[0]!,
+                  id: "i2",
+                  nome: "Água com gás",
+                  unidadeBase: "un",
+                  embalagens: [{ nome: "Fardo", quantidade: 12 }],
+                },
+              ],
+            }),
+        );
+        const alvos = async (onde: import("@playwright/test").Locator) => {
+          if (tamanho.width < 1000) {
+            expect(await alvosMenoresQue44(onde)).toEqual([]);
+          }
+        };
+
+        await permitir(page, [...TUDO, "pedido-compra:criar", "pedido-compra:enviar"]);
+        await page.goto("/gestao/compras");
+        await page.getByRole("tab", { name: "A pedir" }).click();
+        await expect(page.getByText("3 insumos para pedir.")).toBeVisible();
+        await foto(page, "pedido-1-a-pedir");
+        await alvos(page.getByRole("tabpanel"));
+
+        await page.getByRole("button", { name: /Criar pedido para Distribuidora/ }).click();
+        const novo = page.getByRole("dialog", { name: "Novo pedido" });
+        await expect(novo.getByLabel("Fornecedor")).toHaveValue("f1");
+        await expect(novo.getByLabel(/Entrega prevista/)).toHaveValue("2026-12-29");
+        await expect(novo.getByLabel("Quantidade 2")).toHaveValue("3");
+        await expect(novo.getByLabel("Medida 2")).toHaveValue("Fardo");
+        await foto(page, "pedido-2-novo");
+        await novo.getByText("Mais opções").click();
+        await foto(page, "pedido-2-mais-opcoes");
+        await alvos(novo);
+        await novo.getByRole("button", { name: "Salvar rascunho" }).click();
+
+        const folha = page.getByRole("dialog", { name: "Pedido #131" });
+        await expect(folha).toContainText("Ainda é um rascunho.");
+        await expect(folha.getByRole("button", { name: "Receber" })).toHaveCount(0);
+        await foto(page, "pedido-3-rascunho");
+        await alvos(folha);
+        await folha.getByRole("button", { name: "Fechar" }).click();
+        await expect(page.getByRole("region", { name: "Em rascunho" })).toContainText("No rascunho #131: 100 kg");
+        await foto(page, "pedido-3-a-pedir");
+        await page.getByRole("button", { name: /Abrir rascunho #131/ }).click();
+
+        await folha.getByRole("button", { name: "Marcar como enviado" }).click();
+        await expect(folha).toContainText("O fornecedor já tem o pedido.");
+        await foto(page, "pedido-4-enviado");
+        await folha.getByRole("button", { name: "Editar" }).click();
+        await expect(page.getByRole("dialog", { name: "Editar pedido #131" })).toContainText("ele volta a rascunho");
+        await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+        await folha.getByRole("button", { name: "Fornecedor confirmou" }).click();
+        await expect(folha).toContainText("O fornecedor confirmou.");
+        await alvos(folha);
+
+        await folha.getByRole("button", { name: "Receber" }).click();
+        const receber = page.getByRole("dialog", { name: "Receber pedido #131" });
+        await receber.getByLabel("Valor cobrado de Água com gás").fill("5400");
+        await foto(page, "pedido-5-receber");
+        await alvos(receber);
+        await receber.getByRole("button", { name: "Dar entrada" }).click();
+        await expect(receber).toHaveCount(0);
+        await page.getByRole("tab", { name: "Compras" }).click();
+        await expect(page.getByRole("list", { name: "Compras" })).toContainText("Recebida");
+
+        expect(enviados.map(([caminho]) => caminho)).toEqual([
+          "/compras/pedidos",
+          "/compras/c9/pedido/envio",
+          "/compras/c9/pedido/confirmacao",
+          "/compras/c9/recebimentos",
+        ]);
+        expect(enviados[0]![1]).toMatchObject({
+          fornecedorId: "f1",
+          venceEm: null,
+          itens: [
+            { insumoId: "i1", quantidade: 4, medida: "Saco", valorTotalCentavos: null },
+            { insumoId: "i2", quantidade: 3, medida: "Fardo", valorTotalCentavos: null },
+          ],
+        });
+        expect(enviados[1]![1]).toEqual({ versao: 1 });
+        expect(enviados[3]![1]).toMatchObject({ versao: 1 });
       });
     });
   }

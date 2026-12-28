@@ -16,6 +16,9 @@ public static class Compra
 
     public const string APrazo = "prazo";
 
+    /// <summary>An order to the supplier still being written: not expected, not received and not matched with a note.</summary>
+    public const string Rascunho = "rascunho";
+
     /// <summary>Scheduled, nothing came in yet.</summary>
     public const string Aguardando = "aguardando";
 
@@ -42,17 +45,31 @@ public static class Compra
     public static string ChaveDoEstorno(Guid movimentoId) => $"compra-estorno:{movimentoId:N}";
 }
 
-/// <summary>A line as typed: the quantity in <paramref name="Medida"/> and what the whole line cost.</summary>
-public sealed record LinhaPedida(Guid InsumoId, decimal Quantidade, string? Medida, long ValorTotalCentavos);
+/// <summary>The states of an order to the supplier (F4-0368, ADR-042). Null in a purchase: it is not an order.</summary>
+public static class EstadoDoPedido
+{
+    public const string Rascunho = "rascunho";
+
+    public const string Enviado = "enviado";
+
+    public const string Confirmado = "confirmado";
+}
+
+/// <summary>A line as typed: the quantity in <paramref name="Medida"/> and what the whole line cost. Null only in an order: worked out from the last price.</summary>
+public sealed record LinhaPedida(Guid InsumoId, decimal Quantidade, string? Medida, long? ValorTotalCentavos);
 
 /// <summary><paramref name="PrevistoPara"/> only for a scheduled purchase (required); <paramref name="VenceEm"/> required on credit, optional when scheduled.</summary>
-public sealed record PedidoDeCompra(Guid FornecedorId, IReadOnlyList<LinhaPedida>? Itens, Guid Chave, string Tipo = Compra.AVista, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null);
+public sealed record PedidoDeCompra(Guid FornecedorId, IReadOnlyList<LinhaPedida>? Itens, Guid Chave, string Tipo = Compra.AVista, DateTimeOffset? PrevistoPara = null, DateOnly? VenceEm = null)
+{
+    /// <summary>An order to the supplier, born as a draft (always scheduled; the date may come later).</summary>
+    public bool Rascunho { get; init; }
+}
 
 /// <summary>What came of one line, in the measure the line was bought in. <paramref name="ValorTotalCentavos"/> null: the ordered price of that quantity.</summary>
 public sealed record LinhaRecebida(int Linha, decimal Quantidade, long? ValorTotalCentavos = null);
 
-/// <summary><paramref name="Encerrar"/>: nothing else will come.</summary>
-public sealed record PedidoDeRecebimento(Guid Chave, IReadOnlyList<LinhaRecebida>? Itens, string? Observacao = null, bool Encerrar = false);
+/// <summary><paramref name="Encerrar"/>: nothing else will come. <paramref name="Versao"/>: the contents the lines were read from; null: not checked.</summary>
+public sealed record PedidoDeRecebimento(Guid Chave, IReadOnlyList<LinhaRecebida>? Itens, string? Observacao = null, bool Encerrar = false, int? Versao = null);
 
 /// <summary>A stored line. <paramref name="MovimentoId"/> is null for an item without stock control.</summary>
 public sealed record LinhaDaCompra(int Linha, Guid InsumoId, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long ValorTotalCentavos, Guid? MovimentoId)
@@ -91,6 +108,22 @@ public sealed record CompraRegistrada(
 
     public FimDaCompra? Fim { get; init; }
 
+    /// <summary>One of <see cref="EstadoDoPedido"/>; null: not an order to the supplier.</summary>
+    public string? Pedido { get; init; }
+
+    /// <summary>Of the contents (lines and dates).</summary>
+    public int Versao { get; init; } = 1;
+
+    /// <summary>Last time it was marked as sent; in a draft, the supplier still holds that version.</summary>
+    public DateTimeOffset? EnviadoEm { get; init; }
+
+    /// <summary>The order went out without a price for this line, so whoever receives it says what was charged.</summary>
+    public bool SemPreco(LinhaDaCompra linha)
+    {
+        ArgumentNullException.ThrowIfNull(linha);
+        return Pedido is not null && linha.ValorTotalCentavos == 0;
+    }
+
     /// <summary>The later receipts, oldest first. A purchase received as registered has none.</summary>
     public IReadOnlyList<Recebimento> Recebimentos { get; init; } = [];
 
@@ -128,6 +161,12 @@ public interface ICompraStore
     /// <summary>One purchase, locked until the unit of work ends: receipt, cancel and reversal wait for each other.</summary>
     Task<CompraRegistrada?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Writes the state of an order, its version, dates and lines (replaced only while it is a draft).</summary>
+    Task AtualizarPedidoAsync(Guid organizationId, CompraRegistrada compra, bool trocaItens, CancellationToken cancellationToken);
+
+    /// <summary>The last price above zero paid for each item at one unit, the one of <paramref name="fornecedorId"/> first; reversed purchases left out. An item never paid is not there.</summary>
+    Task<IReadOnlyDictionary<Guid, PrecoDeReferencia>> UltimosPrecosAsync(Guid organizationId, Guid unitId, Guid fornecedorId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
+
     /// <summary>The purchase a receipt key was used on.</summary>
     Task<Guid?> CompraDoRecebimentoAsync(Guid organizationId, Guid chave, CancellationToken cancellationToken);
 
@@ -137,12 +176,15 @@ public interface ICompraStore
     /// <summary>The lines that came in (reversed purchases left out) of one unit, newest first, by item and/or supplier.</summary>
     Task<IReadOnlyList<PrecoPago>> PrecosAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, int limite, CancellationToken cancellationToken);
 
-    /// <summary>What is still to arrive of these items in the open purchases (aguardando or parcial) of one unit, one per item and purchase, the first expected first.</summary>
+    /// <summary>What is still to arrive of these items in the open purchases (aguardando or parcial) and the draft orders of one unit, one per item and purchase, the first expected first.</summary>
     Task<IReadOnlyList<ItemAChegar>> AChegarAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
 
     /// <summary>The measure each item was last bought in at one unit (null: the base unit), cancelled and reversed purchases left out. An item never bought is not there.</summary>
     Task<IReadOnlyDictionary<Guid, string?>> UltimasMedidasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken);
 }
+
+/// <summary>What was paid for a quantity in the base unit: the price of an order line nobody priced.</summary>
+public sealed record PrecoDeReferencia(long ValorCentavos, decimal QuantidadeNaBase);
 
 /// <summary>A scheduled delivery as other modules read it (no prices): the purchase, who delivers and when it is expected.</summary>
 public sealed record EntregaAgendada(Guid CompraId, long Numero, string Fornecedor, DateTimeOffset PrevistoPara, string Situacao);
@@ -198,6 +240,12 @@ public enum ResultadoDaCompra
 
     /// <summary>Goods came in: it is reversed, not cancelled.</summary>
     JaRecebida,
+
+    /// <summary>Somebody changed the order meanwhile.</summary>
+    VersaoDesatualizada,
+
+    /// <summary>The order has no price for a line that arrived, and nobody said what was charged.</summary>
+    ValorNaoInformado,
 }
 
 /// <summary>A purchase with the names the screen needs. Without <paramref name="VePrecos"/> no value may leave the server.</summary>
@@ -272,14 +320,14 @@ public sealed partial class GestaoDeCompras(
         ArgumentNullException.ThrowIfNull(pedido);
         if (pedido.Chave == Guid.Empty
             || pedido.Itens is not { Count: > 0 and <= Compra.MaximoDeItens }
-            || pedido.Itens.Any(i => i is null || i.ValorTotalCentavos is < 0 or > LivroDeEstoque.MaximoDeCentavos)
+            || pedido.Itens.Any(i => i is null || i.ValorTotalCentavos is < 0 or > LivroDeEstoque.MaximoDeCentavos || (i.ValorTotalCentavos is null && !pedido.Rascunho))
             || !DatasValidas(pedido))
         {
             return new RespostaDaCompra(ResultadoDaCompra.Invalido);
         }
 
         // The database keeps microseconds: drop what would make a repeat look different.
-        pedido = pedido with { PrevistoPara = pedido.PrevistoPara is { } p ? DateTimeOffset.FromUnixTimeSeconds(p.ToUnixTimeSeconds()) : null };
+        pedido = pedido with { PrevistoPara = EmSegundos(pedido.PrevistoPara) };
         try
         {
             return await unitOfWork.ExecuteAsync(request, ct => GravarAsync(request, pedido, ct), cancellationToken);
@@ -319,27 +367,13 @@ public sealed partial class GestaoDeCompras(
 
         var catalogo = await insumos.TodosAsync(request, ct);
         var id = EntityId.New().Value;
-        var itens = new List<LinhaDaCompra>(pedido.Itens!.Count);
-        var entradas = new List<int>();
-        foreach (var linha in pedido.Itens)
+        var (recusa, itens) = await LinhasAsync(request, fornecedor.Id, pedido.Itens!, catalogo, [], ct);
+        if (recusa != ResultadoDaCompra.Ok)
         {
-            if (!catalogo.TryGetValue(linha.InsumoId, out var insumo) || insumo.NaBase(linha.Quantidade, linha.Medida) is not { } naBase)
-            {
-                return new RespostaDaCompra(ResultadoDaCompra.Invalido);
-            }
-
-            if (!insumo.Ativo)
-            {
-                return new RespostaDaCompra(ResultadoDaCompra.InsumoInativo);
-            }
-
-            var posicao = itens.Count + 1;
-            itens.Add(new LinhaDaCompra(posicao, linha.InsumoId, linha.Quantidade, Medida(linha.Medida), naBase, linha.ValorTotalCentavos, null));
-            if (recebe && insumo.ControlaEstoque)
-            {
-                entradas.Add(posicao - 1);
-            }
+            return new RespostaDaCompra(recusa);
         }
+
+        var entradas = Enumerable.Range(0, itens.Count).Where(i => recebe && catalogo[itens[i].InsumoId].ControlaEstoque).ToList();
 
         // The number is taken last, after every refusal, so none is lost; it also makes purchases of one organization wait for each other, so the key is looked at again.
         var numero = await store.ProximoNumeroAsync(org, ct);
@@ -368,14 +402,15 @@ public sealed partial class GestaoDeCompras(
             itens = [.. itens.Select(i => i with { QuantidadeRecebida = i.QuantidadeNaBase, ValorRecebidoCentavos = i.ValorTotalCentavos })];
         }
 
-        var compra = new CompraRegistrada(id, numero, request.Organization.UnitId, fornecedor.Id, pedido.Tipo, recebe ? Compra.Recebida : Compra.Aguardando, pedido.Chave, request.UserId, agora, itens)
+        var compra = new CompraRegistrada(id, numero, request.Organization.UnitId, fornecedor.Id, pedido.Tipo, recebe ? Compra.Recebida : pedido.Rascunho ? Compra.Rascunho : Compra.Aguardando, pedido.Chave, request.UserId, agora, itens)
         {
+            Pedido = pedido.Rascunho ? EstadoDoPedido.Rascunho : null,
             PrevistoPara = pedido.PrevistoPara,
             VenceEm = pedido.VenceEm,
             RecebidaEm = recebe ? agora : null,
         };
         await store.InserirAsync(org, compra, ct);
-        await audit.RecordAsync(request, new AuditEntry { Action = ComprasAuditActions.Registrar, ObjectType = "compra", ObjectId = id.ToString("D"), After = Retrato(compra) }, ct);
+        await audit.RecordAsync(request, new AuditEntry { Action = pedido.Rascunho ? ComprasAuditActions.PedidoCriar : ComprasAuditActions.Registrar, ObjectType = "compra", ObjectId = id.ToString("D"), After = Retrato(compra) }, ct);
         if (recebe)
         {
             await eventos.PublicarAsync(request.Organization, new CompraRecebida(EntityId.New().Value, id, compra.UnidadeId, fornecedor.Id, compra.Tipo, compra.TotalCentavos, compra.VenceEm, numero), ct);
@@ -389,19 +424,24 @@ public sealed partial class GestaoDeCompras(
         gravada.UnidadeId == request.Organization.UnitId
         && gravada.FornecedorId == pedido.FornecedorId
         && gravada.Tipo == pedido.Tipo
+        && (gravada.Pedido is not null) == pedido.Rascunho
         && gravada.PrevistoPara == pedido.PrevistoPara
         && gravada.VenceEm == pedido.VenceEm
-        && gravada.Itens.Select(i => new LinhaPedida(i.InsumoId, i.Quantidade, i.Medida, i.ValorTotalCentavos))
-            .SequenceEqual(pedido.Itens!.Select(i => i with { Medida = Medida(i.Medida) }));
+        && gravada.Itens.Count == pedido.Itens!.Count
+        && gravada.Itens.Zip(pedido.Itens, (g, p) => p with { Medida = Medida(p.Medida), ValorTotalCentavos = p.ValorTotalCentavos ?? g.ValorTotalCentavos } == new LinhaPedida(g.InsumoId, g.Quantidade, g.Medida, g.ValorTotalCentavos)).All(igual => igual);
+
+    private static bool AnoValido(DateTimeOffset? previstoPara, DateOnly? venceEm) =>
+        venceEm is not { Year: < 2000 or > 2100 } && previstoPara is not { Year: < 2000 or > 2100 };
+
+    private static DateTimeOffset? EmSegundos(DateTimeOffset? instante) => instante is { } i ? DateTimeOffset.FromUnixTimeSeconds(i.ToUnixTimeSeconds()) : null;
 
     private static bool DatasValidas(PedidoDeCompra pedido) =>
-        pedido.VenceEm is not { Year: < 2000 or > 2100 }
-        && pedido.PrevistoPara is not { Year: < 2000 or > 2100 }
+        AnoValido(pedido.PrevistoPara, pedido.VenceEm)
         && pedido.Tipo switch
         {
             Compra.AVista => pedido.PrevistoPara is null && pedido.VenceEm is null,
             Compra.APrazo => pedido.PrevistoPara is null && pedido.VenceEm is not null,
-            Compra.Agendada => pedido.PrevistoPara is not null,
+            Compra.Agendada => pedido.PrevistoPara is not null || pedido.Rascunho,
             _ => false,
         };
 

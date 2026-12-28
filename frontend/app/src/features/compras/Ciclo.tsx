@@ -1,11 +1,23 @@
 import { BottomSheet, Button, LogItem, LogList, MoneyField, Switch, TextField } from "@flow4tech/design-system";
 import { useRef, useState } from "react";
 import { uuidv7 } from "../comandas/uuid";
-import { lerQuantidade, quantidade } from "../estoque/logica";
+import { type Insumo, lerQuantidade, quantidade } from "../estoque/logica";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { type Compra, data, dia, reais, SITUACOES, TIPOS } from "./formatos";
-import { Janela } from "./Janela";
+import {
+  type Compra,
+  data,
+  dia,
+  type Fornecedor,
+  nome,
+  previstoDe,
+  reais,
+  situacaoDe,
+  sugestao,
+  TIPOS,
+} from "./formatos";
+import { Janela, useEnvio } from "./Janela";
+import { Pedido } from "./Pedido";
 
 /** What is still to come of a line, in the measure it was bought in. */
 function falta(item: Compra["itens"][number]) {
@@ -52,23 +64,36 @@ function Receber({ compra, onFechar }: { compra: Compra; onFechar: () => void })
         itens: itens as { linha: number; quantidade: number; valorTotalCentavos: number | null }[],
         observacao: observacao.trim() || null,
         encerrar,
+        versao: Number(compra.versao),
       },
     });
   }
 
   return (
-    <Janela titulo={`Receber compra #${compra.numero}`} acao="Dar entrada" onFechar={onFechar} enviar={enviar}>
+    <Janela titulo={`Receber ${nome(compra).toLowerCase()}`} acao="Dar entrada" onFechar={onFechar} enviar={enviar}>
       {compra.itens.map((i, n) => (
         <div key={Number(i.linha)} className="est-embalagem">
           <TextField
             label={`Chegou de ${i.insumo} (${i.medida ?? i.unidadeBase})`}
+            hint={
+              compra.pedido
+                ? `Pedido: ${Number(i.quantidade).toLocaleString("pt-BR")} ${i.medida ?? i.unidadeBase}`
+                : undefined
+            }
             inputMode="decimal"
             value={linhas[n]!.quantia}
             onChange={(e) => mudar(n, { quantia: e.target.value })}
           />
-          {permissoes.pode("compra:ver-precos") ? (
+          {i.semPreco || permissoes.pode("compra:ver-precos") ? (
             <MoneyField
-              label={`Valor cobrado de ${i.insumo} (opcional)`}
+              label={`Valor cobrado de ${i.insumo}${i.semPreco ? "" : " (opcional)"}`}
+              hint={
+                !compra.pedido
+                  ? undefined
+                  : i.semPreco
+                    ? "Sem preço no pedido"
+                    : `Combinado: ${reais(i.valorTotalCentavos)}`
+              }
               digits={linhas[n]!.valor}
               onDigitsChange={(valor) => mudar(n, { valor })}
             />
@@ -113,7 +138,7 @@ function Motivo({ compra, estorna, onFechar }: { compra: Compra; estorna: boolea
 
   return (
     <Janela
-      titulo={`${estorna ? "Estornar" : "Cancelar"} compra #${compra.numero}`}
+      titulo={`${estorna ? "Estornar" : "Cancelar"} ${nome(compra).toLowerCase()}`}
       acao={estorna ? "Confirmar estorno" : "Confirmar cancelamento"}
       onFechar={onFechar}
       enviar={enviar}
@@ -124,11 +149,69 @@ function Motivo({ compra, estorna, onFechar }: { compra: Compra; estorna: boolea
   );
 }
 
-export function Detalhe({ compra, onFechar }: { compra: Compra; onFechar: () => void }) {
+/** What to do with the order now, in one sentence. */
+function proximoPasso(compra: Compra) {
+  if (compra.situacao === "rascunho") {
+    return compra.enviadoEm
+      ? "O pedido mudou depois de enviado: o fornecedor ainda tem a versão antiga. Envie de novo e marque aqui."
+      : "Ainda é um rascunho. Passe o pedido ao fornecedor e marque como enviado.";
+  }
+
+  return compra.situacao !== "aguardando"
+    ? null
+    : compra.pedido === "confirmado"
+      ? "O fornecedor confirmou. Quando chegar, toque em Receber."
+      : "O fornecedor já tem o pedido. Quando chegar, toque em Receber.";
+}
+
+export function Detalhe({
+  compra,
+  fornecedores,
+  insumos,
+  onMudou,
+  onFechar,
+}: {
+  compra: Compra;
+  fornecedores: readonly Fornecedor[];
+  insumos: readonly Insumo[];
+  /** The order changed and stays open. */
+  onMudou: (compra: Compra) => void;
+  onFechar: () => void;
+}) {
   const permissoes = usePermissoes();
-  const [acao, setAcao] = useState<"receber" | "cancelar" | "estornar">();
+  const [acao, setAcao] = useState<"receber" | "cancelar" | "estornar" | "editar" | "descartar">();
+  const { falha, enviando, mandar } = useEnvio(onMudou);
+  const versao = { params: { path: { id: compra.id } }, body: { versao: Number(compra.versao) } };
   if (acao === "receber") {
     return <Receber compra={compra} onFechar={onFechar} />;
+  }
+
+  if (acao === "editar") {
+    return (
+      <Pedido
+        compra={compra}
+        fornecedores={fornecedores}
+        insumos={insumos}
+        onFechar={() => setAcao(undefined)}
+        onFeito={(mudada) => {
+          setAcao(undefined);
+          onMudou(mudada);
+        }}
+      />
+    );
+  }
+
+  if (acao === "descartar") {
+    return (
+      <Janela
+        titulo={`Descartar ${nome(compra).toLowerCase()}`}
+        acao="Descartar rascunho"
+        onFechar={onFechar}
+        enviar={() => api.POST("/compras/{id}/pedido/descarte", versao)}
+      >
+        <p>O fornecedor não recebeu este pedido. Os itens voltam para a lista do que pedir.</p>
+      </Janela>
+    );
   }
 
   if (acao) {
@@ -138,10 +221,15 @@ export function Detalhe({ compra, onFechar }: { compra: Compra; onFechar: () => 
   const aberta = compra.situacao === "aguardando" || compra.situacao === "parcial";
   const entrou = compra.situacao === "parcial" || compra.situacao === "recebida";
   const cancela = permissoes.pode("compra:cancelar");
+  const rascunho = compra.situacao === "rascunho";
+  const muda = !!compra.pedido && (rascunho || compra.situacao === "aguardando");
+  const escreve = muda && permissoes.pode("pedido-compra:criar");
+  const envia = muda && permissoes.pode("pedido-compra:enviar");
+  const passo = compra.pedido ? proximoPasso(compra) : null;
   const quando = [
-    `${compra.fornecedor} · ${TIPOS[compra.tipo]}, ${SITUACOES[compra.situacao]?.toLowerCase()}`,
-    `registrada em ${data.format(new Date(compra.quando))} por ${compra.quem}`,
-    compra.previstoPara ? `entrega prevista ${data.format(new Date(compra.previstoPara))}` : null,
+    `${compra.fornecedor} · ${compra.pedido ? "" : `${TIPOS[compra.tipo]}, `}${situacaoDe(compra)?.toLowerCase()}`,
+    `registrad${compra.pedido ? "o" : "a"} em ${data.format(new Date(compra.quando))} por ${compra.quem}`,
+    compra.previstoPara ? `entrega prevista ${previstoDe(compra)}` : null,
     compra.venceEm ? `vence em ${dia(compra.venceEm)}` : null,
   ];
 
@@ -149,16 +237,18 @@ export function Detalhe({ compra, onFechar }: { compra: Compra; onFechar: () => 
     <BottomSheet
       open
       onOpenChange={(abre) => !abre && onFechar()}
-      title={`Compra #${compra.numero}`}
+      title={nome(compra)}
       description={quando.filter(Boolean).join(" · ")}
+      error={falha}
+      loading={enviando}
       footer={
         <>
           <Button variant="secondary" onClick={onFechar}>
             Fechar
           </Button>
-          {cancela && compra.situacao === "aguardando" ? (
+          {cancela && (compra.situacao === "aguardando" || (rascunho && compra.enviadoEm)) ? (
             <Button variant="danger" onClick={() => setAcao("cancelar")}>
-              Cancelar compra
+              {compra.pedido ? "Cancelar pedido" : "Cancelar compra"}
             </Button>
           ) : null}
           {cancela && entrou ? (
@@ -169,29 +259,64 @@ export function Detalhe({ compra, onFechar }: { compra: Compra; onFechar: () => 
           {aberta && permissoes.pode("compra:receber") ? (
             <Button onClick={() => setAcao("receber")}>Receber</Button>
           ) : null}
+          {envia && rascunho ? (
+            <Button loading={enviando} onClick={() => void mandar(api.POST("/compras/{id}/pedido/envio", versao))}>
+              Marcar como enviado
+            </Button>
+          ) : null}
         </>
       }
     >
+      {passo ? <p>{passo}</p> : null}
+      {escreve || (envia && compra.pedido === "enviado") ? (
+        <div className="cmp-acoes">
+          {envia && compra.pedido === "enviado" ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={enviando}
+              onClick={() => void mandar(api.POST("/compras/{id}/pedido/confirmacao", versao))}
+            >
+              Fornecedor confirmou
+            </Button>
+          ) : null}
+          {escreve ? (
+            <Button variant="secondary" size="sm" onClick={() => setAcao("editar")}>
+              Editar
+            </Button>
+          ) : null}
+          {escreve && rascunho && !compra.enviadoEm ? (
+            <Button variant="ghost" size="sm" onClick={() => setAcao("descartar")}>
+              Descartar
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       <LogList label="Itens da compra">
         {compra.itens.map((i) => (
           <LogItem
             key={Number(i.linha)}
             title={i.insumo}
             detail={[
-              quantidade(Number(i.quantidadeNaBase), i.unidadeBase),
-              Number(i.quantidadeRecebidaNaBase) === Number(i.quantidadeNaBase)
+              sugestao(i),
+              muda || Number(i.quantidadeRecebidaNaBase) === Number(i.quantidadeNaBase)
                 ? null
                 : `recebido ${quantidade(Number(i.quantidadeRecebidaNaBase), i.unidadeBase)}`,
               i.entrouNoEstoque || Number(i.quantidadeRecebidaNaBase) === 0 ? null : "sem controle de estoque",
             ]
               .filter(Boolean)
               .join(" · ")}
-            end={<span className="f4-num">{reais(i.valorTotalCentavos)}</span>}
+            end={<span className="f4-num">{i.semPreco ? "sem preço" : reais(i.valorTotalCentavos)}</span>}
           />
         ))}
       </LogList>
-      {compra.totalCentavos === null ? null : <p className="f4-num">Total {reais(compra.totalCentavos)}</p>}
-      {compra.recebidoCentavos === null || compra.recebidoCentavos === compra.totalCentavos ? null : (
+      {compra.totalCentavos === null ? null : (
+        <p className="f4-num">
+          Total {reais(compra.totalCentavos)}
+          {muda && compra.itens.some((i) => i.semPreco) ? ", fora os itens sem preço" : ""}
+        </p>
+      )}
+      {muda || compra.recebidoCentavos === null || compra.recebidoCentavos === compra.totalCentavos ? null : (
         <p className="f4-num">Recebido {reais(compra.recebidoCentavos)}</p>
       )}
       {compra.recebimentos.length > 0 ? (

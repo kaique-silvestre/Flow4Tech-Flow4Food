@@ -91,6 +91,12 @@
   margin-top: var(--f4-space-2);
 }
 
+.cmp-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--f4-space-2);
+}
+
 .est-dias {
   display: flex;
   flex-wrap: wrap;
