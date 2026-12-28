@@ -12,9 +12,11 @@
 
 **Migrações reservadas:** 0820..0829
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cada caminho que muda preço grava uma linha com a origem; salvar sem mudar o preço não grava
-- [ ] Tabela só de acréscimo, com RLS, na mesma unidade de trabalho da mudança
-- [ ] Permitido, negado e outra organização na leitura
-- [ ] ADR-040 aberto com a parte do histórico
+- [x] Cada caminho que muda preço grava uma linha com a origem; salvar sem mudar o preço não grava
+- [x] Tabela só de acréscimo, com RLS, na mesma unidade de trabalho da mudança
+- [x] Permitido, negado e outra organização na leitura
+- [x] ADR-040 aberto com a parte do histórico
+
+**Nota:** a importação do cardápio não tem "desfazer" no sistema, então esse caminho não existe para gravar (ADR-040).

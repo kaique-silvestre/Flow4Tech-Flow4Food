@@ -22,6 +22,7 @@ public sealed class GestaoDaImportacao(
     IAuditLog audit,
     IEventosDoCardapio eventos,
     IDecisaoDePreco precos,
+    IHistoricoDePrecosStore historico,
     IClock clock)
 {
     public Task<ResultadoDaValidacao> ValidarAsync(IRequestContext request, FormatoDePlanilha formato, byte[] conteudo, CancellationToken cancellationToken = default)
@@ -190,6 +191,8 @@ public sealed class GestaoDaImportacao(
             {
                 throw new PrecoNegadoException();
             }
+
+            await historico.RegistrarAsync(org, antes.Id, RegrasDoHistoricoDePrecos.DoProduto(antes, p.Produto), OrigensDoPreco.Planilha, request.UserId, agora, ct);
         }
     }
 

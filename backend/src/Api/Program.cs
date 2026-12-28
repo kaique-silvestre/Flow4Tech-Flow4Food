@@ -163,6 +163,7 @@ builder.Services.AddSingleton<IMudancasDoTempoAlvo, DiaOperacionalDaUnidade>();
 builder.Services.AddSingleton<ConsultasDosRelatorios>();
 builder.Services.AddSingleton<ICategoriasDoRelatorio>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
 builder.Services.AddSingleton<INomesDeContas>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
+builder.Services.AddSingleton<INomesDeQuemMudouPreco>(provider => provider.GetRequiredService<ConsultasDosRelatorios>());
 builder.Services.AddSingleton<IPerfisDoDashboard, PerfisDoDashboardDaConta>();
 builder.Services.AddSingleton<IHoraLocalDoRelatorio, HoraLocalDoRelatorioDaAgenda>();
 builder.Services.AddNotificacoes();

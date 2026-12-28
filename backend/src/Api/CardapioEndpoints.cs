@@ -36,6 +36,9 @@ internal sealed record AlterarProdutoRequest(string? Codigo, string? Nome, long 
 
 internal sealed record DefinirPrecoDaUnidadeRequest(long PrecoCentavos);
 
+/// <summary>One change of price. <c>Tipo</c>: <c>normal</c>, <c>promocao</c> or <c>unidade</c> (the session's unit); <c>Origem</c>: <c>cadastro</c>, <c>planilha</c> or <c>simulador</c>. A null price means there was none; <c>Inicio</c>/<c>Fim</c> are the window of the promotion after the change.</summary>
+internal sealed record PrecoMudadoDto(Guid Id, DateTimeOffset Em, string? Quem, string Tipo, long? DeCentavos, long? ParaCentavos, DateTimeOffset? Inicio, DateTimeOffset? Fim, string Origem);
+
 internal sealed record MarcarAcabouRequest(bool Acabou);
 
 internal sealed record CardapioErro(string Codigo);
@@ -221,6 +224,17 @@ internal static class CardapioEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<CardapioErro>(StatusCodes.Status404NotFound);
 
+        // Newest first, at most HistoricoDePrecos.Limite; the unit prices are those of the session's active unit.
+        app.MapGet("/cardapio/produtos/{id:guid}/historico-de-precos", async (Guid id, RequestContextAccessor request, HistoricoDePrecos historico, CancellationToken cancellationToken) =>
+                await historico.ListarAsync(request, id, cancellationToken) is { } mudancas ? Results.Ok(mudancas.Select(Dto).ToList()) : Erro(ResultadoDoCardapio.NaoEncontrado))
+            .WithName("listHistoricoDePrecos")
+            .RequireSession()
+            .RequirePermission(CardapioPermissions.Gerenciar)
+            .Produces<List<PrecoMudadoDto>>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CardapioErro>(StatusCodes.Status404NotFound);
+
         // "Acabou" / "Voltou" in the session's active unit; the other units keep selling it.
         app.MapPut("/cardapio/produtos/{id:guid}/acabou", async (Guid id, MarcarAcabouRequest body, RequestContextAccessor request, GestaoDoCardapio cardapio, IClock clock, CancellationToken cancellationToken) =>
             {
@@ -322,6 +336,8 @@ internal static class CardapioEndpoints
 
         app.MapImportacaoDoCardapio();
     }
+
+    private static PrecoMudadoDto Dto(PrecoMudadoPor m) => new(m.Preco.Id, m.Preco.Em, m.Quem, m.Preco.Mudanca.Tipo, m.Preco.Mudanca.DeCentavos, m.Preco.Mudanca.ParaCentavos, m.Preco.Mudanca.Inicio, m.Preco.Mudanca.Fim, m.Preco.Origem);
 
     private static OpcaoDto Dto(Opcao o) => new(o.Id, o.Nome, o.PrecoCentavos, o.Ativa);
 

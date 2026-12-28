@@ -40,9 +40,10 @@ public sealed record AlteracaoDeProduto(string? Codigo, string? Nome, long Preco
 /// <summary>
 /// Reading and changing the menu. Who may call is the route's job (<c>produto:ver</c>, <c>produto:gerenciar</c>, decided by the one engine). Each change is ONE unit of work:
 /// state change, audit record and outbox event commit or roll back together. A price change never touches a comanda already launched: items freeze name and price when launched.
+/// Every price that moves leaves a line in the price history, in the same unit (<see cref="RegrasDoHistoricoDePrecos"/>).
 /// Changing the price of an EXISTING product (base, promotion, unit override) also needs <c>cardapio:preco-alterar</c>, asked of the engine with the percent the price moves.
 /// </summary>
-public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore store, IAuditLog audit, IEventosDoCardapio eventos, IDecisaoDePreco precos, IClock clock)
+public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore store, IAuditLog audit, IEventosDoCardapio eventos, IDecisaoDePreco precos, IHistoricoDePrecosStore historico, IClock clock)
 {
     public const int LimiteDeFrequentes = 12;
 
@@ -295,6 +296,8 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                         {
                             throw new PrecoNegadoException();
                         }
+
+                        await historico.RegistrarAsync(org, id, RegrasDoHistoricoDePrecos.DoProduto(antes, novo), OrigensDoPreco.Cadastro, request.UserId, agora, ct);
                     }
 
                     await audit.RecordAsync(request, new AuditEntry { Action = CardapioAuditActions.ProdutoAlterar, ObjectType = "produto", ObjectId = id.ToString("D"), Before = Snapshot(antes), After = Snapshot(novo) }, ct);
@@ -363,6 +366,7 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                     return new ResultadoProduto(ResultadoDoCardapio.Invalido);
                 }
 
+                await store.TravarProdutoAsync(org, produtoId, ct);
                 if (await store.AcharProdutoAsync(org, unidade, produtoId, ct) is not { } antes || (precoCentavos is null && antes.PrecoDaUnidadeCentavos is null))
                 {
                     return new ResultadoProduto(ResultadoDoCardapio.NaoEncontrado);
@@ -378,6 +382,7 @@ public sealed class GestaoDoCardapio(IUnitOfWork unitOfWork, ICardapioStore stor
                     return new ResultadoProduto(ResultadoDoCardapio.Negado);
                 }
 
+                await historico.RegistrarAsync(org, produtoId, RegrasDoHistoricoDePrecos.DaUnidade(unidade, antes.PrecoDaUnidadeCentavos, precoCentavos), OrigensDoPreco.Cadastro, request.UserId, agora, ct);
                 if (precoCentavos is { } novoPreco)
                 {
                     await store.DefinirPrecoDaUnidadeAsync(org, unidade, produtoId, novoPreco, clock.UtcNow, ct);

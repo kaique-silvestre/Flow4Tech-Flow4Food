@@ -134,6 +134,9 @@ public interface ICardapioStore
 
     Task<Produto?> AcharProdutoAsync(Guid organizationId, Guid unitId, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Makes the writers of one product's price wait for each other until the unit of work ends. Call it before reading the price to change.</summary>
+    Task TravarProdutoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
     Task<bool> CodigoEmUsoAsync(Guid organizationId, string codigo, Guid? exceto, CancellationToken cancellationToken);
 
     Task InserirProdutoAsync(Guid organizationId, Produto produto, DateTimeOffset now, CancellationToken cancellationToken);

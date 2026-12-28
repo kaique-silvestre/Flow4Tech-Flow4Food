@@ -6778,6 +6778,57 @@
         "x-permission": "produto:gerenciar"
       }
     },
+    "/cardapio/produtos/{id}/historico-de-precos": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listHistoricoDePrecos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrecoMudadoDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardapioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "produto:gerenciar"
+      }
+    },
     "/cardapio/produtos/{id}/acabou": {
       "put": {
         "tags": [
@@ -44296,6 +44347,74 @@
           },
           "padrao": {
             "type": "boolean"
+          }
+        }
+      },
+      "PrecoMudadoDto": {
+        "required": [
+          "id",
+          "em",
+          "quem",
+          "tipo",
+          "deCentavos",
+          "paraCentavos",
+          "inicio",
+          "fim",
+          "origem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "deCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "paraCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "inicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "origem": {
+            "type": "string"
           }
         }
       },

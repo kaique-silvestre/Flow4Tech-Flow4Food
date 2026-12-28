@@ -548,6 +548,72 @@ describe("menu management screen from 500px: indicators, table and product windo
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  const mudou = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    em: "2026-12-27T17:30:00Z",
+    quem: "Bia",
+    tipo: "normal",
+    deCentavos: 1000,
+    paraCentavos: 1200,
+    inicio: null,
+    fim: null,
+    origem: "cadastro",
+    ...extra,
+  });
+  const abrirHistorico = async () => {
+    await renderEm("/salao/cardapio");
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Água" }));
+    const janela = await screen.findByRole("dialog", { name: "Água" });
+    const secao = within(within(janela).getByRole("region", { name: "Histórico de preços" }));
+    await userEvent.click(secao.getByRole("button", { name: "Ver histórico" }));
+    return { janela, secao };
+  };
+
+  it("shows who changed the price, when and how much, only when asked for", async () => {
+    const periodo = { inicio: "2027-01-01T21:00:00Z", fim: "2027-01-02T01:00:00Z" };
+    const chamadas = stubRede(
+      base({
+        "GET /cardapio/produtos/:id/historico-de-precos": json([
+          mudou("e", { tipo: "unidade", deCentavos: 1300, paraCentavos: null }),
+          mudou("d", { tipo: "unidade", deCentavos: null, paraCentavos: 1300, quem: null }),
+          mudou("c", { tipo: "promocao", deCentavos: 800, paraCentavos: 800, ...periodo }),
+          mudou("b", { origem: "planilha" }),
+        ]),
+      }),
+    );
+    const leituras = () => chamadas.filter((c) => c.path.endsWith("/historico-de-precos")).length;
+    await renderEm("/salao/cardapio").then((r) => r.unmount());
+    expect(leituras()).toBe(0);
+
+    const { janela, secao } = await abrirHistorico();
+    const lista = await secao.findByRole("list", { name: "Mudanças de preço" });
+    expect(leituras()).toBe(1);
+    const textos = within(lista)
+      .getAllByRole("listitem")
+      .map((l) => l.textContent?.replace(/\s/g, " "));
+    expect(textos[0]).toContain("Preço desta unidade: saiu, era R$ 13,00");
+    expect(textos[1]).toContain("Preço desta unidade: passou a R$ 13,00");
+    expect(textos[1]).not.toContain("null");
+    expect(textos[2]).toContain("Promoção: R$ 8,00, novo período");
+    expect(textos[2]).toContain("vale de ");
+    expect(textos[3]).toMatch(/Preço normal: de R\$ 10,00 para R\$ 12,00.*Bia · por planilha/);
+
+    await userEvent.click(secao.getByRole("button", { name: "Esconder" }));
+    expect(secao.queryByRole("list")).toBeNull();
+  });
+
+  it("says when the price never changed", async () => {
+    stubRede(base({ "GET /cardapio/produtos/:id/historico-de-precos": json([]) }));
+    const vazio = await abrirHistorico();
+    expect(await vazio.secao.findByText("O preço ainda não mudou.")).toBeVisible();
+  });
+
+  it("says when the history could not be read", async () => {
+    stubRede(base({ "GET /cardapio/produtos/:id/historico-de-precos": new Response(null, { status: 500 }) }));
+    const { secao } = await abrirHistorico();
+    expect(await secao.findByText("Não foi possível carregar o histórico.")).toBeVisible();
+  });
+
   it("says in the window why the switch was refused, with the category path of a subcategory", async () => {
     stubRede(base({ "PUT /cardapio/produtos/:id": new Response(null, { status: 403 }) }));
     await renderEm("/salao/cardapio");

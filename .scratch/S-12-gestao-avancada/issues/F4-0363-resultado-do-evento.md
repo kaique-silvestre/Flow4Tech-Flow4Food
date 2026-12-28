@@ -19,3 +19,4 @@
 - [ ] Mês arquivado continua mostrando o resultado congelado; recalcular só com o mês quente
 - [ ] Eventos na mesma hora mostram o aviso
 - [ ] ADR-041; permitido, negado, outra organização; imagens para o dono ver
+- [ ] O calendário aceita fim no dia seguinte para o tipo evento (hoje regra, CHECK da migração 0233, tela e iCal exigem fim maior que início no mesmo dia; achado do F4-0361), e a janela que vira o dia soma certo

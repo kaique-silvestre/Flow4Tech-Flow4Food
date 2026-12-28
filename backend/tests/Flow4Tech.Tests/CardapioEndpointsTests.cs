@@ -553,6 +553,110 @@ public sealed class CardapioEndpointsTests : IAsyncLifetime
         Assert.Equal(1L, (await QueryAsync(OrgA, UnitA, "SELECT count(*) FROM outbox_eventos WHERE tipo = 'cardapio.preco-unidade-removido'", r => r.GetInt64(0))).Single());
     }
 
+    private sealed record PrecoMudadoBody(Guid Id, DateTimeOffset Em, string? Quem, string Tipo, long? DeCentavos, long? ParaCentavos, DateTimeOffset? Inicio, DateTimeOffset? Fim, string Origem);
+
+    private static async Task<List<PrecoMudadoBody>> HistoryAsync(HttpClient client, string token, Guid produto)
+    {
+        using var response = await SendAsync(client, HttpMethod.Get, $"/cardapio/produtos/{produto}/historico-de-precos", token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<List<PrecoMudadoBody>>())!;
+    }
+
+    [Fact]
+    public async Task Every_path_that_moves_a_price_leaves_a_line_in_the_history_and_saving_the_same_price_leaves_none()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        await AddSecondUnitAsync();
+        var t = await SeedAsync(api);
+        using var first = await SendAsync(client, HttpMethod.Post, "/sessao/unidade-ativa", t.Dono, new { unidadeDestinoId = UnitA });
+        Assert.True(first.IsSuccessStatusCode);
+        var categoria = await NewCategoryAsync(client, t.Dono, "Historico");
+        var produto = await NewProductAsync(client, t.Dono, categoria.Id, "HIS1", "Gin", 2000);
+        Assert.Empty(await HistoryAsync(client, t.Dono, produto.Id)); // creating is not a change
+
+        async Task<Produto> SaveAsync(Produto atual, long preco, object? promocao, string token, HttpStatusCode esperado = HttpStatusCode.OK)
+        {
+            using var r = await SendAsync(client, HttpMethod.Put, $"/cardapio/produtos/{atual.Id}", token, new { codigo = "HIS1", nome = "Gin", precoCentavos = preco, categoriaId = categoria.Id, ativo = true, versao = atual.Versao, promocao });
+            Assert.Equal(esperado, r.StatusCode);
+            return esperado == HttpStatusCode.OK ? (await r.Content.ReadFromJsonAsync<Produto>())! : atual;
+        }
+
+        async Task UnitPriceAsync(long? preco)
+        {
+            using var r = preco is { } p
+                ? await SendAsync(client, HttpMethod.Put, $"/cardapio/produtos/{produto.Id}/preco-unidade", t.Dono, new { precoCentavos = p })
+                : await SendAsync(client, HttpMethod.Delete, $"/cardapio/produtos/{produto.Id}/preco-unidade", t.Dono);
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        }
+
+        var inicio = new DateTimeOffset(2099, 1, 1, 18, 0, 0, TimeSpan.Zero);
+        var promo = new { precoCentavos = 1500, inicio, fim = inicio.AddHours(2) };
+        produto = await SaveAsync(produto, 2100, null, t.GerenteComLimite);
+        produto = await SaveAsync(produto, 2100, null, t.Dono); // same price: no line
+        produto = await SaveAsync(produto, 2100, promo, t.Dono);
+        produto = await SaveAsync(produto, 2100, promo, t.Dono); // same promotion: no line
+        await SaveAsync(produto, 9000, promo, t.GerenteComLimite, HttpStatusCode.Forbidden); // refused: rolled back with its line
+        await UnitPriceAsync(2300);
+        await UnitPriceAsync(2300);
+        await UnitPriceAsync(null);
+
+        var historico = await HistoryAsync(client, t.Dono, produto.Id);
+        Assert.Equal(
+            [("unidade", 2300L, null, "Dono"), ("unidade", null, 2300L, "Dono"), ("promocao", null, 1500L, "Dono"), ("normal", 2000L, 2100L, "gerente2")],
+            historico.Select(h => (h.Tipo, h.DeCentavos, h.ParaCentavos, h.Quem)));
+        Assert.All(historico, h => Assert.Equal("cadastro", h.Origem));
+        Assert.Equal((inicio, inicio.AddHours(2)), (historico[2].Inicio, historico[2].Fim));
+
+        // The prices of the first unit are not shown in the other one.
+        using var switched = await SendAsync(client, HttpMethod.Post, "/sessao/unidade-ativa", t.Dono, new { unidadeDestinoId = UnitA2 });
+        Assert.True(switched.IsSuccessStatusCode);
+        Assert.Equal(["promocao", "normal"], (await HistoryAsync(client, t.Dono, produto.Id)).Select(h => h.Tipo));
+    }
+
+    [Fact]
+    public async Task Unit_prices_set_at_the_same_time_leave_a_history_where_each_line_starts_where_the_other_ended()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var produto = await NewProductAsync(client, t.Dono, (await NewCategoryAsync(client, t.Dono, "Junto")).Id, "JUN1", "Rum", 2000);
+
+        var respostas = await Task.WhenAll(Enumerable.Range(1, 6).Select(n => SendAsync(client, HttpMethod.Put, $"/cardapio/produtos/{produto.Id}/preco-unidade", t.Dono, new { precoCentavos = 2000 + n })));
+
+        Assert.All(respostas, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var linhas = await HistoryAsync(client, t.Dono, produto.Id);
+        Assert.Equal(6, linhas.Count);
+        // As sets, so the clock order of two transactions does not matter: every price but the last one is where another line starts.
+        var final = (await QueryAsync(OrgA, UnitA, "SELECT preco_centavos FROM produtos_preco_unidade", r => r.GetInt64(0))).Single();
+        Assert.Equal(linhas.Select(l => l.ParaCentavos).Where(p => p != final).Append(null).Order(), linhas.Select(l => l.DeCentavos).Order());
+    }
+
+    [Fact]
+    public async Task The_price_history_is_append_only_and_closed_to_who_does_not_manage_and_to_another_organization()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var t = await SeedAsync(api);
+        var produto = await NewProductAsync(client, t.Dono, (await NewCategoryAsync(client, t.Dono, "Fechado")).Id, "FEC1", "Vodka", 2000);
+        using var set = await SendAsync(client, HttpMethod.Put, $"/cardapio/produtos/{produto.Id}/preco-unidade", t.Dono, new { precoCentavos = 2100 });
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        var rota = $"/cardapio/produtos/{produto.Id}/historico-de-precos";
+
+        foreach (var (token, esperado) in new[] { (null, HttpStatusCode.Unauthorized), (t.Garcom, HttpStatusCode.Forbidden), (t.DonoB, HttpStatusCode.NotFound) })
+        {
+            using var r = await SendAsync(client, HttpMethod.Get, rota, token);
+            Assert.Equal(esperado, r.StatusCode);
+        }
+
+        Assert.Single(await HistoryAsync(client, t.GerenteSemPreco, produto.Id)); // reading does not need the right to change prices
+        Assert.Equal(0L, (await QueryAsync(OrgB, UnitB, "SELECT count(*) FROM produtos_historico_precos", r => r.GetInt64(0))).Single());
+        foreach (var sql in new[] { "UPDATE produtos_historico_precos SET para_centavos = 1", "DELETE FROM produtos_historico_precos" })
+        {
+            await Assert.ThrowsAsync<PostgresException>(() => QueryAsync(OrgA, UnitA, sql, r => 0));
+        }
+    }
+
     [Fact]
     public async Task Moving_a_price_needs_cardapio_preco_alterar_with_the_percent_limit_decided_by_the_engine()
     {

@@ -1828,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/produtos/{id}/historico-de-precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHistoricoDePrecos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cardapio/produtos/{id}/acabou": {
         parameters: {
             query?: never;
@@ -10730,6 +10746,23 @@ export interface components {
             naUnidade: boolean;
             padrao: boolean;
         };
+        PrecoMudadoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            em: string;
+            quem: null | string;
+            tipo: string;
+            /** Format: int64 */
+            deCentavos: null | number | string;
+            /** Format: int64 */
+            paraCentavos: null | number | string;
+            /** Format: date-time */
+            inicio: null | string;
+            /** Format: date-time */
+            fim: null | string;
+            origem: string;
+        };
         PrecoPagoDto: {
             /** Format: int64 */
             numero: number | string;
@@ -18791,6 +18824,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardapioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardapioErro"];
+                };
+            };
+        };
+    };
+    listHistoricoDePrecos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecoMudadoDto"][];
                 };
             };
             /** @description Unauthorized */
