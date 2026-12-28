@@ -29,6 +29,9 @@ internal static class ConsultasDoAssistente
         services.AddSingleton<IFerramentaDoAssistente, ConsultarContasAPagar>();
         services.AddSingleton<IFerramentaDoAssistente, ConsultarContasAReceber>();
         services.AddSingleton<IFerramentaDoAssistente, ConsultarDre>();
+        services.AddSingleton<IFerramentaDoAssistente, ConsultarLucroPorProduto>();
+        services.AddSingleton<IFerramentaDoAssistente, ConsultarAPedir>();
+        services.AddSingleton<IFerramentaDoAssistente, ConsultarResultadoDeEventos>();
         return services;
     }
 
@@ -314,7 +317,7 @@ internal sealed class ConsultarCompras(PecasDaConsulta pecas, GestaoDeCompras co
 
     public override string Caminho => "/gestao/compras";
 
-    protected override string Descricao => "As compras mais recentes da unidade: o que ainda falta chegar primeiro, depois as recebidas, com fornecedor, itens e situação.";
+    protected override string Descricao => "As compras mais recentes da unidade: o que ainda falta chegar primeiro, depois as outras, com fornecedor, itens e situação, e em que pé está cada pedido ao fornecedor (rascunho por enviar, enviado ou confirmado).";
 
     protected override async Task<JsonObject?> ConsultarAsync(IRequestContext request, PedidoDaConsulta pedido, CancellationToken cancellationToken)
     {
@@ -323,11 +326,13 @@ internal sealed class ConsultarCompras(PecasDaConsulta pecas, GestaoDeCompras co
         return new JsonObject
         {
             ["faltaChegar"] = faltam,
+            ["pedidosPorEnviar"] = lista.Itens.Count(c => c.Situacao == Compra.Rascunho),
             ["compras"] = new JsonArray([.. lista.Itens.OrderByDescending(Falta).ThenByDescending(c => c.Numero).Take(MaximoDeLinhas).Select(c => new JsonObject
             {
                 ["numero"] = c.Numero,
                 ["fornecedor"] = lista.Fornecedores.GetValueOrDefault(c.FornecedorId),
                 ["situacao"] = c.Situacao,
+                ["pedidoAoFornecedor"] = c.Pedido,
                 ["registradaEm"] = EmTexto.Dia(c.CriadaEm),
                 ["previstaPara"] = Falta(c) && c.PrevistoPara is { } p ? EmTexto.Dia(p) : null,
                 ["recebidaEm"] = c.RecebidaEm is { } r ? EmTexto.Dia(r) : null,

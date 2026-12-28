@@ -264,14 +264,19 @@ export function ComprasPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("fornecedor:ver");
   const verInsumos = pode && permissoes.pode("estoque:ver");
-  // A notice opens the screen on its tab (?aba=precos), also when the screen is already open on another one.
+  const pede = verInsumos && permissoes.pode("compra:criar");
+  // A notice opens the screen on its tab (?aba=precos), the assistant too (?aba=a-pedir), also when the screen is already open on another one.
   const { aba: abaDaUrl } = useSearch({ strict: false });
   const navigate = useNavigate();
   const [abaLocal, setAbaLocal] = useState("compras");
-  const aba = abaDaUrl === "precos" && permissoes.pode("compra:ver-precos") ? "precos" : abaLocal;
+  const aba =
+    (abaDaUrl === "precos" && permissoes.pode("compra:ver-precos")) || (abaDaUrl === "a-pedir" && pede)
+      ? abaDaUrl
+      : abaLocal;
   const setAba = (nova: string) => {
-    setAbaLocal(nova === "precos" ? "compras" : nova);
-    void navigate({ to: "/gestao/compras", search: nova === "precos" ? { aba: nova } : {}, replace: true });
+    const noEndereco = nova === "precos" || nova === "a-pedir";
+    setAbaLocal(noEndereco ? "compras" : nova);
+    void navigate({ to: "/gestao/compras", search: noEndereco ? { aba: nova } : {}, replace: true });
   };
   /** A purchase, a supplier, "compra" or "fornecedor" (new ones), the start of an order, "nfe" (import), or nothing open. */
   const [aberto, setAberto] = useState<
@@ -341,7 +346,6 @@ export function ComprasPage() {
   const gerencia = permissoes.pode("fornecedor:gerenciar");
   const compra = verInsumos && permissoes.pode("compra:criar") && permissoes.pode("compra:receber");
 
-  const pede = verInsumos && permissoes.pode("compra:criar");
   const escrevePedido = verInsumos && permissoes.pode("pedido-compra:criar");
   const pedir = (pedirA = "", itens: readonly ItemAPedir[] = []) => setAberto({ pedirA, itens });
   const importa = verInsumos && permissoes.pode("compra:importar-nfe") && permissoes.pode("compra:criar");

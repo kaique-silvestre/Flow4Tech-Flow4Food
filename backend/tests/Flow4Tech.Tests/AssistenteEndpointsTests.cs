@@ -179,7 +179,7 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
         // The notice and the key are two audited facts, with the version of the text.
         var trilha = await AuditoriaAsync(OrgA);
         Assert.Equal(["ia:aviso-aceitar", "ia:chave-cadastrar"], trilha.Select(t => t.Acao));
-        Assert.Equal(1, JsonDocument.Parse(trilha[0].Depois).RootElement.GetProperty("avisoVersao").GetInt32());
+        Assert.Equal(AvisoDeEnvio.Versao, JsonDocument.Parse(trilha[0].Depois).RootElement.GetProperty("avisoVersao").GetInt32());
         Assert.Contains("1234", trilha[1].Depois, StringComparison.Ordinal);
 
         // Nowhere: no answer, no log line (everything from Trace up), no column of any table of the organization.
@@ -512,7 +512,7 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
 
     private sealed record ErroBody(string Codigo);
 
-    private static Task<HttpResponseMessage> SalvarAsync(HttpClient cliente, string? chave, string camada = "organizacao", string provedor = "anthropic", string modelo = ProvedorSimulado.Haiku, int? aviso = 1) =>
+    private static Task<HttpResponseMessage> SalvarAsync(HttpClient cliente, string? chave, string camada = "organizacao", string provedor = "anthropic", string modelo = ProvedorSimulado.Haiku, int? aviso = AvisoDeEnvio.Versao) =>
         cliente.PutAsJsonAsync("/assistente/chave", new { camada, provedor, chave, modelo, avisoVersao = aviso });
 
     private static async Task SalvaAsync(HttpClient cliente, string chave)

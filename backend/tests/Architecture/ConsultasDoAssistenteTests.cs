@@ -46,7 +46,8 @@ public sealed class ConsultasDoAssistenteTests
         {
             Assert.NotEmpty(consulta.Rotas);
             var declaradas = consulta.Rotas.SelectMany(r => Assert.Single(rotas[r]).Metadata.GetOrderedMetadata<PermissionDeclaration>()).Select(m => m.Name).Distinct().Order().ToList();
-            Assert.Equal(declaradas, consulta.Permissoes.Order());
+            Assert.Equal(declaradas, consulta.Permissoes.Except(consulta.PermissoesDoServico).Order());
+            Assert.Subset(consulta.Permissoes.ToHashSet(), consulta.PermissoesDoServico.ToHashSet());
             Assert.Equal(consulta.Rotas.Select(r => FuncionalidadesDasRotas.De("GET", r)).Distinct(), consulta.Areas);
             Assert.Contains(consulta.Caminho, telas);
         }

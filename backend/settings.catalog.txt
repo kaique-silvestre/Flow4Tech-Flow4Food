@@ -1,4 +1,5 @@
 assistente.dados-caixa|Booleano|Organizacao|true
+assistente.dados-cardapio|Booleano|Organizacao|true
 assistente.dados-cozinha|Booleano|Organizacao|true
 assistente.dados-estoque|Booleano|Organizacao|true
 assistente.dados-financeiro|Booleano|Organizacao|true

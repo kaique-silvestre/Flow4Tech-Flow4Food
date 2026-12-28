@@ -73,7 +73,7 @@ internal static class MargemEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<EstoqueErro>(StatusCodes.Status404NotFound);
 
-    private static PainelDeMargemDto Dto(PainelDeMargem painel) => new(
+    internal static PainelDeMargemDto Dto(PainelDeMargem painel) => new(
         painel.AlvoDaCasa,
         [.. painel.Produtos.Select(p => Dto(p, painel.Insumos))],
         [.. painel.Categorias.Select(c => new MargemDaCategoriaDto(c.Id, c.Nome, c.CategoriaPaiId, c.Ativa, Dto(c.Alvo), Dto(c.Herdado)))]);

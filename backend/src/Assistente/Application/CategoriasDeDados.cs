@@ -19,7 +19,9 @@ public static class CategoriasDeDados
 
     public static readonly SettingDefinition OpcaoCaixa = Opcao("caixa", "caixa");
 
-    public static readonly SettingDefinition OpcaoFinanceiro = Opcao("financeiro", "contas a pagar, contas a receber e DRE");
+    public static readonly SettingDefinition OpcaoFinanceiro = Opcao("financeiro", "contas a pagar, contas a receber, DRE e resultado de eventos");
+
+    public static readonly SettingDefinition OpcaoCardapio = Opcao("cardapio", "preco, custo e lucro dos produtos do cardapio");
 
     public static CategoriaDeDados Vendas { get; } = new("vendas", OpcaoVendas);
 
@@ -31,7 +33,9 @@ public static class CategoriasDeDados
 
     public static CategoriaDeDados Financeiro { get; } = new("financeiro", OpcaoFinanceiro);
 
-    public static IReadOnlyList<CategoriaDeDados> Todas { get; } = [Vendas, Cozinha, Estoque, Caixa, Financeiro];
+    public static CategoriaDeDados Cardapio { get; } = new("cardapio", OpcaoCardapio);
+
+    public static IReadOnlyList<CategoriaDeDados> Todas { get; } = [Vendas, Cozinha, Estoque, Caixa, Financeiro, Cardapio];
 
     private static SettingDefinition Opcao(string id, string oQue) => new(
         "assistente.dados-" + id,

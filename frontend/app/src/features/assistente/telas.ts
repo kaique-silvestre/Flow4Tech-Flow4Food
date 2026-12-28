@@ -60,6 +60,13 @@ const DENTRO: readonly Tela[] = [
     tambem: "margem",
   },
   {
+    nome: "A pedir",
+    caminho: "/gestao/compras?aba=a-pedir",
+    aberturas: [{ permissao: "compra:criar" }],
+    area: "compras",
+    tambem: "o que falta comprar, por fornecedor",
+  },
+  {
     nome: "Inventário",
     caminho: "/gestao/inventario",
     aberturas: [{ permissao: "estoque:inventario-contar" }],

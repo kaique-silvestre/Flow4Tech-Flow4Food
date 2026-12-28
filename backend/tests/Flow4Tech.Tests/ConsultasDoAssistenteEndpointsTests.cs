@@ -30,7 +30,7 @@ public sealed partial class AssistenteEndpointsTests
     private static readonly string[] TodasAsConsultas =
     [
         "consultar_vendas", "consultar_produtos_vendidos", "consultar_comandas_abertas", "consultar_cozinha", "consultar_estoque_baixo", "consultar_compras", "consultar_caixa",
-        "consultar_contas_a_pagar", "consultar_contas_a_receber", "consultar_dre",
+        "consultar_contas_a_pagar", "consultar_contas_a_receber", "consultar_dre", "consultar_lucro_por_produto", "consultar_a_pedir", "consultar_resultado_de_eventos",
     ];
 
     // ---- the right figure ----
@@ -144,8 +144,10 @@ public sealed partial class AssistenteEndpointsTests
         using var contador = await ClienteAsync(api, Contador, OrgA, UnitA);
         var consultas = api.Services.GetServices<IFerramentaDoAssistente>().OfType<ConsultaDaCasa>().ToList();
         Assert.Equal(TodasAsConsultas, consultas.Select(c => c.Nome));
+        var hoje = await HojeAsync(dono);
+        var evento = await CriarAsync(dono, "/calendario/itens", new { tipo = "evento", titulo = "Pagode", data = hoje, horaInicio = "20:00", horaFim = "23:00" });
 
-        foreach (var (pessoa, quantas) in new[] { (dono, 10), (garcom, 2), (contador, 6) })
+        foreach (var (pessoa, quantas) in new[] { (dono, 13), (garcom, 2), (contador, 6) })
         {
             Responder(Fala("ok"));
             await PerguntarAsync(pessoa, null, "oi");
@@ -156,7 +158,7 @@ public sealed partial class AssistenteEndpointsTests
                 var abertas = new List<bool>();
                 foreach (var rota in consulta.Rotas)
                 {
-                    using var resposta = await pessoa.GetAsync(new Uri(rota, UriKind.Relative));
+                    using var resposta = await pessoa.GetAsync(new Uri(Endereco(rota), UriKind.Relative));
                     Assert.Contains(resposta.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Forbidden });
                     abertas.Add(resposta.StatusCode == HttpStatusCode.OK);
                 }
@@ -168,6 +170,9 @@ public sealed partial class AssistenteEndpointsTests
                 Assert.Equal(!abertas.TrueForAll(a => a), Recebidos(Conversas()[^1]).Single().Erro);
             }
         }
+
+        // A route that needs to know what to show is asked about an event of the unit.
+        string Endereco(string rota) => rota == "/calendario" ? $"{rota}?de={hoje:yyyy-MM-dd}&ate={hoje:yyyy-MM-dd}" : rota.Replace("{id:guid}", $"{evento:D}", StringComparison.Ordinal);
 
         // Inside a query the limits are the person's too: the waiter does not see the owner's comanda, the accountant sees neither the price of a purchase nor the result.
         Responder(Pede("consultar_comandas_abertas", new { }), Fala("ok"));
@@ -252,7 +257,7 @@ public sealed partial class AssistenteEndpointsTests
         using var donoB = await ClienteAsync(api, DonoB, OrgB, UnitB);
         await SalvaAsync(dono, Chave);
         await SalvaAsync(donoB, OutraChave);
-        Assert.Equal([("vendas", true), ("cozinha", true), ("estoque", true), ("caixa", true), ("financeiro", true)], await DadosAsync(dono));
+        Assert.Equal([("vendas", true), ("cozinha", true), ("estoque", true), ("caixa", true), ("financeiro", true), ("cardapio", true)], await DadosAsync(dono));
 
         await LigarAsync(dono, "financeiro", false, HttpStatusCode.NoContent);
         await LigarAsync(dono, "clientes", true, HttpStatusCode.NotFound); // customers are not a choice
