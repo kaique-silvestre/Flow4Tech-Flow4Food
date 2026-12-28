@@ -407,3 +407,4 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0380 | Critério de saída e fechamento da Fase 8 | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0380-fechamento-da-fase.md` | `claude/project-thread-jqrdfz` | - | done |
 | F4-0381 | Limite de tamanho do app para as telas da fase 8 (JS total 550 kB; aprovado pelo dono) | governanca | - | - | `claude/project-thread-jqrdfz` | - | done |
 | F4-0382 | A escrita na comanda só vale sobre a versão que ela mesma leu (comanda fechava com consumo e sem pagamento) | governanca | - | [F4-0382](../.scratch/governanca/issues/F4-0382-versao-lida-da-comanda.md) | `claude/project-thread-0s5x02` | - | done |
+| F4-0383 | Limites de desconto, estorno e sangria medidos pelo acumulado, não por operação | governanca | - | [F4-0383](../.scratch/governanca/issues/F4-0383-limites-pelo-acumulado.md) | `claude/project-thread-0s5x02` | - | done |

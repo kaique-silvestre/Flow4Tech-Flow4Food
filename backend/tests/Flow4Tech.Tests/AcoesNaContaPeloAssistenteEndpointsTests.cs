@@ -94,7 +94,7 @@ public sealed partial class AssistenteEndpointsTests
         {
             var ouviu = await SemCartaoAsync(gerente, "dar_desconto", pedido);
             Assert.Contains("passa do limite desta pessoa", ouviu, StringComparison.Ordinal);
-            Assert.Contains("até 20% em cada desconto, até R$ 15,00 em cada desconto", ouviu, StringComparison.Ordinal);
+            Assert.Contains("até 20% de desconto na comanda, somando os que ela já tem, até R$ 15,00 de desconto na comanda, somando os que ela já tem", ouviu, StringComparison.Ordinal);
 
             // As on the screen, a refused discount leaves a record.
             Assert.Equal(Enumerable.Repeat($"{Garcom:D} {comanda:D} comanda:desconto", vezes), await ColunaAsync(Negacoes));

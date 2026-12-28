@@ -30,8 +30,8 @@ internal sealed class LimiteDeDesconto(IPolicySource politicas, IPerfisDoUsuario
     {
         string?[] partes =
         [
-            regra.MaxPercent is { } percentual ? $"até {EmTexto.PorCento(percentual)} em cada desconto" : null,
-            regra.MaxValueCents is { } valor ? $"até {EmTexto.Dinheiro(valor)} em cada desconto" : null,
+            regra.MaxPercent is { } percentual ? $"até {EmTexto.PorCento(percentual)} de desconto na comanda, somando os que ela já tem" : null,
+            regra.MaxValueCents is { } valor ? $"até {EmTexto.Dinheiro(valor)} de desconto na comanda, somando os que ela já tem" : null,
             regra.DailyCapCents is { } dia ? $"até {EmTexto.Dinheiro(dia)} no dia, somando o que já deu hoje" : null,
         ];
         var ditas = partes.OfType<string>().ToList();

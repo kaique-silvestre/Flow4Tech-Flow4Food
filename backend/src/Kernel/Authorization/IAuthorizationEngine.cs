@@ -23,8 +23,10 @@ public sealed record Scope(Guid OrganizationId, Guid? UnitId = null, string? Obj
 /// <summary>
 /// Facts about the operation. The server fills these from the REAL operation (computed value, percent from the order), never from what
 /// the client claims. There is deliberately no time here: windows (the daily cap) use the engine's own <see cref="IClock"/>.
+/// <see cref="Accumulated"/> (F4-0383) is what the object of the operation has taken so far INCLUDING this operation (the discounts of the comanda, the refunds of the payment, the withdrawals of
+/// the shift): when present, the per-operation value limit is measured against it, so repeating an operation does not go around the limit. The daily cap always reserves <see cref="Value"/>.
 /// </summary>
-public sealed record DecisionContext(Money? Value = null, decimal? Percent = null, string? Device = null, string? SessionType = null);
+public sealed record DecisionContext(Money? Value = null, decimal? Percent = null, string? Device = null, string? SessionType = null, Money? Accumulated = null);
 
 public enum Effect
 {

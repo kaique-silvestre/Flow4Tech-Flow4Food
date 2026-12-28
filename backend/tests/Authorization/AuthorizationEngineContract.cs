@@ -167,6 +167,47 @@ public abstract class AuthorizationEngineContract
         }
     }
 
+    // ---- F4-0383: the per-operation value limit is measured against the running total of the object, when the operation names one ----
+
+    [Theory]
+    [InlineData(300, 500, true)]
+    [InlineData(300, 501, false)]
+    [InlineData(1, 501, false)]
+    public async Task A_per_operation_value_limit_is_measured_against_the_accumulated_value_of_the_object(long cents, long accumulated, bool allowed)
+    {
+        var policies = new PolicySet(Catalog, [new Rule(RuleEffect.Allow, Garcom, Relatorio, MaxValueCents: 500)]);
+        var engine = Create(policies, Limits, Days());
+
+        var decision = await engine.DecidirAsync(Who(Garcom), Relatorio, At(Unit1), new DecisionContext(new Money(cents, "BRL"), Accumulated: new Money(accumulated, "BRL")));
+
+        Assert.Equal((allowed, allowed ? "allow" : "limit-exceeded"), (decision.IsAllowed, decision.Reason));
+    }
+
+    [Theory]
+    [InlineData(-1, "BRL")]
+    [InlineData(100, "USD")]
+    public async Task An_accumulated_value_that_is_negative_or_not_in_BRL_is_denied(long accumulated, string currency)
+    {
+        var policies = new PolicySet(Catalog, [new Rule(RuleEffect.Allow, Garcom, Relatorio, MaxValueCents: 500)]);
+        var engine = Create(policies, Limits, Days());
+
+        var decision = await engine.DecidirAsync(Who(Garcom), Relatorio, At(Unit1), new DecisionContext(new Money(100, "BRL"), Accumulated: new Money(accumulated, currency)));
+
+        Assert.False(decision.IsAllowed);
+    }
+
+    [Fact]
+    public async Task The_daily_cap_reserves_the_value_of_the_operation_and_not_the_accumulated_one()
+    {
+        var policies = new PolicySet(Catalog, [new Rule(RuleEffect.Allow, Garcom, Relatorio, MaxValueCents: 1_000, DailyCapCents: 500)]);
+        var engine = Create(policies, Limits, Days());
+
+        // 200 now on an object that already took 700: within the 1000 of one operation, and only the 200 leave the day's 500.
+        Assert.True((await engine.DecidirAsync(Who(Garcom), Relatorio, At(Unit1), new DecisionContext(new Money(200, "BRL"), Accumulated: new Money(900, "BRL")))).IsAllowed);
+        Assert.True((await engine.DecidirAsync(Who(Garcom), Relatorio, At(Unit1), new DecisionContext(new Money(300, "BRL"), Accumulated: new Money(300, "BRL")))).IsAllowed);
+        Assert.False((await engine.DecidirAsync(Who(Garcom), Relatorio, At(Unit1), new DecisionContext(new Money(1, "BRL"), Accumulated: new Money(1, "BRL")))).IsAllowed);
+    }
+
     [Fact]
     public async Task Case2_a_capped_permission_without_a_unit_is_denied_and_consumes_nothing()
     {

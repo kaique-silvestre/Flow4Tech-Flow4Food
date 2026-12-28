@@ -198,10 +198,14 @@ public interface ICaixaStore
     Task<IReadOnlyList<AprovacaoDeDiferenca>> ListarAprovacoesAsync(Guid organizationId, Guid turnoId, CancellationToken cancellationToken);
 }
 
-/// <summary>Port: asks the one engine for a limited caixa permission with the amount the SERVER computed (adapted in Api). A daily cap, if any, is reserved in the unit of work in progress.</summary>
+/// <summary>
+/// Port: asks the one engine for a limited caixa permission with the amount the SERVER computed (adapted in Api). A daily cap, if any, is reserved in the unit of work in progress.
+/// <c>acumuladoCentavos</c> is what the object has taken so far INCLUDING this operation (the withdrawals of the shift; the amount itself when nothing adds up): the value of one operation is limited
+/// by it, and the daily cap reserves only <c>valorCentavos</c> (F4-0383).
+/// </summary>
 public interface IDecisaoDeCaixa
 {
-    Task<bool> PodeAsync(IRequestContext request, string permission, long valorCentavos, CancellationToken cancellationToken);
+    Task<bool> PodeAsync(IRequestContext request, string permission, long valorCentavos, long acumuladoCentavos, CancellationToken cancellationToken);
 }
 
 /// <summary>

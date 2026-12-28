@@ -97,6 +97,86 @@ public sealed class DescontoRulesTests
         Assert.Equal((0L, 3300L, 1100L), (item.TotalCentavos, item.ValorDeTabelaCentavos, item.PrecoUnitarioCentavos));
     }
 
+    private static Desconto Pct(Guid? item, decimal percentual, long aplicado) =>
+        new(Guid.NewGuid(), Comanda, item, FormaDoDesconto.Percentual, percentual, null, aplicado, "motivo", Guid.NewGuid(), Agora);
+
+    private static Desconto Promo(Guid item, long aplicado) => De(item, aplicado) with { PromocaoId = Guid.NewGuid() };
+
+    // ---- F4-0383: what a limit of comanda:desconto is measured against ----
+
+    [Theory]
+    [InlineData(1000, 20, 200)]
+    [InlineData(333, 20, 67)] // 66.6 was rounded up: 20,12 percent of the line, still a 20 percent discount
+    [InlineData(1, 50, 1)]
+    public void The_first_percent_discount_measures_the_percent_asked_and_the_cents_taken(long consumo, decimal percentual, long aplicado)
+    {
+        var a = Item(consumo, 1);
+
+        Assert.Equal(new MedidaDoDesconto(percentual, aplicado), RegrasDeDesconto.Medir([a], [], Pct(null, percentual, aplicado)));
+        Assert.Equal(new MedidaDoDesconto(percentual, aplicado), RegrasDeDesconto.Medir([a], [], Pct(a.Id, percentual, aplicado)));
+    }
+
+    [Fact]
+    public void A_percent_asked_is_never_measured_below_what_was_asked()
+    {
+        // 21 percent of 10 cents takes 2 cents (20 percent of the line): the limit still sees 21.
+        var a = Item(10, 1);
+
+        Assert.Equal(new MedidaDoDesconto(21m, 2), RegrasDeDesconto.Medir([a], [], Pct(null, 21m, 2)));
+    }
+
+    [Fact]
+    public void A_repeated_discount_on_the_comanda_is_measured_by_everything_given_so_far_over_the_original_consumption()
+    {
+        var a = Item(10_000, 1);
+        var primeiro = Pct(null, 20m, 2000);
+
+        // 20 percent of the 8000 left is 1600: 3600 of 10000, less the half cent each of the two percent discounts may have gained by rounding.
+        Assert.Equal(new MedidaDoDesconto(35.99m, 3600), RegrasDeDesconto.Medir([a], [primeiro], Pct(null, 20m, 1600)));
+        // Values are exact.
+        Assert.Equal(new MedidaDoDesconto(10m, 1000), RegrasDeDesconto.Medir([a], [De(null, 500)], De(null, 500)));
+    }
+
+    [Fact]
+    public void A_repeated_discount_on_one_item_is_measured_over_the_line_of_the_item()
+    {
+        var a = Item(1000, 1);
+        var b = Item(99_000, 1);
+
+        // 200 then 160 on a line of 1000: 35,9 percent of the item, although only 0,36 percent of the comanda.
+        Assert.Equal(new MedidaDoDesconto(35.9m, 360), RegrasDeDesconto.Medir([a, b], [Pct(a.Id, 20m, 200)], Pct(a.Id, 20m, 160)));
+    }
+
+    [Fact]
+    public void A_discount_on_an_item_also_counts_for_the_whole_comanda()
+    {
+        var a = Item(1000, 1);
+        var b = Item(9000, 1);
+
+        // 2000 on the comanda and now 200 on the item: 2200 of 10000 (21,99 with the rounding allowance), above the 20 asked on the item.
+        Assert.Equal(new MedidaDoDesconto(21.99m, 2200), RegrasDeDesconto.Medir([a, b], [Pct(null, 20m, 2000)], Pct(a.Id, 20m, 200)));
+    }
+
+    [Fact]
+    public void Promotions_courtesies_and_cancelled_items_are_not_part_of_what_a_person_gave()
+    {
+        var a = Item(1000, 1);
+        var cortesia = Item(5000, 1, tipo: TipoDoItem.Cortesia);
+        var cancelado = Item(5000, 1, EstadoDoItem.Cancelado);
+
+        // The promotion took 300 of the line: the 20 percent asked is 140 of the 700 left, and that is all that is measured.
+        Assert.Equal(new MedidaDoDesconto(20m, 140), RegrasDeDesconto.Medir([a, cortesia, cancelado], [Promo(a.Id, 300), De(cancelado.Id, 4000)], Pct(a.Id, 20m, 140)));
+        Assert.Equal(new MedidaDoDesconto(20m, 140), RegrasDeDesconto.Medir([a, cortesia, cancelado], [Promo(a.Id, 300), De(cancelado.Id, 4000)], Pct(null, 20m, 140)));
+    }
+
+    [Fact]
+    public void Nothing_chargeable_measures_only_what_was_asked()
+    {
+        var cortesia = Item(5000, 1, tipo: TipoDoItem.Cortesia);
+
+        Assert.Equal(new MedidaDoDesconto(10m, 0), RegrasDeDesconto.Medir([cortesia], [], Pct(null, 10m, 0)));
+    }
+
     [Fact]
     public void The_base_of_an_item_and_of_the_comanda_shrink_with_the_discounts_already_given()
     {

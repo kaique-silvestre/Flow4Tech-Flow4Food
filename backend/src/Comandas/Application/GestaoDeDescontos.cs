@@ -203,9 +203,10 @@ public sealed class GestaoDeDescontos(
                     return await FalhaDeVersaoAsync(org, comandaId, ct);
                 }
 
-                // The question comes after the row lock and measures the SERVER's numbers: the percent asked (or, for a value, the real share of the base) and the cents taken.
-                var medido = percentual ?? RegrasDeDesconto.PercentualDoValor(aplicado, baseCentavos);
-                if (!await decisao.PodeAsync(request, ComandaPermissions.Desconto, medido, aplicado, ct))
+                // The question comes after the row lock and measures the SERVER's numbers, and not this discount alone: everything a person already gave on the comanda (and on the item) plus this
+                // one, over the original consumption (F4-0383). The daily cap, if any, reserves only the cents of this discount.
+                var medida = RegrasDeDesconto.Medir([.. itens], [.. dados], novo);
+                if (!await decisao.PodeAsync(request, ComandaPermissions.Desconto, medida.Percentual, aplicado, medida.ValorCentavos, ct))
                 {
                     throw new DecisaoDeDescontoNegadaException();
                 }
@@ -245,9 +246,9 @@ public sealed class GestaoDeDescontos(
                 request,
                 async ct =>
                 {
-                    var desconto = await decisao.PodeAsync(request, ComandaPermissions.Desconto, 0m, 0, ct);
-                    var cortesia = await decisao.PodeAsync(request, ComandaPermissions.Cortesia, 0m, 0, ct);
-                    var brinde = await decisao.PodeAsync(request, ComandaPermissions.Brinde, 0m, 0, ct);
+                    var desconto = await decisao.PodeAsync(request, ComandaPermissions.Desconto, 0m, 0, 0, ct);
+                    var cortesia = await decisao.PodeAsync(request, ComandaPermissions.Cortesia, 0m, 0, 0, ct);
+                    var brinde = await decisao.PodeAsync(request, ComandaPermissions.Brinde, 0m, 0, 0, ct);
                     throw new ConsultaDeRegrasConcluidaException(new RegrasDeDescontoDoOperador(desconto, cortesia, brinde));
                 },
                 cancellationToken);
@@ -336,7 +337,7 @@ public sealed class GestaoDeDescontos(
                     }
 
                     // Giving the whole line away is 100 percent of what it would have charged.
-                    if (!await decisao.PodeAsync(request, permissao, RegrasDeDesconto.PercentualMaximo, item.ValorDeTabelaCentavos, ct))
+                    if (!await decisao.PodeAsync(request, permissao, RegrasDeDesconto.PercentualMaximo, item.ValorDeTabelaCentavos, item.ValorDeTabelaCentavos, ct))
                     {
                         throw new DecisaoDeDescontoNegadaException();
                     }

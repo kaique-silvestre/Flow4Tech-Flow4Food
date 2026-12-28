@@ -58,7 +58,7 @@ internal static class PermissoesDoUsuarioEndpoints
                             podePagar = await pagamento.PodeAsync(request, 0, ct);
                             podeTransferir = await transferencia.PodeAsync(request, 0, ct);
                             podeAjustar = await ajuste.PodeAsync(request, 0, ct);
-                            podeEstornar = await estorno.PodeAsync(request, 0, ct);
+                            podeEstornar = await estorno.PodeAsync(request, 0, 0, ct);
                             podePreco = await preco.PodeAlterarAsync(request, 0m, 0, ct);
                             throw new OperationCanceledException("Answered: roll back.");
                         },

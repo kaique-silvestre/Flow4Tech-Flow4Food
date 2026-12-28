@@ -339,7 +339,7 @@ public sealed class GestaoDePagamentos(
         {
             await unitOfWork.ExecuteAsync<object?>(
                 request,
-                async ct => throw new ConsultaDeRegraDeEstornoConcluidaException(await decisaoDeEstorno.PodeAsync(request, 0, ct)),
+                async ct => throw new ConsultaDeRegraDeEstornoConcluidaException(await decisaoDeEstorno.PodeAsync(request, 0, 0, ct)),
                 cancellationToken);
         }
         catch (ConsultaDeRegraDeEstornoConcluidaException feito)
@@ -359,6 +359,7 @@ public sealed class GestaoDePagamentos(
         var org = request.Organization;
         var exigido = (await settings.ResolveAsync(CaixaSettings.ExigirCaixaAberto, org.OrganizationId, org.UnitId, clock.UtcNow, ct)).AsBoolean();
         var plano = new List<(Pagamento Pagamento, long Valor, Guid? Turno, long SaldoApos)>(pedidos.Count);
+        long jaDevolvido = 0;
         foreach (var (pagamento, pedido) in pedidos)
         {
             if (pagamento.Estado != EstadoDoPagamento.Confirmado)
@@ -367,7 +368,8 @@ public sealed class GestaoDePagamentos(
             }
 
             await estornos.TravarPagamentoAsync(org.OrganizationId, pagamento.Id, ct);
-            var saldo = RegrasDeEstorno.SaldoEstornavel(pagamento.AplicadoCentavos, await estornos.SomaEstornadaAsync(org.OrganizationId, pagamento.Id, ct));
+            var estornado = await estornos.SomaEstornadaAsync(org.OrganizationId, pagamento.Id, ct);
+            var saldo = RegrasDeEstorno.SaldoEstornavel(pagamento.AplicadoCentavos, estornado);
             if (ignorarQuitados && pedido is null && saldo == 0)
             {
                 // A refund that committed between the listing of the comanda and the lock of this payment already took everything: nothing is left to hand back here.
@@ -388,6 +390,7 @@ public sealed class GestaoDePagamentos(
             }
 
             plano.Add((pagamento, valor, turno, saldo - valor));
+            jaDevolvido += estornado;
         }
 
         if (plano.Count == 0)
@@ -412,8 +415,10 @@ public sealed class GestaoDePagamentos(
             }
         }
 
-        // The question comes after the shift lock and measures the SERVER's number: the sum of what is about to be handed back.
-        if (!await decisaoDeEstorno.PodeAsync(request, plano.Sum(p => p.Valor), ct))
+        // The question comes after the shift lock and measures the SERVER's numbers: the sum of what is about to be handed back and, for the limit of one operation, that sum plus what these same
+        // payments already handed back (read under the lock of each payment), so partial refunds do not go around the limit (F4-0383).
+        var total = plano.Sum(p => p.Valor);
+        if (!await decisaoDeEstorno.PodeAsync(request, total, total + jaDevolvido, ct))
         {
             throw new DecisaoDeEstornoNegadaException();
         }

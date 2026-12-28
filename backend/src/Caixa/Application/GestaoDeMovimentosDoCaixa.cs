@@ -72,7 +72,10 @@ public sealed class GestaoDeMovimentosDoCaixa(IUnitOfWork unitOfWork, ICaixaStor
                         return new ResultadoDoMovimento(ResultadoDoCaixa.SaldoInsuficiente);
                     }
 
-                    if (!await decisao.PodeAsync(request, permissao, valorCentavos, ct))
+                    // A withdrawal is measured with everything that already left the drawer in this shift (read under the row lock above), so repeating it does not go around the limit of one
+                    // operation; a supply puts money in and is measured alone (F4-0383). The daily cap, if any, reserves only the cents of this movement.
+                    var acumulado = sangria ? (await store.TotaisDosMovimentosAsync(org.OrganizationId, turno.Id, ct)).Sangrias + valorCentavos : valorCentavos;
+                    if (!await decisao.PodeAsync(request, permissao, valorCentavos, acumulado, ct))
                     {
                         throw new DecisaoDeCaixaNegadaException();
                     }

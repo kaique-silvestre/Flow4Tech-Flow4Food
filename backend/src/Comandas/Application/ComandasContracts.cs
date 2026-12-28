@@ -427,11 +427,12 @@ public interface IDescontosStore
 
 /// <summary>
 /// Port: asks the one authorization engine for a LIMITED permission of a comanda (<c>comanda:desconto|cortesia|brinde</c>) with the percent and the value the SERVER computed (adapted in Api). A daily cap, if any, is
-/// reserved inside the unit of work in progress, so a refusal that throws rolls the reservation back with the rest.
+/// reserved inside the unit of work in progress, so a refusal that throws rolls the reservation back with the rest. <c>acumuladoCentavos</c> is what the comanda has been given so far INCLUDING this
+/// operation: the value of one operation is limited by it, and the daily cap reserves only <c>valorCentavos</c> (F4-0383).
 /// </summary>
 public interface IDecisaoDeDesconto
 {
-    Task<bool> PodeAsync(IRequestContext request, string permission, decimal percentual, long valorCentavos, CancellationToken cancellationToken);
+    Task<bool> PodeAsync(IRequestContext request, string permission, decimal percentual, long valorCentavos, long acumuladoCentavos, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: domain events of the comandas, written to the outbox on the unit of work in progress.</summary>

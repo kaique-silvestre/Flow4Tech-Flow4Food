@@ -82,7 +82,7 @@ public sealed class GestaoDaDiferenca(IUnitOfWork unitOfWork, ICaixaStore store,
                     }
 
                     // The question comes after the row lock and measures the SERVER's number: the difference the shift has right now.
-                    if (!await decisao.PodeAsync(request, CaixaPermissions.AprovarDiferenca, antes, ct))
+                    if (!await decisao.PodeAsync(request, CaixaPermissions.AprovarDiferenca, antes, antes, ct))
                     {
                         throw new DecisaoDeCaixaNegadaException();
                     }

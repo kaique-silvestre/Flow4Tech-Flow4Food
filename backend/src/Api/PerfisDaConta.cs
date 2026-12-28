@@ -98,13 +98,13 @@ internal sealed class DecisaoDePrecoDoCardapio(IAuthorizationEngine engine, IPer
 /// </summary>
 internal sealed class DecisaoDeDescontoDaComanda(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IDecisaoDeDesconto
 {
-    public async Task<bool> PodeAsync(IRequestContext request, string permission, decimal percentual, long valorCentavos, CancellationToken cancellationToken)
+    public async Task<bool> PodeAsync(IRequestContext request, string permission, decimal percentual, long valorCentavos, long acumuladoCentavos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var organization = request.Organization;
         var profiles = await perfis.ListarAsync(organization, request.UserId, cancellationToken);
         var unit = organization.UnitId == Guid.Empty ? (Guid?)null : organization.UnitId;
-        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), permission, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL"), percentual), cancellationToken);
+        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), permission, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL"), percentual, Accumulated: new Money(acumuladoCentavos, "BRL")), cancellationToken);
         return decision.IsAllowed;
     }
 }
@@ -115,13 +115,13 @@ internal sealed class DecisaoDeDescontoDaComanda(IAuthorizationEngine engine, IP
 /// </summary>
 internal sealed class DecisaoDeEstornoDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IDecisaoDeEstorno
 {
-    public async Task<bool> PodeAsync(IRequestContext request, long valorCentavos, CancellationToken cancellationToken)
+    public async Task<bool> PodeAsync(IRequestContext request, long valorCentavos, long acumuladoCentavos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var organization = request.Organization;
         var profiles = await perfis.ListarAsync(organization, request.UserId, cancellationToken);
         var unit = organization.UnitId == Guid.Empty ? (Guid?)null : organization.UnitId;
-        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), PagamentosPermissions.Estornar, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL")), cancellationToken);
+        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), PagamentosPermissions.Estornar, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL"), Accumulated: new Money(acumuladoCentavos, "BRL")), cancellationToken);
         return decision.IsAllowed;
     }
 }
@@ -149,13 +149,13 @@ internal sealed class DecisaoDeFiadoDoOperador(IAuthorizationEngine engine, IPer
 /// </summary>
 internal sealed class DecisaoDeCaixaDoOperador(IAuthorizationEngine engine, IPerfisDoUsuario perfis) : IDecisaoDeCaixa
 {
-    public async Task<bool> PodeAsync(IRequestContext request, string permission, long valorCentavos, CancellationToken cancellationToken)
+    public async Task<bool> PodeAsync(IRequestContext request, string permission, long valorCentavos, long acumuladoCentavos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var organization = request.Organization;
         var profiles = await perfis.ListarAsync(organization, request.UserId, cancellationToken);
         var unit = organization.UnitId == Guid.Empty ? (Guid?)null : organization.UnitId;
-        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), permission, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL")), cancellationToken);
+        var decision = await engine.DecidirAsync(new Subject(request.UserId, profiles), permission, new Scope(organization.OrganizationId, unit), new DecisionContext(new Money(valorCentavos, "BRL"), Accumulated: new Money(acumuladoCentavos, "BRL")), cancellationToken);
         return decision.IsAllowed;
     }
 }

@@ -102,7 +102,13 @@ public static class PolicyEvaluator
             return false;
         }
 
-        if (rule.MaxValueCents is { } maxValue && context.Value!.Value.Cents > maxValue)
+        // The running total of the object, when the operation names one, must be as sound as the value itself (fail closed) and is what one operation is measured against (F4-0383).
+        if (NeedsValue(rule) && context.Accumulated is { } total && total is not { Cents: >= 0, Currency: LimitCurrency })
+        {
+            return false;
+        }
+
+        if (rule.MaxValueCents is { } maxValue && (context.Accumulated ?? context.Value!.Value).Cents > maxValue)
         {
             return false;
         }

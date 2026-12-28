@@ -32,6 +32,11 @@ public sealed record Desconto(
     Guid? PromocaoId = null);
 
 /// <summary>What the discounts took off the consumption: those given on items and those given on the whole comanda (each clamped so the bill is never negative).</summary>
+/// <summary>
+/// What a limit of <c>comanda:desconto</c> is measured against (F4-0383): the percent and the cents of everything a person gave on the comanda so far, the discount being asked included.
+/// </summary>
+public sealed record MedidaDoDesconto(decimal Percentual, long ValorCentavos);
+
 public sealed record DescontosDaConta(long DeItensCentavos, long DaComandaCentavos)
 {
     public long TotalCentavos => DeItensCentavos + DaComandaCentavos;
@@ -129,6 +134,40 @@ public static class RegrasDeDesconto
         var daComanda = RegrasDeDivisao.Distribuir(Calcular(lancados, lista).DaComandaCentavos, bases);
         return lancados.Select((i, n) => (i.Id, Liquido: bases[n] - daComanda[n])).ToDictionary(x => x.Id, x => x.Liquido);
     }
+
+    /// <summary>
+    /// Measures a discount for its limit (F4-0383), so that repeating it does not go around the limit of one operation. The cents are everything given by hand on the comanda (on it and on its items)
+    /// plus <paramref name="novo"/>; the percent is the largest of: the percent asked, that total over the original consumption, and (for a discount on an item) what the item was given over its
+    /// original line. "Original" is after promotions: a promotion is the house's price, not a person's discount, so it is neither counted nor part of the base. Courtesies, gifts and cancelled items
+    /// have no line, so they take nothing and count for nothing. Each percent discount was rounded to the cent, at most half a cent up: that half cent is not held against the person, so one
+    /// discount at exactly the limit is never refused because of its rounding.
+    /// </summary>
+    public static MedidaDoDesconto Medir(IReadOnlyCollection<ItemDaComanda> itens, IReadOnlyCollection<Desconto> anteriores, Desconto novo)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        ArgumentNullException.ThrowIfNull(anteriores);
+        ArgumentNullException.ThrowIfNull(novo);
+        var promocoes = anteriores.Where(d => d.PromocaoId is not null).ToList();
+        var todos = anteriores.Append(novo).ToList();
+        var dadosAMao = todos.Where(d => d.PromocaoId is null).ToList();
+
+        var tiradoPorPromocao = Calcular(itens, promocoes).TotalCentavos;
+        var acumulado = Calcular(itens, todos).TotalCentavos - tiradoPorPromocao;
+        var percentual = Math.Max(novo.Percentual ?? 0m, PercentualAcumulado(acumulado, dadosAMao.Count(d => d.Forma == FormaDoDesconto.Percentual), RegrasDeRodada.Consumo(itens) - tiradoPorPromocao));
+
+        if (novo.ItemId is { } itemId && itens.FirstOrDefault(i => i.Id == itemId) is { } item)
+        {
+            var linha = BaseDoItem(item, promocoes);
+            var noItem = linha - BaseDoItem(item, todos);
+            percentual = Math.Max(percentual, PercentualAcumulado(noItem, dadosAMao.Count(d => d.ItemId == itemId && d.Forma == FormaDoDesconto.Percentual), linha));
+        }
+
+        return new MedidaDoDesconto(percentual, acumulado);
+    }
+
+    /// <summary>The percent a running total is of its original base, without the half cent each of its <paramref name="arredondados"/> percent discounts may have gained by rounding; 0 without a base.</summary>
+    private static decimal PercentualAcumulado(long acumuladoCentavos, int arredondados, long baseOriginalCentavos) =>
+        baseOriginalCentavos <= 0 ? 0m : Math.Max(0m, (acumuladoCentavos * 100m) - (arredondados * 50m)) / baseOriginalCentavos;
 
     /// <summary>What is still chargeable on one item: its line minus the discounts already given on it. The most a new discount on the item can take.</summary>
     public static long BaseDoItem(ItemDaComanda item, IEnumerable<Desconto> descontos)
