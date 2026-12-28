@@ -20,7 +20,7 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | S-09 | `.scratch/S-09-control-tower-e-cobranca/` | 2026-12-20 | 2026-12-23 | F4-0274..F4-0289 |
 | S-10 | `.scratch/S-10-financeiro-e-relatorios/` | 2026-12-24 | 2026-12-26 | F4-0296..F4-0321 |
 | S-11 | `.scratch/S-11-cozinha/` | 2026-12-24 | 2026-12-26 | F4-0322..F4-0334 |
-| S-12 | `.scratch/S-12-gestao-avancada/` | 2026-12-27 | em andamento | F4-0354 |
+| S-12 | `.scratch/S-12-gestao-avancada/` | 2026-12-27 | em andamento | F4-0354..F4-0380 |
 
 ## Tickets
 
@@ -378,4 +378,30 @@ Uma fatia é uma pasta `.scratch/S-NN-<nome>/` (spec, tickets, packets, estado).
 | F4-0351 | O arquivamento mensal respeita o prazo definido por plano e nos parâmetros globais da Control Tower | governanca | - | - | `dev-v2` | - | done |
 | F4-0352 | O mesmo recebimento enviado duas vezes ao mesmo tempo devolve o recibo gravado, e não "sem saldo" | governanca | - | [F4-0352](../.scratch/governanca/issues/F4-0352-recebimento-repetido-ao-mesmo-tempo.md) | `claude/project-thread-8t1n5y` | #76 | done |
 | F4-0353 | Limite de tamanho do app para as telas da cozinha (JS total 500 kB, CSS 34 kB; aprovado pelo dono) | governanca | - | - | `dev-v2` | - | done |
-| F4-0354 | Spec da Fase 8: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | em revisao |
+| F4-0354 | Spec da Fase 8: margem e simulador, doses no inventário, resultado por evento, compras avançadas e assistente de IA | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | - | `claude/project-thread-jqrdfz` | - | done |
+| F4-0355 | Histórico de preços do produto | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0355-historico-de-precos.md` | - | - | pendente |
+| F4-0356 | Margem-alvo e lista do que dá pouco lucro | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0356-margem-alvo.md` | - | - | pendente |
+| F4-0357 | Aviso quando o custo sobe e o lucro cai | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0357-aviso-de-margem.md` | - | - | pendente |
+| F4-0358 | Simulador de preço | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0358-simulador-de-preco.md` | - | - | pendente |
+| F4-0359 | Aplicar os preços simulados | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0359-aplicar-precos.md` | - | - | pendente |
+| F4-0360 | Contar garrafas fechadas e a aberta | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0360-contagem-de-garrafa-aberta.md` | - | - | pendente |
+| F4-0361 | Cachê, custos e couvert no evento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0361-financeiro-do-evento.md` | - | - | pendente |
+| F4-0362 | Gerar a conta a pagar do cachê | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0362-conta-a-pagar-do-evento.md` | - | - | pendente |
+| F4-0363 | Resultado do evento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0363-resultado-do-evento.md` | - | - | pendente |
+| F4-0364 | Comparar eventos e saber quanto precisa vender | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0364-comparar-eventos.md` | - | - | pendente |
+| F4-0365 | Preço de compra que subiu e melhor fornecedor | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0365-precos-de-compra.md` | - | - | pendente |
+| F4-0366 | Rotina do fornecedor e fornecedor preferido | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0366-rotina-do-fornecedor.md` | - | - | pendente |
+| F4-0367 | A pedir: o que está faltando, por fornecedor | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0367-a-pedir.md` | - | - | pendente |
+| F4-0368 | Pedido ao fornecedor, do rascunho ao recebimento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0368-pedido-ao-fornecedor.md` | - | - | pendente |
+| F4-0369 | Pedido em PDF para baixar ou compartilhar | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0369-pedido-em-pdf.md` | - | - | pendente |
+| F4-0370 | Orçamento por categoria | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0370-orcamento.md` | - | - | pendente |
+| F4-0371 | Aviso ao chegar em 80% e 100% do orçamento | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0371-avisos-de-orcamento.md` | - | - | pendente |
+| F4-0372 | Ligar o assistente com a chave da casa | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0372-ligar-o-assistente.md` | - | - | pendente |
+| F4-0373 | Conversar: dúvidas do sistema e ir para a tela | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0373-conversar-com-o-assistente.md` | - | - | pendente |
+| F4-0374 | Perguntar sobre os dados da casa | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0374-perguntar-sobre-os-dados.md` | - | - | pendente |
+| F4-0375 | Limites de uso e consumo | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0375-limites-e-consumo.md` | - | - | pendente |
+| F4-0376 | Abrir comanda e lançar itens pelo assistente | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0376-abrir-e-lancar-pelo-assistente.md` | - | - | pendente |
+| F4-0377 | Desconto e cancelamento pelo assistente | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0377-desconto-e-cancelamento-pelo-assistente.md` | - | - | pendente |
+| F4-0378 | OpenAI e Google como provedores | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0378-outros-provedores-de-ia.md` | - | - | pendente |
+| F4-0379 | O assistente responde sobre lucro, pedidos e eventos | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0379-assistente-conhece-a-fase.md` | - | - | pendente |
+| F4-0380 | Critério de saída e fechamento da Fase 8 | S-12-gestao-avancada | `.scratch/S-12-gestao-avancada/spec.md` | `.scratch/S-12-gestao-avancada/issues/F4-0380-fechamento-da-fase.md` | - | - | pendente |

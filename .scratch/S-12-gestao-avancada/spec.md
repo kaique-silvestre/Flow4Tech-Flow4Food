@@ -3,7 +3,7 @@
 Fatia: S-12
 Aberta: 2026-12-27
 Fechada: em andamento
-Tickets: F4-0354 (spec); os de implementação entram aqui quando a spec for quebrada
+Tickets: F4-0354..F4-0380
 
 Status: ready-for-agent. Itens *(proposta)* foram decididos pelo assistente e valem até o dono vetar; o que falta o dono responder está em "Decisões do dono". Origem: R11 de `06-roadmap.md` (Fase 8); F18.3, F18.4, F18.7, F18.8 e F19 de `02-features.md`; §Gestão avançada e §Assistente de IA de `02d`; `02f` (margem corroída); U de Compras e U3 de `05-ux-design.md`; telas de Compras (abas "A pedir" e "Preços", janela da compra) e assistente em `prototipos/index.html`. Spec: F4-0354.
 
@@ -259,7 +259,8 @@ Transversal
 Outras ações do assistente (pagamento, estorno, fechar comanda, caixa, preço, estoque, cadastro), ação sem confirmação e em lote, voz, dados pessoais de clientes e ver conversas de outras pessoas; envio automático por e-mail ou WhatsApp; painel de exceções (F18.5) e documentos e manutenção (F18.6); variantes de produto; controle de barril (abertura, troca, rendimento, espuma e torneira) e registro de garrafa aberta fora da contagem; sensor de vazão ou balança; cobrança automática de couvert ou consumação mínima por pessoa; venda de ingresso; previsão de demanda e elasticidade de preço; mudança automática de preço; cotação com vários fornecedores e portal do fornecedor; lote e validade; orçamento de receita e de CMV; bloqueio de gasto pelo orçamento; Fase 10 (NFC-e, maquininha e Pix automático).
 
 ## Further Notes
-- IDs: F4-0354 é a spec; os tickets começam em F4-0355. Migrações reservadas a partir de 0820, dez por ticket.
+- IDs: F4-0354 é a spec; os tickets são F4-0355..F4-0380. Migrações reservadas de 0820 a 1079, dez por ticket.
+- Ondas (paralelo por `Blocked by`): 1) 0355, 0356, 0360, 0361, 0365, 0366, 0370, 0372; 2) 0357, 0358, 0362, 0363, 0367, 0371, 0373; 3) 0359, 0364, 0368, 0374, 0375, 0378; 4) 0369, 0376, 0379; 5) 0377; 6) 0380.
 - **Frentes independentes**, para trabalhar em paralelo: margem e simulador; evento; compras; orçamento; assistente. A contagem de garrafas é um ticket solto e pequeno. Pontos de contato: o assistente ganha ferramentas de margem e evento só depois que cada uma existir; as ações vêm depois da leitura; e todas mexem nos mesmos catálogos de permissão, no contrato gerado e no menu, então a entrada no `dev-v2` é uma de cada vez.
 - `02d` escreve permissões com sublinhado e o código usa hífen; vale o código.
 - Ações do dono, só para ligar em uso real: criar a chave no provedor de IA e definir `ASSISTENTE_MASTER_KEY` no servidor; criar o produto do couvert.
