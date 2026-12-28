@@ -123,6 +123,7 @@ public sealed class FuncionalidadesRulesTests
     [InlineData("GET", "/comandas/{comandaId:guid}", "comandas")]
     [InlineData("GET", "/cardapio/produtos/gestao", "cardapio")]
     [InlineData("GET", "/cozinha/fila", "cozinha")]
+    [InlineData("GET", "/assistente/configuracao", "assistente")]
     [InlineData("POST", "/financeiro/orcamento/copia", "orcamento")]
     [InlineData("GET", "/financeiro/categorias", "financeiro")]
     [InlineData("GET", "/cardapio/margem", "margem")]

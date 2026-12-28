@@ -299,6 +299,26 @@ public sealed partial class FuncionalidadesEComunicadosEndpointsTests(Plataforma
     }
 
     [Fact]
+    public async Task The_assistant_is_off_until_the_platform_switches_it_on_for_the_organization()
+    {
+        var (_, super) = await SuperAsync();
+        var (casa, outra) = (await CasaAsync(), await CasaAsync());
+        Assert.DoesNotContain("assistente", await LigadasAsync(casa));
+        using (var antes = await EnviarAsync(HttpMethod.Get, "/assistente/configuracao", casa.Dono, control: false))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, antes.StatusCode);
+            Assert.Contains("funcionalidade-desligada", await antes.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        using var ligar = await DefinirAsync(super, "assistente", casa.Organizacao, null, true);
+        Assert.Equal(HttpStatusCode.OK, ligar.StatusCode);
+
+        using var depois = await EnviarAsync(HttpMethod.Get, "/assistente/configuracao", casa.Dono, control: false);
+        Assert.Equal(HttpStatusCode.OK, depois.StatusCode);
+        Assert.DoesNotContain("assistente", await LigadasAsync(outra));
+    }
+
+    [Fact]
     public async Task The_exception_of_a_unit_beats_the_rule_of_the_organization()
     {
         var (_, super) = await SuperAsync();

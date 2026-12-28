@@ -7,6 +7,8 @@ export const GRUPOS = ["Operação", "Gestão", "Administração"] as const;
 export interface TabItem {
   to: string;
   label: string;
+  /** Other words that find it in the global search: what is inside and has no entry of its own. */
+  tambem?: string;
   /** The icon of the side menu (16px grid); the label stays (an icon alone is never the only sign). */
   icone: IconName;
   /** The icon of the phone tab bar (24px grid), for the screens that have a tab there. */
@@ -97,10 +99,12 @@ export const abas: readonly TabItem[] = [
   },
   {
     to: "/gestao/agenda",
-    label: "Horário de funcionamento",
+    label: "Configurações",
+    tambem: "Horário de funcionamento",
     icone: "menu-configuracoes",
     grupo: "Administração",
     permissao: "organizacao:configurar",
+    ouPermissoes: ["ia:configurar-chave"],
     semCelular: true,
   },
   {

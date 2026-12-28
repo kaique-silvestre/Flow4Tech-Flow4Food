@@ -135,6 +135,7 @@ financeiro:ver-dre                    -                  -                  A   
 fornecedor:gerenciar                  -                  -                  A                  A                  -                  -                  A                  -
 fornecedor:ver                        -                  -                  A                  A                  A                  -                  A                  -
 impersonacao:entrar                   -                  -                  -                  -                  -                  -                  A                  -
+ia:configurar-chave                   -                  -                  -                  -                  -                  -                  A                  -
 impressora:gerenciar                  -                  -                  A                  -                  -                  -                  A                  -
 insumo:criar                          -                  -                  A                  A                  -                  -                  A                  -
 insumo:desativar                      -                  -                  A                  A                  -                  -                  A                  -

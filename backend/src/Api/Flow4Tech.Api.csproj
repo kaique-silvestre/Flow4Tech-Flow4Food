@@ -68,6 +68,8 @@
     <ProjectReference Include="../Calendario/Infrastructure/Flow4Tech.Calendario.Infrastructure.csproj" />
     <ProjectReference Include="../Cozinha/Application/Flow4Tech.Cozinha.Application.csproj" />
     <ProjectReference Include="../Cozinha/Infrastructure/Flow4Tech.Cozinha.Infrastructure.csproj" />
+    <ProjectReference Include="../Assistente/Application/Flow4Tech.Assistente.Application.csproj" />
+    <ProjectReference Include="../Assistente/Infrastructure/Flow4Tech.Assistente.Infrastructure.csproj" />
     <ProjectReference Include="../Notificacoes/Application/Flow4Tech.Notificacoes.Application.csproj" />
     <ProjectReference Include="../Notificacoes/Infrastructure/Flow4Tech.Notificacoes.Infrastructure.csproj" />
   </ItemGroup>

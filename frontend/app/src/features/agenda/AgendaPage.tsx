@@ -1,6 +1,8 @@
 import { BottomSheet, Button, Notice, Select, Switch, TextField, ToneBadge, useFaixa } from "@flow4tech/design-system";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate } from "@tanstack/react-router";
 import { type FormEvent, useId, useState } from "react";
+import { AbasDeConfiguracoes, useAbasDeConfiguracoes } from "../assistente/AbasDeConfiguracoes";
 import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
@@ -446,12 +448,18 @@ export function AgendaPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("organizacao:configurar");
   const consulta = useQuery({ queryKey: ["agenda"], queryFn: carregar, enabled: pode });
+  const abas = useAbasDeConfiguracoes();
   const unidade = useContextoDaSessao()?.unidade;
   // The phone header already names the unit under the title.
   const noCelular = useFaixa() === "celular";
 
   if (!permissoes.carregado || (pode && consulta.isPending)) {
     return <Esqueleto />;
+  }
+
+  // Who may only set the assistant enters through the same menu entry.
+  if (!pode && abas.assistente) {
+    return <Navigate to="/gestao/agenda/assistente" replace />;
   }
 
   if (!pode || consulta.error instanceof Recusado) {
@@ -485,6 +493,7 @@ export function AgendaPage() {
         title={unidade && !noCelular ? `${unidade} · Horário de funcionamento` : "Horário de funcionamento"}
         subtitle={`Fuso ${dados.fuso}. O dia de trabalho vira às ${dados.virada}.`}
       />
+      <AbasDeConfiguracoes />
       <Hoje dados={dados} />
       <Semana dados={dados} />
       <Excecoes dados={dados} />

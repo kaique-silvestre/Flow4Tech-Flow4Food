@@ -4260,6 +4260,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistente/configuracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConfiguracaoDoAssistente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/chave/testar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testarChaveDoAssistente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/chave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salvarChaveDoAssistente"];
+        post?: never;
+        delete: operations["removerChaveDoAssistente"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/unidade/sem-ia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["deixarUnidadeSemIa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -6794,6 +6858,9 @@ export interface components {
             modo: null | string;
             motivo: null | string;
         };
+        AssistenteErro: {
+            codigo: string;
+        };
         AtivarInsumoRequest: {
             ativo: boolean;
             /** Format: int32 */
@@ -7051,6 +7118,15 @@ export interface components {
             comandas: components["schemas"]["ComandaDto"][];
             /** Format: int32 */
             total: number | string;
+        };
+        ChaveDeIaDto: {
+            provedor: string;
+            final: string;
+            modelo: string;
+            modeloNome: string;
+            /** Format: date-time */
+            aceitoEm: string;
+            aceitarDeNovo: boolean;
         };
         ChegouDaReservaDto: {
             reserva: components["schemas"]["ReservaDto"];
@@ -7614,6 +7690,15 @@ export interface components {
             widgets: string[];
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        ConfiguracaoDoAssistenteDto: {
+            disponivel: boolean;
+            /** Format: int32 */
+            avisoVersao: number | string;
+            provedores: components["schemas"]["ProvedorDeIaDto"][];
+            daOrganizacao: null | components["schemas"]["ChaveDeIaDto"];
+            daUnidade: null | components["schemas"]["ChaveDeIaDto"];
+            unidadeSemIa: boolean;
         };
         ConfiguracaoDoCalendarioDto: {
             camadas: components["schemas"]["CamadaConfiguradaDto"][];
@@ -10116,6 +10201,10 @@ export interface components {
             /** Format: int32 */
             linhasEmSegundoPlano: number | string;
         };
+        ModeloDeIaDto: {
+            id: string;
+            nome: string;
+        };
         ModeloOferecidoResponse: {
             chave: string;
             nome: string;
@@ -10123,6 +10212,9 @@ export interface components {
             permissoes: number | string;
             /** Format: uuid */
             perfilId: null | string;
+        };
+        ModelosDeIaDto: {
+            modelos: components["schemas"]["ModeloDeIaDto"][];
         };
         MotivoDaCompraRequest: {
             motivo: string;
@@ -11289,6 +11381,11 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        ProvedorDeIaDto: {
+            id: string;
+            nome: string;
+            aviso: string[];
+        };
         ProximoPedidoDto: {
             /** Format: date-time */
             prazoEm: string;
@@ -11773,6 +11870,14 @@ export interface components {
             disponivel: number | string;
             divergente: boolean;
         };
+        SalvarChaveDeIaRequest: {
+            camada: null | string;
+            provedor: null | string;
+            chave: null | string;
+            modelo: null | string;
+            /** Format: int32 */
+            avisoVersao: null | number | string;
+        };
         SalvarColaboradorRequest: {
             nome: null | string;
             funcao: null | string;
@@ -11960,6 +12065,11 @@ export interface components {
             produtoId: string;
             nome: string;
             tempos: components["schemas"]["ResumoDeTempos"];
+        };
+        TestarChaveDeIaRequest: {
+            camada: null | string;
+            provedor: null | string;
+            chave: null | string;
         };
         TipoDeAvisoDto: {
             chave: string;
@@ -28880,6 +28990,243 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CozinhaErro"];
                 };
+            };
+        };
+    };
+    getConfiguracaoDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracaoDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testarChaveDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestarChaveDeIaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelosDeIaDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+        };
+    };
+    salvarChaveDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarChaveDeIaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+        };
+    };
+    removerChaveDoAssistente: {
+        parameters: {
+            query?: {
+                camada?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deixarUnidadeSemIa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

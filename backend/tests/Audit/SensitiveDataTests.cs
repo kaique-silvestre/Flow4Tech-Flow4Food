@@ -45,6 +45,9 @@ public sealed class SensitiveDataTests
     [InlineData("jwt")]
     [InlineData("idJwt")]
     [InlineData("JWT")]
+    [InlineData("chaveDeIa")]
+    [InlineData("chave_de_api")]
+    [InlineData("chaveApi")]
     [InlineData("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghijk")]
     [InlineData("Bearer abcdef0123456789abcdef")]
     [InlineData("$2a$11$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy")]
@@ -74,12 +77,15 @@ public sealed class SensitiveDataTests
     [InlineData("AQAAAAIAAYagAAAAEJ0pFZk6aXk3m3m9kSg0yQ3GQe4c5FVQ6mGZB0Q1m1w6YjP8lQ4m1ZBq7m2m6w==")]
     [InlineData("Bearer abcdef0123456789abcdef")]
     [InlineData("usou o header Authorization: Bearer abcdef0123456789abcdef ontem")]
+    [InlineData("a chave e sk-teste-abcdefghij0123456789")]
+    [InlineData("AIza" + "aaaaaaaaaabbbbbbbbbbccccccccccddddd")]
     public void Values_that_look_like_a_secret_are_detected(string value) => Assert.True(SensitiveData.LooksLikeSecret(value), value);
 
     [Theory]
     [InlineData("Centro")]
     [InlineData("Troca de unidade para Praia")]
     [InlineData("0197a000-0000-7000-8000-0000000000a1")]
+    [InlineData("risk-e-task-nao-sao-chaves-de-ninguem")]
     [InlineData("")]
     [InlineData(null)]
     public void Ordinary_values_are_not_secrets(string? value) => Assert.False(SensitiveData.LooksLikeSecret(value), value);

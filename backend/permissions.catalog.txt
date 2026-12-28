@@ -120,6 +120,7 @@ financeiro:ver
 financeiro:ver-dre
 fornecedor:gerenciar
 fornecedor:ver
+ia:configurar-chave
 impersonacao:entrar
 importacao:desfazer
 importacao:executar

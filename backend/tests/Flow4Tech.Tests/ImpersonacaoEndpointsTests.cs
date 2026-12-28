@@ -311,6 +311,31 @@ public sealed partial class ImpersonacaoEndpointsTests(PlataformaDatabase db) : 
         }
     }
 
+    [Fact]
+    public async Task No_impersonation_sees_or_changes_the_assistant_configuration_even_with_write_mode()
+    {
+        var (_, superToken, _) = await SuperAsync();
+        var casa = await OrganizacaoAsync(superToken);
+        using var ligar = await ControlAsync(HttpMethod.Put, "/control/api/funcionalidades", superToken, new { funcionalidade = "assistente", organizacaoAlvo = casa.Id, ligada = true, motivo = "liberado para o teste" });
+        Assert.Equal(HttpStatusCode.OK, ligar.StatusCode);
+        var (sessao, _) = await EntrarAsync(superToken, casa, "escrita", 30, null);
+
+        using var suporte = db.Api.CreateClient();
+        suporte.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sessao.AccessToken);
+        foreach (var r in await AssistenteEndpointsTests.TodasAsRotasAsync(suporte))
+        {
+            using (r)
+            {
+                Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+                Assert.Equal("impersonacao-sem-credenciais", (await LerAsync<RecusaDto>(r)).Codigo);
+            }
+        }
+
+        // The owner, on their own session, gets in.
+        using var dono = await AppAsync(HttpMethod.Get, "/assistente/configuracao", casa.Dono);
+        Assert.Equal(HttpStatusCode.OK, dono.StatusCode);
+    }
+
     // ---- the session ends on its own ----
 
     [Fact]

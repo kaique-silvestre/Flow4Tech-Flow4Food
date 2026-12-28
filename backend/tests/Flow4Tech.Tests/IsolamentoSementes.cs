@@ -64,6 +64,7 @@ internal static class IsolamentoRegistroCorpos
             "criarReceita" or "salvarReceita" => foco == "receita"
                 ? new { nome = "B-Receita", medida = "un", rendimento = 1.0, itens = new[] { new { insumoId = (Guid?)null, receitaId = (Guid?)Id("receita"), quantidade = 1.0, medida = "un" } }, versao = 1 }
                 : new { nome = "B-Receita", medida = "un", rendimento = 1.0, itens = new[] { new { insumoId = (Guid?)Id("insumo"), receitaId = (Guid?)null, quantidade = 1.0, medida = "un" } }, versao = 1 },
+            "testarChaveDoAssistente" or "salvarChaveDoAssistente" => new { camada = "organizacao", provedor = "anthropic", chave = "chave-inventada-do-teste-0001", modelo = "modelo", avisoVersao = 1 },
             "registrarPerda" => foco == "produto"
                 ? new { quantidade = 1m, motivo = "quebra", chave = Id("chave:chave"), insumoId = (Guid?)null, produtoId = (Guid?)Id("produto") }
                 : new { quantidade = 1m, motivo = "quebra", chave = Id("chave:chave"), insumoId = Id("insumo"), produtoId = (Guid?)null },
@@ -410,6 +411,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         await Ok(HttpMethod.Post, "/financeiro/pacotes-contador", new { mes = IsolamentoRegistroCorpos.MesPassado });
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
         await SemearImpressoraAsync();
+        await Ok(HttpMethod.Put, "/assistente/unidade/sem-ia", null);
         await FecharComandaAsync();
         var credito = await suporte.QueryAsync(tenant, "SELECT id, nome FROM metodos_pagamento WHERE chave = 'conta-credito' ORDER BY id LIMIT 1", r => (r.GetGuid(0), r.GetString(1)));
         if (credito.Count > 0)
