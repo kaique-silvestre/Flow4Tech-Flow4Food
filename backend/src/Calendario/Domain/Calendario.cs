@@ -155,9 +155,19 @@ public static partial class RegrasDoCalendario
         return limpa.Length == 0 || CorRegex().IsMatch(limpa);
     }
 
-    /// <summary>All day carries no hours; otherwise a start is required and an end, when given, comes after it (same day).</summary>
-    public static bool Horas(bool diaInteiro, TimeOnly? inicio, TimeOnly? fim) =>
-        diaInteiro ? inicio is null && fim is null : inicio is not null && (fim is null || fim > inicio);
+    /// <summary>
+    /// All day carries no hours; otherwise a start is required and an end, when given, comes after it. Only an event may end before the hour it started: it ends on the next day (F4-0363). A start equal to the
+    /// end is neither an instant nor a whole day, so it is refused.
+    /// </summary>
+    public static bool Horas(string tipo, bool diaInteiro, TimeOnly? inicio, TimeOnly? fim) =>
+        diaInteiro ? inicio is null && fim is null : inicio is not null && (fim is null || fim > inicio || (tipo == Evento && fim < inicio));
+
+    /// <summary>The wall clock at which something that starts on <paramref name="data"/> ends: on the next day when the end is not after the start.</summary>
+    public static DateTime Termino(DateOnly data, TimeOnly inicio, TimeOnly fim) => (fim > inicio ? data : data.AddDays(1)).ToDateTime(fim);
+
+    /// <summary>Do two events, each with a start and an end, share any moment? Touching (one ends when the other starts) is not sharing.</summary>
+    public static bool NaMesmaHora((DateOnly Data, TimeOnly Inicio, TimeOnly Fim) a, (DateOnly Data, TimeOnly Inicio, TimeOnly Fim) b) =>
+        a.Data.ToDateTime(a.Inicio) < Termino(b.Data, b.Inicio, b.Fim) && b.Data.ToDateTime(b.Inicio) < Termino(a.Data, a.Inicio, a.Fim);
 
     /// <summary>Null when the repetition does not make a series.</summary>
     public static bool Recorrencia(Recorrencia? r, DateOnly inicio) =>
@@ -303,7 +313,12 @@ public static partial class RegrasDoCalendario
         }
 
         var inicio = o.Data.ToDateTime(o.DiaInteiro ? TimeOnly.MinValue : o.HoraInicio ?? TimeOnly.MinValue);
-        var fim = o.DiaInteiro ? o.Data.ToDateTime(TimeOnly.MaxValue) : o.Data.ToDateTime(o.HoraFim ?? o.HoraInicio ?? TimeOnly.MaxValue);
+        var fim = o switch
+        {
+            { DiaInteiro: false, HoraInicio: { } de, HoraFim: { } ate } => Termino(o.Data, de, ate),
+            { DiaInteiro: false, HoraInicio: { } de } => o.Data.ToDateTime(de),
+            _ => o.Data.ToDateTime(TimeOnly.MaxValue),
+        };
         return agora >= inicio.AddMinutes(-minutos) && agora <= fim;
     }
 

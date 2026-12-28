@@ -347,6 +347,12 @@ internal sealed class TransporteDosProvedores : IDisposable
 
     public HttpClient Http { get; }
 
+    /// <summary>With nothing from the provider for this long, the person is told the assistant is still thinking.</summary>
+    public TimeSpan Batimento { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>With nothing for this long, the connection is dead. Long, because OpenAI and Google say nothing while the model thinks.</summary>
+    public TimeSpan Silencio { get; init; } = TimeSpan.FromMinutes(3);
+
     public static HttpMessageHandler Rede() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
 
     public void Dispose() => Http.Dispose();

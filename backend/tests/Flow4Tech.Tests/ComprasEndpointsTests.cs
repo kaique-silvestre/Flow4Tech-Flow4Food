@@ -245,7 +245,7 @@ public sealed partial class InsumosEndpointsTests
         using var response = await SendAsync(client, HttpMethod.Get, "/sessao/permissoes", tokens.Estoquista);
 
         var corpo = (await response.Content.ReadFromJsonAsync<Permitidas>())!;
-        Assert.Equal(["compra:criar", "compra:importar-nfe", "compra:receber", "compra:ver-precos", "fornecedor:gerenciar", "fornecedor:ver"], corpo.Permissoes.Where(p => p.StartsWith("compra:", StringComparison.Ordinal) || p.StartsWith("fornecedor:", StringComparison.Ordinal)));
+        Assert.Equal(["compra:criar", "compra:importar-nfe", "compra:receber", "compra:ver-precos", "fornecedor:gerenciar", "fornecedor:ver", "pedido-compra:criar", "pedido-compra:enviar"], corpo.Permissoes.Where(p => p.Contains("compra:", StringComparison.Ordinal) || p.StartsWith("fornecedor:", StringComparison.Ordinal)));
         await using var source = NpgsqlDataSource.Create(_appConnection);
         await using var tx = await new TenantDatabase(source).BeginAsync(new OrganizationContext(OrgA, UnitA));
         await using var context = new ComprasDbContext(tx);
@@ -254,9 +254,9 @@ public sealed partial class InsumosEndpointsTests
 
     private sealed record FornecedorNaTela(Guid Id, string Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, int Versao, List<Guid> InsumoIds);
 
-    private sealed record LinhaNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque, decimal QuantidadeRecebidaNaBase, long? ValorRecebidoCentavos);
+    private sealed record LinhaNaTela(Guid InsumoId, string Insumo, string UnidadeBase, decimal Quantidade, string? Medida, decimal QuantidadeNaBase, long? ValorTotalCentavos, bool EntrouNoEstoque, decimal QuantidadeRecebidaNaBase, long? ValorRecebidoCentavos, bool SemPreco);
 
-    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens, DateTimeOffset? PrevistoPara, string? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoNaTela> Recebimentos);
+    private sealed record CompraNaTela(Guid Id, long Numero, Guid FornecedorId, string Fornecedor, string Tipo, string Situacao, string Quem, DateTimeOffset Quando, long? TotalCentavos, List<LinhaNaTela> Itens, DateTimeOffset? PrevistoPara, string? VenceEm, long? RecebidoCentavos, string? MotivoDoFim, List<RecebimentoNaTela> Recebimentos, string? Pedido, int Versao, DateTimeOffset? EnviadoEm);
 
     private sealed record ComprasNaTela(List<CompraNaTela> Compras, long? Proxima);
 

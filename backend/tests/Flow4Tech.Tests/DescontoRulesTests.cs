@@ -197,6 +197,19 @@ public sealed class DescontoPropertyTests
         return tirado >= 0 && tirado <= baseCentavos.Value && Math.Abs(tirado - exato) <= 0.5m;
     }
 
+    /// <summary>F4-0363: the lines after every discount add up to the bill, none is negative, and none is worth more than it was charged.</summary>
+    [Property(Arbitrary = [typeof(DescontoGeradores)])]
+    public bool Sharing_the_discounts_among_the_lines_loses_no_cent(Linha[] linhas, DescontoGerado[] gerados)
+    {
+        var (itens, descontos) = Montar(linhas, gerados);
+
+        var liquidos = RegrasDeDesconto.LiquidoPorItem(itens, descontos);
+
+        return liquidos.Values.Sum() == RegrasDeDesconto.BaseDaComanda(itens, descontos)
+            && liquidos.Count == itens.Count(i => i.Estado == EstadoDoItem.Lancado)
+            && itens.Where(i => liquidos.ContainsKey(i.Id)).All(i => liquidos[i.Id] >= 0 && liquidos[i.Id] <= RegrasDeDesconto.BaseDoItem(i, descontos));
+    }
+
     [Property(Arbitrary = [typeof(DescontoGeradores)])]
     public bool The_base_left_for_a_new_discount_is_never_negative_and_matches_what_the_bill_charges(Linha[] linhas, DescontoGerado[] gerados)
     {

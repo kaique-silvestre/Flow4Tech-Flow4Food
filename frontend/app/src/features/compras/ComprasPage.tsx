@@ -1,4 +1,3 @@
-import type { components } from "@flow4tech/api-client";
 import {
   Button,
   Checkbox,
@@ -22,22 +21,31 @@ import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
 import { uuidv7 } from "../comandas/uuid";
 import { useFornecedores } from "../estoque/FornecedorPreferido";
-import { type Insumo, lerQuantidade, medidasDe } from "../estoque/logica";
+import { type Insumo, lerQuantidade } from "../estoque/logica";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { APedir } from "./APedir";
 import { Detalhe } from "./Ciclo";
-import { type Compra, chegaEm, data, pedirAte, reais, SITUACOES } from "./formatos";
+import {
+  type Compra,
+  chegaEm,
+  data,
+  type Fornecedor,
+  type ItemAPedir,
+  nome,
+  pedirAte,
+  previstoDe,
+  reais,
+  situacaoDe,
+} from "./formatos";
 import { Janela } from "./Janela";
+import { LINHA, type Linha, Linhas } from "./Linhas";
+import { Pedido } from "./Pedido";
 import { Precos } from "./Precos";
 import { CamposDaRotina, SEM_ROTINA } from "./Rotina";
 
-type Fornecedor = components["schemas"]["FornecedorDto"];
-
 const ImportarNfe = lazy(() => import("./ImportarNfe").then((m) => ({ default: m.ImportarNfe })));
-
-const LINHA = { insumoId: "", quantia: "", medida: "", valor: "" };
 
 function NovaCompra({
   fornecedores,
@@ -52,17 +60,9 @@ function NovaCompra({
   const [tipo, setTipo] = useState("vista");
   const [previsto, setPrevisto] = useState("");
   const [vence, setVence] = useState("");
-  const [linhas, setLinhas] = useState([{ ...LINHA, chave: 0 }]);
+  const [linhas, setLinhas] = useState<Linha[]>([{ ...LINHA, chave: 0 }]);
   // The same key while nothing typed changes, so trying again after a lost answer never buys twice.
   const chave = useRef(uuidv7());
-  const mudar = (qual: number, mudanca: Partial<typeof LINHA>) => {
-    chave.current = uuidv7();
-    setLinhas((atuais) => atuais.map((l) => (l.chave === qual ? { ...l, ...mudanca } : l)));
-  };
-  const fornecidos = fornecedores.find((f) => f.id === fornecedorId)?.insumoIds ?? [];
-  const ativos = insumos.filter((i) => i.ativo);
-  // What this supplier usually brings comes first.
-  const opcoes = [...ativos].sort((a, b) => Number(fornecidos.includes(b.id)) - Number(fornecidos.includes(a.id)));
 
   function enviar() {
     const itens = linhas.map((l) => ({
@@ -153,71 +153,23 @@ function NovaCompra({
           }}
         />
       )}
-      {linhas.map((l, n) => {
-        const insumo = insumos.find((i) => i.id === l.insumoId);
-        const medidas = insumo ? [...medidasDe(insumo.unidadeBase), ...insumo.embalagens.map((e) => e.nome)] : [];
-        return (
-          <div key={l.chave} className="est-embalagem">
-            <Select
-              label={`Insumo ${n + 1}`}
-              value={l.insumoId}
-              onChange={(e) => {
-                const unidade = insumos.find((i) => i.id === e.target.value)?.unidadeBase;
-                mudar(l.chave, { insumoId: e.target.value, medida: unidade ? (medidasDe(unidade)[0] as string) : "" });
-              }}
-            >
-              <option value="">Escolha</option>
-              {opcoes.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.nome}
-                </option>
-              ))}
-            </Select>
-            <TextField
-              label={`Quantidade ${n + 1}`}
-              inputMode="decimal"
-              value={l.quantia}
-              onChange={(e) => mudar(l.chave, { quantia: e.target.value })}
-            />
-            <Select
-              label={`Medida ${n + 1}`}
-              value={l.medida}
-              onChange={(e) => mudar(l.chave, { medida: e.target.value })}
-            >
-              {medidas.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </Select>
-            <MoneyField
-              label={tipo === "agendada" ? `Valor ${n + 1}` : `Valor pago ${n + 1}`}
-              digits={l.valor}
-              onDigitsChange={(valor) => mudar(l.chave, { valor })}
-            />
-            {linhas.length > 1 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Remover linha ${n + 1}`}
-                onClick={() => {
-                  chave.current = uuidv7();
-                  setLinhas(linhas.filter((x) => x.chave !== l.chave));
-                }}
-              >
-                Remover
-              </Button>
-            ) : null}
-          </div>
-        );
-      })}
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => setLinhas([...linhas, { ...LINHA, chave: Math.max(...linhas.map((l) => l.chave)) + 1 }])}
+      <Linhas
+        linhas={linhas}
+        insumos={insumos}
+        fornecidos={fornecedores.find((f) => f.id === fornecedorId)?.insumoIds ?? []}
+        mudar={(novas) => {
+          chave.current = uuidv7();
+          setLinhas(novas);
+        }}
       >
-        Adicionar item
-      </Button>
+        {(l, n, mudar) => (
+          <MoneyField
+            label={tipo === "agendada" ? `Valor ${n + 1}` : `Valor pago ${n + 1}`}
+            digits={l.valor}
+            onDigitsChange={(valor) => mudar({ valor })}
+          />
+        )}
+      </Linhas>
       <p className="f4-field-hint">
         {tipo === "agendada"
           ? "O estoque só muda quando você registrar o recebimento."
@@ -321,8 +273,10 @@ export function ComprasPage() {
     setAbaLocal(nova === "precos" ? "compras" : nova);
     void navigate({ to: "/gestao/compras", search: nova === "precos" ? { aba: nova } : {}, replace: true });
   };
-  /** A purchase, a supplier, "compra" or "fornecedor" (new ones), "nfe" (import), or nothing open. */
-  const [aberto, setAberto] = useState<Compra | Fornecedor | "compra" | "fornecedor" | "nfe">();
+  /** A purchase, a supplier, "compra" or "fornecedor" (new ones), the start of an order, "nfe" (import), or nothing open. */
+  const [aberto, setAberto] = useState<
+    Compra | Fornecedor | { pedirA: string; itens: readonly ItemAPedir[] } | "compra" | "fornecedor" | "nfe"
+  >();
   const fechar = () => setAberto(undefined);
   const compras = useInfiniteQuery({
     queryKey: ["compras", "lista"],
@@ -388,6 +342,8 @@ export function ComprasPage() {
   const compra = verInsumos && permissoes.pode("compra:criar") && permissoes.pode("compra:receber");
 
   const pede = verInsumos && permissoes.pode("compra:criar");
+  const escrevePedido = verInsumos && permissoes.pode("pedido-compra:criar");
+  const pedir = (pedirA = "", itens: readonly ItemAPedir[] = []) => setAberto({ pedirA, itens });
   const importa = verInsumos && permissoes.pode("compra:importar-nfe") && permissoes.pode("compra:criar");
 
   return (
@@ -405,7 +361,12 @@ export function ComprasPage() {
                   Importar NF-e
                 </Button>
               ) : null}
-              {compra ? <Button onClick={() => setAberto("compra")}>Nova compra</Button> : null}
+              {escrevePedido && (aba === "a-pedir" || !pede) ? (
+                <Button variant="secondary" onClick={() => pedir()}>
+                  Novo pedido
+                </Button>
+              ) : null}
+              {compra && aba === "compras" ? <Button onClick={() => setAberto("compra")}>Nova compra</Button> : null}
             </>
           ) : aba === "fornecedores" && gerencia ? (
             <Button onClick={() => setAberto("fornecedor")}>Novo fornecedor</Button>
@@ -427,11 +388,11 @@ export function ComprasPage() {
               {lista.map((c) => (
                 <li key={c.id} className="cdp-linha">
                   <button type="button" className="cdp-nome est-linha" onClick={() => setAberto(c)}>
-                    Compra #{c.numero} · {c.fornecedor}
+                    {nome(c)} · {c.fornecedor}
                   </button>
                   <small className="cdp-nota">
-                    {SITUACOES[c.situacao]} ·{" "}
-                    {data.format(new Date(c.previstoPara && c.situacao === "aguardando" ? c.previstoPara : c.quando))} ·{" "}
+                    {situacaoDe(c)} ·{" "}
+                    {(c.situacao === "aguardando" && previstoDe(c)) || data.format(new Date(c.quando))} ·{" "}
                     {c.itens.length === 1 ? "1 item" : `${c.itens.length} itens`}
                   </small>
                   <span className="f4-num">{reais(c.totalCentavos)}</span>
@@ -487,6 +448,11 @@ export function ComprasPage() {
               permissoes={permissoes}
               temFornecedor={fornecedores.data.some((f) => f.ativo)}
               onNovoFornecedor={() => setAberto("fornecedor")}
+              onPedir={escrevePedido ? pedir : undefined}
+              onAbrir={(id) => {
+                const rascunho = lista.find((c) => c.id === id);
+                return rascunho && (() => setAberto(rascunho));
+              }}
             />
           </TabPanel>
         ) : null}
@@ -505,14 +471,32 @@ export function ComprasPage() {
           <ImportarNfe insumos={insumos.data ?? []} gerencia={gerencia} onFechar={fechar} />
         </Suspense>
       ) : null}
-      {aberto === "fornecedor" || (typeof aberto === "object" && "versao" in aberto) ? (
+      {aberto === "fornecedor" || (typeof aberto === "object" && "nome" in aberto) ? (
         <FichaDoFornecedor
-          fornecedor={typeof aberto === "object" ? aberto : undefined}
+          fornecedor={aberto === "fornecedor" ? undefined : aberto}
           insumos={insumos.data ?? []}
           onFechar={fechar}
         />
       ) : null}
-      {typeof aberto === "object" && "numero" in aberto ? <Detalhe compra={aberto} onFechar={fechar} /> : null}
+      {typeof aberto === "object" && "pedirA" in aberto ? (
+        <Pedido
+          fornecedorId={aberto.pedirA}
+          itens={aberto.itens}
+          fornecedores={fornecedores.data}
+          insumos={insumos.data ?? []}
+          onFechar={fechar}
+          onFeito={setAberto}
+        />
+      ) : null}
+      {typeof aberto === "object" && "numero" in aberto ? (
+        <Detalhe
+          compra={aberto}
+          fornecedores={fornecedores.data}
+          insumos={insumos.data ?? []}
+          onMudou={setAberto}
+          onFechar={fechar}
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chegaEm, dura, jaPedido, pedirAte, sugestao } from "./formatos";
+import { chegaEm, dura, jaPedido, nome, pedirAte, previstoDe, situacaoDe, sugestao } from "./formatos";
 
 const p = (emDias: number, dia: string, horarioLimite: string | null) => ({
   prazoEm: "2026-12-28T19:00:00Z",
@@ -40,11 +40,40 @@ describe("prazo do pedido", () => {
     expect([null, 0, 1, 9].map(dura)).toEqual([null, "dura menos de 1 dia", "dura 1 dia", "dura 9 dias"]));
 
   it("points out a delivery that is late", () => {
-    const compra = { compraId: "c1", numero: 7, previstoPara: "2026-12-20T15:00:00Z", quantidadeNaBase: 5 };
+    const compra = {
+      compraId: "c1",
+      numero: 7,
+      previstoPara: "2026-12-20T15:00:00Z",
+      quantidadeNaBase: 5,
+      rascunho: false,
+    };
     expect(jaPedido(compra, "un", new Date("2026-12-28T12:00:00Z"))).toBe(
-      "Já pedido: 5 un na compra #7, devia ter chegado em 20/12",
+      "Já pedido: 5 un (#7), devia ter chegado em 20/12",
     );
-    expect(jaPedido({ ...compra, previstoPara: null }, "un", new Date())).toBe("Já pedido: 5 un na compra #7");
+    expect(jaPedido({ ...compra, previstoPara: null }, "un", new Date())).toBe("Já pedido: 5 un (#7)");
+    expect(jaPedido({ ...compra, rascunho: true }, "un", new Date())).toBe("No rascunho #7: 5 un");
+  });
+
+  it.each([
+    ["rascunho", "rascunho", null, "Rascunho"],
+    ["rascunho", "rascunho", "2026-12-28T12:00:00Z", "Mudou, falta enviar de novo"],
+    ["aguardando", "enviado", "2026-12-28T12:00:00Z", "Enviado"],
+    ["aguardando", "confirmado", "2026-12-28T12:00:00Z", "Confirmado"],
+    ["aguardando", null, null, "Aguardando entrega"],
+    ["recebida", "confirmado", "2026-12-28T12:00:00Z", "Recebida"],
+  ])("says where an order is (%s, %s, %s)", (situacao, pedido, enviadoEm, texto) =>
+    expect(situacaoDe({ situacao, pedido, enviadoEm })).toBe(texto),
+  );
+
+  it("gives an order a name and a day of its own", () => {
+    const previstoPara = "2026-12-20T15:00:00Z";
+    expect([nome({ numero: 7, pedido: "enviado" }), nome({ numero: 7, pedido: null })]).toEqual([
+      "Pedido #7",
+      "Compra #7",
+    ]);
+    expect(previstoDe({ previstoPara, pedido: "enviado" })).toBe("20/12/2026");
+    expect(previstoDe({ previstoPara, pedido: null })).toMatch(/^20\/12\/2026, /);
+    expect(previstoDe({ previstoPara: null, pedido: "enviado" })).toBeNull();
   });
 
   it("names the delivery day", () => expect(chegaEm(p(0, "2026-12-28", null))).toBe("sexta, 01/01"));

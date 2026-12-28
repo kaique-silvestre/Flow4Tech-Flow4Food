@@ -14,6 +14,7 @@ import {
   LEMBRETES,
   type Ocorrencia,
   paraCorpo,
+  terminaNoDiaSeguinte,
   VISIBILIDADES,
   type Visibilidade,
   validar,
@@ -205,6 +206,7 @@ export function EditorDeItem({
                 value={form.horaFim}
                 onChange={(e) => mudar({ horaFim: e.target.value })}
                 error={erros.horaFim}
+                hint={terminaNoDiaSeguinte(form) ? "Termina no dia seguinte." : undefined}
               />
             </div>
           )}

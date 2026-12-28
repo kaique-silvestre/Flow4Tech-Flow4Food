@@ -114,6 +114,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "financeiro:exportar": "Baixar o pacote do contador do mês",
   "fornecedor:ver": "Ver fornecedores e compras",
   "fornecedor:gerenciar": "Criar e editar fornecedores",
+  "pedido-compra:criar": "Escrever pedido ao fornecedor",
+  "pedido-compra:enviar": "Enviar pedido ao fornecedor",
   "compra:cancelar": "Cancelar e estornar compra",
   "compra:criar": "Criar compra",
   "compra:importar-nfe": "Importar NF-e",

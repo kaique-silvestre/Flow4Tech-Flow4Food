@@ -137,6 +137,41 @@ describe("assistente de IA", () => {
     });
   });
 
+  it("switches to another provider with its own key, place to create it and notice", async () => {
+    const usuario = userEvent.setup();
+    const chamadas = stubRede(
+      base(
+        configuracao({
+          provedores: [
+            { id: "anthropic", nome: "Anthropic", aviso: ["As perguntas vão para a Anthropic."] },
+            { id: "openai", nome: "OpenAI", aviso: ["As perguntas vão para a OpenAI."] },
+            { id: "google", nome: "Google", aviso: ["As perguntas vão para a Google."] },
+          ],
+          daOrganizacao: chave(),
+        }),
+        { "POST /assistente/chave/testar": modelos(), "PUT /assistente/chave": vazio() },
+      ),
+    );
+    await renderEm(TELA);
+    await usuario.click(await screen.findByRole("button", { name: "Trocar chave" }));
+    await usuario.click(await screen.findByRole("radio", { name: "Google" }));
+    expect(screen.getByText(/aistudio\.google\.com/)).toBeVisible();
+    await usuario.click(screen.getByRole("radio", { name: "OpenAI" }));
+    expect(screen.getByText(/platform\.openai\.com/)).toBeVisible();
+    await usuario.type(screen.getByLabelText("Chave da OpenAI"), CHAVE);
+    await usuario.click(screen.getByRole("button", { name: "Testar chave" }));
+    await usuario.selectOptions(await screen.findByRole("combobox", { name: "Modelo" }), "modelo-b");
+    expect(screen.getByText("As perguntas vão para a OpenAI.")).toBeVisible();
+    await usuario.click(screen.getByRole("checkbox", { name: "Li e aceito enviar esses dados à OpenAI" }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toMatchObject({
+      provedor: "openai",
+      chave: CHAVE,
+      avisoVersao: 1,
+    });
+  });
+
   it("forgets the answer of the test when the key changes", async () => {
     const usuario = userEvent.setup();
     stubRede(base(configuracao(), { "POST /assistente/chave/testar": modelos() }));

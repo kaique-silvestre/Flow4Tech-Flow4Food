@@ -50,9 +50,10 @@ public sealed class LembretesEntregues(IUnitOfWork unitOfWork, ICalendarioStore 
             unidade,
             async ct =>
             {
-                var devidos = (await store.ListarAsync(unidade.OrganizationId, hoje, ate, unidade.UnitId, null, ct))
+                // An event that started yesterday may still be going on after midnight.
+                var devidos = (await store.ListarAsync(unidade.OrganizationId, hoje.AddDays(-1), ate, unidade.UnitId, null, ct))
                     .Where(i => i.Item.LembreteMinutos is not null)
-                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, hoje, ate, hoje, hora))
+                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, hoje.AddDays(-1), ate, hoje, hora))
                     .Where(o => RegrasDoCalendario.LembreteDevido(o, local))
                     .ToList();
                 foreach (var o in devidos)

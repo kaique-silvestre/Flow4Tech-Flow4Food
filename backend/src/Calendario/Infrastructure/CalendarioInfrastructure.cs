@@ -579,6 +579,7 @@ public static class CalendarioServiceCollectionExtensions
         services.AddSingleton<IFinanceiroDoEventoStore, PostgresFinanceiroDoEventoStore>();
         services.AddSingleton<GestaoDoCalendario>();
         services.AddSingleton<GestaoDoFinanceiroDoEvento>();
+        services.AddSingleton<EventosParaResultado>();
         services.AddSingleton<IcalSubscriptionsDatabase>();
         services.AddSingleton<IAssinaturasIcal, PostgresAssinaturasIcal>();
         services.AddSingleton<AssinaturaIcal>();

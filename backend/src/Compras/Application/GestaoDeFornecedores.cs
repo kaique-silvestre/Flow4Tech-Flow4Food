@@ -28,6 +28,12 @@ public static class ComprasPermissions
 
     /// <summary>Read and import the XML of a note; buying or receiving still needs its own permission.</summary>
     public const string ImportarNfe = "compra:importar-nfe";
+
+    /// <summary>Write an order to a supplier and change it.</summary>
+    public const string CriarPedido = "pedido-compra:criar";
+
+    /// <summary>Say that the order was sent to the supplier, and that the supplier confirmed it.</summary>
+    public const string EnviarPedido = "pedido-compra:enviar";
 }
 
 [AuditCatalog]
@@ -53,6 +59,18 @@ public static class ComprasAuditActions
     public const string Estornar = "compra:estornar";
 
     public const string ImportarNfe = "compra:importar-nfe";
+
+    public const string PedidoCriar = "pedido-compra:criar";
+
+    /// <summary>The contents changed; an order already sent went back to draft.</summary>
+    public const string PedidoAlterar = "pedido-compra:alterar";
+
+    public const string PedidoEnviar = "pedido-compra:enviar";
+
+    public const string PedidoConfirmar = "pedido-compra:confirmar";
+
+    /// <summary>A draft that never left the house was thrown away.</summary>
+    public const string PedidoDescartar = "pedido-compra:descartar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller holds a permission, so the module reads no profile.</summary>

@@ -464,9 +464,10 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             request,
             async ct =>
             {
-                var candidatos = (await store.ListarAsync(org, hoje, hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), unidade, request.UserId, ct))
+                // An event that started yesterday may still be going on after midnight.
+                var candidatos = (await store.ListarAsync(org, hoje.AddDays(-1), hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), unidade, request.UserId, ct))
                     .Where(i => i.Item.LembreteMinutos is not null)
-                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, hoje, hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), hoje, hora))
+                    .SelectMany(i => RegrasDoCalendario.Materializar(i.Item, i.Excecoes, hoje.AddDays(-1), hoje.AddDays(RegrasDoCalendario.LembreteMaximoEmMinutos / 1440), hoje, hora))
                     .Where(o => RegrasDoCalendario.LembreteDevido(o, local))
                     .OrderBy(o => o.Data)
                     .ThenBy(o => o.HoraInicio ?? TimeOnly.MinValue)
@@ -888,7 +889,7 @@ public sealed class GestaoDoCalendario(IUnitOfWork unitOfWork, ICalendarioStore 
             || RegrasDoCalendario.Titulo(dados.Titulo) is not { } titulo
             || !RegrasDoCalendario.Descricao(dados.Descricao, out var descricao)
             || !RegrasDoCalendario.Cor(dados.Cor, out var cor)
-            || !RegrasDoCalendario.Horas(dados.DiaInteiro, dados.HoraInicio, dados.HoraFim)
+            || !RegrasDoCalendario.Horas(tipo, dados.DiaInteiro, dados.HoraInicio, dados.HoraFim)
             || !RegrasDoCalendario.Recorrencia(dados.Recorrencia, dia)
             || !RegrasDoCalendario.Lembrete(dados.LembreteMinutos)
             || (dados.Visibilidade is not null && RegrasDoCalendario.Visibilidade(dados.Visibilidade) is null)

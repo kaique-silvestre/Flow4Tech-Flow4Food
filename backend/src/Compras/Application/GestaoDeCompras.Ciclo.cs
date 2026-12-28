@@ -89,6 +89,12 @@ public sealed partial class GestaoDeCompras
             return new RespostaDaCompra(ResultadoDaCompra.SituacaoNaoPermite);
         }
 
+        // Changed and sent again meanwhile: the line numbers may be of other items.
+        if (pedido.Versao is { } lida && lida != compra.Versao)
+        {
+            return new RespostaDaCompra(ResultadoDaCompra.VersaoDesatualizada);
+        }
+
         var linhas = compra.Itens.ToList();
         var recebidos = new List<ItemRecebido>(pedido.Itens!.Count);
         var aMais = false;
@@ -101,6 +107,11 @@ public sealed partial class GestaoDeCompras
             }
 
             var linha = linhas[indice];
+            if (chegou.ValorTotalCentavos is null && compra.SemPreco(linha))
+            {
+                return new RespostaDaCompra(ResultadoDaCompra.ValorNaoInformado);
+            }
+
             var total = linha.QuantidadeRecebida + naBase;
             var valor = chegou.ValorTotalCentavos ?? Preco(linha, naBase);
             if (valor > LivroDeEstoque.MaximoDeCentavos)
@@ -199,7 +210,7 @@ public sealed partial class GestaoDeCompras
                     return new RespostaDaCompra(ResultadoDaCompra.JaRecebida);
                 }
 
-                if (cancela ? compra.Situacao != Compra.Aguardando : !recebeu)
+                if (cancela ? compra.Situacao is not (Compra.Aguardando or Compra.Rascunho) : !recebeu)
                 {
                     return new RespostaDaCompra(ResultadoDaCompra.SituacaoNaoPermite);
                 }

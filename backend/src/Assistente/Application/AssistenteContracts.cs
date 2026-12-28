@@ -105,7 +105,7 @@ public sealed record ModelosDoProvedor(IReadOnlyList<ModeloDeIa> Modelos, FalhaD
 /// <summary>Port: one AI provider. The address is a constant of the adapter; nobody types it. A failure is an answer, never an exception, and never carries the key.</summary>
 public interface IProvedorDeIa
 {
-    /// <summary>The stable key of the provider ("anthropic").</summary>
+    /// <summary>The stable key of the provider ("anthropic", "openai", "google").</summary>
     string Id { get; }
 
     string Nome { get; }
