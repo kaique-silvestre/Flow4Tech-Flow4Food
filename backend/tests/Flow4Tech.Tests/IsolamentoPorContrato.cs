@@ -137,6 +137,7 @@ internal static class Recursos
         ["camada"] = "camada-do-calendario",
         ["custo"] = "custo-do-evento",
         ["conversa"] = "conversa-do-assistente",
+        ["assunto"] = "assunto-do-assistente",
     };
 
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
@@ -648,7 +649,8 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, string> ChaveDeCatalogo = Agrupar(
         ("A chave e uma constante do catalogo de configuracoes, igual nas duas organizacoes; o valor e por organizacao. A le e grava so o proprio valor (a historia de A difere da de B) e o snapshot de B prova que nada de B muda.", ["alterarConfiguracao", "historicoConfiguracao", "restaurarConfiguracao"]),
         ("O tipo e uma constante do servidor (fornecedores, mesas, metodos-de-pagamento, saldos-iniciais), igual nas duas organizacoes, e nao um registro: a rota age so sobre os dados e o mapeamento da propria organizacao (RLS), o mesmo importacaoId em duas organizacoes e importacao nova de cada uma, e o snapshot de B prova que nada de B muda. Prova: ComandasEndpointsTests, The_new_routes_need_their_permission_refuse_hostile_files_and_keep_organizations_apart.", ["modeloDaImportacaoEmMassa", "lerMapeamentoDeImportacao", "salvarMapeamentoDeImportacao", "previaDaImportacaoEmMassa", "importarEmMassa", "historicoDeImportacaoEmMassa"]),
-        ("A camada e o tipo de aviso sao constantes do servidor, iguais nas duas organizacoes, e nao registros: a rota grava so a chave da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: InsumosEndpointsTests, Each_new_layer_leaves_only_with_its_own_permission_and_the_organization_can_turn_a_layer_off.", ["definirCamadaDoCalendario", "definirAvisoNoCalendario"]));
+        ("A camada e o tipo de aviso sao constantes do servidor, iguais nas duas organizacoes, e nao registros: a rota grava so a chave da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: InsumosEndpointsTests, Each_new_layer_leaves_only_with_its_own_permission_and_the_organization_can_turn_a_layer_off.", ["definirCamadaDoCalendario", "definirAvisoNoCalendario"]),
+        ("O assunto e uma constante do servidor (vendas, cozinha, estoque, caixa, financeiro), igual nas duas organizacoes, e nao um registro: a rota grava so a opcao da propria organizacao (RLS) e o snapshot de B prova que nada de B muda. Prova: AssistenteEndpointsTests, The_owner_turns_a_kind_of_data_off_and_it_stops_at_once_only_in_their_house.", ["alterarDadosDoAssistente"]));
 
     /// <summary>Routes where B's identifier is refused with 403 BY DESIGN (the destination is validated against the caller's own scope, not against a permission), so a 403 is the isolation answer.</summary>
     public static readonly IReadOnlyDictionary<string, string> RecusaPorEscopo = new Dictionary<string, string>(StringComparer.Ordinal)

@@ -487,6 +487,8 @@ public sealed partial class AssistenteEndpointsTests : IAsyncLifetime, IDisposab
         await SalvarAsync(cliente, Chave),
         await cliente.DeleteAsync(new Uri("/assistente/chave?camada=organizacao", UriKind.Relative)),
         await cliente.PutAsync(new Uri("/assistente/unidade/sem-ia", UriKind.Relative), null),
+        await cliente.GetAsync(new Uri("/assistente/dados", UriKind.Relative)),
+        await cliente.PutAsJsonAsync("/assistente/dados/vendas", new { ligada = false }),
         await cliente.GetAsync(new Uri("/assistente/situacao", UriKind.Relative)),
         await cliente.GetAsync(new Uri("/assistente/conversas", UriKind.Relative)),
         await cliente.GetAsync(new Uri($"/assistente/conversas/{Guid.CreateVersion7():D}", UriKind.Relative)),

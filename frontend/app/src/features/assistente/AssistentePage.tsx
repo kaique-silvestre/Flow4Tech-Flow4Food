@@ -16,6 +16,7 @@ import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { AbasDeConfiguracoes, CONFIGURAR_CHAVE } from "./AbasDeConfiguracoes";
+import { DadosParaAIa } from "./DadosParaAIa";
 import { type Camada, type ChaveDeIa, type Configuracao, chamar, useConfiguracaoDoAssistente } from "./dados";
 import { JanelaDaChave } from "./JanelaDaChave";
 import { RetencaoDasConversas } from "./RetencaoDasConversas";
@@ -180,6 +181,7 @@ function Configurado({ dados, unidade }: { dados: Configuracao; unidade: string 
           )}
         </SectionCard>
       </details>
+      <DadosParaAIa />
       <RetencaoDasConversas />
       {aberta?.tipo === "chave" ? (
         <JanelaDaChave

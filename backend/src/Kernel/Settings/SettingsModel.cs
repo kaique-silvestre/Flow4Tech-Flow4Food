@@ -58,6 +58,9 @@ public sealed record SettingDefinition(string Key, SettingType Type, string Defa
 
     public bool RequiresEffectiveInstant { get; init; }
 
+    /// <summary>The permission this option asks for besides the one of the route that writes it. Null = none.</summary>
+    public string? Permissao { get; init; }
+
     public bool AllowsOrganization => Layers != SettingLayers.SomenteSistema;
 
     public bool AllowsUnit => Layers == SettingLayers.OrganizacaoEUnidade;

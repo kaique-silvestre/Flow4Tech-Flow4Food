@@ -4580,6 +4580,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistente/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDadosDoAssistente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/dados/{assunto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["alterarDadosDoAssistente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -7347,6 +7379,10 @@ export interface components {
             nome: string;
             grupo: string;
             ligadaPorPadrao: boolean;
+        };
+        CategoriaDeDadosDto: {
+            id: string;
+            ligada: boolean;
         };
         CategoriaDeDespesaDto: {
             /** Format: uuid */
@@ -10288,6 +10324,9 @@ export interface components {
         LerNotaRequest: {
             /** Format: byte */
             arquivo: string;
+        };
+        LigarCategoriaDeDadosRequest: {
+            ligada: boolean;
         };
         LimitesDosPerfis: {
             /** Format: int32 */
@@ -30760,6 +30799,94 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AssistenteErro"];
                 };
+            };
+        };
+    };
+    getDadosDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriaDeDadosDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    alterarDadosDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assunto: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigarCategoriaDeDadosRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -17,6 +17,7 @@ A S-12 traz um assistente de IA pago pelo próprio cliente: a casa cria uma cont
 - **`ia:configurar-chave`** é a permissão, sem limite por valor. Suporte impersonando não lê nem muda (`DenyDuringImpersonation`).
 - **A área `assistente` nasce desligada** no catálogo da Control Tower (`LigadaPorPadrao = false`): a Flow4Tech a liga por organização, plano ou para todas.
 - **Cliente HTTP próprio, sem SDK**: três chamadas simples, um transporte só para todos os provedores, trocado inteiro pelo provedor simulado nos testes. Nenhum teste chama provedor real.
+- **Perguntas sobre os dados** (F4-0374): o modelo escolhe entre consultas prontas, cada uma sobre o caso de uso da rota que já mostra o mesmo, com as mesmas permissões e áreas. O modelo nunca escreve SQL nem informa organização, unidade ou pessoa. O dono desliga cada assunto para a casa inteira.
 
 - **OpenAI e Google (F4-0378)**, com a documentação lida em 2026-12-28. OpenAI pela Responses API. Google pelo `generateContent`: o Google recomenda a Interactions API para projetos novos, mas mantém esta com suporte completo, e só para esta a lista de modelos diz quais respondem (`supportedGenerationMethods`). Nos dois vai `store: false`: nada da casa fica guardado lá por escolha nossa.
 - **Modelos que não conversam em texto saem da lista pelo nome** (voz, imagem, vetores). A OpenAI não informa o que cada modelo faz; o que escapar é recusado ao salvar, porque a conferência leva uma ferramenta, como a conversa.
