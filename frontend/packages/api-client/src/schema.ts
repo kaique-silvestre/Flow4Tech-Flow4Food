@@ -2516,6 +2516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/a-pedir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAPedir"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/compras/precos": {
         parameters: {
             query?: never;
@@ -6509,6 +6525,18 @@ export interface components {
             variacaoDaReceitaPontosBase: null | number | string;
             origem: components["schemas"]["OrigemDoPeriodoDto"];
         };
+        APedirDoFornecedorDto: {
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            proximoPedido: null | components["schemas"]["ProximoPedidoDto"];
+            itens: components["schemas"]["ItemAPedirDto"][];
+        };
+        APedirDto: {
+            fornecedores: components["schemas"]["APedirDoFornecedorDto"][];
+            semFornecedor: components["schemas"]["ItemAPedirDto"][];
+            jaPedidos: components["schemas"]["ItemAPedirDto"][];
+        };
         AplicarDescontoRequest: {
             /** Format: int32 */
             versao: number | string;
@@ -7293,6 +7321,16 @@ export interface components {
             /** Format: int64 */
             totalCentavos: number | string;
             itens: components["schemas"]["ItemDaComposicao"][];
+        };
+        CompraAChegarDto: {
+            /** Format: uuid */
+            compraId: string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: date-time */
+            previstoPara: null | string;
+            /** Format: double */
+            quantidadeNaBase: number | string;
         };
         CompraAgendada: {
             /** Format: uuid */
@@ -9215,6 +9253,24 @@ export interface components {
             item: components["schemas"]["ItemDto"];
             /** Format: int32 */
             comandaVersao: number | string;
+        };
+        ItemAPedirDto: {
+            /** Format: uuid */
+            insumoId: string;
+            insumo: string;
+            unidadeBase: string;
+            /** Format: double */
+            disponivel: number | string;
+            /** Format: double */
+            minimo: number | string;
+            /** Format: int32 */
+            duraDias: null | number | string;
+            /** Format: double */
+            quantidade: null | number | string;
+            medida: null | string;
+            /** Format: double */
+            quantidadeNaBase: null | number | string;
+            aChegar: components["schemas"]["CompraAChegarDto"][];
         };
         ItemAReceberDto: {
             origem: string;
@@ -21824,6 +21880,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ComprasErro"];
                 };
+            };
+        };
+    };
+    listAPedir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APedirDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

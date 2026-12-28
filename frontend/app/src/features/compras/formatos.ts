@@ -1,5 +1,6 @@
 import type { components } from "@flow4tech/api-client";
 import { formatBRL } from "@flow4tech/design-system";
+import { medidasDe, quantidade } from "../estoque/logica";
 
 export type Compra = components["schemas"]["CompraDto"];
 
@@ -41,3 +42,35 @@ export function pedirAte(p: ProximoPedido): string {
 }
 
 export const chegaEm = (p: ProximoPedido) => `${diaDaSemana(p.entregaEm)}, ${dia(p.entregaEm).slice(0, 5)}`;
+
+type ItemAPedir = components["schemas"]["ItemAPedirDto"];
+
+/** How long the stock lasts; null when nothing was consumed lately. */
+export const dura = (dias: number | string | null) =>
+  dias === null
+    ? null
+    : Number(dias) === 0
+      ? "dura menos de 1 dia"
+      : `dura ${Number(dias) === 1 ? "1 dia" : `${Number(dias)} dias`}`;
+
+/** How much to order: "3 × Fardo (72 un)" in a package, "2,5 kg" without one. */
+export function sugestao({ quantidade: quantas, medida, quantidadeNaBase, unidadeBase }: ItemAPedir): string {
+  const total = quantidade(Number(quantidadeNaBase), unidadeBase);
+  return medida === null || medida === unidadeBase || medidasDe(unidadeBase).includes(medida)
+    ? total
+    : `${Number(quantas).toLocaleString("pt-BR")} × ${medida} (${total})`;
+}
+
+const diaEMes = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
+
+/** What an open purchase still brings of an item, and when; one past its day may have been forgotten, and it hides the need. */
+export function jaPedido(c: ItemAPedir["aChegar"][number], unidadeBase: string, agora: Date): string {
+  const previsto = c.previstoPara === null ? null : new Date(c.previstoPara);
+  const quando =
+    previsto === null
+      ? ""
+      : previsto < agora
+        ? `, devia ter chegado em ${diaEMes.format(previsto)}`
+        : `, chega em ${diaEMes.format(previsto)}`;
+  return `Já pedido: ${quantidade(Number(c.quantidadeNaBase), unidadeBase)} na compra #${c.numero}${quando}`;
+}

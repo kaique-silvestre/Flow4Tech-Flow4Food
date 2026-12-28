@@ -9810,6 +9810,33 @@
         "x-permission": "compra:cancelar"
       }
     },
+    "/compras/a-pedir": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "listAPedir",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APedirDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "compra:criar"
+      }
+    },
     "/compras/precos": {
       "get": {
         "tags": [
@@ -26692,6 +26719,68 @@
           }
         }
       },
+      "APedirDoFornecedorDto": {
+        "required": [
+          "fornecedorId",
+          "fornecedor",
+          "proximoPedido",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "fornecedorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fornecedor": {
+            "type": "string"
+          },
+          "proximoPedido": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProximoPedidoDto"
+              }
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemAPedirDto"
+            }
+          }
+        }
+      },
+      "APedirDto": {
+        "required": [
+          "fornecedores",
+          "semFornecedor",
+          "jaPedidos"
+        ],
+        "type": "object",
+        "properties": {
+          "fornecedores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/APedirDoFornecedorDto"
+            }
+          },
+          "semFornecedor": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemAPedirDto"
+            }
+          },
+          "jaPedidos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemAPedirDto"
+            }
+          }
+        }
+      },
       "AplicarDescontoRequest": {
         "required": [
           "versao",
@@ -29945,6 +30034,44 @@
             "items": {
               "$ref": "#/components/schemas/ItemDaComposicao"
             }
+          }
+        }
+      },
+      "CompraAChegarDto": {
+        "required": [
+          "compraId",
+          "numero",
+          "previstoPara",
+          "quantidadeNaBase"
+        ],
+        "type": "object",
+        "properties": {
+          "compraId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "previstoPara": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "quantidadeNaBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -38065,6 +38192,88 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ItemAPedirDto": {
+        "required": [
+          "insumoId",
+          "insumo",
+          "unidadeBase",
+          "disponivel",
+          "minimo",
+          "duraDias",
+          "quantidade",
+          "medida",
+          "quantidadeNaBase",
+          "aChegar"
+        ],
+        "type": "object",
+        "properties": {
+          "insumoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insumo": {
+            "type": "string"
+          },
+          "unidadeBase": {
+            "type": "string"
+          },
+          "disponivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minimo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "duraDias": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "medida": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantidadeNaBase": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aChegar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompraAChegarDto"
+            }
           }
         }
       },

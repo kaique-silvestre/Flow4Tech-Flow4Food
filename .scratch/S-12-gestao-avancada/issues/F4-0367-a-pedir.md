@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0940..0949
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] FsCheck: a sugestão nunca fica abaixo do necessário e é múltipla da embalagem
-- [ ] Desconta o que ainda falta chegar, também em compra recebida em parte
-- [ ] Insumo sem consumo recente não divide por zero nem diz quanto dura
-- [ ] Sem fornecedor preferido fica à parte, com atalho para o cadastro; axe limpo
+- [x] FsCheck: a sugestão nunca fica abaixo do necessário e é múltipla da embalagem
+- [x] Desconta o que ainda falta chegar, também em compra recebida em parte
+- [x] Insumo sem consumo recente não divide por zero nem diz quanto dura
+- [x] Sem fornecedor preferido fica à parte, com atalho para o cadastro; axe limpo

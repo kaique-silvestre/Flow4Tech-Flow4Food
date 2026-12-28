@@ -24,6 +24,7 @@ import { type Insumo, lerQuantidade, medidasDe } from "../estoque/logica";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { APedir } from "./APedir";
 import { Detalhe } from "./Ciclo";
 import { type Compra, chegaEm, data, pedirAte, reais, SITUACOES } from "./formatos";
 import { Janela } from "./Janela";
@@ -387,6 +388,7 @@ export function ComprasPage() {
   const gerencia = permissoes.pode("fornecedor:gerenciar");
   const compra = verInsumos && permissoes.pode("compra:criar") && permissoes.pode("compra:receber");
 
+  const pede = verInsumos && permissoes.pode("compra:criar");
   const importa = verInsumos && permissoes.pode("compra:importar-nfe") && permissoes.pode("compra:criar");
 
   return (
@@ -397,9 +399,9 @@ export function ComprasPage() {
         title="Compras e fornecedores"
         subtitle="Receber uma compra dá entrada no estoque desta unidade."
         actions={
-          aba === "compras" ? (
+          aba === "compras" || aba === "a-pedir" ? (
             <>
-              {importa ? (
+              {importa && aba === "compras" ? (
                 <Button variant="secondary" onClick={() => setAberto("nfe")}>
                   Importar NF-e
                 </Button>
@@ -415,6 +417,7 @@ export function ComprasPage() {
         <TabList aria-label="Seções">
           <Tab value="compras">Compras</Tab>
           <Tab value="fornecedores">Fornecedores</Tab>
+          {pede ? <Tab value="a-pedir">A pedir</Tab> : null}
           {permissoes.pode("compra:ver-precos") ? <Tab value="precos">Preços</Tab> : null}
         </TabList>
         <TabPanel value="compras">
@@ -479,6 +482,15 @@ export function ComprasPage() {
             </ul>
           )}
         </TabPanel>
+        {pede ? (
+          <TabPanel value="a-pedir">
+            <APedir
+              permissoes={permissoes}
+              temFornecedor={fornecedores.data.some((f) => f.ativo)}
+              onNovoFornecedor={() => setAberto("fornecedor")}
+            />
+          </TabPanel>
+        ) : null}
         {permissoes.pode("compra:ver-precos") ? (
           <TabPanel value="precos">
             <Precos fornecedores={fornecedores.data} insumos={insumos.data ?? []} />
