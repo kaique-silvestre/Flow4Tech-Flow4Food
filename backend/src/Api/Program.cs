@@ -214,6 +214,7 @@ builder.Services.AddAssistente(
         return seconds > 0 && !string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")) ? TimeSpan.FromSeconds(seconds) : null;
     });
 builder.Services.AddSingleton<IPermissaoDoAssistente, PermissaoDoOperador>();
+builder.Services.AddSingleton<IUnidadesDoConsumo, UnidadesDoConsumo>();
 builder.Services.AddSingleton<ITelasDaPessoa, TelasDaPessoa>();
 // Kitchen papers nobody confirmed (F4-0331): the round runs every Flow4Tech:Cozinha:ImpressaoSegundos seconds (default 15; 0 turns it off).
 builder.Services.AddRodadaDeImpressao(provider =>
@@ -488,6 +489,7 @@ app.MapResumoDaCozinha();
 app.MapImpressaoDaCozinha();
 app.MapAssistente();
 app.MapConversasDoAssistente();
+app.MapConsumoDoAssistente();
 app.MapAvisos();
 app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();

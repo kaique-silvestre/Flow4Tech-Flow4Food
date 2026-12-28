@@ -136,7 +136,9 @@ fornecedor:gerenciar                  -                  -                  A   
 fornecedor:ver                        -                  -                  A                  A                  A                  -                  A                  -
 impersonacao:entrar                   -                  -                  -                  -                  -                  -                  A                  -
 ia:configurar-chave                   -                  -                  -                  -                  -                  -                  A                  -
+ia:configurar-limites                 -                  -                  -                  -                  -                  -                  A                  -
 ia:usar                               -                  A                  A                  A                  A                  -                  A                  -
+ia:ver-consumo                        -                  -                  -                  -                  -                  -                  A                  -
 impressora:gerenciar                  -                  -                  A                  -                  -                  -                  A                  -
 insumo:criar                          -                  -                  A                  A                  -                  -                  A                  -
 insumo:desativar                      -                  -                  A                  A                  -                  -                  A                  -

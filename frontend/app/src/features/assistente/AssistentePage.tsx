@@ -15,9 +15,11 @@ import { TituloDaTela } from "../pagina/titulo";
 import { useContextoDaSessao } from "../sessao/contexto";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { AbasDeConfiguracoes, CONFIGURAR_CHAVE } from "./AbasDeConfiguracoes";
+import { AbasDeConfiguracoes, CONFIGURAR_CHAVE, CONFIGURAR_LIMITES, VER_CONSUMO } from "./AbasDeConfiguracoes";
+import { ConsumoDoMes } from "./ConsumoDoMes";
 import { type Camada, type ChaveDeIa, type Configuracao, chamar, useConfiguracaoDoAssistente } from "./dados";
 import { JanelaDaChave } from "./JanelaDaChave";
+import { LimitesDeUso } from "./LimitesDeUso";
 import { RetencaoDasConversas } from "./RetencaoDasConversas";
 
 /** What is open over the screen: the key window, with or without a new key, or the confirmation of taking the assistant away. */
@@ -27,23 +29,28 @@ type Aberta =
   | { tipo: "sem-ia" };
 
 /**
- * The AI key of the house at /gestao/agenda/assistente (F4-0372): the state in one sentence and one main action; the exception of the unit stays folded until somebody needs it.
+ * The assistant in the settings, at /gestao/agenda/assistente: how much it was used and how much it may be (F4-0375), and the key of the house (F4-0372): the state in one sentence and one main action; the exception of
+ * the unit stays folded until somebody needs it. Each person sees only the parts they have the permission of; without a key there is no use to show nor to limit.
  * Visual reference: .scratch/S-00-novo-sistema/prototipos/index.html#m=web&screen=configuracoes.
  */
 export function AssistentePage() {
   const permissoes = usePermissoes();
-  const pode = permissoes.pode(CONFIGURAR_CHAVE);
-  const consulta = useConfiguracaoDoAssistente(pode);
+  const configura = permissoes.pode(CONFIGURAR_CHAVE);
+  const limita = permissoes.pode(CONFIGURAR_LIMITES);
+  const veConsumo = permissoes.pode(VER_CONSUMO);
+  const consulta = useConfiguracaoDoAssistente(configura);
   const unidade = useContextoDaSessao()?.unidade;
   const noCelular = useFaixa() === "celular";
-  if (!permissoes.carregado || (pode && consulta.isPending)) {
+  if (!permissoes.carregado || (configura && consulta.isPending)) {
     return <Skeleton rows={4} label="Carregando o assistente" />;
   }
 
-  if (!pode) {
+  if (!configura && !limita && !veConsumo) {
     return <Notice tone="info">{SEM_PERMISSAO}</Notice>;
   }
 
+  const desligado = consulta.data?.disponivel === false;
+  const semChave = consulta.data !== undefined && !consulta.data.daOrganizacao && !consulta.data.daUnidade;
   return (
     <section className="ia" aria-labelledby="assistente-titulo">
       <TituloDaTela
@@ -53,7 +60,8 @@ export function AssistentePage() {
         reservaDeFoco
       />
       <AbasDeConfiguracoes />
-      {consulta.data === undefined ? (
+      {veConsumo && !desligado ? <ConsumoDoMes ligado={!semChave} /> : null}
+      {!configura ? null : consulta.data === undefined ? (
         <Notice
           tone="error"
           action={
@@ -71,6 +79,8 @@ export function AssistentePage() {
           O assistente não foi preparado neste servidor. Fale com o suporte da Flow4Tech.
         </Notice>
       )}
+      {limita && !desligado && !semChave ? <LimitesDeUso veConsumo={veConsumo} /> : null}
+      {configura && consulta.data?.disponivel ? <RetencaoDasConversas /> : null}
     </section>
   );
 }
@@ -180,7 +190,6 @@ function Configurado({ dados, unidade }: { dados: Configuracao; unidade: string 
           )}
         </SectionCard>
       </details>
-      <RetencaoDasConversas />
       {aberta?.tipo === "chave" ? (
         <JanelaDaChave
           dados={dados}

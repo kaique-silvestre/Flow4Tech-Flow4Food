@@ -1,6 +1,6 @@
 # Assistente de IA (módulo `Assistente`, S-12)
 
-Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
+Arestas `Assistente -> Organizacao` e `Assistente -> Notificacoes`. Decisões: ADR-043.
 
 - **Chave da casa** (F4-0372, migração 0990): `ChaveDoAssistente` é o único caminho que lê ou grava `assistente_chaves`. Use `SituacaoDaChave.Efetiva` para saber com o que a unidade ativa trabalha; null é "sem IA aqui".
 - **A chave aberta** só existe entre `ICofreDeChaves.Abrir` e o `IProvedorDeIa`. Nunca em DTO, exceção, log ou auditoria: use `Final`.
@@ -21,3 +21,11 @@ Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
 - **Prazo**: `assistente.retencao-dias` (padrão 90), escolhido na tela da chave; `RodadaDasConversas` apaga as vencidas a cada `Flow4Tech:Assistente:LimpezaSegundos` (3600; 0 desliga).
 - **Recusa do modelo** vira `recusou`: não há troca automática para outro modelo, porque a casa escolheu e paga aquele.
 - **App**: `useAssistente` (`visivel.ts`) diz quem vê a conversa, o convite ou nada. Painel lateral em `shell/Assistente.tsx`; no celular, `/salao/assistente`, pela linha em Mais, sem botão flutuante.
+
+## Limites e consumo (F4-0375, migração 1020)
+- **Reserva**: `ConsumoDoAssistente` reserva o máximo de cada passo antes de chamar o provedor (`RegrasDoConsumo.MaximoDaEntrada` + `SaidaPorPasso`) e troca pelo gasto real depois. A trava por organização vem sempre antes de qualquer linha de conversa, senão há deadlock. Reserva com mais de 5 minutos é descartada.
+- **Provedor**: mande `RegrasDoConsumo.SaidaPorPasso` como limite de saída, emita `ConsumoParcial` quando souber o uso e preencha `FimDoPasso.Consumo` (entrada com cache, saída com raciocínio). Sem consumo informado: falha sem texto custa zero e devolve a pergunta do dia; o resto é estimado pelo texto.
+- **Dia e mês** são do fuso da organização, e a pergunta pertence ao dia em que foi feita. O limite do dia soma todas as unidades da pessoa.
+- **Recusas**: 409 `limite-do-dia`, `teto-do-mes` ou `muitos-pedidos` (caberia sem as respostas em andamento). Teto no meio de uma pergunta com ferramentas: a troca termina `falhou` com `teto-do-mes`.
+- **Avisos** `assistente.perto-do-teto` (80%) e `assistente.no-teto`, para quem tem `ia:ver-consumo`. "No teto" é quando o que sobra não paga nem a pergunta mais curta.
+- **Permissões** `ia:configurar-limites` e `ia:ver-consumo`, só do dono nos perfis modelo. O total é da casa toda; as pessoas, só das unidades que quem olha pode ver.

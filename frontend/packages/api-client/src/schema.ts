@@ -4452,6 +4452,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assistente/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLimitesDoAssistente"];
+        put: operations["definirLimitesDoAssistente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistente/consumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConsumoDoAssistente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/avisos": {
         parameters: {
             query?: never;
@@ -7916,6 +7948,26 @@ export interface components {
             finalidade: null | string;
             versaoDoTexto: null | string;
         };
+        ConsumoDaPessoaDto: {
+            pessoa: string;
+            unidade: string;
+            /** Format: int32 */
+            mensagens: number | string;
+            /** Format: int64 */
+            tokens: number | string;
+        };
+        ConsumoDoAssistenteDto: {
+            /** Format: date */
+            mes: string;
+            /** Format: int32 */
+            mensagens: number | string;
+            /** Format: int64 */
+            tokens: number | string;
+            /** Format: int64 */
+            tetoMensal: null | number | string;
+            situacao: string;
+            pessoas: components["schemas"]["ConsumoDaPessoaDto"][];
+        };
         ContaAPagarDto: {
             /** Format: uuid */
             id: string;
@@ -10111,6 +10163,12 @@ export interface components {
         LerNotaRequest: {
             /** Format: byte */
             arquivo: string;
+        };
+        LimitesDoAssistenteDto: {
+            /** Format: int32 */
+            mensagensPorDia: number | string;
+            /** Format: int64 */
+            tetoMensal: null | number | string;
         };
         LimitesDosPerfis: {
             /** Format: int32 */
@@ -29991,6 +30049,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AssistenteErro"];
                 };
+            };
+        };
+    };
+    getLimitesDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitesDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    definirLimitesDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LimitesDoAssistenteDto"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistenteErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getConsumoDoAssistente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumoDoAssistenteDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

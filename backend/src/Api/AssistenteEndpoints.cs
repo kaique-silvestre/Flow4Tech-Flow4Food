@@ -26,7 +26,7 @@ internal sealed record ModelosDeIaDto(List<ModeloDeIaDto> Modelos);
 internal sealed record SalvarChaveDeIaRequest(string? Camada, string? Provedor, string? Chave, string? Modelo, int? AvisoVersao);
 
 /// <summary>
-/// 400 <c>invalido</c>. 409 <c>indisponivel</c>, <c>sem-chave</c>, <c>aceite-necessario</c>, <c>mudou</c>. 422, what the provider answered: <c>chave-recusada</c>, <c>sem-credito</c>, <c>sem-permissao</c>,
+/// 400 <c>invalido</c>. 409 <c>indisponivel</c>, <c>sem-chave</c>, <c>aceite-necessario</c>, <c>mudou</c>; of a question also <c>limite-do-dia</c>, <c>teto-do-mes</c>, <c>muitos-pedidos</c>. 422, what the provider answered: <c>chave-recusada</c>, <c>sem-credito</c>, <c>sem-permissao</c>,
 /// <c>muitos-pedidos</c>, <c>modelo-recusado</c>, <c>provedor-fora</c>. Never 401 or 403 for the provider's refusal: those are about the person's own session.
 /// </summary>
 internal sealed record AssistenteErro(string Codigo);

@@ -16,5 +16,5 @@
   "Relatorios": ["Comandas", "Pagamentos", "Caixa", "Estoque", "Compras", "Financeiro", "Equipe", "Cardapio", "Cozinha", "Notificacoes"],
   "Calendario": ["Organizacao", "Financeiro", "Compras", "Cardapio", "Caixa", "Notificacoes"],
   "Notificacoes": [],
-  "Assistente": ["Organizacao"]
+  "Assistente": ["Organizacao", "Notificacoes"]
 }

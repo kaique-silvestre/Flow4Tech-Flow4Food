@@ -219,6 +219,12 @@
         },
         {
           "permissao": "ia:configurar-chave"
+        },
+        {
+          "permissao": "ia:configurar-limites"
+        },
+        {
+          "permissao": "ia:ver-consumo"
         }
       ],
       "tambem": "Horário de funcionamento"

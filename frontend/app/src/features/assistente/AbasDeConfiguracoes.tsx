@@ -4,6 +4,8 @@ import { usePermissoes } from "../sessao/permissoes";
 import "./assistente.css";
 
 export const CONFIGURAR_CHAVE = "ia:configurar-chave";
+export const CONFIGURAR_LIMITES = "ia:configurar-limites";
+export const VER_CONSUMO = "ia:ver-consumo";
 
 /** Which subjects of the settings this person has. The assistant is born off, so its tab waits for the answer. */
 export function useAbasDeConfiguracoes() {
@@ -11,7 +13,9 @@ export function useAbasDeConfiguracoes() {
   const funcionalidades = useFuncionalidades();
   return {
     horario: permissoes.pode("organizacao:configurar"),
-    assistente: permissoes.pode(CONFIGURAR_CHAVE) && funcionalidades.ligadaComCerteza("assistente"),
+    assistente:
+      [CONFIGURAR_CHAVE, CONFIGURAR_LIMITES, VER_CONSUMO].some((p) => permissoes.pode(p)) &&
+      funcionalidades.ligadaComCerteza("assistente"),
   };
 }
 

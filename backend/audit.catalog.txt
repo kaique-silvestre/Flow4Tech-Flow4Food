@@ -210,6 +210,7 @@ ia:chave-remover
 ia:chave-trocar
 ia:conversa-apagar
 ia:ferramenta-usar
+ia:limites-alterar
 ia:modelo-trocar
 ia:unidade-desligar
 ia:unidade-ligar

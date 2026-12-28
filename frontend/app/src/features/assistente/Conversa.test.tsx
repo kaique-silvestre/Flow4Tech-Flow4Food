@@ -137,6 +137,19 @@ describe("conversa com o assistente", () => {
     expect(screen.queryByText(falha)).toBeNull();
   });
 
+  it.each([
+    ["limite-do-dia", /limite de perguntas de hoje. Amanhã/],
+    ["teto-do-mes", /Ele volta no dia 1º/],
+  ])("explains %s and does not offer what would be refused again", async (codigo, frase) => {
+    const usuario = userEvent.setup();
+    stubRede(base({ "POST /assistente/conversas": json({ codigo }, { status: 409 }) }));
+    await renderEm("/salao/assistente");
+    await usuario.click(await screen.findByRole("button", { name: "Como fecho o caixa?" }));
+    expect(await screen.findByText(frase)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Perguntar de novo" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled();
+  });
+
   it("finds the state of a conversation reloaded in the middle of an answer", async () => {
     let leituras = 0;
     stubRede(

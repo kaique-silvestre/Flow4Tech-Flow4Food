@@ -121,6 +121,8 @@ export const ROTULOS: Readonly<Record<string, string>> = {
   "compra:ver-precos": "Ver preços de compra",
   "ia:usar": "Usar o assistente de IA",
   "ia:configurar-chave": "Configurar a chave do assistente de IA",
+  "ia:configurar-limites": "Definir os limites de uso do assistente de IA",
+  "ia:ver-consumo": "Ver quanto cada pessoa usou o assistente de IA",
   "insumo:criar": "Cadastrar insumo",
   "insumo:desativar": "Desativar insumo",
   "insumo:editar": "Editar insumo",

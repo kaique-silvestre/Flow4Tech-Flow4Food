@@ -15,6 +15,9 @@ const FALHAS: Record<string, string> = {
   "sem-credito": "A conta de IA da casa está sem crédito. Avise quem cuida das configurações.",
   "muitos-pedidos": "Muitas perguntas ao mesmo tempo. Espere um minuto e tente de novo.",
   "provedor-fora": "O assistente não conseguiu responder agora. Tente de novo em alguns minutos.",
+  "limite-do-dia": "Você chegou ao limite de perguntas de hoje. Amanhã dá para perguntar de novo.",
+  "teto-do-mes":
+    "A casa chegou ao limite de uso do assistente neste mês. Ele volta no dia 1º, ou antes se o limite aumentar.",
   "sem-conexao": "Sem conexão. Tente de novo.",
   recusou: "O assistente não pode responder a isso. Tente perguntar de outro jeito.",
 };
@@ -22,6 +25,9 @@ const FALHAS: Record<string, string> = {
 export function motivoDaFalha(codigo: string | null | undefined): string {
   return FALHAS[codigo ?? ""] ?? "A conta de IA da casa precisa de atenção. Avise quem cuida das configurações.";
 }
+
+/** Asking again now would get the same answer. */
+export const acabouOUso = (codigo: string | null | undefined) => codigo === "limite-do-dia" || codigo === "teto-do-mes";
 
 export function useConversas() {
   return useQuery({

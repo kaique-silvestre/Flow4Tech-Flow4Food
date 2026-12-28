@@ -10,6 +10,7 @@ import {
   TODAS_AS_FUNCIONALIDADES,
   TODAS_AS_PERMISSOES,
 } from "../../test-utils";
+import type { Consumo } from "./consumo";
 import type { ChaveDeIa, Configuracao } from "./dados";
 
 afterEach(() => {
@@ -242,6 +243,114 @@ describe("assistente de IA", () => {
     await renderEm(TELA);
     expect(await screen.findByText("Você não tem permissão para isso.")).toBeVisible();
     expect(chamadas.some((c) => c.path.startsWith("/assistente"))).toBe(false);
+  });
+});
+
+describe("limites e consumo", () => {
+  const consumo = (extra: Partial<Consumo> = {}) =>
+    jsonDoContrato("get", "/assistente/consumo", 200, {
+      mes: "2026-12-01",
+      mensagens: 40,
+      tokens: 1_400_000,
+      tetoMensal: null,
+      situacao: "livre",
+      pessoas: [
+        { pessoa: "Ana", unidade: "Praia", mensagens: 30, tokens: 1_000_000 },
+        { pessoa: "Beto", unidade: "Centro", mensagens: 10, tokens: 400_000 },
+      ],
+      ...extra,
+    });
+  const limites = (mensagensPorDia = 50, tetoMensal: number | null = null) =>
+    jsonDoContrato("get", "/assistente/limites", 200, { mensagensPorDia, tetoMensal });
+  const com = (permissoes: string[], extra: Parameters<typeof stubRede>[0] = {}) =>
+    base(configuracao({ daOrganizacao: chave() }), {
+      "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", ...permissoes] }),
+      "GET /assistente/consumo": consumo(),
+      "GET /assistente/limites": limites(),
+      ...extra,
+    });
+
+  it("shows who only sees the use the month and the people, and nothing to change", async () => {
+    const chamadas = stubRede(com(["ia:ver-consumo"]));
+    await renderEm(TELA);
+    expect(await screen.findByRole("heading", { name: "Uso em dezembro" })).toBeVisible();
+    expect(screen.getByText("A casa fez 40 perguntas. Não há teto definido.")).toBeVisible();
+    const pessoas = within(screen.getByRole("list", { name: "Uso por pessoa" })).getAllByRole("listitem");
+    expect(pessoas.map((p) => p.textContent)).toEqual([
+      expect.stringMatching(/^Ana · Praia30 perguntas · 1\smi tokens$/),
+      expect.stringMatching(/^Beto · Centro10 perguntas · 400\smil tokens$/),
+    ]);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText("Chave da casa")).toBeNull();
+    expect(chamadas.filter((c) => c.path.startsWith("/assistente")).map((c) => c.path)).toEqual([
+      "/assistente/consumo",
+    ]);
+  });
+
+  it.each([
+    ["livre", 3_840_000, "A casa usou 38% do teto do mês."],
+    ["perto", 8_410_000, "Já foram 84% do teto do mês. Ao chegar no teto, o assistente para."],
+    ["no-teto", 9_990_000, /^O assistente parou: .* Ele volta no dia 1º, ou agora se o teto subir\.$/],
+  ])("says in one sentence how the month is: %s", async (situacao, tokens, frase) => {
+    stubRede(
+      com(["ia:ver-consumo"], { "GET /assistente/consumo": consumo({ situacao, tokens, tetoMensal: 10_000_000 }) }),
+    );
+    await renderEm(TELA);
+    expect(await screen.findByText(frase)).toBeVisible();
+    expect(screen.getByText(/de 10\smi tokens$/)).toBeVisible();
+  });
+
+  it("saves each limit at once, keeping the other, and says how far the ceiling goes here", async () => {
+    const usuario = userEvent.setup();
+    const chamadas = stubRede(
+      com(["ia:ver-consumo", "ia:configurar-limites"], {
+        "GET /assistente/limites": limites(50, 10_000_000),
+        "PUT /assistente/limites": () => vazio(),
+      }),
+    );
+    await renderEm(TELA);
+    const teto = await screen.findByRole("combobox", { name: "Teto do mês para a casa" });
+    expect(teto).toHaveValue("10000000");
+    expect(await screen.findByText(/^Dá para umas 285 perguntas/)).toBeVisible();
+    await usuario.selectOptions(teto, "Sem teto");
+    const corpos = () => chamadas.filter((c) => c.method === "PUT").map((c) => c.body);
+    await waitFor(() => expect(corpos()).toEqual([{ mensagensPorDia: 50, tetoMensal: null }]));
+    const porDia = screen.getByRole("combobox", { name: "Perguntas por pessoa, por dia" });
+    await waitFor(() => expect(porDia).toBeEnabled());
+    await usuario.selectOptions(porDia, "20");
+    await waitFor(() => expect(corpos()[1]).toEqual({ mensagensPorDia: 20, tetoMensal: 10_000_000 }));
+  });
+
+  it("keeps a limit that is not in the list, and does not ask for the use without the permission", async () => {
+    const chamadas = stubRede(com(["ia:configurar-limites"], { "GET /assistente/limites": limites(37, 2_500_000) }));
+    await renderEm(TELA);
+    expect(await screen.findByRole("combobox", { name: "Perguntas por pessoa, por dia" })).toHaveValue("37");
+    expect(screen.getByRole("combobox", { name: "Teto do mês para a casa" })).toHaveValue("2500000");
+    expect(screen.getByText(/^Token é a medida/)).toBeVisible();
+    expect(chamadas.some((c) => c.path === "/assistente/consumo")).toBe(false);
+  });
+
+  it("says when a limit was not saved", async () => {
+    const usuario = userEvent.setup();
+    stubRede(
+      com(["ia:configurar-limites"], { "PUT /assistente/limites": json({ codigo: "invalido" }, { status: 400 }) }),
+    );
+    await renderEm(TELA);
+    await usuario.selectOptions(await screen.findByRole("combobox", { name: "Teto do mês para a casa" }), "5000000");
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
+
+  it("shows neither while there is no key to limit", async () => {
+    stubRede({
+      ...com(["ia:configurar-chave", "ia:configurar-limites", "ia:ver-consumo"], {
+        "GET /assistente/consumo": consumo({ mensagens: 0, tokens: 0, pessoas: [] }),
+      }),
+      "GET /assistente/configuracao": jsonDoContrato("get", "/assistente/configuracao", 200, configuracao()),
+    });
+    await renderEm(TELA);
+    expect(await screen.findByRole("button", { name: "Cadastrar chave" })).toBeVisible();
+    expect(screen.queryByText("Limites")).toBeNull();
+    expect(screen.queryByText(/^Uso em/)).toBeNull();
   });
 });
 

@@ -66,6 +66,10 @@ public static class TiposDoAviso
 
     public const string OrcamentoEstourado = TiposDeAviso.OrcamentoEstourado;
 
+    public const string AssistentePertoDoTeto = TiposDeAviso.AssistentePertoDoTeto;
+
+    public const string AssistenteNoTeto = TiposDeAviso.AssistenteNoTeto;
+
     /// <summary>The kinds as other modules may list them (key and area).</summary>
     public static IReadOnlyList<TipoPublico> Catalogo { get; } = [.. TiposDeAviso.Todos.Select(t => new TipoPublico(t.Chave, t.Area))];
 

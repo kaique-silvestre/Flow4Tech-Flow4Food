@@ -18,6 +18,9 @@ public enum ResultadoDaPergunta
 
     /// <summary>The unit has no AI now: no key, one that does not open any more, or a notice waiting to be accepted again.</summary>
     SemChave,
+
+    /// <summary>The limits of the house do not let it now: see the code.</summary>
+    Limitada,
 }
 
 public abstract record EventoDaResposta;
@@ -32,8 +35,8 @@ public sealed record EsperaDaResposta : EventoDaResposta;
 
 public sealed record RespostaEncerrada(EstadoDaTroca Estado, string? Falha) : EventoDaResposta;
 
-/// <summary><c>Eventos</c>: only when <c>Ok</c>. Whoever reads them to the end, or stops in the middle, leaves the exchange closed.</summary>
-public sealed record Pergunta(ResultadoDaPergunta Resultado, IAsyncEnumerable<EventoDaResposta>? Eventos = null);
+/// <summary><c>Limite</c>: only when <c>Limitada</c>. <c>Eventos</c>: only when <c>Ok</c>. Whoever reads them to the end, or stops in the middle, leaves the exchange closed.</summary>
+public sealed record Pergunta(ResultadoDaPergunta Resultado, IAsyncEnumerable<EventoDaResposta>? Eventos = null, string? Limite = null);
 
 /// <summary><c>Telas</c> of each exchange: those the person may still open today.</summary>
 public sealed record TrocaLida(Troca Troca, IReadOnlyList<TelaDoSistema> Telas);
@@ -50,6 +53,7 @@ public sealed class ConversasDoAssistente(
     ChaveDoAssistente chaves,
     ICofreDeChaves cofre,
     ExecutorDeFerramentas ferramentas,
+    ConsumoDoAssistente consumo,
     ITelasDaPessoa telas,
     ConhecimentoDoSistema conhecimento,
     IUnidadesComConversas unidades,
@@ -59,6 +63,8 @@ public sealed class ConversasDoAssistente(
 {
     private const int MaximoNaLista = 50;
     private const int MaximoDeTrocas = 100;
+
+    private static readonly TimeSpan PrazoParaGravar = TimeSpan.FromSeconds(10);
 
     private readonly string _instrucoes = InstrucoesDoAssistente.Montar(conhecimento);
 
@@ -142,17 +148,36 @@ public sealed class ConversasDoAssistente(
         var agora = clock.UtcNow;
         var conversa = conversaId ?? EntityId.New().Value;
         var troca = EntityId.New().Value;
+        var hoje = await consumo.HojeAsync(dono.OrganizationId, cancellationToken);
+        var mensagens = new List<MensagemDoPasso>();
+        foreach (var t in RegrasDaConversa.Lembrar(antes))
+        {
+            mensagens.Add(new FalaDaPessoa(t.Pergunta));
+            mensagens.Add(new FalaDoAssistente(t.Resposta));
+        }
+
+        mensagens.Add(new FalaDaPessoa(texto));
+        var pedido = new PassoPedido(ia.Modelo, _instrucoes, await ferramentas.OferecerAsync(request, cancellationToken), true, mensagens);
+        var passo = new PassoReservado(pedido);
+        string? limite = null;
         var gravada = await unitOfWork.ExecuteAsync(
             request,
             async ct =>
             {
+                if (conversaId is not null && await store.LerAsync(dono, conversa, DateTimeOffset.MinValue, ct) is null)
+                {
+                    return false; // deleted meanwhile, on another screen
+                }
+
+                limite = await consumo.ComecarAsync(request, dono, hoje, passo, ct);
+                if (limite is not null)
+                {
+                    return false;
+                }
+
                 if (conversaId is null)
                 {
                     await store.CriarAsync(dono, new Conversa(conversa, RegrasDaConversa.Titulo(texto), agora), ct);
-                }
-                else if (await store.LerAsync(dono, conversa, DateTimeOffset.MinValue, ct) is null)
-                {
-                    return false; // deleted meanwhile, on another screen
                 }
 
                 await store.PerguntarAsync(dono, conversa, troca, texto, agora, ct);
@@ -160,7 +185,8 @@ public sealed class ConversasDoAssistente(
             },
             cancellationToken);
         return gravada
-            ? new Pergunta(ResultadoDaPergunta.Ok, ResponderAsync(request, dono, ia, conversa, troca, RegrasDaConversa.Lembrar(antes), texto, CancellationToken.None))
+            ? new Pergunta(ResultadoDaPergunta.Ok, ResponderAsync(request, dono, hoje, ia, conversa, troca, pedido, passo, mensagens, CancellationToken.None))
+            : limite is not null ? new Pergunta(ResultadoDaPergunta.Limitada, Limite: limite)
             : new Pergunta(ResultadoDaPergunta.NaoEncontrada);
     }
 
@@ -177,31 +203,22 @@ public sealed class ConversasDoAssistente(
     }
 
     private async IAsyncEnumerable<EventoDaResposta> ResponderAsync(
-        IRequestContext request, DonoDaConversa dono, Ia ia, Guid conversaId, Guid trocaId, IReadOnlyList<Troca> lembradas, string pergunta, [EnumeratorCancellation] CancellationToken cancellationToken)
+        IRequestContext request, DonoDaConversa dono, DateOnly dia, Ia ia, Guid conversaId, Guid trocaId, PassoPedido pedido, PassoReservado reservado, List<MensagemDoPasso> mensagens, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var resposta = new StringBuilder();
         var oferecidas = new List<TelaDoSistema>();
         var estado = EstadoDaTroca.Interrompida; // what it is if nobody gets to the end
         string? falha = null;
         var encerrada = false;
+        PassoReservado? passo = reservado; // the one still to be settled
         using var prazo = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         prazo.CancelAfter(RegrasDaConversa.PrazoDaResposta);
         try
         {
             yield return new RespostaIniciada(conversaId, trocaId);
-            var disponiveis = await ferramentas.OferecerAsync(request, cancellationToken);
-            var mensagens = new List<MensagemDoPasso>();
-            foreach (var t in lembradas)
-            {
-                mensagens.Add(new FalaDaPessoa(t.Pergunta));
-                mensagens.Add(new FalaDoAssistente(t.Resposta));
-            }
-
-            mensagens.Add(new FalaDaPessoa(pergunta));
             var usadas = 0;
             while (true)
             {
-                var pedido = new PassoPedido(ia.Modelo, _instrucoes, disponiveis, usadas < RegrasDaConversa.FerramentasPorPergunta, mensagens);
                 var comecoDoPasso = resposta.Length;
                 FimDoPasso? fim = null;
                 await using (var partes = ia.Provedor.ConversarAsync(ia.Chave, pedido, prazo.Token).GetAsyncEnumerator(prazo.Token))
@@ -223,7 +240,12 @@ public sealed class ConversasDoAssistente(
                             case FimDoPasso f:
                                 fim = f;
                                 break;
+                            case ConsumoParcial c:
+                                passo.Informado = c.Consumo;
+                                yield return new EsperaDaResposta();
+                                break;
                             case PedacoDeTexto { Texto.Length: > 0 } p:
+                                passo.BytesEscritos += Encoding.UTF8.GetByteCount(p.Texto);
                                 // What was said before a tool and after it are two paragraphs.
                                 var novo = resposta.Length == comecoDoPasso && comecoDoPasso > 0 ? "\n\n" + p.Texto : p.Texto;
                                 if (resposta.Length + novo.Length > RegrasDaConversa.TamanhoDaResposta)
@@ -242,6 +264,7 @@ public sealed class ConversasDoAssistente(
                     }
                 }
 
+                passo.Fim = fim;
                 if (fim.Motivo != MotivoDoFim.PedeFerramentas || fim.Chamadas.Count == 0 || !pedido.UsarFerramentas)
                 {
                     (estado, falha) = Desfecho(fim, resposta.Length > 0 || oferecidas.Count > 0);
@@ -268,10 +291,25 @@ public sealed class ConversasDoAssistente(
 
                 mensagens.Add(new PassoAnterior(fim.Conteudo));
                 mensagens.Add(new ResultadosDeFerramentas(resultados));
+                pedido = pedido with { UsarFerramentas = usadas < RegrasDaConversa.FerramentasPorPergunta };
+                var proximo = new PassoReservado(pedido);
+                string? limite;
+                using (var curto = new CancellationTokenSource(PrazoParaGravar))
+                {
+                    // Not tied to the request: it either settles and reserves, or does neither.
+                    limite = await consumo.SeguirAsync(request, dono, dia, passo, proximo, curto.Token);
+                }
+
+                passo = limite is null ? proximo : null;
+                if (passo is null)
+                {
+                    (estado, falha) = (EstadoDaTroca.Falhou, limite);
+                    break;
+                }
             }
 
             encerrada = true;
-            await EncerrarAsync(request, dono, trocaId, resposta, oferecidas, estado, falha);
+            await EncerrarAsync(request, dono, dia, passo, passo == reservado, trocaId, resposta, oferecidas, estado, falha);
             yield return new RespostaEncerrada(estado, falha);
         }
         finally
@@ -279,7 +317,7 @@ public sealed class ConversasDoAssistente(
             // The person stopped, the page went away or something broke: what was written so far is kept and marked.
             if (!encerrada)
             {
-                await EncerrarAsync(request, dono, trocaId, resposta, oferecidas, EstadoDaTroca.Interrompida, null);
+                await EncerrarAsync(request, dono, dia, passo, false, trocaId, resposta, oferecidas, EstadoDaTroca.Interrompida, null);
             }
         }
     }
@@ -293,13 +331,15 @@ public sealed class ConversasDoAssistente(
     };
 
     /// <summary>Not tied to the request, which may be gone; short, because nobody waits for it.</summary>
-    private async Task EncerrarAsync(IRequestContext request, DonoDaConversa dono, Guid trocaId, StringBuilder resposta, List<TelaDoSistema> oferecidas, EstadoDaTroca estado, string? falha)
+    private async Task EncerrarAsync(IRequestContext request, DonoDaConversa dono, DateOnly dia, PassoReservado? passo, bool primeiro, Guid trocaId, StringBuilder resposta, List<TelaDoSistema> oferecidas, EstadoDaTroca estado, string? falha)
     {
-        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var limite = new CancellationTokenSource(PrazoParaGravar);
         await unitOfWork.ExecuteAsync(
             request,
             async ct =>
             {
+                // The use first: its lock always comes before the rows of a conversation.
+                await consumo.EncerrarAsync(request, dono, dia, passo, devolver: primeiro && estado == EstadoDaTroca.Falhou && passo is { Gasto: 0 }, ct);
                 await store.EncerrarAsync(dono, trocaId, resposta.ToString(), [.. oferecidas.Select(t => t.Caminho)], estado, falha, ct);
                 return true;
             },

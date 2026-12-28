@@ -104,7 +104,7 @@ export const abas: readonly TabItem[] = [
     icone: "menu-configuracoes",
     grupo: "Administração",
     permissao: "organizacao:configurar",
-    ouPermissoes: ["ia:configurar-chave"],
+    ouPermissoes: ["ia:configurar-chave", "ia:configurar-limites", "ia:ver-consumo"],
     semCelular: true,
   },
   {
