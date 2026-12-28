@@ -7,6 +7,7 @@ import {
   Notice,
   Select,
   Skeleton,
+  Switch,
   TextField,
   ToneBadge,
 } from "@flow4tech/design-system";
@@ -18,7 +19,7 @@ import "./estoque.css";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
-import { comSinal, medidasDe, quantidade } from "./logica";
+import { comSinal, contarComAberta, medidasDe, NIVEIS_DA_ABERTA, quantidade } from "./logica";
 
 type Resumo = components["schemas"]["InventarioResumoDto"];
 type Item = components["schemas"]["InventarioItemDto"];
@@ -80,15 +81,30 @@ function Linha({ contagemId, item, onSalvo }: { contagemId: string; item: Item; 
   const medidas = [...medidasDe(item.unidadeBase), ...item.embalagens.map((e) => e.nome)];
   const [texto, setTexto] = useState("");
   const [medida, setMedida] = useState(medidas[0] as string);
+  const [comAberta, setComAberta] = useState(false);
+  const [nivel, setNivel] = useState("2");
+  const [ml, setMl] = useState("");
   const [falha, setFalha] = useState<string>();
   const [salvando, setSalvando] = useState(false);
+
+  const temGarrafa = item.unidadeBase === "ml" && item.embalagens.length > 0;
+  const garrafa = item.embalagens.find((e) => e.nome === medida);
+  const contagem = comAberta && garrafa ? contarComAberta(Number(garrafa.quantidade), texto, nivel, ml) : null;
+
+  function alternarAberta(ligada: boolean) {
+    setComAberta(ligada);
+    setFalha(undefined);
+    if (ligada && !garrafa) {
+      setMedida(item.embalagens[0]?.nome as string);
+    }
+  }
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
     const limpo = texto.trim().replace(",", ".");
     // Zero is a count too.
-    if (!/^\d+(\.\d{1,3})?$/.test(limpo)) {
-      setFalha(MENSAGENS["invalido"]);
+    if (comAberta ? !contagem : !/^\d+(\.\d{1,3})?$/.test(limpo)) {
+      setFalha(comAberta ? "Confira as fechadas (número inteiro) e os ml da aberta." : MENSAGENS["invalido"]);
       return;
     }
 
@@ -96,13 +112,17 @@ function Linha({ contagemId, item, onSalvo }: { contagemId: string; item: Item; 
     const motivo = await falhaDe(
       api.PUT("/estoque/contagens/{id}/itens/{insumoId}", {
         params: { path: { id: contagemId, insumoId: item.insumoId } },
-        body: { quantidade: Number(limpo), medida },
+        body: contagem
+          ? { quantidade: contagem.quantidade, medida, aberta: contagem.aberta }
+          : { quantidade: Number(limpo), medida },
       }),
     );
     setFalha(motivo);
     if (!motivo) {
       await onSalvo();
       setTexto("");
+      setMl("");
+      setComAberta(false);
     }
 
     setSalvando(false);
@@ -116,9 +136,9 @@ function Linha({ contagemId, item, onSalvo }: { contagemId: string; item: Item; 
       </small>
       <form className="est-embalagem" onSubmit={(e) => void salvar(e)} noValidate>
         <TextField
-          label="Quantidade"
-          aria-label={`Quantidade de ${item.nome}`}
-          inputMode="decimal"
+          label={comAberta ? "Fechadas" : "Quantidade"}
+          aria-label={comAberta ? `Garrafas fechadas de ${item.nome}` : `Quantidade de ${item.nome}`}
+          inputMode={comAberta ? "numeric" : "decimal"}
           autoComplete="off"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -129,16 +149,52 @@ function Linha({ contagemId, item, onSalvo }: { contagemId: string; item: Item; 
           value={medida}
           onChange={(e) => setMedida(e.target.value)}
         >
-          {medidas.map((m) => (
+          {(comAberta ? item.embalagens.map((e) => e.nome) : medidas).map((m) => (
             <option key={m} value={m}>
               {m}
             </option>
           ))}
         </Select>
+        {comAberta ? (
+          <Select
+            label="Aberta"
+            aria-label={`Quanto tem na garrafa aberta de ${item.nome}`}
+            value={nivel}
+            onChange={(e) => setNivel(e.target.value)}
+          >
+            {NIVEIS_DA_ABERTA.map(([valor, nome]) => (
+              <option key={valor} value={valor}>
+                {nome}
+              </option>
+            ))}
+            <option value="ml">Em ml</option>
+          </Select>
+        ) : null}
+        {comAberta && nivel === "ml" ? (
+          <TextField
+            label="ml na aberta"
+            aria-label={`ml na garrafa aberta de ${item.nome}`}
+            inputMode="decimal"
+            autoComplete="off"
+            value={ml}
+            onChange={(e) => setMl(e.target.value)}
+          />
+        ) : null}
         <Button type="submit" variant="secondary" loading={salvando} aria-label={`Salvar ${item.nome}`}>
           Salvar
         </Button>
       </form>
+      {temGarrafa ? (
+        <div>
+          <Switch
+            label="Tem garrafa aberta?"
+            aria-label={`Tem garrafa aberta de ${item.nome}?`}
+            checked={comAberta}
+            onCheckedChange={alternarAberta}
+          />
+          <output className="f4-num">{contagem ? `Total: ${quantidade(contagem.totalMl, "ml")}` : null}</output>
+        </div>
+      ) : null}
       {falha ? <Notice tone="error">{falha}</Notice> : null}
     </li>
   );

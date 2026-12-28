@@ -44,6 +44,33 @@ public static class Conversoes
     public static decimal DaBase(decimal naBase, decimal fator) => naBase / fator;
 }
 
+/// <summary>What is left in the open bottle: a level in quarters (4 = full) or the millilitres. Exactly one of them.</summary>
+public sealed record GarrafaAberta(int? Quartos, decimal? Ml);
+
+/// <summary>Closed bottles plus the open one, in millilitres. A bottle holds at most three decimals and a quarter adds two, so the total is exact and fits <c>numeric(18,6)</c>.</summary>
+public static class ContagemDeGarrafas
+{
+    public const int Cheia = 4;
+
+    /// <summary>Null when the item is not kept in millilitres, the closed ones are not whole, or the open one is empty, over its bottle or given both ways.</summary>
+    public static decimal? Total(string unidadeBase, decimal mlPorGarrafa, decimal fechadas, GarrafaAberta aberta)
+    {
+        ArgumentNullException.ThrowIfNull(aberta);
+        if (unidadeBase != "ml" || fechadas < 0 || fechadas > Conversoes.Maximo || decimal.Truncate(fechadas) != fechadas)
+        {
+            return null;
+        }
+
+        decimal? naAberta = aberta switch
+        {
+            { Quartos: >= 1 and <= Cheia and var quartos, Ml: null } => mlPorGarrafa * quartos / Cheia,
+            { Quartos: null, Ml: { } ml } when Conversoes.Valida(ml) && ml <= mlPorGarrafa => ml,
+            _ => null,
+        };
+        return Conversoes.ParaBase(fechadas, mlPorGarrafa) + naAberta;
+    }
+}
+
 /// <summary>The average cost is never stored: it is the stored total value over the stored quantity, with this one rounding rule.</summary>
 public static class CustoMedio
 {

@@ -117,6 +117,7 @@ internal static class IsolamentoRegistroCorpos
             "recusarItemDePreparo" => new { acaoId = Guid.CreateVersion7(), de = "novo", motivo = "problema" },
             "marcarAcabouNaUnidade" => new { acabou = true },
             "criarFornecedor" or "alterarFornecedor" => new { nome = "B-Fornecedor", cnpj = NfeDeExemplo.Cnpj, insumoIds = new[] { Id("insumo") }, versao = 1 },
+            "escolherFornecedorPreferido" => new { fornecedorId = Id("fornecedor") },
             "registrarCompra" => new { fornecedorId = Id("fornecedor"), chave = Id("chave:chave"), itens = new[] { new { insumoId = Id("insumo"), quantidade = 5m, valorTotalCentavos = 1_000L } } },
             "receberCompra" => new { chave = Id("chave:chave"), itens = new[] { new { linha = 1, quantidade = 1.0, valorTotalCentavos = 100L } }, encerrar = false },
             "criarColaborador" or "alterarColaborador" => new { nome = "B-Colaborador", funcao = "garcom", telefone = Telefone("(11) 97777-0001", marcador), usuarioId = foco == "conta" ? Id("conta") : null, unidadeIds = new[] { Id("unidade") }, ativo = true, versao = 1 },

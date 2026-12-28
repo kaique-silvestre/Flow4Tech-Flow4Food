@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Flow4Tech.Compras.Domain;
 using Flow4Tech.Estoque.Application;
@@ -36,6 +37,9 @@ public static class ComprasAuditActions
 
     public const string FornecedorAlterar = "fornecedor:alterar";
 
+    /// <summary>The preferred supplier of a stock item was chosen, changed or cleared.</summary>
+    public const string FornecedorPreferir = "fornecedor:preferir";
+
     public const string FornecedorImportar = "fornecedor:importar";
 
     public const string FornecedorDesfazerImportacao = "fornecedor:desfazer-importacao";
@@ -73,8 +77,14 @@ public interface IFornecedorStore
     /// <summary>Inserts them all in one statement, in the order of the unique name, so two writers of the same names wait for each other instead of deadlocking.</summary>
     Task InserirAsync(Guid organizationId, IReadOnlyList<Fornecedor> fornecedores, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Optimistic update: false when the stored version is not <paramref name="versaoEsperada"/>.</summary>
+    /// <summary>Optimistic update: false when the stored version is not <paramref name="versaoEsperada"/>. The choices of the items stay, except those of a supplier now inactive or no longer linked to the item.</summary>
     Task<bool> AlterarAsync(Guid organizationId, Fornecedor novo, int versaoEsperada, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>One supplier, locked until the unit of work ends: choosing it and deactivating it wait for each other.</summary>
+    Task<Fornecedor?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Writes the choice of the item (the supplier must be linked to it) or, with null, removes it. Whom it replaced, if anyone.</summary>
+    Task<Guid?> PreferirAsync(Guid organizationId, Guid insumoId, Guid? fornecedorId, CancellationToken cancellationToken);
 }
 
 /// <summary>The store's refusal of a value another write took after the lookup. It aborts the unit of work.</summary>
@@ -109,11 +119,23 @@ public enum ResultadoDoFornecedor
     CnpjEmUso,
 
     VersaoDesatualizada,
+
+    /// <summary>An inactive supplier cannot be the preferred one.</summary>
+    Inativo,
 }
+
+public sealed record RespostaDoPreferido(ResultadoDoFornecedor Resultado, FornecedorPreferido? Preferido = null);
 
 public sealed record RespostaDoFornecedor(ResultadoDoFornecedor Resultado, Fornecedor? Fornecedor = null);
 
-public sealed record DadosDoFornecedor(string? Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, IReadOnlyList<Guid>? InsumoIds);
+public sealed record DadosDoFornecedor(string? Nome, string? Cnpj, string? Contato, string? Telefone, string? Email, bool Ativo, IReadOnlyList<Guid>? InsumoIds)
+{
+    /// <summary>Null: none given, so a change keeps what is stored (an older app does not know the routine).</summary>
+    public RotinaInformada? Rotina { get; init; }
+}
+
+/// <summary>The routine as typed. <paramref name="DiasDeEntrega"/>: 0 Sunday to 6 Saturday; <paramref name="HorarioLimite"/>: "HH:mm".</summary>
+public sealed record RotinaInformada(IReadOnlyList<int>? DiasDeEntrega, string? HorarioLimite, int? AntecedenciaDias, string? CondicaoDePagamento, bool MostraPrecosNoPedido);
 
 /// <summary>A supplier created with others; <paramref name="Retrato"/> is what the caller puts in its audit record (what a single creation records).</summary>
 public sealed record FornecedorCriado(Guid Id, JsonObject Retrato);
@@ -132,7 +154,7 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
         return Novo(dados) is { } novo
-            ? GravarAsync(request, novo, null, cancellationToken)
+            ? GravarAsync(request, novo, null, false, cancellationToken)
             : Task.FromResult(new RespostaDoFornecedor(ResultadoDoFornecedor.Invalido));
     }
 
@@ -166,8 +188,80 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(dados);
         return Montar(id, versao + 1, dados) is { } novo
-            ? GravarAsync(request, novo, versao, cancellationToken)
+            ? GravarAsync(request, novo, versao, dados.Rotina is null, cancellationToken)
             : Task.FromResult(new RespostaDoFornecedor(ResultadoDoFornecedor.Invalido));
+    }
+
+    /// <summary>Whom the item is bought from; null: unknown item.</summary>
+    public Task<FornecedorPreferido?> PreferidoAsync(IRequestContext request, Guid insumoId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct => (await insumos.TodosAsync(request, ct)).ContainsKey(insumoId)
+                ? FornecedorPreferido.Resolver(insumoId, await store.ListarAsync(request.Organization.OrganizationId, ct))
+                : null,
+            cancellationToken);
+    }
+
+    /// <summary>Chooses the supplier of an item (one not linked to it yet becomes linked) or, with null, clears the choice.</summary>
+    public Task<RespostaDoPreferido> PreferirAsync(IRequestContext request, Guid insumoId, Guid? fornecedorId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var org = request.Organization.OrganizationId;
+        return unitOfWork.ExecuteAsync(
+            request,
+            async ct =>
+            {
+                if (!(await insumos.TodosAsync(request, ct)).ContainsKey(insumoId))
+                {
+                    return new RespostaDoPreferido(ResultadoDoFornecedor.NaoEncontrado);
+                }
+
+                var ligou = false;
+                if (fornecedorId is { } id)
+                {
+                    if (await store.TravarAsync(org, id, ct) is not { } fornecedor)
+                    {
+                        return new RespostaDoPreferido(ResultadoDoFornecedor.NaoEncontrado);
+                    }
+
+                    if (!fornecedor.Ativo)
+                    {
+                        return new RespostaDoPreferido(ResultadoDoFornecedor.Inativo);
+                    }
+
+                    if (!fornecedor.InsumoIds.Contains(insumoId))
+                    {
+                        if (fornecedor.InsumoIds.Count >= RegrasDeFornecedor.MaximoDeInsumos)
+                        {
+                            return new RespostaDoPreferido(ResultadoDoFornecedor.Invalido);
+                        }
+
+                        // A new version, so a supplier form opened before does not take the link back unnoticed.
+                        ligou = await store.AlterarAsync(org, fornecedor with { InsumoIds = [.. fornecedor.InsumoIds, insumoId], Versao = fornecedor.Versao + 1 }, fornecedor.Versao, clock.UtcNow, ct);
+                    }
+                }
+
+                var antes = await store.PreferirAsync(org, insumoId, fornecedorId, ct);
+                if (antes != fornecedorId)
+                {
+                    await audit.RecordAsync(
+                        request,
+                        new AuditEntry
+                        {
+                            Action = ComprasAuditActions.FornecedorPreferir,
+                            ObjectType = "insumo",
+                            ObjectId = insumoId.ToString("D"),
+                            Before = new JsonObject { ["fornecedorId"] = antes?.ToString("D") },
+                            After = new JsonObject { ["fornecedorId"] = fornecedorId?.ToString("D"), ["passouAFornecer"] = ligou },
+                        },
+                        ct);
+                }
+
+                return new RespostaDoPreferido(ResultadoDoFornecedor.Ok, FornecedorPreferido.Resolver(insumoId, await store.ListarAsync(org, ct)));
+            },
+            cancellationToken);
     }
 
     private static Fornecedor? Novo(DadosDoFornecedor dados) => Montar(EntityId.New().Value, 1, dados with { Ativo = true });
@@ -175,19 +269,22 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
     private static Fornecedor? Montar(Guid id, int versao, DadosDoFornecedor dados)
     {
         var insumoIds = (dados.InsumoIds ?? []).Distinct().ToList();
+        var rotina = dados.Rotina is { } r ? RotinaDoFornecedor.Ler(r.DiasDeEntrega, r.HorarioLimite, r.AntecedenciaDias, r.CondicaoDePagamento, r.MostraPrecosNoPedido) : RotinaDoFornecedor.Vazia;
         return RegrasDeFornecedor.Nome(dados.Nome) is { } nome
             && RegrasDeFornecedor.Cnpj(dados.Cnpj, out var cnpj)
             && RegrasDeFornecedor.Opcional(dados.Contato, 80, out var contato)
             && RegrasDeFornecedor.Opcional(dados.Telefone, 30, out var telefone)
             && RegrasDeFornecedor.Opcional(dados.Email, 120, out var email)
             && insumoIds.Count <= RegrasDeFornecedor.MaximoDeInsumos
-                ? new Fornecedor(id, nome, cnpj, contato, telefone, email, dados.Ativo, versao, insumoIds)
+            && rotina is not null
+                ? new Fornecedor(id, nome, cnpj, contato, telefone, email, dados.Ativo, versao, insumoIds) { Rotina = rotina }
                 : null;
     }
 
-    private async Task<RespostaDoFornecedor> GravarAsync(IRequestContext request, Fornecedor novo, int? versaoEsperada, CancellationToken cancellationToken)
+    private async Task<RespostaDoFornecedor> GravarAsync(IRequestContext request, Fornecedor pedido, int? versaoEsperada, bool manterRotina, CancellationToken cancellationToken)
     {
         var org = request.Organization.OrganizationId;
+        var novo = pedido;
         var exceto = versaoEsperada is null ? (Guid?)null : novo.Id;
         try
         {
@@ -199,6 +296,15 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
                     if (versaoEsperada is not null && (antes = await store.AcharAsync(org, novo.Id, ct)) is null)
                     {
                         return new RespostaDoFornecedor(ResultadoDoFornecedor.NaoEncontrado);
+                    }
+
+                    if (antes is not null)
+                    {
+                        novo = pedido with
+                        {
+                            Rotina = manterRotina ? antes.Rotina : pedido.Rotina,
+                            PreferidoDe = pedido.Ativo ? [.. antes.PreferidoDe.Intersect(pedido.InsumoIds)] : [],
+                        };
                     }
 
                     var catalogo = await insumos.TodosAsync(request, ct);
@@ -265,5 +371,14 @@ public sealed class GestaoDeFornecedores(IUnitOfWork unitOfWork, IFornecedorStor
         ["ativo"] = f.Ativo,
         ["versao"] = f.Versao,
         ["insumoIds"] = new JsonArray([.. f.InsumoIds.Select(i => (JsonNode)i.ToString("D"))]),
+        ["preferidoDe"] = new JsonArray([.. f.PreferidoDe.Select(i => (JsonNode)i.ToString("D"))]),
+        ["rotina"] = new JsonObject
+        {
+            ["diasDeEntrega"] = new JsonArray([.. f.Rotina.Dias.Select(d => (JsonNode)d)]),
+            ["horarioLimite"] = f.Rotina.HorarioLimite?.ToString("HH:mm", CultureInfo.InvariantCulture),
+            ["antecedenciaDias"] = f.Rotina.AntecedenciaDias,
+            ["condicaoDePagamento"] = f.Rotina.CondicaoDePagamento,
+            ["mostraPrecosNoPedido"] = f.Rotina.MostraPrecosNoPedido,
+        },
     };
 }

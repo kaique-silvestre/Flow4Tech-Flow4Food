@@ -62,6 +62,56 @@ public sealed partial class InsumosEndpointsTests
             await QueryAsync("SELECT acao FROM auditoria_registros WHERE acao LIKE 'estoque:inventario%' ORDER BY sequencia", r => r.GetString(0)));
     }
 
+    /// <summary>F4-0360: three closed and one at half are 2625 ml; the count stays blind and the approval adjusts to it.</summary>
+    [Fact]
+    public async Task Closed_bottles_and_the_open_one_are_counted_in_millilitres_and_the_approval_adjusts_to_them()
+    {
+        await using var api = new Api(_appConnection);
+        using var client = api.CreateClient();
+        var tokens = await SeedAsync(api);
+        var cachaca = (await CreateAsync(client, tokens.Estoquista, new { nome = "Cachaça", categoria = "Bebidas", unidadeBase = "ml", controlaEstoque = true, embalagens = new[] { new { nome = "Garrafa", quantidade = 750m } } })).Id;
+        await EntrarAsync(client, tokens.Estoquista, cachaca, new { quantidade = 3000m, valorTotalCentavos = 3000, motivo = "Doação", chave = Guid.NewGuid() });
+        var farinha = (await CreateAsync(client, tokens.Estoquista, new { nome = "Farinha", categoria = "Mercearia", unidadeBase = "g", controlaEstoque = true, embalagens = new[] { new { nome = "Saco", quantidade = 5000m } } })).Id;
+        var id = await AbrirAsync(client, tokens.Estoquista);
+        var rota = $"{Contagens}/{id}/itens/{cachaca}";
+
+        foreach (var (path, body) in new (string, object)[]
+        {
+            (rota, new { quantidade = 3m, medida = "Garrafa", aberta = new { quartos = 5 } }),
+            (rota, new { quantidade = 3m, medida = "Garrafa", aberta = new { ml = 751m } }),
+            (rota, new { quantidade = 3m, medida = "Garrafa", aberta = new { } }),
+            (rota, new { quantidade = 2.5m, medida = "Garrafa", aberta = new { quartos = 2 } }),
+            (rota, new { quantidade = 3m, medida = "L", aberta = new { quartos = 2 } }),
+            (rota, new { quantidade = 3m, aberta = new { quartos = 2 } }),
+            ($"{Contagens}/{id}/itens/{farinha}", new { quantidade = 1m, medida = "Saco", aberta = new { quartos = 2 } }),
+        })
+        {
+            await AssertErrorAsync(client, HttpMethod.Put, path, tokens.Estoquista, body, HttpStatusCode.BadRequest, "invalido");
+        }
+
+        using (var soAAberta = await SendAsync(client, HttpMethod.Put, rota, tokens.Estoquista, new { quantidade = 0m, medida = "Garrafa", aberta = new { ml = 120.5m } }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, soAAberta.StatusCode);
+        }
+
+        Assert.Equal(120.5m, (await VerAsync(client, tokens.Estoquista, id)).Itens.Single(i => i.InsumoId == cachaca).Contado);
+        using (var completa = await SendAsync(client, HttpMethod.Put, rota, tokens.Estoquista, new { quantidade = 3m, medida = "Garrafa", aberta = new { quartos = 2 } }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, completa.StatusCode);
+            Assert.Empty(await completa.Content.ReadAsStringAsync());
+        }
+
+        var linha = (await VerAsync(client, tokens.Dono, id)).Itens.Single(i => i.InsumoId == cachaca);
+        Assert.Equal((2625m, null, null), (linha.Contado, linha.Saldo, linha.Diferenca));
+        Assert.Equal(
+            ["0||120.5", "3|2|"],
+            await QueryAsync("SELECT concat_ws('|', depois->>'fechadas', coalesce(depois->>'abertaEmQuartos', ''), coalesce(depois->>'abertaEmMl', '')) FROM auditoria_registros WHERE acao = 'estoque:inventario-registrar' ORDER BY sequencia", r => r.GetString(0)));
+        await FazerAsync(client, tokens.Estoquista, $"{Contagens}/{id}/enviar", new { });
+        await FazerAsync(client, tokens.Dono, $"{Contagens}/{id}/aprovar", new { motivo = "Conferido" });
+
+        Assert.Equal(2625m, (await ListAsync(client, tokens.Dono)).Single(i => i.Id == cachaca).Saldo!.Quantidade);
+    }
+
     [Fact]
     public async Task Who_counted_approves_only_with_the_self_approval_setting_and_a_refusal_adjusts_nothing()
     {

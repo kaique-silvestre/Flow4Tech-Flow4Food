@@ -36,6 +36,16 @@ internal sealed class FornecedorRow
 
     public int Versao { get; set; }
 
+    public short DiasDeEntrega { get; set; }
+
+    public TimeOnly? HorarioLimite { get; set; }
+
+    public short AntecedenciaDias { get; set; }
+
+    public string? CondicaoDePagamento { get; set; }
+
+    public bool MostraPrecosNoPedido { get; set; }
+
     public DateTimeOffset CriadoEm { get; set; }
 
     public DateTimeOffset AtualizadoEm { get; set; }
@@ -48,6 +58,15 @@ internal sealed class FornecedorInsumoRow
     public Guid FornecedorId { get; set; }
 
     public Guid InsumoId { get; set; }
+}
+
+internal sealed class InsumoPreferidoRow
+{
+    public Guid OrganizacaoId { get; set; }
+
+    public Guid InsumoId { get; set; }
+
+    public Guid FornecedorId { get; set; }
 }
 
 internal sealed class CompraRow
@@ -144,12 +163,14 @@ internal sealed class CompraItemRow
     public long ValorRecebidoCentavos { get; set; }
 }
 
-/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c>, <c>0076_compras.sql</c> and <c>0078_compras_ciclo.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
+/// <summary>EF mapping of the purchases (schema owned by <c>0075_compras_fornecedores.sql</c>, <c>0076_compras.sql</c>, <c>0078_compras_ciclo.sql</c> and <c>0930_rotina_do_fornecedor.sql</c>). One instance per unit of work, from a tenant transaction.</summary>
 internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDbContext(transaction)
 {
     public DbSet<FornecedorRow> Fornecedores => Set<FornecedorRow>();
 
     public DbSet<FornecedorInsumoRow> InsumosFornecidos => Set<FornecedorInsumoRow>();
+
+    public DbSet<InsumoPreferidoRow> Preferidos => Set<InsumoPreferidoRow>();
 
     public DbSet<CompraRow> Compras => Set<CompraRow>();
 
@@ -176,6 +197,11 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.Email).HasColumnName("email");
             e.Property(x => x.Ativo).HasColumnName("ativo");
             e.Property(x => x.Versao).HasColumnName("versao");
+            e.Property(x => x.DiasDeEntrega).HasColumnName("dias_de_entrega");
+            e.Property(x => x.HorarioLimite).HasColumnName("horario_limite");
+            e.Property(x => x.AntecedenciaDias).HasColumnName("antecedencia_dias");
+            e.Property(x => x.CondicaoDePagamento).HasColumnName("condicao_de_pagamento");
+            e.Property(x => x.MostraPrecosNoPedido).HasColumnName("mostra_precos_no_pedido");
             e.Property(x => x.CriadoEm).HasColumnName("criado_em");
             e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
         });
@@ -186,6 +212,14 @@ internal sealed class ComprasDbContext(TenantTransaction transaction) : TenantDb
             e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
             e.Property(x => x.FornecedorId).HasColumnName("fornecedor_id");
             e.Property(x => x.InsumoId).HasColumnName("insumo_id");
+        });
+        modelBuilder.Entity<InsumoPreferidoRow>(e =>
+        {
+            e.ToTable("insumo_fornecedor_preferido");
+            e.HasKey(x => new { x.OrganizacaoId, x.InsumoId });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.InsumoId).HasColumnName("insumo_id");
+            e.Property(x => x.FornecedorId).HasColumnName("fornecedor_id");
         });
         modelBuilder.Entity<CompraRow>(e =>
         {
@@ -275,7 +309,8 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
         var rows = await context.Fornecedores.AsNoTracking().OrderBy(f => f.NomeBusca).ToListAsync(cancellationToken);
         var insumos = (await context.InsumosFornecidos.AsNoTracking().ToListAsync(cancellationToken)).ToLookup(i => i.FornecedorId, i => i.InsumoId);
-        return [.. rows.Select(r => Mapa(r, insumos[r.Id]))];
+        var preferidos = (await context.Preferidos.AsNoTracking().ToListAsync(cancellationToken)).ToLookup(p => p.FornecedorId, p => p.InsumoId);
+        return [.. rows.Select(r => Mapa(r, insumos[r.Id], preferidos[r.Id]))];
     }
 
     public async Task<Fornecedor?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
@@ -286,7 +321,10 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
             return null;
         }
 
-        return Mapa(row, await context.InsumosFornecidos.AsNoTracking().Where(i => i.FornecedorId == id).Select(i => i.InsumoId).ToListAsync(cancellationToken));
+        return Mapa(
+            row,
+            await context.InsumosFornecidos.AsNoTracking().Where(i => i.FornecedorId == id).Select(i => i.InsumoId).ToListAsync(cancellationToken),
+            await context.Preferidos.AsNoTracking().Where(p => p.FornecedorId == id).Select(p => p.InsumoId).ToListAsync(cancellationToken));
     }
 
     public async Task<bool> NomeEmUsoAsync(Guid organizationId, string nome, Guid? exceto, CancellationToken cancellationToken)
@@ -314,12 +352,18 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
         var emails = fornecedores.Select(f => f.Email).ToArray();
         var ativos = fornecedores.Select(f => f.Ativo).ToArray();
         var versoes = fornecedores.Select(f => f.Versao).ToArray();
+        var dias = fornecedores.Select(f => (short)f.Rotina.DiasDeEntrega).ToArray();
+        var horarios = fornecedores.Select(f => f.Rotina.HorarioLimite).ToArray();
+        var antecedencias = fornecedores.Select(f => (short)f.Rotina.AntecedenciaDias).ToArray();
+        var condicoes = fornecedores.Select(f => f.Rotina.CondicaoDePagamento).ToArray();
+        var mostram = fornecedores.Select(f => f.Rotina.MostraPrecosNoPedido).ToArray();
         await Repetidos.RecusandoAsync(() => context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO fornecedores (id, organizacao_id, nome, cnpj, contato, telefone, email, ativo, versao, criado_em, atualizado_em)
-            SELECT n.id, {organizationId}, n.nome, n.cnpj, n.contato, n.telefone, n.email, n.ativo, n.versao, {now}, {now}
-            FROM unnest({ids}::uuid[], {nomes}::text[], {cnpjs}::text[], {contatos}::text[], {telefones}::text[], {emails}::text[], {ativos}::boolean[], {versoes}::integer[])
-                AS n (id, nome, cnpj, contato, telefone, email, ativo, versao)
+            INSERT INTO fornecedores (id, organizacao_id, nome, cnpj, contato, telefone, email, ativo, versao, dias_de_entrega, horario_limite, antecedencia_dias, condicao_de_pagamento, mostra_precos_no_pedido, criado_em, atualizado_em)
+            SELECT n.id, {organizationId}, n.nome, n.cnpj, n.contato, n.telefone, n.email, n.ativo, n.versao, n.dias, n.horario, n.antecedencia, n.condicao, n.mostra, {now}, {now}
+            FROM unnest({ids}::uuid[], {nomes}::text[], {cnpjs}::text[], {contatos}::text[], {telefones}::text[], {emails}::text[], {ativos}::boolean[], {versoes}::integer[],
+                {dias}::smallint[], {horarios}::time[], {antecedencias}::smallint[], {condicoes}::text[], {mostram}::boolean[])
+                AS n (id, nome, cnpj, contato, telefone, email, ativo, versao, dias, horario, antecedencia, condicao, mostra)
             ORDER BY normaliza_busca(n.nome)
             """,
             cancellationToken));
@@ -341,6 +385,11 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
                     .SetProperty(f => f.Email, novo.Email)
                     .SetProperty(f => f.Ativo, novo.Ativo)
                     .SetProperty(f => f.Versao, novo.Versao)
+                    .SetProperty(f => f.DiasDeEntrega, (short)novo.Rotina.DiasDeEntrega)
+                    .SetProperty(f => f.HorarioLimite, novo.Rotina.HorarioLimite)
+                    .SetProperty(f => f.AntecedenciaDias, (short)novo.Rotina.AntecedenciaDias)
+                    .SetProperty(f => f.CondicaoDePagamento, novo.Rotina.CondicaoDePagamento)
+                    .SetProperty(f => f.MostraPrecosNoPedido, novo.Rotina.MostraPrecosNoPedido)
                     .SetProperty(f => f.AtualizadoEm, now),
                 cancellationToken));
         if (rows != 1)
@@ -348,17 +397,56 @@ public sealed class PostgresFornecedorStore : IFornecedorStore
             return false;
         }
 
-        await context.InsumosFornecidos.Where(i => i.FornecedorId == novo.Id).ExecuteDeleteAsync(cancellationToken);
-        context.InsumosFornecidos.AddRange(Linhas(organizationId, novo));
-        await context.SaveChangesAsync(cancellationToken);
+        // Only the links that changed: the choice of an item goes away with its link (ON DELETE CASCADE), so a link that stays must not be written again.
+        var insumos = novo.InsumoIds.ToArray();
+        await context.InsumosFornecidos.Where(i => i.FornecedorId == novo.Id && !insumos.Contains(i.InsumoId)).ExecuteDeleteAsync(cancellationToken);
+        await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO fornecedor_insumos (organizacao_id, fornecedor_id, insumo_id) SELECT {organizationId}, {novo.Id}, i FROM unnest({insumos}::uuid[]) AS i ON CONFLICT DO NOTHING",
+            cancellationToken);
+        if (!novo.Ativo)
+        {
+            await context.Preferidos.Where(p => p.FornecedorId == novo.Id).ExecuteDeleteAsync(cancellationToken);
+        }
+
         return true;
+    }
+
+    public async Task<Fornecedor?> TravarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        await context.Database.ExecuteSqlAsync($"SELECT 1 FROM fornecedores WHERE id = {id} FOR UPDATE", cancellationToken);
+        return await AcharAsync(organizationId, id, cancellationToken);
+    }
+
+    public async Task<Guid?> PreferirAsync(Guid organizationId, Guid insumoId, Guid? fornecedorId, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var antes = (await context.Database.SqlQuery<Guid>($"SELECT fornecedor_id AS \"Value\" FROM insumo_fornecedor_preferido WHERE insumo_id = {insumoId} FOR UPDATE").ToListAsync(cancellationToken))
+            .Select(f => (Guid?)f)
+            .SingleOrDefault();
+        if (fornecedorId is not { } novo)
+        {
+            await context.Preferidos.Where(p => p.InsumoId == insumoId).ExecuteDeleteAsync(cancellationToken);
+        }
+        else if (antes != novo)
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"INSERT INTO insumo_fornecedor_preferido (organizacao_id, insumo_id, fornecedor_id) VALUES ({organizationId}, {insumoId}, {novo}) ON CONFLICT (organizacao_id, insumo_id) DO UPDATE SET fornecedor_id = EXCLUDED.fornecedor_id",
+                cancellationToken);
+        }
+
+        return antes;
     }
 
     private static IEnumerable<FornecedorInsumoRow> Linhas(Guid organizationId, Fornecedor fornecedor) =>
         fornecedor.InsumoIds.Select(i => new FornecedorInsumoRow { OrganizacaoId = organizationId, FornecedorId = fornecedor.Id, InsumoId = i });
 
-    private static Fornecedor Mapa(FornecedorRow r, IEnumerable<Guid> insumos) =>
-        new(r.Id, r.Nome, r.Cnpj, r.Contato, r.Telefone, r.Email, r.Ativo, r.Versao, [.. insumos]);
+    private static Fornecedor Mapa(FornecedorRow r, IEnumerable<Guid> insumos, IEnumerable<Guid> preferidoDe) =>
+        new(r.Id, r.Nome, r.Cnpj, r.Contato, r.Telefone, r.Email, r.Ativo, r.Versao, [.. insumos])
+        {
+            Rotina = new RotinaDoFornecedor(r.DiasDeEntrega, r.HorarioLimite, r.AntecedenciaDias, r.CondicaoDePagamento, r.MostraPrecosNoPedido),
+            PreferidoDe = [.. preferidoDe],
+        };
 }
 
 /// <summary>The purchases on PostgreSQL. Joins the caller's unit of work; never filters on <c>organizacao_id</c> (RLS does).</summary>

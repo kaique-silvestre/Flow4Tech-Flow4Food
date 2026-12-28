@@ -270,8 +270,11 @@ public sealed class GestaoDeContagens(
             cancellationToken);
     }
 
-    /// <summary>Saves what was counted of one item (zero included), with the balance of this instant. Counting again replaces it.</summary>
-    public Task<RespostaDaContagem> ContarAsync(IRequestContext request, Guid id, Guid insumoId, decimal quantidade, string? medida, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Saves what was counted of one item (zero included), with the balance of this instant. Counting again replaces it. With <paramref name="aberta"/>, <paramref name="quantidade"/> is the closed
+    /// bottles of the package <paramref name="medida"/>.
+    /// </summary>
+    public Task<RespostaDaContagem> ContarAsync(IRequestContext request, Guid id, Guid insumoId, decimal quantidade, string? medida, GarrafaAberta? aberta = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         return unitOfWork.ExecuteAsync(
@@ -289,7 +292,9 @@ public sealed class GestaoDeContagens(
                     return new RespostaDaContagem(ResultadoDaContagem.SituacaoNaoPermite);
                 }
 
-                var naBase = quantidade == 0 ? 0 : CatalogoDeInsumos.Mapa(insumo).NaBase(quantidade, medida);
+                var naBase = aberta is not null ? CatalogoDeInsumos.Mapa(insumo).NaBase(quantidade, medida, aberta)
+                    : quantidade == 0 ? 0
+                    : CatalogoDeInsumos.Mapa(insumo).NaBase(quantidade, medida);
                 if (naBase is not { } contado || !insumo.Ativo || !insumo.ControlaEstoque)
                 {
                     return new RespostaDaContagem(ResultadoDaContagem.Invalido);
@@ -298,7 +303,15 @@ public sealed class GestaoDeContagens(
                 var chave = new ChaveDoSaldo(contagem.UnidadeId, insumoId);
                 var saldo = (await livro.TravarAsync(request, [chave], ct))[chave];
                 await store.GravarLinhaAsync(org, id, new LinhaDaContagem(insumoId, contado, saldo.Quantidade, saldo.Reservado, saldo.UltimaSequencia, request.UserId, clock.UtcNow), ct);
-                await RegistrarAsync(request, InventarioAuditActions.Registrar, id, new JsonObject { ["insumoId"] = insumoId.ToString("D"), ["contado"] = contado }, ct);
+                var depois = new JsonObject { ["insumoId"] = insumoId.ToString("D"), ["contado"] = contado };
+                if (aberta is not null)
+                {
+                    depois["fechadas"] = quantidade;
+                    depois["abertaEmQuartos"] = aberta.Quartos;
+                    depois["abertaEmMl"] = aberta.Ml;
+                }
+
+                await RegistrarAsync(request, InventarioAuditActions.Registrar, id, depois, ct);
                 return new RespostaDaContagem(ResultadoDaContagem.Ok, id);
             },
             cancellationToken);

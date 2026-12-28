@@ -26,9 +26,10 @@ import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { Detalhe } from "./Ciclo";
-import { type Compra, data, reais, SITUACOES } from "./formatos";
+import { type Compra, chegaEm, data, pedirAte, reais, SITUACOES } from "./formatos";
 import { Janela } from "./Janela";
 import { Precos } from "./Precos";
+import { CamposDaRotina, SEM_ROTINA } from "./Rotina";
 
 type Fornecedor = components["schemas"]["FornecedorDto"];
 
@@ -241,6 +242,8 @@ function FichaDoFornecedor({
     email: fornecedor?.email ?? "",
   });
   const [ativo, setAtivo] = useState(fornecedor?.ativo ?? true);
+  const [rotina, setRotina] = useState(fornecedor?.rotina ?? SEM_ROTINA);
+  const proximo = fornecedor?.proximoPedido;
   const [marcados, setMarcados] = useState<string[]>(fornecedor?.insumoIds ?? []);
   const campo = (chave: keyof typeof campos, rotulo: string, maximo: number) => (
     <TextField
@@ -261,6 +264,7 @@ function FichaDoFornecedor({
       insumoIds: marcados,
       ativo,
       versao: Number(fornecedor?.versao ?? 0),
+      rotina: { ...rotina, condicaoDePagamento: rotina.condicaoDePagamento?.trim() || null },
     };
     return fornecedor
       ? api.PUT("/compras/fornecedores/{id}", { params: { path: { id: fornecedor.id } }, body })
@@ -274,6 +278,11 @@ function FichaDoFornecedor({
       onFechar={onFechar}
       enviar={enviar}
     >
+      {proximo ? (
+        <p>
+          <strong>{pedirAte(proximo)}</strong> para chegar {chegaEm(proximo)}.
+        </p>
+      ) : null}
       <div className="cdp-campos">
         {campo("nome", "Nome", 80)}
         {campo("cnpj", "CNPJ", 18)}
@@ -281,6 +290,7 @@ function FichaDoFornecedor({
         {campo("telefone", "Telefone", 30)}
         {campo("email", "E-mail", 120)}
       </div>
+      <CamposDaRotina rotina={rotina} mudar={(mudanca) => setRotina({ ...rotina, ...mudanca })} />
       {insumos.length > 0 ? <h3 className="est-titulo">Insumos fornecidos</h3> : null}
       {insumos.map((i) => (
         <Checkbox
@@ -462,7 +472,16 @@ export function ComprasPage() {
                     <strong>{f.nome}</strong>
                   )}
                   <small className="cdp-nota">
-                    {[f.cnpj, f.contato, f.telefone, f.email, f.ativo ? null : "Inativo"].filter(Boolean).join(" · ")}
+                    {[
+                      f.proximoPedido && pedirAte(f.proximoPedido),
+                      f.cnpj,
+                      f.contato,
+                      f.telefone,
+                      f.email,
+                      f.ativo ? null : "Inativo",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </small>
                 </li>
               ))}

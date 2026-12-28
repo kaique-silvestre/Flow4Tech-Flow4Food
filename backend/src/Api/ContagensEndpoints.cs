@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Flow4Tech.Estoque.Application;
+using Flow4Tech.Estoque.Domain;
 using Flow4Tech.Identidade.Application;
 using Flow4Tech.Kernel;
 
@@ -29,8 +30,13 @@ internal sealed record InventarioDto(Guid Id, string Situacao, DateTimeOffset Ab
 
 internal sealed record InventarioAbertoDto(Guid Id);
 
-/// <summary><c>Medida</c>: blank for the base unit, kg, L or the name of a package.</summary>
-internal sealed record ContarItemRequest([property: JsonRequired] decimal Quantidade, string? Medida = null);
+/// <summary>
+/// <c>Medida</c>: blank for the base unit, kg, L or the name of a package. With <c>Aberta</c> (only items in ml), <c>Medida</c> is the package and <c>Quantidade</c> the closed bottles.
+/// </summary>
+internal sealed record ContarItemRequest([property: JsonRequired] decimal Quantidade, string? Medida = null, GarrafaAbertaRequest? Aberta = null);
+
+/// <summary>What is left in the open bottle, one of the two: <c>Quartos</c> (1 to 4, 4 = full) or <c>Ml</c> (up to the size of the bottle).</summary>
+internal sealed record GarrafaAbertaRequest(int? Quartos = null, decimal? Ml = null);
 
 internal sealed record DecidirContagemRequest(string? Motivo);
 
@@ -90,7 +96,7 @@ internal static class ContagensEndpoints
 
         Escrita(
             app.MapPut("/estoque/contagens/{id:guid}/itens/{insumoId:guid}", async (Guid id, Guid insumoId, ContarItemRequest body, RequestContextAccessor request, GestaoDeContagens contagens, CancellationToken cancellationToken) =>
-                Resposta(await contagens.ContarAsync(request, id, insumoId, body.Quantidade, body.Medida, cancellationToken))),
+                Resposta(await contagens.ContarAsync(request, id, insumoId, body.Quantidade, body.Medida, body.Aberta is { } a ? new GarrafaAberta(a.Quartos, a.Ml) : null, cancellationToken))),
             "contarItem",
             EstoquePermissions.ContarInventario);
 
