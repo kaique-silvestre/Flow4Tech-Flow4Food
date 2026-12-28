@@ -57,6 +57,11 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
   const [alvoDe, setAlvoDe] = useState<{ produto: string | null } | null>(null);
   /** What the simulator opened on: a product (its id) or the list. */
   const [simulando, setSimulando] = useState<{ produto: string | null } | null>(null);
+  const [aplicados, setAplicados] = useState(0);
+  const simular = (produto: string | null) => {
+    setAplicados(0);
+    setSimulando({ produto });
+  };
 
   if (lucro.isPending) {
     return <Skeleton rows={6} label="Calculando o lucro dos produtos" />;
@@ -125,12 +130,7 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
   const acoes = (p: LucroDoProduto) => (
     <span className="cdp-acoes">
       {podeSimular ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Simular preço de ${p.nome}`}
-          onClick={() => setSimulando({ produto: p.id })}
-        >
+        <Button variant="ghost" size="sm" aria-label={`Simular preço de ${p.nome}`} onClick={() => simular(p.id)}>
           Simular
         </Button>
       ) : null}
@@ -224,11 +224,15 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
               Lucro esperado
             </Button>
           ) : null}
-          {podeSimular && !semNumero ? (
-            <Button onClick={() => setSimulando({ produto: null })}>Simular preço</Button>
-          ) : null}
+          {podeSimular && !semNumero ? <Button onClick={() => simular(null)}>Simular preço</Button> : null}
         </span>
       </div>
+
+      {aplicados > 0 ? (
+        <Notice tone="info">
+          {aplicados === 1 ? "Pronto: 1 preço mudou no cardápio." : `Pronto: ${aplicados} preços mudaram no cardápio.`}
+        </Notice>
+      ) : null}
 
       <fieldset className="cdp-chips" aria-label="Quais produtos">
         {GRUPOS.map(([chave, rotulo]) => (
@@ -292,6 +296,10 @@ export function LucroPorProduto({ onAbrir }: { onAbrir?: ((id: string) => void) 
           painel={painel}
           produto={produtos.find((p) => p.id === simulando.produto) ?? null}
           onFechar={() => setSimulando(null)}
+          onAplicado={(alterados) => {
+            setAplicados(alterados);
+            setSimulando(null);
+          }}
         />
       ) : null}
       {alvoDe ? (

@@ -3,6 +3,7 @@ import { formatBRL } from "@flow4tech/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../sessao/sessao";
+import { SEM_PERMISSAO } from "./dados";
 import { CHAVE_DO_LUCRO } from "./lucro";
 
 export type PedidoDeSimulacao = components["schemas"]["SimularPrecosRequest"];
@@ -88,4 +89,90 @@ export function fraseDoRisco({ total }: Simulacao): string | null {
   return queda >= 100
     ? "Hoje essas vendas não dão lucro: com os preços novos, qualquer venda já compensa."
     : `Compensa se as vendas do que mudou de preço não caírem mais de ${queda.toLocaleString("pt-BR")}%.`;
+}
+
+/** The server takes at most this many products at a time. */
+export const MAXIMO_POR_VEZ = 100;
+
+/** Nothing changed (or nobody knows, when the answer never came). `motivos`: by product, the ones refused. */
+export interface Recusa {
+  ok: false;
+  titulo: string;
+  mensagem: string;
+  motivos: Record<string, string>;
+}
+
+const MOTIVOS: Record<string, string> = {
+  limite: "Passa do limite que você pode mudar.",
+  mudou: "Alguém mudou este produto agora há pouco.",
+  promocao: "Fica abaixo do preço da promoção.",
+  "nao-encontrado": "Não está mais no cardápio.",
+};
+
+const nenhum = (mensagem: string, motivos: Record<string, string> = {}): Recusa => ({
+  ok: false,
+  titulo: "Nenhum preço mudou",
+  mensagem,
+  motivos,
+});
+
+/** Puts the simulated prices in force, all or none. Each goes with the version and the price that were on the screen. */
+export async function aplicarPrecos(
+  produtos: readonly ProdutoSimulado[],
+): Promise<{ ok: true; alterados: number } | Recusa> {
+  try {
+    const { data, error, response } = await api.POST("/cardapio/margem/precos", {
+      body: {
+        precos: produtos.map((p) => ({
+          produtoId: p.produtoId,
+          versao: p.versao,
+          precoAtualCentavos: p.precoAntesCentavos,
+          precoCentavos: p.precoDepoisCentavos,
+        })),
+      },
+    });
+    if (data) {
+      return { ok: true, alterados: Number(data.alterados) };
+    }
+
+    if (response.status < 500) {
+      // A refusal at the door has no body.
+      const recusados = (error as components["schemas"]["PrecosRecusadosDto"] | "" | undefined) || { recusados: [] };
+      if (recusados.recusados.length === 0) {
+        return nenhum(response.status === 403 ? SEM_PERMISSAO : "Confira os preços e tente de novo.");
+      }
+
+      const motivos = Object.fromEntries(
+        recusados.recusados.map((r) => [r.produtoId, MOTIVOS[r.motivo] ?? "Não foi aceito."]),
+      );
+      const n = recusados.recusados.length;
+      return nenhum(
+        `${n === 1 ? "1 produto foi recusado" : `${n} produtos foram recusados`}, e por isso os outros também ficaram como estavam.`,
+        motivos,
+      );
+    }
+  } catch {
+    // No answer: said below.
+  }
+
+  return {
+    ok: false,
+    titulo: "Não deu para confirmar",
+    mensagem: "A resposta não chegou. Volte e confira os preços antes de tentar de novo.",
+    motivos: {},
+  };
+}
+
+/** Where the new prices hold: a price of its own changes only in this unit, the others change wherever there is none. */
+export function ondeVale(produtos: readonly ProdutoSimulado[]): string {
+  const daUnidade = produtos.filter((p) => p.precoDaUnidade).length;
+  const total = produtos.length === 1 ? "1 produto muda de preço" : `${produtos.length} produtos mudam de preço`;
+  if (daUnidade === produtos.length) {
+    return `${total}, só nesta unidade.`;
+  }
+
+  const todas = `${total}, em todas as unidades que não têm preço próprio.`;
+  return daUnidade === 0
+    ? todas
+    : `${todas} ${daUnidade === 1 ? "1 deles tem preço próprio aqui e muda" : `${daUnidade} deles têm preço próprio aqui e mudam`} só nesta unidade.`;
 }

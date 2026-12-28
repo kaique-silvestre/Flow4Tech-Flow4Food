@@ -2036,6 +2036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cardapio/margem/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aplicarPrecosSimulados"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/estoque/insumos": {
         parameters: {
             query?: never;
@@ -6736,6 +6752,9 @@ export interface components {
             chave: null | string;
             motivo: null | string;
         };
+        AplicarPrecosRequest: {
+            precos: null | components["schemas"]["PrecoAAplicarDto"][];
+        };
         AprovacaoDto: {
             /** Format: uuid */
             id: string;
@@ -11228,6 +11247,16 @@ export interface components {
             naUnidade: boolean;
             padrao: boolean;
         };
+        PrecoAAplicarDto: {
+            /** Format: uuid */
+            produtoId: string;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: int64 */
+            precoAtualCentavos: number | string;
+            /** Format: int64 */
+            precoCentavos: number | string;
+        };
         PrecoMudadoDto: {
             /** Format: uuid */
             id: string;
@@ -11263,6 +11292,19 @@ export interface components {
             /** Format: int64 */
             precoCentavos: number | string;
             por: string;
+        };
+        PrecoRecusadoDto: {
+            /** Format: uuid */
+            produtoId: string;
+            motivo: string;
+        };
+        PrecosAplicadosDto: {
+            /** Format: int32 */
+            alterados: number | string;
+        };
+        PrecosRecusadosDto: {
+            codigo: string;
+            recusados: components["schemas"]["PrecoRecusadoDto"][];
         };
         PreferirFornecedorRequest: {
             /** Format: uuid */
@@ -11421,6 +11463,9 @@ export interface components {
             /** Format: int64 */
             quantidade: number | string;
             efeito: null | components["schemas"]["EfeitoNoPeriodoDto"];
+            /** Format: int32 */
+            versao: number | string;
+            precoDaUnidade: boolean;
         };
         PromocaoDto: {
             /** Format: int64 */
@@ -20211,6 +20256,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstoqueErro"];
+                };
+            };
+        };
+    };
+    aplicarPrecosSimulados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AplicarPrecosRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecosAplicadosDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecosRecusadosDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecosRecusadosDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecosRecusadosDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrecosRecusadosDto"];
                 };
             };
         };
