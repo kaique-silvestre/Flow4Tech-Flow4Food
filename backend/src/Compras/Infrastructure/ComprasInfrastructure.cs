@@ -1,5 +1,6 @@
 using Flow4Tech.Kernel.Importacao;
 using System.Data.Common;
+using System.Text.Json;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Domain;
 using Flow4Tech.Infrastructure.Data;
@@ -583,6 +584,48 @@ public sealed class PostgresCompraStore : ICompraStore
         return [.. (await linhas.Take(limite).ToListAsync(cancellationToken)).Select(l => new PrecoPago(l.Numero, l.FornecedorId, l.InsumoId, l.RecebidaEm!.Value, l.QuantidadeRecebida, l.ValorRecebidoCentavos))];
     }
 
+    public async Task<IReadOnlyList<ItemAChegar>> AChegarAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas = await (
+            from compra in context.Compras.AsNoTracking()
+            join item in context.Itens.AsNoTracking() on compra.Id equals item.CompraId
+            where compra.UnidadeId == unitId && (compra.Situacao == Compra.Aguardando || compra.Situacao == Compra.Parcial)
+                && insumoIds.Contains(item.InsumoId) && item.QuantidadeBase > item.QuantidadeRecebida
+            select new { item.InsumoId, compra.Id, compra.Numero, compra.PrevistoPara, Falta = item.QuantidadeBase - item.QuantidadeRecebida }).ToListAsync(cancellationToken);
+        return [.. linhas
+            .GroupBy(l => (l.InsumoId, l.Id, l.Numero, l.PrevistoPara), (chave, g) => new ItemAChegar(chave.InsumoId, chave.Id, chave.Numero, chave.PrevistoPara, g.Sum(l => l.Falta)))
+            .OrderBy(i => i.PrevistoPara ?? DateTimeOffset.MaxValue)
+            .ThenBy(i => i.Numero)];
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string?>> UltimasMedidasAsync(Guid organizationId, Guid unitId, IReadOnlyCollection<Guid> insumoIds, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var ids = insumoIds.ToArray();
+        return (await context.Database.SqlQuery<UltimaMedida>($"""
+            SELECT DISTINCT ON (i.insumo_id) i.insumo_id AS "InsumoId", i.medida AS "Medida"
+            FROM compra_itens i JOIN compras c ON c.id = i.compra_id
+            WHERE c.unidade_id = {unitId} AND c.situacao NOT IN ({Compra.Cancelada}, {Compra.Estornada}) AND i.insumo_id = ANY({ids})
+            ORDER BY i.insumo_id, c.numero DESC, i.linha DESC
+            """).ToListAsync(cancellationToken)).ToDictionary(m => m.InsumoId, m => m.Medida);
+    }
+
+    private sealed record UltimaMedida(Guid InsumoId, string? Medida);
+
+    public async Task<IReadOnlyList<PrecoDaCompra>> PrecosPorCompraAsync(Guid organizationId, Guid unitId, Guid? insumoId, Guid? fornecedorId, DateTimeOffset? desde, CancellationToken cancellationToken)
+    {
+        await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
+        var linhas =
+            from compra in context.Compras.AsNoTracking()
+            join item in context.Itens.AsNoTracking() on compra.Id equals item.CompraId
+            where compra.UnidadeId == unitId && compra.Situacao != Compra.Estornada && item.QuantidadeRecebida > 0
+                && (insumoId == null || item.InsumoId == insumoId) && (fornecedorId == null || compra.FornecedorId == fornecedorId) && (desde == null || compra.RecebidaEm >= desde)
+            group item by new { compra.Id, compra.Numero, compra.FornecedorId, compra.RecebidaEm, item.InsumoId } into g
+            select new { g.Key, Quantidade = g.Sum(i => i.QuantidadeRecebida), Valor = g.Sum(i => i.ValorRecebidoCentavos) };
+        return [.. (await linhas.ToListAsync(cancellationToken)).Select(l => new PrecoDaCompra(l.Key.Id, l.Key.Numero, l.Key.FornecedorId, l.Key.InsumoId, l.Key.RecebidaEm!.Value, l.Quantidade, l.Valor))];
+    }
+
     public async Task<IReadOnlyList<CompraRegistrada>> ListarAsync(Guid organizationId, Guid unitId, long? antesDoNumero, Guid? fornecedorId, int limite, CancellationToken cancellationToken)
     {
         await using var context = new ComprasDbContext(TenantUnitOfWork.Require(organizationId));
@@ -654,8 +697,39 @@ public sealed class OutboxEventosDeCompras(OutboxWriter outbox) : IEventosDeComp
     }
 }
 
+/// <summary>Tells who sees prices that a received purchase came dearer. Redelivery is harmless: the purchase names the notice.</summary>
+internal sealed class AvisoDoPrecoQueSubiu(PrecosDeCompra precos) : IOutboxConsumer
+{
+    public string Name => "compras.aviso-de-preco";
+
+    public string EventType => CompraRecebida.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<CompraRecebida>(message.Payload)!;
+        return precos.AvisarAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento, cancellationToken);
+    }
+}
+
+/// <summary>Takes back the price notice of a reversed purchase.</summary>
+internal sealed class AvisoDoPrecoEstornado(PrecosDeCompra precos) : IOutboxConsumer
+{
+    public string Name => "compras.aviso-de-preco-estornado";
+
+    public string EventType => CompraEstornada.Type;
+
+    public Task HandleAsync(OutboxMessage message, TenantTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        var evento = JsonSerializer.Deserialize<CompraEstornada>(message.Payload)!;
+        return precos.EncerrarAsync(new OrganizationContext(message.Organization.OrganizationId, evento.UnidadeId), evento, cancellationToken);
+    }
+}
+
 public static class ComprasServiceCollectionExtensions
 {
+    /// <summary>Suppliers, purchases and prices. Needs <c>AddEstoque</c>, <c>AddNotificacoes</c>, <c>ISettings</c> and <c>IClock</c> (the host).</summary>
     public static IServiceCollection AddCompras(this IServiceCollection services)
     {
         services.TryAddSingleton<OutboxWriter>();
@@ -666,6 +740,10 @@ public static class ComprasServiceCollectionExtensions
         services.AddSingleton<ImportadorDeFornecedores>();
         services.AddSingleton<IImportadorDeCadastro>(provider => provider.GetRequiredService<ImportadorDeFornecedores>());
         services.AddSingleton<GestaoDeCompras>();
+        services.AddSingleton<ListaAPedir>();
+        services.AddSingleton<PrecosDeCompra>();
+        services.AddSingleton<IOutboxConsumer, AvisoDoPrecoQueSubiu>();
+        services.AddSingleton<IOutboxConsumer, AvisoDoPrecoEstornado>();
         services.AddSingleton<GestaoDaImportacaoDeEstoque>();
         services.AddSingleton<PostgresNotaStore>();
         services.AddSingleton<INotaStore>(p => p.GetRequiredService<PostgresNotaStore>());

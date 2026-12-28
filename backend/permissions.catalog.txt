@@ -131,6 +131,7 @@ insumo:criar
 insumo:desativar
 insumo:editar
 margem:configurar-alvo
+margem:simular
 margem:ver
 mesa:gerenciar
 mesa:ver

@@ -13,6 +13,7 @@ comanda.janela-desfazer-segundos|Inteiro|SomenteSistema|8
 comissao.abater-descontos|Booleano|OrganizacaoEUnidade|true
 comissao.incluir-taxa-servico|Booleano|OrganizacaoEUnidade|false
 comissao.percentual|Numero|OrganizacaoEUnidade|0
+compras.aumento-percentual|Inteiro|OrganizacaoEUnidade|10
 cozinha.confirmacao-impressao-segundos|Inteiro|OrganizacaoEUnidade|60
 cozinha.etapas|Texto|OrganizacaoEUnidade|completa
 cozinha.fila-de-preparo|Booleano|OrganizacaoEUnidade|false
@@ -28,6 +29,7 @@ estoque.bloquear-sem-estoque|Booleano|OrganizacaoEUnidade|false
 estoque.margem-minima|Inteiro|OrganizacaoEUnidade|30
 estoque.permitir-autoaprovacao-de-inventario|Booleano|OrganizacaoEUnidade|false
 fiado.prazo-dias|Inteiro|Organizacao|30
+margem.terminacao-do-preco|Texto|OrganizacaoEUnidade|90
 operacao.usar-mesas|Booleano|OrganizacaoEUnidade|true
 sessao.absoluta-dias|Numero|Organizacao|14
 sessao.inatividade-horas|Numero|Organizacao|12

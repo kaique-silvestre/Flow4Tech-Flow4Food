@@ -6,6 +6,7 @@ import { mensagemDeErro } from "./logica";
 export type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
 export type Resultado = components["schemas"]["ResultadoDoEventoDto"];
 type Corpo = components["schemas"]["SalvarFinanceiroDoEventoRequest"];
+export type Custo = Financeiro["custos"][number];
 
 /** The same ceilings as the server. */
 export const CUSTOS_MAXIMO = 20;
@@ -133,6 +134,17 @@ export async function carregarFinanceiro(id: string, data: string | null): Promi
   return resposta;
 }
 
+/** What a bill of this cost would be worth: what was really spent once it is known, the plan until then. */
+export const aPagar = (c: Custo): number => Number(c.realCentavos ?? c.previstoCentavos ?? 0);
+
+/** The row still says what the server has: only then the amount on the screen is the one the bill takes. */
+export const salvoComoEsta = (naTela: CustoNaTela, c: Custo): boolean =>
+  naTela.descricao.trim() === c.descricao &&
+  centavos(naTela.previsto) === centavos(digitos(c.previstoCentavos)) &&
+  centavos(naTela.real) === centavos(digitos(c.realCentavos));
+
+const CUSTO_COM_CONTA = "Este custo já tem conta a pagar. Cancele a conta no Financeiro antes de remover.";
+
 /** `desatualizado`: somebody saved in between, so the screen offers to read again. */
 export type RespostaDoFinanceiro =
   | { ok: true; financeiro: Financeiro }
@@ -156,7 +168,9 @@ async function enviar(
         ? "Outra pessoa mudou estes valores enquanto você editava."
         : codigo !== undefined && codigo in O_QUE_FALTA
           ? oQueFalta(codigo)
-          : mensagemDeErro(response.status, codigo),
+          : codigo === "custo-com-conta"
+            ? CUSTO_COM_CONTA
+            : mensagemDeErro(response.status, codigo),
     };
   } catch {
     return { ok: false, desatualizado: false, mensagem: "Sem conexão. Tente de novo." };
@@ -230,3 +244,9 @@ export async function recalcularResultado(
     return { ok: false, mensagem: "Sem conexão. Tente de novo." };
   }
 }
+
+export const gerarConta = (
+  id: string,
+  body: components["schemas"]["GerarContaDoEventoRequest"],
+): Promise<RespostaDoFinanceiro> =>
+  enviar(() => api.POST("/calendario/itens/{id}/financeiro/contas", { params: { path: { id } }, body }));

@@ -44,6 +44,44 @@
   margin-top: 1.4rem;
 }
 
+/* The bill of a cost, below its values. */
+.cal-fin-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: var(--f4-space-2) var(--f4-space-3);
+}
+
+.cal-fin-conta:empty {
+  display: none;
+}
+
+.cal-fin-situacao {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--f4-space-2);
+}
+
+.cal-form .cal-fin-gerar {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--f4-space-3);
+}
+
+.cal-fin-gerar legend {
+  padding: 0 0 var(--f4-space-2);
+  font-weight: 600;
+}
+
+.cal-fin-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--f4-space-3);
+}
+
 .cal-fin-total {
   display: flex;
   flex-wrap: wrap;

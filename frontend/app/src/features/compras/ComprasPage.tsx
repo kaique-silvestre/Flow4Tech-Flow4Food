@@ -15,15 +15,18 @@ import {
   TextField,
 } from "@flow4tech/design-system";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 // The management look is the one of the menu and stock screens.
 import "../cardapio/cardapio.css";
 import "../estoque/estoque.css";
 import { uuidv7 } from "../comandas/uuid";
+import { useFornecedores } from "../estoque/FornecedorPreferido";
 import { type Insumo, lerQuantidade, medidasDe } from "../estoque/logica";
 import { TituloDaTela } from "../pagina/titulo";
 import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
+import { APedir } from "./APedir";
 import { Detalhe } from "./Ciclo";
 import { type Compra, chegaEm, data, pedirAte, reais, SITUACOES } from "./formatos";
 import { Janela } from "./Janela";
@@ -309,7 +312,15 @@ export function ComprasPage() {
   const permissoes = usePermissoes();
   const pode = permissoes.carregado && permissoes.pode("fornecedor:ver");
   const verInsumos = pode && permissoes.pode("estoque:ver");
-  const [aba, setAba] = useState("compras");
+  // A notice opens the screen on its tab (?aba=precos), also when the screen is already open on another one.
+  const { aba: abaDaUrl } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [abaLocal, setAbaLocal] = useState("compras");
+  const aba = abaDaUrl === "precos" && permissoes.pode("compra:ver-precos") ? "precos" : abaLocal;
+  const setAba = (nova: string) => {
+    setAbaLocal(nova === "precos" ? "compras" : nova);
+    void navigate({ to: "/gestao/compras", search: nova === "precos" ? { aba: nova } : {}, replace: true });
+  };
   /** A purchase, a supplier, "compra" or "fornecedor" (new ones), "nfe" (import), or nothing open. */
   const [aberto, setAberto] = useState<Compra | Fornecedor | "compra" | "fornecedor" | "nfe">();
   const fechar = () => setAberto(undefined);
@@ -329,18 +340,7 @@ export function ComprasPage() {
     },
     getNextPageParam: (pagina) => (pagina.proxima === null ? undefined : Number(pagina.proxima)),
   });
-  const fornecedores = useQuery({
-    queryKey: ["compras", "fornecedores"],
-    enabled: pode,
-    queryFn: async () => {
-      const { data } = await api.GET("/compras/fornecedores");
-      if (!data) {
-        throw new Error("fornecedores");
-      }
-
-      return data;
-    },
-  });
+  const fornecedores = useFornecedores(pode);
   const insumos = useQuery({
     queryKey: ["estoque", "insumos"],
     enabled: verInsumos,
@@ -387,6 +387,7 @@ export function ComprasPage() {
   const gerencia = permissoes.pode("fornecedor:gerenciar");
   const compra = verInsumos && permissoes.pode("compra:criar") && permissoes.pode("compra:receber");
 
+  const pede = verInsumos && permissoes.pode("compra:criar");
   const importa = verInsumos && permissoes.pode("compra:importar-nfe") && permissoes.pode("compra:criar");
 
   return (
@@ -397,9 +398,9 @@ export function ComprasPage() {
         title="Compras e fornecedores"
         subtitle="Receber uma compra dá entrada no estoque desta unidade."
         actions={
-          aba === "compras" ? (
+          aba === "compras" || aba === "a-pedir" ? (
             <>
-              {importa ? (
+              {importa && aba === "compras" ? (
                 <Button variant="secondary" onClick={() => setAberto("nfe")}>
                   Importar NF-e
                 </Button>
@@ -415,6 +416,7 @@ export function ComprasPage() {
         <TabList aria-label="Seções">
           <Tab value="compras">Compras</Tab>
           <Tab value="fornecedores">Fornecedores</Tab>
+          {pede ? <Tab value="a-pedir">A pedir</Tab> : null}
           {permissoes.pode("compra:ver-precos") ? <Tab value="precos">Preços</Tab> : null}
         </TabList>
         <TabPanel value="compras">
@@ -479,8 +481,17 @@ export function ComprasPage() {
             </ul>
           )}
         </TabPanel>
+        {pede ? (
+          <TabPanel value="a-pedir">
+            <APedir
+              permissoes={permissoes}
+              temFornecedor={fornecedores.data.some((f) => f.ativo)}
+              onNovoFornecedor={() => setAberto("fornecedor")}
+            />
+          </TabPanel>
+        ) : null}
         {permissoes.pode("compra:ver-precos") ? (
-          <TabPanel value="precos">
+          <TabPanel value="precos" className="cdp">
             <Precos fornecedores={fornecedores.data} insumos={insumos.data ?? []} />
           </TabPanel>
         ) : null}

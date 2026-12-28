@@ -74,7 +74,9 @@ const daSerie: Financeiro = {
   recorrente: true,
   origem: "serie",
   atracao: "Banda Sol",
-  custos: [{ id: "c1", descricao: "Cachê", previstoCentavos: 80000, realCentavos: null }],
+  custos: [
+    { id: "c1", descricao: "Cachê", previstoCentavos: 80000, realCentavos: null, contaGerada: false, conta: null },
+  ],
   couvertCentavos: 1500,
   previstoCentavos: 80000,
 };
@@ -366,6 +368,120 @@ describe("resultado do evento", () => {
     expect(await janela.findByRole("button", { name: "Salvar valores" })).toBeVisible();
     await userEvent.click(janela.getByRole("button", { name: "Tentar novamente" }));
     expect(await janela.findByText(/arquivadas, então não dá mais/)).toBeVisible();
+  });
+});
+
+describe("conta a pagar do custo", () => {
+  const CATEGORIAS = [
+    { id: "k-1", nome: "Marketing", ativo: true, tipo: "despesa", grupo: "marketing" },
+    { id: "k-2", nome: "Terceiros", ativo: true, tipo: "despesa", grupo: "servicos" },
+  ];
+  const GERAR = [...EDITAR, "conta-pagar:ver", "conta-pagar:criar"];
+  const LIGADAS = ["resultado-de-evento", "financeiro"];
+  const comConta = (conta: Partial<NonNullable<Financeiro["custos"][number]["conta"]>>, contaGerada = true) => ({
+    ...daSerie,
+    custos: [
+      {
+        ...(daSerie.custos[0] as Financeiro["custos"][number]),
+        contaGerada,
+        conta: { id: "b1", situacao: "aberta", valorCentavos: 80000, pagoCentavos: 0, venceEm: "2026-11-27", ...conta },
+      },
+    ],
+  });
+  const rede = (lido: Financeiro, extra: Stubs = {}, permissoes = GERAR, ligadas = LIGADAS) =>
+    stubRede(
+      base(
+        {
+          "GET /calendario/itens/:id/financeiro": responde(lido),
+          "GET /financeiro/categorias": jsonDoContrato("get", "/financeiro/categorias", 200, CATEGORIAS),
+          ...extra,
+        },
+        permissoes,
+        semanal,
+        ligadas,
+      ),
+    );
+  const ROTA_DA_CONTA = "/calendario/itens/{id}/financeiro/contas" as const;
+
+  it("generates it with the day of the event and the usual category, and keeps what was being typed", async () => {
+    const chamadas = rede(daSerie, {
+      "POST /calendario/itens/:id/financeiro/contas": jsonDoContrato("post", ROTA_DA_CONTA, 200, comConta({})),
+    });
+    const janela = await abrirAba();
+    await userEvent.type(await janela.findByRole("combobox", { name: "Tipo" }), "Samba");
+    await userEvent.click(janela.getByRole("button", { name: "Gerar conta a pagar" }));
+    expect(await janela.findByRole("group", { name: /^Conta a pagar de R\$\s800,00$/ })).toBeVisible();
+    expect(await janela.findByLabelText("Vencimento")).toHaveValue("2026-11-27");
+    expect(janela.getByRole("combobox", { name: "Categoria" })).toHaveValue("k-2");
+    await userEvent.click(janela.getByRole("button", { name: "Gerar conta" }));
+    expect(await janela.findByText("Vence hoje")).toBeVisible();
+    expect(chamadas.find((c) => c.method === "POST" && c.path.endsWith("/contas"))?.body).toEqual({
+      data: "2026-11-27",
+      custoId: "c1",
+      valorCentavos: 80000,
+      venceEm: "2026-11-27",
+      categoriaId: "k-2",
+    });
+    expect(janela.getByRole("combobox", { name: "Tipo" })).toHaveValue("Samba");
+    expect(janela.queryByRole("button", { name: /Gerar/ })).toBeNull();
+    expect(janela.queryByRole("button", { name: "Remover Cachê" })).toBeNull();
+  });
+
+  it("asks to save first when the value on the screen is not the stored one", async () => {
+    rede(daSerie);
+    const janela = await abrirAba();
+    const cache = within(await janela.findByRole("group", { name: "Cachê" }));
+    await userEvent.type(cache.getByRole("textbox", { name: "Real" }), "90000");
+    expect(cache.getByText("Salve os valores para gerar a conta a pagar.")).toBeVisible();
+    expect(cache.queryByRole("button", { name: "Gerar conta a pagar" })).toBeNull();
+  });
+
+  it("says a cancelled bill is cancelled and offers another one", async () => {
+    rede(comConta({ situacao: "cancelada" }, false));
+    const janela = await abrirAba();
+    expect(await janela.findByText("Cancelada")).toBeVisible();
+    expect(janela.getByRole("button", { name: "Gerar outra conta a pagar" })).toBeVisible();
+  });
+
+  it("offers the current values when the cost changed in between", async () => {
+    rede(daSerie, {
+      "POST /calendario/itens/:id/financeiro/contas": json({ codigo: "versao-desatualizada" }, { status: 409 }),
+    });
+    const janela = await abrirAba();
+    await userEvent.click(await janela.findByRole("button", { name: "Gerar conta a pagar" }));
+    await janela.findByLabelText("Vencimento");
+    await userEvent.keyboard("{Enter}");
+    expect(await janela.findByRole("button", { name: "Ver os valores atuais" })).toBeVisible();
+  });
+
+  it("asks for the due date and the category when they are missing", async () => {
+    const chamadas = rede(daSerie, {
+      "GET /financeiro/categorias": jsonDoContrato("get", "/financeiro/categorias", 200, CATEGORIAS.slice(0, 1)),
+    });
+    const janela = await abrirAba();
+    await userEvent.click(await janela.findByRole("button", { name: "Gerar conta a pagar" }));
+    await userEvent.clear(await janela.findByLabelText("Vencimento"));
+    await userEvent.click(janela.getByRole("button", { name: "Gerar conta" }));
+    expect(janela.getByText("Escolha o vencimento.")).toBeVisible();
+    expect(janela.getByText("Escolha a categoria.")).toBeVisible();
+    expect(chamadas.some((c) => c.path.endsWith("/contas"))).toBe(false);
+  });
+
+  it.each([
+    ["without the right to create bills", [...EDITAR, "conta-pagar:ver"], LIGADAS],
+    ["with Financeiro off", GERAR, ["resultado-de-evento"]],
+  ])("is not offered %s", async (_, permissoes, ligadas) => {
+    rede(daSerie, {}, permissoes, ligadas);
+    const janela = await abrirAba();
+    expect(await janela.findByRole("group", { name: "Cachê" })).toBeVisible();
+    expect(janela.queryByRole("button", { name: /Gerar/ })).toBeNull();
+  });
+
+  it("shows only that it exists to who may not see bills", async () => {
+    const sem = comConta({});
+    rede({ ...sem, custos: sem.custos.map((c) => ({ ...c, conta: null })) }, {}, VER);
+    const janela = await abrirAba();
+    expect(await janela.findByText("Conta a pagar já gerada.")).toBeVisible();
   });
 });
 

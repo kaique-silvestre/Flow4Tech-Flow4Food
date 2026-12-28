@@ -415,6 +415,13 @@ public sealed class PostgresContaPagarStore(OutboxWriter outbox) : IContaPagarSt
         return await context.Contas.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) is { } row ? Mapa(row) : null;
     }
 
+    public async Task<IReadOnlyList<ContaAPagar>> PorIdsAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));
+        var lista = ids.ToArray();
+        return [.. (await context.Contas.AsNoTracking().Where(c => lista.Contains(c.Id)).ToListAsync(cancellationToken)).Select(Mapa)];
+    }
+
     public async Task TravarCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken)
     {
         await using var context = new FinanceiroDbContext(TenantUnitOfWork.Require(organizationId));

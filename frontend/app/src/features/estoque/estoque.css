@@ -76,6 +76,21 @@
   transform: translateY(2px) rotate(-135deg);
 }
 
+/* What to order: one card per supplier. */
+.cmp-pedir {
+  display: grid;
+  gap: var(--f4-space-4);
+}
+
+.cmp-pedir > p {
+  margin: var(--f4-space-3) 0 0;
+}
+
+.cmp-escolher {
+  display: block;
+  margin-top: var(--f4-space-2);
+}
+
 .est-dias {
   display: flex;
   flex-wrap: wrap;

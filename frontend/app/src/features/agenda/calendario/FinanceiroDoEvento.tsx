@@ -12,6 +12,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useProdutos } from "../../comandas/cardapio";
+import { ContaDoCusto, SituacaoDaContaDoCusto } from "./ContaDoCusto";
 import "./financeiro.css";
 import {
   CUSTOS_MAXIMO,
@@ -27,6 +28,7 @@ import {
   oQueFalta,
   type RespostaDoFinanceiro,
   salvarFinanceiro,
+  salvoComoEsta,
   tiposOferecidos,
   totais,
   voltarParaASerie,
@@ -40,8 +42,12 @@ interface Props {
   itemId: string;
   /** The original date of the occurrence when the event repeats; null for a plain event. */
   data: string | null;
+  /** The day the event happens. */
+  dia: string;
   editar: boolean;
   verProdutos: boolean;
+  /** The person may turn a cost into a bill to pay. */
+  gerarConta: boolean;
   /** The id of the form, so the button in the footer of the sheet submits it. */
   formId: string;
   onEstado: (estado: EstadoDoFinanceiro) => void;
@@ -51,7 +57,16 @@ const reais = (valor: number | string | null | undefined): string | null =>
   valor === null || valor === undefined ? null : formatBRL(Number(valor));
 
 /** The money of one event (F4-0361): act, costs and cover charge. A repeating event has one set of values for every date, and any date may have its own. */
-export default function FinanceiroDoEvento({ itemId, data, editar, verProdutos, formId, onEstado }: Props) {
+export default function FinanceiroDoEvento({
+  itemId,
+  data,
+  dia,
+  editar,
+  verProdutos,
+  gerarConta,
+  formId,
+  onEstado,
+}: Props) {
   const [alcance, setAlcance] = useState<"data" | "serie">("data");
   const [vez, setVez] = useState(0);
   const [salvo, setSalvo] = useState<string | null>(null);
@@ -116,6 +131,8 @@ export default function FinanceiroDoEvento({ itemId, data, editar, verProdutos, 
             key={`${alcance}-${vez}`}
             f={f}
             data={alvo}
+            dia={dia}
+            gerarConta={gerarConta}
             serie={data !== null && alvo === null}
             formId={formId}
             verProdutos={verProdutos}
@@ -163,6 +180,7 @@ function Leitura({ f }: { f: Financeiro }) {
               ]
                 .filter(Boolean)
                 .join(" · ")}
+              <SituacaoDaContaDoCusto custo={c} />
             </dd>
           </div>
         ))}
@@ -190,6 +208,8 @@ function Totais({ previsto, real }: { previsto: number; real: number | null }) {
 interface FormularioProps {
   f: Financeiro;
   data: string | null;
+  dia: string;
+  gerarConta: boolean;
   /** The values of every date: what was really spent belongs to one date, so it is not asked here. */
   serie: boolean;
   formId: string;
@@ -198,7 +218,7 @@ interface FormularioProps {
   onReler: (texto: string | null) => void;
 }
 
-function Formulario({ f, data, serie, formId, verProdutos, onEstado, onReler }: FormularioProps) {
+function Formulario({ f, data, dia, gerarConta, serie, formId, verProdutos, onEstado, onReler }: FormularioProps) {
   const id = useId();
   const formulario = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState<FormularioDoFinanceiro>(() => formularioDoFinanceiro(f));
@@ -207,6 +227,8 @@ function Formulario({ f, data, serie, formId, verProdutos, onEstado, onReler }: 
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<{ mensagem: string; desatualizado: boolean } | null>(null);
   const produtos = useProdutos(verProdutos);
+  // Generating a bill changes no value of the event, so it only refreshes this: what is being typed stays.
+  const [gravados, setGravados] = useState(f.custos);
   const versao = Number(f.versao);
   const total = totais(form.custos);
 
@@ -264,7 +286,8 @@ function Formulario({ f, data, serie, formId, verProdutos, onEstado, onReler }: 
     <form ref={formulario} id={formId} className="cal-form" onSubmit={salvar} noValidate>
       {serie ? (
         <p className="cal-nota">
-          Valem para as datas sem valores próprios, inclusive as que já passaram. O valor real é informado em cada data.
+          Valem para as datas sem valores próprios, inclusive as que já passaram. O valor real e a conta a pagar são de
+          cada data.
         </p>
       ) : null}
       {data !== null && f.origem === "serie" ? (
@@ -322,37 +345,54 @@ function Formulario({ f, data, serie, formId, verProdutos, onEstado, onReler }: 
           ))}
         </datalist>
         <h3 className="cal-fin-titulo">Custos</h3>
-        {form.custos.map((c, i) => (
-          <fieldset key={c.chave} className="cal-fin-custo">
-            <legend className="f4-visually-hidden">{c.descricao.trim() || `Custo ${i + 1}`}</legend>
-            <TextField
-              label="Descrição"
-              autoComplete="off"
-              maxLength={80}
-              value={c.descricao}
-              error={erros[c.chave]?.descricao}
-              onChange={(e) => mudarCusto(c.chave, { descricao: e.target.value })}
-            />
-            <MoneyField
-              label={serie ? "Valor" : "Previsto"}
-              digits={c.previsto}
-              error={erros[c.chave]?.valor}
-              onDigitsChange={(previsto) => mudarCusto(c.chave, { previsto })}
-            />
-            {serie ? null : (
-              <MoneyField label="Real" digits={c.real} onDigitsChange={(real) => mudarCusto(c.chave, { real })} />
-            )}
-            <Button
-              variant="ghost"
-              iconOnly
-              className="cal-fin-remover"
-              aria-label={`Remover ${c.descricao.trim() || `custo ${i + 1}`}`}
-              onClick={() => mudar({ custos: form.custos.filter((x) => x.chave !== c.chave) })}
-            >
-              <Icon name="x" />
-            </Button>
-          </fieldset>
-        ))}
+        {form.custos.map((c, i) => {
+          const gravado = serie ? undefined : gravados.find((g) => g.id === c.id);
+          return (
+            <fieldset key={c.chave} className="cal-fin-custo">
+              <legend className="f4-visually-hidden">{c.descricao.trim() || `Custo ${i + 1}`}</legend>
+              <TextField
+                label="Descrição"
+                autoComplete="off"
+                maxLength={80}
+                value={c.descricao}
+                error={erros[c.chave]?.descricao}
+                onChange={(e) => mudarCusto(c.chave, { descricao: e.target.value })}
+              />
+              <MoneyField
+                label={serie ? "Valor" : "Previsto"}
+                digits={c.previsto}
+                error={erros[c.chave]?.valor}
+                onDigitsChange={(previsto) => mudarCusto(c.chave, { previsto })}
+              />
+              {serie ? null : (
+                <MoneyField label="Real" digits={c.real} onDigitsChange={(real) => mudarCusto(c.chave, { real })} />
+              )}
+              {gravado?.contaGerada ? null : (
+                <Button
+                  variant="ghost"
+                  iconOnly
+                  className="cal-fin-remover"
+                  aria-label={`Remover ${c.descricao.trim() || `custo ${i + 1}`}`}
+                  onClick={() => mudar({ custos: form.custos.filter((x) => x.chave !== c.chave) })}
+                >
+                  <Icon name="x" />
+                </Button>
+              )}
+              {gravado ? (
+                <ContaDoCusto
+                  itemId={f.itemId}
+                  data={data}
+                  dia={dia}
+                  custo={gravado}
+                  mudou={!salvoComoEsta(c, gravado)}
+                  podeGerar={gerarConta}
+                  onGerada={(novo) => setGravados(novo.custos)}
+                  onReler={() => onReler(null)}
+                />
+              ) : null}
+            </fieldset>
+          );
+        })}
         {form.custos.length < CUSTOS_MAXIMO ? (
           <Button variant="secondary" onClick={() => mudar({ custos: [...form.custos, custoNovo()] })}>
             Adicionar custo

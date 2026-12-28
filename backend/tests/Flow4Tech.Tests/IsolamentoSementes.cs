@@ -141,6 +141,7 @@ internal static class IsolamentoRegistroCorpos
             "criarItemDoCalendario" => new { tipo = "evento", titulo = "B-Evento", data = Hoje, diaInteiro = true, responsaveis = new[] { Id("conta") } },
             // The control of the cost, tried before the one of the product, saved the event once: the product is only looked up with the version it left.
             "salvarFinanceiroDoEvento" => new { tipo = "B-Pagode", atracao = "B-Banda", custos = new[] { new { custoId = Id("custo-do-evento"), descricao = "B-Cache", previstoCentavos = 80_000L } }, couvertCentavos = 1_500L, produtoId = foco == "produto" ? Id("produto") : null, versao = foco == "produto" ? 2 : 1 },
+            "gerarContaDoEvento" => new { custoId = Id("custo-do-evento"), valorCentavos = 80_000L, venceEm = Hoje, categoriaId = Id("categoria") },
             "confirmarPresencaNoCalendario" => new { resposta = "aceito" },
             "alterarItemDoCalendario" => new { item = new { tipo = "tarefa", titulo = "B-Tarefa", data = Hoje, diaInteiro = true }, escopo = "esta-e-seguintes", dataOcorrencia = Hoje, versao = 1 },
             "importarNfe" => new
@@ -152,6 +153,9 @@ internal static class IsolamentoRegistroCorpos
             },
             "definirPracasDaUnidade" => SoEsta(Id("praca")),
             "alterarPraca" => new { nome = "B-Cozinha", ordem = 1, ativa = true },
+            "simularPrecos" => foco == "categoria"
+                ? new { produtoIds = (Guid?[]?)null, categoriaId = (Guid?)Id("categoria"), modo = "alvo" }
+                : new { produtoIds = (Guid?[]?)new[] { Id("produto") }, categoriaId = (Guid?)null, modo = "alvo" },
             "definirAlvoDeMargemDeProduto" or "definirAlvoDeMargemDeCategoria" => new { percentual = 40 },
             "definirDestinoDePreparoDeProduto" or "definirDestinoDePreparoDeCategoria" => new { modo = "praca", pracaId = Id("praca") },
             "retirarTrabalhoDeImpressao" => new { estacaoId = Id("chave:estacaoId") },
@@ -300,6 +304,13 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         var chaveDaCompra = Guid.CreateVersion7();
         _ids["chave:compra"] = chaveDaCompra.ToString("D");
         await Criar(HttpMethod.Post, "/compras", new { fornecedorId = fornecedor, chave = chaveDaCompra, itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos = 1_000L } } });
+        // A supplier of its own whose price doubled: the purchases the other routes register at the first supplier would bring the price back down, and the list of what rose would have nothing of B to tell.
+        var fornecedorQueSubiu = await Criar(HttpMethod.Post, "/compras/fornecedores", new { nome = "B-FornecedorCaro", cnpj = (string?)null, insumoIds = new[] { insumo } });
+        foreach (var valorTotalCentavos in new[] { 1_000L, 2_000L })
+        {
+            await Criar(HttpMethod.Post, "/compras", new { fornecedorId = fornecedorQueSubiu, chave = Guid.CreateVersion7(), itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos } } });
+        }
+
         await Criar(HttpMethod.Post, "/equipe/colaboradores", new { nome = "B-Colaborador", funcao = "garcom", telefone = IsolamentoRegistroCorpos.Telefone("(11) 97777-0001", marcador), usuarioId = tenant.Operational.Id, unidadeIds = new[] { tenant.Unit } });
 
         var categoriaDespesa = await Criar(HttpMethod.Post, "/financeiro/categorias", new { nome = "B-Aluguel" });

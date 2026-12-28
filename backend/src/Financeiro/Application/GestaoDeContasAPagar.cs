@@ -49,6 +49,20 @@ public sealed partial class GestaoDeContasAPagar(
             cancellationToken);
     }
 
+    /// <summary>
+    /// The situation of bills another module generated and remembers by id (the cost of an event, F4-0362), of any unit of the organization: the caller decides what of it the person may see.
+    /// </summary>
+    public Task<IReadOnlyList<ContaDaLista>> PorIdsAsync(IRequestContext request, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(ids);
+        var hoje = RegrasDeContaAPagar.Hoje(clock.UtcNow);
+        return unitOfWork.ExecuteAsync<IReadOnlyList<ContaDaLista>>(
+            request,
+            async ct => ids.Count == 0 ? [] : [.. (await store.PorIdsAsync(request.Organization.OrganizationId, ids, ct)).Select(c => Da(c, hoje))],
+            cancellationToken);
+    }
+
     public async Task<RespostaDasContas> CriarAsync(IRequestContext request, NovaContaAPagar nova, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

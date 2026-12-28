@@ -58,8 +58,31 @@ internal sealed record CompraDto(Guid Id, long Numero, Guid FornecedorId, string
 /// <summary><c>PrecoCentavos</c> is per <c>Por</c> (un, kg or L).</summary>
 internal sealed record PrecoPagoDto(long Numero, Guid FornecedorId, string Fornecedor, Guid InsumoId, string Insumo, DateTimeOffset Quando, decimal QuantidadeNaBase, long ValorCentavos, long PrecoCentavos, string Por);
 
+/// <summary>Prices per <c>Por</c> (un, kg or L). <c>MediaCentavos</c>: the earlier purchases of the same supplier, up to 180 days before the last one.</summary>
+internal sealed record AumentoDePrecoDto(Guid InsumoId, string Insumo, Guid FornecedorId, string Fornecedor, long MediaCentavos, long UltimoCentavos, string Por, decimal VariacaoPercentual, long Numero, DateTimeOffset Quando);
+
+/// <summary>What rose more than <c>LimitePercentual</c>, the biggest rise first.</summary>
+internal sealed record AumentosDePrecoDto(int LimitePercentual, List<AumentoDePrecoDto> Itens);
+
+/// <summary><c>VariacaoPercentual</c> is null on the first purchase; <c>MelhorPreco</c> only when another supplier charges more.</summary>
+internal sealed record FornecedorNoRankingDto(Guid FornecedorId, string Fornecedor, long UltimoCentavos, long MenorCentavos, string Por, decimal? VariacaoPercentual, int Compras, DateTimeOffset Quando, bool MelhorPreco);
+
 /// <summary>Newest first. <c>Proxima</c> goes in <c>antes</c> to read the older ones.</summary>
 internal sealed record ListaDeComprasDto(List<CompraDto> Compras, long? Proxima);
+
+/// <summary>An open purchase that brings the item; <c>QuantidadeNaBase</c> is what is still to arrive.</summary>
+internal sealed record CompraAChegarDto(Guid CompraId, long Numero, DateTimeOffset? PrevistoPara, decimal QuantidadeNaBase);
+
+/// <summary>
+/// An item below the minimum. <c>DuraDias</c>: whole days the stock lasts (0: less than one), null without recent consumption. The suggestion is <c>Quantidade</c> of <c>Medida</c> (null: the base unit);
+/// it already discounts <c>AChegar</c> and is null when that covers what is missing.
+/// </summary>
+internal sealed record ItemAPedirDto(Guid InsumoId, string Insumo, string UnidadeBase, decimal Disponivel, decimal Minimo, int? DuraDias, decimal? Quantidade, string? Medida, decimal? QuantidadeNaBase, List<CompraAChegarDto> AChegar);
+
+internal sealed record APedirDoFornecedorDto(Guid FornecedorId, string Fornecedor, ProximoPedidoDto? ProximoPedido, List<ItemAPedirDto> Itens);
+
+/// <summary><c>Fornecedores</c>: the first deadline first. <c>SemFornecedor</c>: items without a preferred supplier. <c>JaPedidos</c>: nothing to do, the open purchases cover them.</summary>
+internal sealed record APedirDto(List<APedirDoFornecedorDto> Fornecedores, List<ItemAPedirDto> SemFornecedor, List<ItemAPedirDto> JaPedidos);
 
 internal sealed record ComprasErro(string Codigo);
 
@@ -186,6 +209,23 @@ internal static class ComprasEndpoints
         Acao(app, "estorno", "estornarCompra", ComprasPermissions.Cancelar, (MotivoDaCompraRequest body, Guid id, GestaoDeCompras compras, IRequestContext request, CancellationToken ct) =>
             compras.EstornarAsync(request, id, body.Motivo, ct));
 
+        app.MapGet("/compras/a-pedir", async (RequestContextAccessor request, ListaAPedir lista, AgendaDaUnidade agenda, IClock clock, CancellationToken cancellationToken) =>
+            {
+                if (await lista.LerAsync(request, cancellationToken) is not { } itens)
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                var (agora, fuso) = await RelogioAsync(request, agenda, clock, cancellationToken);
+                return Results.Ok(Dto(itens, agora, fuso));
+            })
+            .WithName("listAPedir")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.Criar)
+            .Produces<APedirDto>()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         app.MapGet("/compras/precos", async (Guid? insumoId, Guid? fornecedorId, RequestContextAccessor request, GestaoDeCompras compras, CancellationToken cancellationToken) =>
             {
                 if (insumoId is null && fornecedorId is null)
@@ -203,7 +243,45 @@ internal static class ComprasEndpoints
             .Produces<ComprasErro>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/compras/precos/aumentos", async (RequestContextAccessor request, PrecosDeCompra precos, CancellationToken cancellationToken) =>
+            {
+                var aumentos = await precos.AumentosAsync(request, cancellationToken);
+                return TypedResults.Ok(new AumentosDePrecoDto(aumentos.LimitePercentual, [.. aumentos.Itens.Select(p =>
+                {
+                    var c = p.Comparacao;
+                    return new AumentoDePrecoDto(p.Insumo.Id, p.Insumo.Nome, c.Ultima.FornecedorId, p.Fornecedor, Centavos(c.Media!.Value, p), Centavos(c.Ultima.PorBase, p), CustoMedio.Por(p.Insumo.UnidadeBase), Percentual(c.Variacao!.Value), c.Ultima.Numero, c.Ultima.Quando);
+                })]));
+            })
+            .WithName("listAumentosDePrecoDeCompra")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerPrecos)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        app.MapGet("/compras/precos/ranking", async (Guid insumoId, RequestContextAccessor request, PrecosDeCompra precos, CancellationToken cancellationToken) =>
+            {
+                var ranking = await precos.RankingAsync(request, insumoId, cancellationToken);
+                var (menor, maior) = ranking.Count == 0 ? (0, 0) : (ranking[0].Comparacao.Ultima.PorBase, ranking[^1].Comparacao.Ultima.PorBase);
+                return TypedResults.Ok(ranking.Select(p =>
+                {
+                    var c = p.Comparacao;
+                    return new FornecedorNoRankingDto(c.Ultima.FornecedorId, p.Fornecedor, Centavos(c.Ultima.PorBase, p), Centavos(c.Menor, p), CustoMedio.Por(p.Insumo.UnidadeBase), c.Variacao is { } v ? Percentual(v) : null, c.Compras, c.Ultima.Quando, menor < maior && c.Ultima.PorBase == menor);
+                }).ToList());
+            })
+            .WithName("rankingDeFornecedoresDoInsumo")
+            .RequireSession()
+            .RequirePermission(ComprasPermissions.VerPrecos)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
     }
+
+    /// <summary>A price per base unit in cents per un, kg or L, as the average cost is shown.</summary>
+    private static long Centavos(decimal porBase, PrecoComparado preco) =>
+        (long)Math.Round(porBase * (preco.Insumo.UnidadeBase == "un" ? 1m : 1000m), MidpointRounding.AwayFromZero);
+
+    private static decimal Percentual(decimal variacao) => Math.Round(variacao, 1, MidpointRounding.AwayFromZero);
 
     private static void Acao<TBody>(IEndpointRouteBuilder app, string caminho, string nome, string permissao, Func<TBody, Guid, GestaoDeCompras, IRequestContext, CancellationToken, Task<RespostaDaCompra>> agir)
         where TBody : class =>
@@ -252,7 +330,35 @@ internal static class ComprasEndpoints
         f.Versao,
         [.. f.InsumoIds],
         new RotinaDoFornecedorDto([.. f.Rotina.Dias], Hora(f.Rotina.HorarioLimite), f.Rotina.AntecedenciaDias, f.Rotina.CondicaoDePagamento, f.Rotina.MostraPrecosNoPedido),
-        f.Ativo && f.Rotina.Proximo(agora, fuso) is { } p ? new ProximoPedidoDto(p.PrazoEm, p.PedirAte, Hora(p.HorarioLimite), p.EmDias, p.EntregaEm) : null);
+        f.Ativo ? Prazo(f, agora, fuso) : null);
+
+    private static ProximoPedidoDto? Prazo(Fornecedor f, DateTimeOffset agora, TimeZoneInfo fuso) =>
+        f.Rotina.Proximo(agora, fuso) is { } p ? new ProximoPedidoDto(p.PrazoEm, p.PedirAte, Hora(p.HorarioLimite), p.EmDias, p.EntregaEm) : null;
+
+    private static APedirDto Dto(IReadOnlyList<ItemAPedir> itens, DateTimeOffset agora, TimeZoneInfo fuso)
+    {
+        var aPedir = itens.Where(i => i.Sugestao is not null).ToLookup(i => i.De.Fornecedor?.Id);
+        return new APedirDto(
+            [.. aPedir.Where(g => g.Key is not null)
+                .Select(g => (De: g.First().De.Fornecedor!, Itens: g))
+                .Select(g => new APedirDoFornecedorDto(g.De.Id, g.De.Nome, Prazo(g.De, agora, fuso), [.. g.Itens.Select(Dto)]))
+                .OrderBy(g => g.ProximoPedido?.PrazoEm ?? DateTimeOffset.MaxValue)
+                .ThenBy(g => g.Fornecedor, StringComparer.CurrentCultureIgnoreCase)],
+            [.. aPedir[null].Select(Dto)],
+            [.. itens.Where(i => i.Sugestao is null).Select(Dto)]);
+    }
+
+    private static ItemAPedirDto Dto(ItemAPedir i) => new(
+        i.Aviso.InsumoId,
+        i.Aviso.Nome,
+        i.Aviso.UnidadeBase,
+        i.Aviso.Disponivel,
+        i.Aviso.Limite,
+        i.DuraDias,
+        i.Sugestao?.Quantidade,
+        i.Sugestao?.Medida,
+        i.Sugestao?.NaBase,
+        [.. i.AChegar.Select(c => new CompraAChegarDto(c.CompraId, c.Numero, c.PrevistoPara, c.Falta))]);
 
     private static string? Hora(TimeOnly? hora) => hora?.ToString("HH:mm", CultureInfo.InvariantCulture);
 

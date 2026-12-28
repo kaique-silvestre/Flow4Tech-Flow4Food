@@ -98,6 +98,7 @@ const TUDO = [
   "compra:ver-precos",
   "compra:cancelar",
   "compra:importar-nfe",
+  "organizacao:configurar",
 ];
 const AGENDADA: components["schemas"]["CompraDto"] = {
   ...COMPRAS.compras[0]!,
@@ -151,6 +152,141 @@ const NOTA: components["schemas"]["NotaDto"] = {
   pendentes: [{ id: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z" }],
 };
 
+const APEDIR_ITEM: components["schemas"]["ItemAPedirDto"] = {
+  insumoId: "i1",
+  insumo: "Farinha de trigo especial para massa de longa fermentação",
+  unidadeBase: "g",
+  disponivel: 12500,
+  minimo: 50000,
+  duraDias: 1,
+  quantidade: 4,
+  medida: "Saco",
+  quantidadeNaBase: 100000,
+  aChegar: [],
+};
+const APEDIR: components["schemas"]["APedirDto"] = {
+  fornecedores: [
+    {
+      fornecedorId: "f1",
+      fornecedor: "Distribuidora Alvorada de Alimentos e Bebidas do Interior",
+      proximoPedido: FORNECEDORES[0]!.proximoPedido,
+      itens: [
+        APEDIR_ITEM,
+        {
+          ...APEDIR_ITEM,
+          insumoId: "i2",
+          insumo: "Água com gás",
+          unidadeBase: "un",
+          disponivel: 0,
+          minimo: 24,
+          duraDias: 0,
+          quantidade: 3,
+          medida: "Fardo",
+          quantidadeNaBase: 36,
+          aChegar: [{ compraId: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z", quantidadeNaBase: 12 }],
+        },
+      ],
+    },
+    {
+      fornecedorId: "f2",
+      fornecedor: "Hortifruti do Zé",
+      proximoPedido: null,
+      itens: [
+        {
+          ...APEDIR_ITEM,
+          insumoId: "i3",
+          insumo: "Limão",
+          minimo: 5000,
+          disponivel: 2000,
+          quantidade: 8,
+          medida: "kg",
+          quantidadeNaBase: 8000,
+          duraDias: null,
+        },
+      ],
+    },
+  ],
+  semFornecedor: [
+    {
+      ...APEDIR_ITEM,
+      insumoId: "i4",
+      insumo: "Guardanapo",
+      unidadeBase: "un",
+      disponivel: 40,
+      minimo: 100,
+      quantidade: 160,
+      medida: null,
+      quantidadeNaBase: 160,
+      duraDias: 6,
+    },
+  ],
+  jaPedidos: [
+    {
+      ...APEDIR_ITEM,
+      insumoId: "i5",
+      insumo: "Gelo",
+      quantidade: null,
+      medida: null,
+      quantidadeNaBase: null,
+      aChegar: [{ compraId: "c3", numero: 130, previstoPara: "2099-01-05T13:00:00Z", quantidadeNaBase: 80000 }],
+    },
+  ],
+};
+const LONGO = "Distribuidora Alvorada de Alimentos e Bebidas do Interior";
+const AUMENTOS: components["schemas"]["AumentosDePrecoDto"] = {
+  limitePercentual: 10,
+  itens: [
+    {
+      insumoId: "i1",
+      insumo: "Farinha de trigo especial para massa de longa fermentação",
+      fornecedorId: "f1",
+      fornecedor: LONGO,
+      mediaCentavos: 1220,
+      ultimoCentavos: 1440,
+      por: "kg",
+      variacaoPercentual: 18,
+      numero: 128,
+      quando: "2026-12-08T15:00:00Z",
+    },
+  ],
+};
+const RANKING: components["schemas"]["FornecedorNoRankingDto"][] = [
+  {
+    fornecedorId: "f2",
+    fornecedor: "Atacado Sul",
+    ultimoCentavos: 1190,
+    menorCentavos: 1190,
+    por: "kg",
+    variacaoPercentual: -2.5,
+    compras: 4,
+    quando: "2026-12-05T15:00:00Z",
+    melhorPreco: true,
+  },
+  {
+    fornecedorId: "f1",
+    fornecedor: LONGO,
+    ultimoCentavos: 1440,
+    menorCentavos: 1180,
+    por: "kg",
+    variacaoPercentual: 18,
+    compras: 6,
+    quando: "2026-12-08T15:00:00Z",
+    melhorPreco: false,
+  },
+];
+const HISTORICO: components["schemas"]["PrecoPagoDto"][] = [1440, 1220].map((precoCentavos, n) => ({
+  numero: 128 - n,
+  fornecedorId: "f1",
+  fornecedor: LONGO,
+  insumoId: "i1",
+  insumo: "Farinha de trigo especial para massa de longa fermentação",
+  quando: "2026-12-08T15:00:00Z",
+  quantidadeNaBase: 50000,
+  valorCentavos: precoCentavos * 50,
+  precoCentavos,
+  por: "kg",
+}));
+
 const tamanhos = [
   { width: 1440, height: 900 },
   { width: 820, height: 1180 },
@@ -182,6 +318,18 @@ for (const tamanho of tamanhos) {
 
             if (route.request().method() !== "GET") {
               return route.fulfill({ status: 409, json: { codigo: "insumo-inativo" } });
+            }
+
+            if (caminho === "/compras/a-pedir") {
+              return route.fulfill({ json: APEDIR });
+            }
+            const dosPrecos: Record<string, unknown> = {
+              "/compras/precos": HISTORICO,
+              "/compras/precos/aumentos": AUMENTOS,
+              "/compras/precos/ranking": RANKING,
+            };
+            if (caminho in dosPrecos) {
+              return route.fulfill({ json: dosPrecos[caminho] });
             }
 
             if (caminho.endsWith("/fornecedor-preferido")) {
@@ -269,7 +417,28 @@ for (const tamanho of tamanhos) {
         await page.keyboard.press("Escape");
 
         await page.getByRole("tab", { name: "Preços" }).click();
+        await expect(page.getByRole("heading", { name: "1 insumo ficou mais caro" })).toBeVisible();
+        await page.getByRole("button", { name: /Comparar fornecedores de Farinha/ }).click();
+        await expect(page.getByText("Melhor preço")).toBeVisible();
         await foto(page, "precos");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(page.getByRole("tabpanel"))).toEqual([]);
+        }
+        await page.getByRole("button", { name: "Mudar limite" }).click();
+        await expect(page.getByRole("dialog", { name: "Avisar aumento de preço" })).toBeVisible();
+        await foto(page, "precos-limite");
+        await page.keyboard.press("Escape");
+
+        await page.getByRole("tab", { name: "A pedir" }).click();
+        await expect(page.getByText("4 insumos para pedir.")).toBeVisible();
+        await foto(page, "a-pedir");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(page.getByRole("tabpanel"))).toEqual([]);
+        }
+        await page.getByRole("button", { name: "Escolher fornecedor de Guardanapo" }).click();
+        await expect(page.getByRole("dialog").getByLabel("Fornecedor preferido")).toBeVisible();
+        await foto(page, "a-pedir-fornecedor");
+        await page.keyboard.press("Escape");
 
         await page.getByRole("tab", { name: "Fornecedores" }).click();
         await foto(page, "fornecedores");
