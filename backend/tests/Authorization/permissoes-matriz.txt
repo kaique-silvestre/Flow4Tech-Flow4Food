@@ -121,6 +121,8 @@ estoque:registrar-perda               -                  -                  A   
 estoque:transferir                    -                  -                  A                  A                  -                  -                  A                  -
 estoque:ver                           -                  -                  A                  A                  -                  A                  A                  -
 estoque:ver-custo                     -                  -                  A                  A                  -                  -                  A                  -
+evento:editar-financeiro              -                  -                  A                  -                  -                  -                  A                  -
+evento:ver-resultado                  -                  -                  A                  -                  A                  -                  A                  -
 exportacao:executar                   -                  -                  A                  -                  A                  -                  A                  -
 fiado:definir-limite                  -                  -                  A                  -                  -                  -                  A                  -
 fiado:receber                         -                  A                  A                  -                  -                  -                  A                  -

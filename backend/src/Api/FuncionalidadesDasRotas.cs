@@ -31,6 +31,7 @@ internal static class FuncionalidadesDasRotas
         ("/financeiro", CatalogoDeFuncionalidades.Financeiro, false),
         ("/promocoes", CatalogoDeFuncionalidades.Promocoes, false),
         ("/equipe", CatalogoDeFuncionalidades.Equipe, false),
+        ("/calendario/itens/{id:guid}/financeiro", CatalogoDeFuncionalidades.ResultadoDeEvento, false),
         ("/calendario", CatalogoDeFuncionalidades.Calendario, false),
         ("/cozinha", CatalogoDeFuncionalidades.Cozinha, false),
     ];

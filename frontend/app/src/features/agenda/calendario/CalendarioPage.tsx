@@ -18,6 +18,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useState } from "react";
 import { useOnline, useTelaQuePodeDesatualizar } from "../../fila/conexao";
 import { TituloDaTela } from "../../pagina/titulo";
+import { useFuncionalidades } from "../../sessao/funcionalidades";
 import { usePermissoes } from "../../sessao/permissoes";
 import { contaDaSessao } from "../../sessao/sessao";
 import "./calendario.css";
@@ -94,6 +95,8 @@ export function CalendarioPage() {
   const exportar = permissoes.pode("calendario:exportar-ical");
   const configuraCamadas = permissoes.pode("calendario:configurar-camadas");
   const configuraAvisos = permissoes.pode("calendario:configurar-notificacoes");
+  const verFinanceiro =
+    useFuncionalidades().ligadaComCerteza("resultado-de-evento") && permissoes.pode("evento:ver-resultado");
   const [configurando, setConfigurando] = useState(false);
   const [assinando, setAssinando] = useState(false);
   const [escolhida, setEscolhida] = useState<Visao | null>(null);
@@ -502,6 +505,11 @@ export function CalendarioPage() {
           conta={conta}
           podeMarcar={marcavel(painel.ocorrencia)}
           tarefaDeOutro={painel.ocorrencia.tipo === "tarefa" && !marcavel(painel.ocorrencia)}
+          financeiro={
+            verFinanceiro
+              ? { editar: permissoes.pode("evento:editar-financeiro"), verProdutos: permissoes.pode("produto:ver") }
+              : null
+          }
           onFechar={() => setPainel(null)}
           onEditar={(item, ocorrencia) =>
             abrirEditor(item.tipo === "tarefa" ? "tarefa" : "evento", { item, ocorrencia })

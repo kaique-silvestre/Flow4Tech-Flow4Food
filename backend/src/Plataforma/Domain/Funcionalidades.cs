@@ -24,6 +24,7 @@ public static class CatalogoDeFuncionalidades
     public const string Cozinha = "cozinha";
     public const string Orcamento = "orcamento";
     public const string Margem = "margem";
+    public const string ResultadoDeEvento = "resultado-de-evento";
 
     public static IReadOnlyList<FuncionalidadeDoCatalogo> Todas { get; } =
     [
@@ -45,6 +46,7 @@ public static class CatalogoDeFuncionalidades
         new(Calendario, "Calendário", "Gestão"),
         new(Orcamento, "Orçamento", "Gestão", LigadaPorPadrao: false),
         new(Margem, "Lucro por produto", "Gestão", LigadaPorPadrao: false),
+        new(ResultadoDeEvento, "Resultado por evento", "Gestão", LigadaPorPadrao: false),
     ];
 
     /// <summary>The state of the area while no rule names it; an unknown key is on, as before the areas had a default.</summary>

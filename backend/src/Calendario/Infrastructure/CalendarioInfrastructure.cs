@@ -108,6 +108,10 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
 
     public DbSet<ExcecaoRow> Excecoes => Set<ExcecaoRow>();
 
+    public DbSet<FinanceiroRow> Financeiros => Set<FinanceiroRow>();
+
+    public DbSet<CustoRow> Custos => Set<CustoRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -165,6 +169,35 @@ internal sealed class CalendarioDbContext(TenantTransaction transaction) : Tenan
             e.Property(x => x.HoraInicio).HasColumnName("hora_inicio");
             e.Property(x => x.HoraFim).HasColumnName("hora_fim");
             e.Property(x => x.Concluida).HasColumnName("concluida");
+        });
+        modelBuilder.Entity<FinanceiroRow>(e =>
+        {
+            e.ToTable("eventos_financeiro");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.ItemId).HasColumnName("item_id");
+            e.Property(x => x.DataOriginal).HasColumnName("data_original");
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.Atracao).HasColumnName("atracao");
+            e.Property(x => x.CouvertCentavos).HasColumnName("couvert_centavos");
+            e.Property(x => x.CouvertProdutoId).HasColumnName("couvert_produto_id");
+            e.Property(x => x.ConsumacaoMinimaCentavos).HasColumnName("consumacao_minima_centavos");
+            e.Property(x => x.Versao).HasColumnName("versao");
+            e.Property(x => x.AtualizadoPor).HasColumnName("atualizado_por");
+            e.Property(x => x.AtualizadoEm).HasColumnName("atualizado_em");
+        });
+        modelBuilder.Entity<CustoRow>(e =>
+        {
+            e.ToTable("eventos_financeiro_custos");
+            e.HasKey(x => new { x.OrganizacaoId, x.FinanceiroId, x.Id });
+            e.Property(x => x.OrganizacaoId).HasColumnName("organizacao_id");
+            e.Property(x => x.FinanceiroId).HasColumnName("financeiro_id");
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.Ordem).HasColumnName("ordem");
+            e.Property(x => x.Descricao).HasColumnName("descricao");
+            e.Property(x => x.PrevistoCentavos).HasColumnName("previsto_centavos");
+            e.Property(x => x.RealCentavos).HasColumnName("real_centavos");
         });
     }
 }
@@ -528,7 +561,9 @@ public static class CalendarioServiceCollectionExtensions
     public static IServiceCollection AddCalendario(this IServiceCollection services)
     {
         services.AddSingleton<ICalendarioStore, PostgresCalendarioStore>();
+        services.AddSingleton<IFinanceiroDoEventoStore, PostgresFinanceiroDoEventoStore>();
         services.AddSingleton<GestaoDoCalendario>();
+        services.AddSingleton<GestaoDoFinanceiroDoEvento>();
         services.AddSingleton<IcalSubscriptionsDatabase>();
         services.AddSingleton<IAssinaturasIcal, PostgresAssinaturasIcal>();
         services.AddSingleton<AssinaturaIcal>();
