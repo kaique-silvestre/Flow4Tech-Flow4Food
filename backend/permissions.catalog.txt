@@ -151,6 +151,8 @@ pagamento:registrar-gorjeta
 pagamento:ver
 painel-ao-vivo:ver
 painel-ao-vivo:ver-consolidado
+pedido-compra:criar
+pedido-compra:enviar
 perfil:gerir
 perfil:ver
 permissao:atribuir

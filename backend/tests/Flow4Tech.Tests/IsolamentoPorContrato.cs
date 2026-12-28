@@ -593,6 +593,7 @@ internal static class IsolamentoRegistro
         ["registrarConsumoInterno:chave"] = "Mesma tabela de baixas de registrarPerda: a chave de B repetida la ja gravou uma linha de A com ela. A prova da tabela e a de registrarPerda.",
         ["estornarBaixa:chave"] = "Mesma tabela de baixas de registrarPerda (ver acima); o estorno so acontece uma vez por baixa.",
         ["receberCompra:chave"] = "Mesma tabela de compras de registrarCompra: a chave de B repetida la ja gravou uma linha de A com ela; o recebimento tambem so e aceito no estado certo da compra. A prova da tabela e a de registrarCompra.",
+        ["criarPedidoDeCompra:chave"] = "Mesma tabela e mesmo codigo de registrarCompra: a chave de B repetida la ja gravou uma linha de A com ela. A prova da tabela e a de registrarCompra.",
         ["importarNfe:chave"] = "Mesma tabela de compras de registrarCompra (ver acima); a nota tambem e recusada por ja ter sido importada. A prova da tabela e a de registrarCompra.",
         ["receberRecebimentoDaComanda:divisaoId"] = "Referencia a uma divisao que ja existe (nao e id escolhido pelo cliente): o corpo da rota so a usa se ela existir na comanda; o caso de referencia cruzada dela nao e coberto aqui (ver o fechamento do F4-0248).",
         ["receberRecebimentoDaComanda:voucherId"] = "Referencia a um voucher que ja existe (nao e id escolhido pelo cliente); o caso de referencia cruzada dele nao e coberto aqui (ver o fechamento do F4-0248).",
@@ -615,6 +616,10 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> SementeDaRota = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
     {
         ["alterarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-propria", ["categoria"] = "categoria-despesa" },
+        ["alterarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-de-compra" },
+        ["enviarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-a-enviar" },
+        ["confirmarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-enviado" },
+        ["descartarPedidoDeCompra"] = new Dictionary<string, string> { ["compra"] = "pedido-a-descartar" },
         ["ratearContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-rateio" },
         ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
         ["confirmarTrabalhoDeImpressao"] = new Dictionary<string, string> { ["trabalho-de-impressao"] = "trabalho-retirado" },

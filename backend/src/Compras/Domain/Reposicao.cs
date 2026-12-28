@@ -30,6 +30,13 @@ public static class RegrasDeReposicao
         return embalagens * porEmbalagem < necessario ? embalagens + 1 : embalagens;
     }
 
+    /// <summary>The price of a quantity nobody priced: the one paid for another quantity of the same item, in proportion, to the nearest cent.</summary>
+    public static long ValorEstimado(long pagoCentavos, decimal pagoPor, decimal quantidade)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pagoPor);
+        return (long)Math.Min(long.MaxValue, Math.Round(pagoCentavos * quantidade / pagoPor, MidpointRounding.AwayFromZero));
+    }
+
     /// <summary>Whole days the available stock lasts (0: less than one); null without recent consumption.</summary>
     public static int? DuraDias(decimal disponivel, decimal consumoPorDia) =>
         consumoPorDia <= 0 ? null
