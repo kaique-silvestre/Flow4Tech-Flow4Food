@@ -1,9 +1,27 @@
+using System.Text.Json.Serialization;
 using Flow4Tech.Calendario.Application;
+using Flow4Tech.Calendario.Domain;
 
 namespace Flow4Tech.Api;
 
 /// <summary>A cost of an event in cents. <c>PrevistoCentavos</c> is what was planned, <c>RealCentavos</c> what was spent (only on a plain event or on one date of a series).</summary>
-internal sealed record CustoDoEventoDto(Guid Id, string Descricao, long? PrevistoCentavos, long? RealCentavos);
+/// <summary><c>ContaGerada</c>: a bill to pay of this cost and date stands, so another one is not generated. <c>Conta</c>: that bill as it is now, or the last one when it was cancelled; null when there was none
+/// or when the caller may not see bills.</summary>
+internal sealed record CustoDoEventoDto(Guid Id, string Descricao, long? PrevistoCentavos, long? RealCentavos, bool ContaGerada, ContaDoCustoDto? Conta);
+
+/// <summary>The bill as Financeiro has it. <c>Situacao</c>: aberta, atrasada, paga or cancelada.</summary>
+internal sealed record ContaDoCustoDto(Guid Id, string Situacao, long ValorCentavos, long PagoCentavos, DateOnly VenceEm);
+
+/// <summary>
+/// <c>Data</c>: the <c>DataOriginal</c> of the occurrence of a series; null on a plain event. <c>ValorCentavos</c>: the amount on the screen (the real one when there is one, otherwise the planned), refused with
+/// 409 when the cost no longer says that.
+/// </summary>
+internal sealed record GerarContaDoEventoRequest(
+    [property: JsonRequired] Guid CustoId,
+    [property: JsonRequired] long ValorCentavos,
+    [property: JsonRequired] DateOnly VenceEm,
+    [property: JsonRequired] Guid CategoriaId,
+    DateOnly? Data = null);
 
 /// <summary>
 /// The money side of an event, never part of the common calendar answers. <c>Data</c> null = the plain event, or the default of the series. <c>Motivo</c> (nao-e-evento, sem-unidade, outra-unidade,
@@ -102,6 +120,20 @@ internal static class FinanceiroDoEventoEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
             .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
+
+        // Repeating it answers with the bill that already exists. The handler also asks for conta-pagar:criar (a route declares one permission).
+        app.MapPost(Rota + "/contas", async (Guid id, GerarContaDoEventoRequest body, RequestContextAccessor request, GestaoDoFinanceiroDoEvento financeiro, CancellationToken cancellationToken) =>
+                Resposta(await financeiro.GerarContaAsync(request, id, body.Data, new DadosDaContaDoCusto(body.CustoId, body.ValorCentavos, body.VenceEm, body.CategoriaId), cancellationToken)))
+            .WithName("gerarContaDoEvento")
+            .RequireSession()
+            .WithBodyLimit(Body)
+            .RequirePermission(EventoPermissions.EditarFinanceiro)
+            .Produces<FinanceiroDoEventoDto>()
+            .Produces<CalendarioErro>(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces<CalendarioErro>(StatusCodes.Status404NotFound)
+            .Produces<CalendarioErro>(StatusCodes.Status409Conflict);
     }
 
     private static IResult Resposta(RespostaDoFinanceiro r) => r.Resultado == ResultadoDoFinanceiro.Ok ? Results.Ok(Dto(r.Visao!)) : Erro(r);
@@ -110,6 +142,8 @@ internal static class FinanceiroDoEventoEndpoints
     {
         ResultadoDoFinanceiro.NaoEncontrado => Erro("nao-encontrado", StatusCodes.Status404NotFound),
         ResultadoDoFinanceiro.VersaoDesatualizada => Erro("versao-desatualizada", StatusCodes.Status409Conflict),
+        ResultadoDoFinanceiro.Negado => Results.StatusCode(StatusCodes.Status403Forbidden),
+        ResultadoDoFinanceiro.CustoComConta => Erro("custo-com-conta", StatusCodes.Status409Conflict),
         ResultadoDoFinanceiro.NaoAceita => Erro(r.Visao!.Motivo!, StatusCodes.Status409Conflict),
         _ => Erro("invalido", StatusCodes.Status400BadRequest),
     };
@@ -119,6 +153,7 @@ internal static class FinanceiroDoEventoEndpoints
     private static FinanceiroDoEventoDto Dto(VisaoDoFinanceiro v)
     {
         var f = v.Financeiro;
+        var contas = v.Contas.ToDictionary(c => c.CustoId);
         return new FinanceiroDoEventoDto(
             v.ItemId,
             v.Data,
@@ -133,7 +168,7 @@ internal static class FinanceiroDoEventoEndpoints
             },
             f?.Tipo,
             f?.Atracao,
-            [.. (f?.Custos ?? []).Select(c => new CustoDoEventoDto(c.Id, c.Descricao, c.PrevistoCentavos, c.RealCentavos))],
+            [.. (f?.Custos ?? []).Select(c => Custo(c, contas.GetValueOrDefault(c.Id)))],
             f?.CouvertCentavos,
             f?.CouvertProdutoId,
             v.ProdutoNome,
@@ -144,4 +179,12 @@ internal static class FinanceiroDoEventoEndpoints
             [.. v.Sugestoes.Tipos],
             [.. v.Sugestoes.Atracoes]);
     }
+
+    private static CustoDoEventoDto Custo(CustoDoEvento c, ContaVista? vista) => new(
+        c.Id,
+        c.Descricao,
+        c.PrevistoCentavos,
+        c.RealCentavos,
+        vista is { Viva: true },
+        vista?.Conta is { } b ? new ContaDoCustoDto(b.Conta.Id, b.Situacao, b.Conta.ValorCentavos, b.Conta.PagoCentavos, b.Conta.VenceEm) : null);
 }

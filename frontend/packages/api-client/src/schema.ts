@@ -3828,6 +3828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendario/itens/{id}/financeiro/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["gerarContaDoEvento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cozinha/pracas": {
         parameters: {
             query?: never;
@@ -7831,6 +7847,17 @@ export interface components {
             /** Format: int32 */
             prazoDias: null | number | string;
         };
+        ContaDoCustoDto: {
+            /** Format: uuid */
+            id: string;
+            situacao: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: int64 */
+            pagoCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+        };
         ContadoresDeAvisosDto: {
             /** Format: int32 */
             acoes: number | string;
@@ -8305,6 +8332,8 @@ export interface components {
             previstoCentavos: null | number | string;
             /** Format: int64 */
             realCentavos: null | number | string;
+            contaGerada: boolean;
+            conta: null | components["schemas"]["ContaDoCustoDto"];
         };
         CustoDoInsumoDto: {
             /** Format: int64 */
@@ -9126,6 +9155,18 @@ export interface components {
             quartos?: null | number | string;
             /** Format: double */
             ml?: null | number | string;
+        };
+        GerarContaDoEventoRequest: {
+            /** Format: uuid */
+            custoId: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            venceEm: string;
+            /** Format: uuid */
+            categoriaId: string;
+            /** Format: date */
+            data?: null | string;
         };
         GrupoDeDespesaDoDre: {
             grupo: string;
@@ -27182,6 +27223,73 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceiroDoEventoDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarioErro"];
+                };
+            };
+        };
+    };
+    gerarContaDoEvento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GerarContaDoEventoRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

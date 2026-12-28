@@ -23,7 +23,10 @@ export function diasEntre(de: string, ate: string): number {
 export type Tom = "success" | "warning" | "alert" | "neutral";
 
 /** What a bill says about itself in one badge: the word carries the meaning, the tone only helps. */
-export function situacaoDaConta(conta: Conta, hoje: string): { tom: Tom; texto: string } {
+export function situacaoDaConta(
+  conta: Pick<Conta, "situacao" | "pagoCentavos" | "venceEm">,
+  hoje: string,
+): { tom: Tom; texto: string } {
   if (conta.situacao === "cancelada") {
     return { tom: "neutral", texto: "Cancelada" };
   }

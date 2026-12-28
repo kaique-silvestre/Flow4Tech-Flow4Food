@@ -15802,6 +15802,84 @@
         "x-permission": "evento:editar-financeiro"
       }
     },
+    "/calendario/itens/{id}/financeiro/contas": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "gerarContaDoEvento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GerarContaDoEventoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroDoEventoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarioErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "evento:editar-financeiro"
+      }
+    },
     "/cozinha/pracas": {
       "get": {
         "tags": [
@@ -32208,6 +32286,45 @@
           }
         }
       },
+      "ContaDoCustoDto": {
+        "required": [
+          "id",
+          "situacao",
+          "valorCentavos",
+          "pagoCentavos",
+          "venceEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pagoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "ContadoresDeAvisosDto": {
         "required": [
           "acoes",
@@ -34222,7 +34339,9 @@
           "id",
           "descricao",
           "previstoCentavos",
-          "realCentavos"
+          "realCentavos",
+          "contaGerada",
+          "conta"
         ],
         "type": "object",
         "properties": {
@@ -34250,6 +34369,19 @@
               "string"
             ],
             "format": "int64"
+          },
+          "contaGerada": {
+            "type": "boolean"
+          },
+          "conta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContaDoCustoDto"
+              }
+            ]
           }
         }
       },
@@ -37784,6 +37916,44 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "GerarContaDoEventoRequest": {
+        "required": [
+          "custoId",
+          "valorCentavos",
+          "venceEm",
+          "categoriaId"
+        ],
+        "type": "object",
+        "properties": {
+          "custoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "venceEm": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

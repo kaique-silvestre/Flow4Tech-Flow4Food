@@ -158,6 +158,9 @@ public interface IContaPagarStore
 
     Task<ContaAPagar?> AcharAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The bills with these ids, of any unit of the organization, in no order; an unknown id is simply absent.</summary>
+    Task<IReadOnlyList<ContaAPagar>> PorIdsAsync(Guid organizationId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>Takes a transaction-scoped lock on the purchase: the receipt and the reversal of one purchase take turns, and a repeated receipt waits for the first.</summary>
     Task TravarCompraAsync(Guid organizationId, Guid compraId, CancellationToken cancellationToken);
 
