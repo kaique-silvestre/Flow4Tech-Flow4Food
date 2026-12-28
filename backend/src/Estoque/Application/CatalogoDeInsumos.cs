@@ -26,9 +26,16 @@ public sealed class CatalogoDeInsumos(IUnitOfWork unitOfWork, IInsumoStore store
     public Task<IReadOnlyDictionary<Guid, InsumoDoCatalogo>> TodosAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return TodosAsync(request.Organization, cancellationToken);
+    }
+
+    /// <summary>The same reading for a consumer, that has an organization and no person.</summary>
+    public Task<IReadOnlyDictionary<Guid, InsumoDoCatalogo>> TodosAsync(OrganizationContext organization, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
         return unitOfWork.ExecuteAsync<IReadOnlyDictionary<Guid, InsumoDoCatalogo>>(
-            request,
-            async ct => (await store.ListarAsync(request.Organization.OrganizationId, ct)).ToDictionary(i => i.Id, Mapa),
+            organization,
+            async ct => (await store.ListarAsync(organization.OrganizationId, ct)).ToDictionary(i => i.Id, Mapa),
             cancellationToken);
     }
 

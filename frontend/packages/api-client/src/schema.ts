@@ -2500,6 +2500,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compras/precos/aumentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAumentosDePrecoDeCompra"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/compras/precos/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rankingDeFornecedoresDoInsumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/equipe/colaboradores": {
         parameters: {
             query?: never;
@@ -6649,6 +6681,30 @@ export interface components {
             nome?: null | string;
             ativa?: null | boolean;
         };
+        AumentoDePrecoDto: {
+            /** Format: uuid */
+            insumoId: string;
+            insumo: string;
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            /** Format: int64 */
+            mediaCentavos: number | string;
+            /** Format: int64 */
+            ultimoCentavos: number | string;
+            por: string;
+            /** Format: double */
+            variacaoPercentual: number | string;
+            /** Format: int64 */
+            numero: number | string;
+            /** Format: date-time */
+            quando: string;
+        };
+        AumentosDePrecoDto: {
+            /** Format: int32 */
+            limitePercentual: number | string;
+            itens: components["schemas"]["AumentoDePrecoDto"][];
+        };
         AvisoConfiguradoDto: {
             tipo: string;
             area: string;
@@ -8804,6 +8860,23 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             insumoIds: string[];
+        };
+        FornecedorNoRankingDto: {
+            /** Format: uuid */
+            fornecedorId: string;
+            fornecedor: string;
+            /** Format: int64 */
+            ultimoCentavos: number | string;
+            /** Format: int64 */
+            menorCentavos: number | string;
+            por: string;
+            /** Format: double */
+            variacaoPercentual: null | number | string;
+            /** Format: int32 */
+            compras: number | string;
+            /** Format: date-time */
+            quando: string;
+            melhorPreco: boolean;
         };
         FuncionalidadesLigadasResponse: {
             ligadas: string[];
@@ -21518,6 +21591,83 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ComprasErro"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAumentosDePrecoDeCompra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AumentosDePrecoDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rankingDeFornecedoresDoInsumo: {
+        parameters: {
+            query: {
+                insumoId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorNoRankingDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

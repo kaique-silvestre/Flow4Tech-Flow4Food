@@ -295,6 +295,13 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         var chaveDaCompra = Guid.CreateVersion7();
         _ids["chave:compra"] = chaveDaCompra.ToString("D");
         await Criar(HttpMethod.Post, "/compras", new { fornecedorId = fornecedor, chave = chaveDaCompra, itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos = 1_000L } } });
+        // A supplier of its own whose price doubled: the purchases the other routes register at the first supplier would bring the price back down, and the list of what rose would have nothing of B to tell.
+        var fornecedorQueSubiu = await Criar(HttpMethod.Post, "/compras/fornecedores", new { nome = "B-FornecedorCaro", cnpj = (string?)null, insumoIds = new[] { insumo } });
+        foreach (var valorTotalCentavos in new[] { 1_000L, 2_000L })
+        {
+            await Criar(HttpMethod.Post, "/compras", new { fornecedorId = fornecedorQueSubiu, chave = Guid.CreateVersion7(), itens = new[] { new { insumoId = insumo, quantidade = 5m, valorTotalCentavos } } });
+        }
+
         await Criar(HttpMethod.Post, "/equipe/colaboradores", new { nome = "B-Colaborador", funcao = "garcom", telefone = IsolamentoRegistroCorpos.Telefone("(11) 97777-0001", marcador), usuarioId = tenant.Operational.Id, unidadeIds = new[] { tenant.Unit } });
 
         var categoriaDespesa = await Criar(HttpMethod.Post, "/financeiro/categorias", new { nome = "B-Aluguel" });

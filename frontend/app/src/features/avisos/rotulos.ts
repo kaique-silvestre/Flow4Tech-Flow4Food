@@ -56,6 +56,7 @@ const TIPOS: Readonly<Record<string, string>> = {
   "cozinha.pedido-pronto": "Pedido pronto na cozinha",
   "cozinha.item-recusado": "Item recusado na cozinha",
   "cozinha-impressao-falhou": "Pedido da cozinha não saiu no papel",
+  "compra.preco-subiu": "Insumo chegou mais caro",
 };
 
 export const rotuloDoTipo = (chave: string) => TIPOS[chave] ?? chave;

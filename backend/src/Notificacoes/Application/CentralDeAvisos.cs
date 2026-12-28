@@ -60,6 +60,8 @@ public static class TiposDoAviso
 
     public const string ImpressaoFalhou = TiposDeAviso.ImpressaoFalhou;
 
+    public const string PrecoDeCompraSubiu = TiposDeAviso.PrecoDeCompraSubiu;
+
     /// <summary>The kinds as other modules may list them (key and area).</summary>
     public static IReadOnlyList<TipoPublico> Catalogo { get; } = [.. TiposDeAviso.Todos.Select(t => new TipoPublico(t.Chave, t.Area))];
 

@@ -84,6 +84,7 @@ const TUDO = [
   "compra:ver-precos",
   "compra:cancelar",
   "compra:importar-nfe",
+  "organizacao:configurar",
 ];
 const AGENDADA: components["schemas"]["CompraDto"] = {
   ...COMPRAS.compras[0]!,
@@ -137,6 +138,61 @@ const NOTA: components["schemas"]["NotaDto"] = {
   pendentes: [{ id: "c2", numero: 129, previstoPara: "2026-12-20T13:00:00Z" }],
 };
 
+const LONGO = "Distribuidora Alvorada de Alimentos e Bebidas do Interior";
+const AUMENTOS: components["schemas"]["AumentosDePrecoDto"] = {
+  limitePercentual: 10,
+  itens: [
+    {
+      insumoId: "i1",
+      insumo: "Farinha de trigo especial para massa de longa fermentação",
+      fornecedorId: "f1",
+      fornecedor: LONGO,
+      mediaCentavos: 1220,
+      ultimoCentavos: 1440,
+      por: "kg",
+      variacaoPercentual: 18,
+      numero: 128,
+      quando: "2026-12-08T15:00:00Z",
+    },
+  ],
+};
+const RANKING: components["schemas"]["FornecedorNoRankingDto"][] = [
+  {
+    fornecedorId: "f2",
+    fornecedor: "Atacado Sul",
+    ultimoCentavos: 1190,
+    menorCentavos: 1190,
+    por: "kg",
+    variacaoPercentual: -2.5,
+    compras: 4,
+    quando: "2026-12-05T15:00:00Z",
+    melhorPreco: true,
+  },
+  {
+    fornecedorId: "f1",
+    fornecedor: LONGO,
+    ultimoCentavos: 1440,
+    menorCentavos: 1180,
+    por: "kg",
+    variacaoPercentual: 18,
+    compras: 6,
+    quando: "2026-12-08T15:00:00Z",
+    melhorPreco: false,
+  },
+];
+const HISTORICO: components["schemas"]["PrecoPagoDto"][] = [1440, 1220].map((precoCentavos, n) => ({
+  numero: 128 - n,
+  fornecedorId: "f1",
+  fornecedor: LONGO,
+  insumoId: "i1",
+  insumo: "Farinha de trigo especial para massa de longa fermentação",
+  quando: "2026-12-08T15:00:00Z",
+  quantidadeNaBase: 50000,
+  valorCentavos: precoCentavos * 50,
+  precoCentavos,
+  por: "kg",
+}));
+
 const tamanhos = [
   { width: 1440, height: 900 },
   { width: 820, height: 1180 },
@@ -168,6 +224,15 @@ for (const tamanho of tamanhos) {
 
             if (route.request().method() !== "GET") {
               return route.fulfill({ status: 409, json: { codigo: "insumo-inativo" } });
+            }
+
+            const dosPrecos: Record<string, unknown> = {
+              "/compras/precos": HISTORICO,
+              "/compras/precos/aumentos": AUMENTOS,
+              "/compras/precos/ranking": RANKING,
+            };
+            if (caminho in dosPrecos) {
+              return route.fulfill({ json: dosPrecos[caminho] });
             }
 
             return route.fulfill({
@@ -251,7 +316,17 @@ for (const tamanho of tamanhos) {
         await page.keyboard.press("Escape");
 
         await page.getByRole("tab", { name: "Preços" }).click();
+        await expect(page.getByRole("heading", { name: "1 insumo ficou mais caro" })).toBeVisible();
+        await page.getByRole("button", { name: /Comparar fornecedores de Farinha/ }).click();
+        await expect(page.getByText("Melhor preço")).toBeVisible();
         await foto(page, "precos");
+        if (tamanho.width < 1000) {
+          expect(await alvosMenoresQue44(page.getByRole("tabpanel"))).toEqual([]);
+        }
+        await page.getByRole("button", { name: "Mudar limite" }).click();
+        await expect(page.getByRole("dialog", { name: "Avisar aumento de preço" })).toBeVisible();
+        await foto(page, "precos-limite");
+        await page.keyboard.press("Escape");
 
         await page.getByRole("tab", { name: "Fornecedores" }).click();
         await foto(page, "fornecedores");
