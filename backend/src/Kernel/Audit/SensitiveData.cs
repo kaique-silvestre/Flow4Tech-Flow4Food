@@ -11,7 +11,7 @@ namespace Flow4Tech.Kernel.Audit;
 /// <see cref="ForbiddenKeyParts"/> (senha, password, token, secret, hash, ...): <c>novaSenha</c>, <c>refresh_token</c>, <c>PASSWORD-HASH</c> all match.
 /// Also sensitive: a key that itself looks like a secret (<see cref="LooksLikeSecret"/>), and the short words pass, pin, otp, jwt when they are a whole word of the key (<c>userPin</c>, <c>sms-otp</c>).</item>
 /// <item><b>Values.</b> A string value is a secret when it looks like one regardless of its key: JWT, bcrypt/argon2/PBKDF2/ASP.NET Identity password hash,
-/// <c>Bearer</c>/<c>Basic</c> credentials.</item>
+/// <c>Bearer</c>/<c>Basic</c> credentials, a key of an AI provider (<c>sk-...</c>, <c>AIza...</c>).</item>
 /// <item><b>Audit REJECTS</b>: <see cref="Scan"/> returns the JSON paths (never the values); any finding makes the write fail with
 /// <see cref="AuditSecretException"/> and nothing is stored. <b>The technical log MASKS</b>: <see cref="MaskText"/> / <see cref="IsSensitiveKey"/>
 /// replace the value by <see cref="Mask"/>, because a log line must never be the thing that fails.</item>
@@ -26,13 +26,14 @@ public static partial class SensitiveData
     [
         "senha", "password", "passwd", "pwd", "token", "secret", "segredo", "credencial", "credential",
         "apikey", "accesskey", "authorization", "cookie", "hash", "bearer", "privatekey", "chaveprivada", "passcode",
+        "chavedeia", "chavedeapi", "chaveapi",
     ];
 
     // Too short to match inside a word (pass in "passageiro", pin in "shipping"/"mapping", otp, jwt): they count only as a whole word of the key,
     // words being split at separators and at camelCase boundaries (userPin, PIN_CODE, sms-otp). A key written as one lower-case run ("userpin") is not caught.
     private static readonly string[] ForbiddenKeyWords = ["pass", "pin", "otp", "jwt"];
 
-    [GeneratedRegex(@"eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*|\$2[abxy]?\$\d{2}\$[./A-Za-z0-9]{20,}|\$argon2(?:id|i|d)\$\S+|\$pbkdf2\S+|AQAAAA[A-Za-z0-9+/=]{40,}|\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*|\$2[abxy]?\$\d{2}\$[./A-Za-z0-9]{20,}|\$argon2(?:id|i|d)\$\S+|\$pbkdf2\S+|AQAAAA[A-Za-z0-9+/=]{40,}|\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}|\bsk-[A-Za-z0-9_-]{20,}|\bAIza[A-Za-z0-9_-]{30,}", RegexOptions.CultureInvariant)]
     private static partial Regex SecretValue();
 
     /// <summary>True when the key names a secret (see the rule above).</summary>

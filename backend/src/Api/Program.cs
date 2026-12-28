@@ -21,6 +21,8 @@ using Flow4Tech.Notificacoes.Application;
 using Flow4Tech.Notificacoes.Infrastructure;
 using Flow4Tech.Compras.Application;
 using Flow4Tech.Compras.Infrastructure;
+using Flow4Tech.Assistente.Application;
+using Flow4Tech.Assistente.Infrastructure;
 using Flow4Tech.Cozinha.Application;
 using Flow4Tech.Cozinha.Infrastructure;
 using Flow4Tech.Equipe.Application;
@@ -201,6 +203,8 @@ builder.Services.AddClientes();
 builder.Services.AddSingleton<IPermissaoDeCliente, PermissaoDoOperador>();
 builder.Services.AddComandas();
 builder.Services.AddCozinha();
+// AI assistant (F4-0372, ADR-043): ASSISTENTE_MASTER_KEY (base64, 32 bytes) protects the AI keys of the customers. Without it the host starts normally and the settings screen says the assistant is unavailable.
+builder.Services.AddAssistente(provider => provider.GetRequiredService<IConfiguration>()["ASSISTENTE_MASTER_KEY"]);
 // Kitchen papers nobody confirmed (F4-0331): the round runs every Flow4Tech:Cozinha:ImpressaoSegundos seconds (default 15; 0 turns it off).
 builder.Services.AddRodadaDeImpressao(provider =>
 {
@@ -347,6 +351,11 @@ builder.Services.AddScoped<ISessionSource, BearerSessionSource>();
 
 var app = builder.Build();
 PlataformaConfiguration.AvisarSeOEnderecoNaoEConfiavel(app.Configuration, app.Environment, app.Logger);
+if (!string.IsNullOrWhiteSpace(app.Configuration["ASSISTENTE_MASTER_KEY"]) && !app.Services.GetRequiredService<ICofreDeChaves>().Disponivel)
+{
+    app.Logger.LogError("ASSISTENTE_MASTER_KEY is set but is not 32 bytes in base64: the AI assistant stays unavailable. Generate one with: openssl rand -base64 32");
+}
+
 // The operator console runs one command and exits; it needs no signing key.
 if (operatorConsole)
 {
@@ -461,10 +470,12 @@ app.MapContasAReceber();
 app.MapFluxoDeCaixa();
 app.MapOrcamento();
 app.MapCalendario();
+app.MapFinanceiroDoEvento();
 app.MapCozinha();
 app.MapFilaDePreparo();
 app.MapResumoDaCozinha();
 app.MapImpressaoDaCozinha();
+app.MapAssistente();
 app.MapAvisos();
 app.MapRestauracaoDeArquivo();
 app.MapImportacaoDeEstoque();

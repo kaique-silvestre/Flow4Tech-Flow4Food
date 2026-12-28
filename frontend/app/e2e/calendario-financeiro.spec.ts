@@ -1,0 +1,128 @@
+import type { components } from "@flow4tech/api-client";
+import { expect, type Page, test } from "@playwright/test";
+import { alvosMenoresQue44, emCadaTela, permitir } from "./capturas";
+
+/** F4-0361: the "Financeiro" tab of an event in /gestao/calendario. The answers follow openapi.json. */
+test.use({ serviceWorkers: "block", isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
+
+type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
+
+const CENTRO = "0197e2e0-0000-7000-8000-0000000000a1";
+const VER = ["comanda:ver", "calendario:ver", "evento:ver-resultado"];
+const EDITAR = [...VER, "calendario:gerenciar", "evento:editar-financeiro", "produto:ver"];
+
+const EVENTO = {
+  itemId: "e1",
+  tipo: "evento",
+  titulo: "Pagode de sexta",
+  descricao: null,
+  data: "2026-11-27",
+  diaInteiro: false,
+  horaInicio: "19:00",
+  horaFim: "23:00",
+  cor: "#d97706",
+  unidadeId: CENTRO,
+  responsaveis: [],
+  recorrente: true,
+  dataOriginal: "2026-11-27",
+  editada: false,
+  concluida: false,
+  atrasada: false,
+  lembreteMinutos: null,
+  visibilidade: "unidade",
+  criadoPor: "u-1",
+  pedeConfirmacao: false,
+  confirmacoes: [],
+} satisfies components["schemas"]["OcorrenciaDto"];
+
+const VALORES: Financeiro = {
+  itemId: "e1",
+  data: "2026-11-27",
+  recorrente: true,
+  motivo: null,
+  origem: "data",
+  tipo: "Música ao vivo",
+  atracao: "Grupo Raiz do Samba",
+  custos: [
+    { id: "c1", descricao: "Cachê", previstoCentavos: 80000, realCentavos: 90000 },
+    { id: "c2", descricao: "Som e luz", previstoCentavos: 25000, realCentavos: 25000 },
+  ],
+  couvertCentavos: 1500,
+  produtoId: null,
+  produtoNome: null,
+  consumacaoMinimaCentavos: null,
+  previstoCentavos: 105000,
+  realCentavos: 115000,
+  versao: 1,
+  tiposUsados: [],
+  atracoesUsadas: [],
+};
+
+async function abrir(page: Page, financeiro: Partial<Financeiro> = {}, permissoes = EDITAR) {
+  await permitir(page, permissoes);
+  const rotas: [string, unknown][] = [
+    ["/funcionalidades", { ligadas: ["calendario", "resultado-de-evento"] }],
+    ["/calendario", [EVENTO]],
+    ["/calendario/itens/e1", { id: "e1", versao: 1, recorrencia: { frequencia: "semanal", intervalo: 1 } }],
+    ["/calendario/itens/e1/financeiro", { ...VALORES, ...financeiro }],
+    ["/unidades", [{ id: CENTRO, nome: "Unidade Centro" }]],
+    ["/cardapio/produtos", []],
+  ];
+  for (const [caminho, corpo] of rotas) {
+    await page.route(
+      (url) => url.pathname === caminho,
+      (route) => route.fulfill({ json: corpo }),
+    );
+  }
+
+  await page.goto("/gestao/calendario");
+  await page.getByRole("tablist", { name: "Visualização" }).getByRole("tab", { name: "Lista" }).click();
+  await page.getByRole("button", { name: /Pagode de sexta/ }).click();
+  const janela = page.getByRole("dialog", { name: "Pagode de sexta" });
+  await janela.getByRole("tab", { name: "Financeiro" }).click();
+  return janela;
+}
+
+emCadaTela("calendario financeiro", "F4-0361", ({ fotografar }) => {
+  test("shows the values of one date", async ({ page }) => {
+    const janela = await abrir(page);
+    await expect(janela.getByText("Esta data tem valores próprios.")).toBeVisible();
+    await fotografar(page, "uma-data");
+  });
+
+  test("shows the values of every date", async ({ page }) => {
+    const janela = await abrir(page, { origem: "serie", versao: 0 });
+    await janela.getByRole("button", { name: "Todas as datas" }).click();
+    await expect(janela.getByRole("textbox", { name: "Valor" }).first()).toBeVisible();
+    await fotografar(page, "todas-as-datas");
+  });
+
+  test("starts with the act fee suggested and shows the error of a cost", async ({ page }) => {
+    const janela = await abrir(page, { origem: "nenhuma", custos: [], atracao: null, tipo: null, versao: 0 });
+    await expect(janela.getByRole("group", { name: "Cachê" })).toBeVisible();
+    await fotografar(page, "vazio");
+    await janela.getByRole("button", { name: "Adicionar custo" }).click();
+    await janela.getByRole("group", { name: "Custo 2" }).getByRole("textbox", { name: "Previsto" }).fill("5000");
+    await janela.getByRole("button", { name: "Salvar valores" }).click();
+    await expect(janela.getByText("Diga o que é este custo.")).toBeVisible();
+    await fotografar(page, "erro-no-custo");
+  });
+
+  test("explains what is missing", async ({ page }) => {
+    const janela = await abrir(page, { motivo: "sem-horario", origem: "nenhuma", custos: [] });
+    await expect(janela.getByText(/Falta a hora/)).toBeVisible();
+    await fotografar(page, "falta-horario");
+  });
+
+  test("is read only without the right to edit", async ({ page }) => {
+    const janela = await abrir(page, {}, VER);
+    await expect(janela.getByText("Grupo Raiz do Samba")).toBeVisible();
+    await fotografar(page, "consulta");
+  });
+
+  test("keeps touch targets of 44 px", async ({ page }) => {
+    const janela = await abrir(page);
+    await expect(janela.getByRole("textbox", { name: "Couvert por pessoa" })).toBeVisible();
+    expect(await alvosMenoresQue44(janela)).toEqual([]);
+  });
+});

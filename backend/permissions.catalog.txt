@@ -107,6 +107,8 @@ estoque:registrar-perda
 estoque:transferir
 estoque:ver
 estoque:ver-custo
+evento:editar-financeiro
+evento:ver-resultado
 exportacao:executar
 fiado:definir-limite
 fiado:receber
@@ -118,6 +120,7 @@ financeiro:ver
 financeiro:ver-dre
 fornecedor:gerenciar
 fornecedor:ver
+ia:configurar-chave
 impersonacao:entrar
 importacao:desfazer
 importacao:executar

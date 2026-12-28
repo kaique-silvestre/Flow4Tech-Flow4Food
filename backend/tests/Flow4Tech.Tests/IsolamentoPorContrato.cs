@@ -135,6 +135,7 @@ internal static class Recursos
         ["contagemFinal"] = "contagem",
         ["turno"] = "turno",
         ["camada"] = "camada-do-calendario",
+        ["custo"] = "custo-do-evento",
     };
 
     private static readonly Dictionary<string, string> PorSegmento = new(StringComparer.Ordinal)
@@ -516,6 +517,7 @@ internal static class IsolamentoRegistro
     public static readonly IReadOnlyDictionary<string, string> SemIdentificador = Agrupar(
         ("Age so sobre a conta (ou a impersonacao) da propria sessao: sem identificador de recurso, nada de B a tentar.", ["trocarSenha", "iniciarVinculoGoogle", "desvincularGoogle", "impersonacaoEncerrar", "gerarAssinaturaIcal", "revogarAssinaturaIcal"]),
         ("Grava a configuracao da organizacao da sessao (agenda ou comissao padrao): o corpo nao nomeia registro existente; o que grava e do chamador e o snapshot de B prova que nada de B muda.", ["salvarAgendaSemana", "salvarAgendaExcecoes", "estenderAgendaHoje", "alterarComissao"]),
+        ("A chave de IA e a escolha da unidade sao da organizacao e da unidade ativas da sessao: a camada e uma constante e o corpo nao nomeia registro; o snapshot de B prova que nada de B muda. Prova: AssistenteEndpointsTests, Another_organization_neither_sees_nor_touches_the_key_and_a_copied_row_does_not_open.", ["testarChaveDoAssistente", "salvarChaveDoAssistente", "removerChaveDoAssistente", "deixarUnidadeSemIa"]),
         ("Cria um registro na organizacao da sessao: o corpo nao nomeia registro existente, nada de B a tentar; o snapshot de B prova que nada de B muda e a varredura de tabelas de DoisTenantsEndpointsTests prova a RLS da tabela.", ["criarUnidade", "criarInsumo", "abrirContagem", "criarCategoriaDeDespesa", "criarContaFinanceira", "abrirTurno", "suprirCaixa", "sangrarCaixa", "criarArea", "criarPraca", "criarMetodoDePagamento", "cadastrarCliente", "criarPerfisModelo"]),
         ("Importacao ou leitura de arquivo do chamador: o arquivo nao nomeia registro de outra organizacao pelo identificador; o mesmo importacaoId em duas organizacoes e o mesmo codigo de produto sao cobertos em DoisTenantsEndpointsTests (importacao do cardapio).", ["previaDaImportacaoDoCardapio", "importarCardapio", "previaDaImportacaoDeEstoque", "importarEstoque", "previaDaImportacaoDeClientes", "importarDeClientes", "previaDaImportacaoDeComissoes", "importarDeComissoes", "previaDaImportacaoDeContasAPagar", "importarDeContasAPagar", "previaDaImportacaoDeFichas", "importarDeFichas", "previaDaImportacaoDoHistoricoLegado", "importarDoHistoricoLegado", "lerNfe"]),
         ("Manutencao da organizacao da sessao (reconstroi as proprias projecoes, recebe os proprios lembretes): sem identificador de recurso.", ["reconstruirRelatorios", "receberLembretesDoCalendario"]),
@@ -568,6 +570,8 @@ internal static class IsolamentoRegistro
         ["impersonacaoEncerrar"] = (404, "a sessao do teste e normal, nao impersonada: nao ha impersonacao a encerrar e a rota responde 404; o que ela faz e sobre a impersonacao da propria sessao (ImpersonacaoEndpointsTests)"),
         ["iniciarVinculoGoogle"] = (404, "o provedor Google nao esta configurado no teste: a rota responde 404; o que ela faria e sobre a conta da propria sessao"),
         ["criarUnidade"] = (409, "a organizacao semeada ja usa 2 unidades e o limite padrao e 1: a criacao e recusada com 409 `limite-de-unidades`; a criacao feliz e a corrida do limite estao em OrganizacoesDoControlEndpointsTests"),
+        ["testarChaveDoAssistente"] = (409, "o servidor do teste nao tem ASSISTENTE_MASTER_KEY: a rota responde 409 `indisponivel` antes de qualquer provedor; o teste feliz, com o provedor simulado, esta em AssistenteEndpointsTests"),
+        ["salvarChaveDoAssistente"] = (409, "idem testarChaveDoAssistente: sem a chave mestra nada se guarda (409 `indisponivel`)"),
         ["abrirContagem"] = (409, "a semente abre uma contagem de estoque e as rotas de contagem a precisam aberta: abrir outra e recusado com 409 enquanto ela esta aberta"),
     };
 
@@ -612,6 +616,9 @@ internal static class IsolamentoRegistro
         ["pagarContaAPagar"] = new Dictionary<string, string> { ["conta-a-pagar"] = "conta-a-pagar-pagavel", ["conta-financeira"] = "conta-financeira-com-saldo" },
         ["confirmarTrabalhoDeImpressao"] = new Dictionary<string, string> { ["trabalho-de-impressao"] = "trabalho-retirado" },
         ["definirAvisoNoCalendario"] = new Dictionary<string, string> { ["tipo-de-importacao"] = "tipo-de-aviso" },
+        ["getFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["salvarFinanceiroDoEvento"] = new Dictionary<string, string> { ["calendario"] = "evento-com-financeiro" },
+        ["removerFinanceiroDaData"] = new Dictionary<string, string> { ["calendario"] = "evento-com-data-propria" },
         ["excluirPerfil"] = new Dictionary<string, string> { ["perfil"] = "perfil-livre" },
         ["getDivisaoDaComanda"] = new Dictionary<string, string> { ["comanda"] = "comanda-dividida" },
         ["definirAreaDaMesa"] = new Dictionary<string, string> { ["mesa"] = "mesa-da-area", ["area"] = "area-da-mesa" },

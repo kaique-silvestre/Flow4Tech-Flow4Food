@@ -1,7 +1,8 @@
-import { BottomSheet, Button, Notice, Radio, Skeleton } from "@flow4tech/design-system";
+import { BottomSheet, Button, Notice, Radio, Skeleton, Tab, TabList, TabPanel, Tabs } from "@flow4tech/design-system";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, type ReactNode, Suspense, useId, useState } from "react";
 import { carregarItem, concluirTarefa, confirmarPresenca, excluirItem } from "./dados";
+import type { EstadoDoFinanceiro } from "./FinanceiroDoEvento";
 import {
   diaPorExtenso,
   ESCOPOS,
@@ -18,6 +19,9 @@ import {
   VISIBILIDADES,
 } from "./logica";
 
+/** Loaded only when the tab is opened: most people never see it. */
+const FinanceiroDoEvento = lazy(() => import("./FinanceiroDoEvento"));
+
 interface Props {
   ocorrencia: Ocorrencia;
   unidades: ReadonlyMap<string, string>;
@@ -28,6 +32,8 @@ interface Props {
   podeMarcar: boolean;
   /** A task the person sees but may not tick: the sheet says why instead of hiding the question. */
   tarefaDeOutro: boolean;
+  /** The money tab, for who may see it where the platform turned it on; null = the sheet is the common one and nothing hints at values. */
+  financeiro: { editar: boolean; verProdutos: boolean } | null;
   onFechar: () => void;
   onEditar: (item: ItemDoCalendario, ocorrencia: Ocorrencia) => void;
   /** Something changed on the server (marked, deleted): the page reads the window again and says it. */
@@ -42,6 +48,7 @@ export function DetalheDaOcorrencia({
   conta,
   podeMarcar,
   tarefaDeOutro,
+  financeiro,
   onFechar,
   onEditar,
   onMudou,
@@ -51,6 +58,9 @@ export function DetalheDaOcorrencia({
   const [escopo, setEscopo] = useState<Escopo>("esta");
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | undefined>();
+  const [aba, setAba] = useState<"evento" | "financeiro">("evento");
+  const [doFinanceiro, setDoFinanceiro] = useState<EstadoDoFinanceiro>("nada");
+  const formId = useId();
   const estado = situacao(o);
   const tarefa = ehTarefa(o);
   const onde = o.unidadeId === null ? "Toda a organização" : (unidades.get(o.unidadeId) ?? "Esta unidade");
@@ -116,7 +126,21 @@ export function DetalheDaOcorrencia({
     setFalha(resposta.mensagem);
   }
 
-  const rodape = excluindo ? (
+  const comAbas = financeiro !== null && !tarefa && !excluindo;
+  const noFinanceiro = comAbas && aba === "financeiro";
+
+  const rodape = noFinanceiro ? (
+    <>
+      <Button variant="secondary" onClick={onFechar} disabled={doFinanceiro === "enviando"}>
+        Fechar
+      </Button>
+      {doFinanceiro === "nada" ? null : (
+        <Button type="submit" form={formId} loading={doFinanceiro === "enviando"}>
+          Salvar valores
+        </Button>
+      )}
+    </>
+  ) : excluindo ? (
     <>
       <Button variant="secondary" onClick={() => setExcluindo(false)} disabled={enviando}>
         Voltar
@@ -166,6 +190,98 @@ export function DetalheDaOcorrencia({
     </>
   );
 
+  const ficha: ReactNode = (
+    <>
+      <dl className="cal-ficha">
+        <div>
+          <dt>Quando</dt>
+          <dd>
+            {horario(o)}
+            {o.horaFim && o.horaFim < (o.horaInicio ?? "") ? " (termina no dia seguinte)" : ""}
+          </dd>
+        </div>
+        <div>
+          <dt>Onde vale</dt>
+          <dd>{onde}</dd>
+        </div>
+        <div>
+          <dt>Quem vê</dt>
+          <dd>{VISIBILIDADES.find((v) => v.value === o.visibilidade)?.label ?? "Toda a unidade"}</dd>
+        </div>
+        {o.pedeConfirmacao ? (
+          <div>
+            <dt>Confirmações</dt>
+            <dd>
+              <ul className="cal-confirmacoes">
+                {o.responsaveis.map((r) => (
+                  <li key={r} data-estado={o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"}>
+                    {r === conta ? "Você" : r.slice(0, 8)}:{" "}
+                    {NOME_DA_RESPOSTA[o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"] ??
+                      "Sem resposta"}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ) : null}
+        {estado ? (
+          <div>
+            <dt>Situação</dt>
+            <dd data-situacao={estado}>{NOME_DA_SITUACAO[estado]}</dd>
+          </div>
+        ) : null}
+        {o.descricao ? (
+          <div>
+            <dt>Descrição</dt>
+            <dd className="cal-descricao">{o.descricao}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>Repetição</dt>
+          <dd>
+            {!o.recorrente
+              ? "Não se repete"
+              : item.data?.recorrencia
+                ? textoDaRecorrencia(item.data.recorrencia)
+                : item.isError
+                  ? "Se repete (não foi possível ler a regra)"
+                  : "Se repete"}
+          </dd>
+        </div>
+        {o.lembreteMinutos === null || o.lembreteMinutos === undefined ? null : (
+          <div>
+            <dt>Lembrete</dt>
+            <dd>{textoDoLembrete(Number(o.lembreteMinutos))}</dd>
+          </div>
+        )}
+        {o.editada ? (
+          <div>
+            <dt>Esta ocorrência</dt>
+            <dd>Foi alterada só nesta data.</dd>
+          </div>
+        ) : null}
+      </dl>
+      {item.isPending && gerencia ? <Skeleton rows={1} label="Carregando o item" /> : null}
+      {item.isError ? (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void item.refetch()}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível ler o item inteiro.
+        </Notice>
+      ) : null}
+      {tarefaDeOutro ? (
+        <Notice tone="info">
+          Só quem é responsável pela tarefa, ou quem gerencia o calendário, marca como concluída.
+        </Notice>
+      ) : null}
+    </>
+  );
+
   return (
     <BottomSheet
       open
@@ -205,95 +321,29 @@ export function DetalheDaOcorrencia({
             </fieldset>
           ) : null}
         </div>
+      ) : comAbas ? (
+        <Tabs value={aba} onValueChange={(v) => setAba(v as typeof aba)} className="cal-tabs">
+          <TabList aria-label="Partes do evento">
+            <Tab value="evento">Evento</Tab>
+            <Tab value="financeiro">Financeiro</Tab>
+          </TabList>
+          <TabPanel value="evento">{ficha}</TabPanel>
+          <TabPanel value="financeiro">
+            <Suspense fallback={<Skeleton rows={4} label="Carregando os custos" />}>
+              <FinanceiroDoEvento
+                itemId={o.itemId}
+                data={o.recorrente ? o.dataOriginal : null}
+                editar={financeiro.editar}
+                verProdutos={financeiro.verProdutos}
+                formId={formId}
+                onEstado={setDoFinanceiro}
+              />
+            </Suspense>
+          </TabPanel>
+        </Tabs>
       ) : (
-        <dl className="cal-ficha">
-          <div>
-            <dt>Quando</dt>
-            <dd>
-              {horario(o)}
-              {o.horaFim && o.horaFim < (o.horaInicio ?? "") ? " (termina no dia seguinte)" : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>Onde vale</dt>
-            <dd>{onde}</dd>
-          </div>
-          <div>
-            <dt>Quem vê</dt>
-            <dd>{VISIBILIDADES.find((v) => v.value === o.visibilidade)?.label ?? "Toda a unidade"}</dd>
-          </div>
-          {o.pedeConfirmacao ? (
-            <div>
-              <dt>Confirmações</dt>
-              <dd>
-                <ul className="cal-confirmacoes">
-                  {o.responsaveis.map((r) => (
-                    <li key={r} data-estado={o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"}>
-                      {r === conta ? "Você" : r.slice(0, 8)}:{" "}
-                      {NOME_DA_RESPOSTA[o.confirmacoes.find((c) => c.usuarioId === r)?.estado ?? "sem-resposta"] ??
-                        "Sem resposta"}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ) : null}
-          {estado ? (
-            <div>
-              <dt>Situação</dt>
-              <dd data-situacao={estado}>{NOME_DA_SITUACAO[estado]}</dd>
-            </div>
-          ) : null}
-          {o.descricao ? (
-            <div>
-              <dt>Descrição</dt>
-              <dd className="cal-descricao">{o.descricao}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>Repetição</dt>
-            <dd>
-              {!o.recorrente
-                ? "Não se repete"
-                : item.data?.recorrencia
-                  ? textoDaRecorrencia(item.data.recorrencia)
-                  : item.isError
-                    ? "Se repete (não foi possível ler a regra)"
-                    : "Se repete"}
-            </dd>
-          </div>
-          {o.lembreteMinutos === null || o.lembreteMinutos === undefined ? null : (
-            <div>
-              <dt>Lembrete</dt>
-              <dd>{textoDoLembrete(Number(o.lembreteMinutos))}</dd>
-            </div>
-          )}
-          {o.editada ? (
-            <div>
-              <dt>Esta ocorrência</dt>
-              <dd>Foi alterada só nesta data.</dd>
-            </div>
-          ) : null}
-        </dl>
+        ficha
       )}
-      {!excluindo && item.isPending && gerencia ? <Skeleton rows={1} label="Carregando o item" /> : null}
-      {!excluindo && item.isError ? (
-        <Notice
-          tone="error"
-          action={
-            <Button variant="secondary" size="sm" onClick={() => void item.refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Não foi possível ler o item inteiro.
-        </Notice>
-      ) : null}
-      {!excluindo && tarefaDeOutro ? (
-        <Notice tone="info">
-          Só quem é responsável pela tarefa, ou quem gerencia o calendário, marca como concluída.
-        </Notice>
-      ) : null}
     </BottomSheet>
   );
 }

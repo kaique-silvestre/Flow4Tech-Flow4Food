@@ -167,6 +167,14 @@ const agendaRoute = createRoute({
   component: lazyRouteComponent(() => import("./features/agenda/AgendaPage"), "AgendaPage"),
 });
 
+/** The AI key of the house: inside the settings, beside the opening hours. */
+const assistenteRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: "/gestao/agenda/assistente",
+  staticData: { titulo: "Assistente de IA", grupo: "Administração" },
+  component: lazyRouteComponent(() => import("./features/assistente/AssistentePage"), "AssistentePage"),
+});
+
 /** What the kitchen and the bar have to prepare, live. */
 const cozinhaRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -474,6 +482,7 @@ const routeTree = rootRoute.addChildren([
     maisRoute,
     centralRoute,
     agendaRoute,
+    assistenteRoute,
     cozinhaRoute,
     cozinhaEBarRoute,
     estacaoRoute,
