@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0890..0899
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tocar duas vezes gera uma conta só, por custo e data
-- [ ] Exige também a permissão de criar conta a pagar
-- [ ] Conta cancelada no financeiro libera gerar de novo; a tela mostra a situação real
-- [ ] O valor entra uma vez no DRE
+- [x] Tocar duas vezes gera uma conta só, por custo e data
+- [x] Exige também a permissão de criar conta a pagar
+- [x] Conta cancelada no financeiro libera gerar de novo; a tela mostra a situação real
+- [x] O valor entra uma vez no DRE

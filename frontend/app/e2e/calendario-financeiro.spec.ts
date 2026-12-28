@@ -9,7 +9,14 @@ type Financeiro = components["schemas"]["FinanceiroDoEventoDto"];
 
 const CENTRO = "0197e2e0-0000-7000-8000-0000000000a1";
 const VER = ["comanda:ver", "calendario:ver", "evento:ver-resultado"];
-const EDITAR = [...VER, "calendario:gerenciar", "evento:editar-financeiro", "produto:ver"];
+const EDITAR = [
+  ...VER,
+  "calendario:gerenciar",
+  "evento:editar-financeiro",
+  "produto:ver",
+  "conta-pagar:ver",
+  "conta-pagar:criar",
+];
 
 const EVENTO = {
   itemId: "e1",
@@ -44,8 +51,15 @@ const VALORES: Financeiro = {
   tipo: "Música ao vivo",
   atracao: "Grupo Raiz do Samba",
   custos: [
-    { id: "c1", descricao: "Cachê", previstoCentavos: 80000, realCentavos: 90000 },
-    { id: "c2", descricao: "Som e luz", previstoCentavos: 25000, realCentavos: 25000 },
+    { id: "c1", descricao: "Cachê", previstoCentavos: 80000, realCentavos: 90000, contaGerada: false, conta: null },
+    {
+      id: "c2",
+      descricao: "Som e luz",
+      previstoCentavos: 25000,
+      realCentavos: 25000,
+      contaGerada: true,
+      conta: { id: "b1", situacao: "aberta", valorCentavos: 25000, pagoCentavos: 0, venceEm: "2026-11-30" },
+    },
   ],
   couvertCentavos: 1500,
   produtoId: null,
@@ -61,12 +75,13 @@ const VALORES: Financeiro = {
 async function abrir(page: Page, financeiro: Partial<Financeiro> = {}, permissoes = EDITAR) {
   await permitir(page, permissoes);
   const rotas: [string, unknown][] = [
-    ["/funcionalidades", { ligadas: ["calendario", "resultado-de-evento"] }],
+    ["/funcionalidades", { ligadas: ["calendario", "resultado-de-evento", "financeiro"] }],
     ["/calendario", [EVENTO]],
     ["/calendario/itens/e1", { id: "e1", versao: 1, recorrencia: { frequencia: "semanal", intervalo: 1 } }],
     ["/calendario/itens/e1/financeiro", { ...VALORES, ...financeiro }],
     ["/unidades", [{ id: CENTRO, nome: "Unidade Centro" }]],
     ["/cardapio/produtos", []],
+    ["/financeiro/categorias", [{ id: "k1", nome: "Terceiros", ativo: true, tipo: "despesa", grupo: "servicos" }]],
   ];
   for (const [caminho, corpo] of rotas) {
     await page.route(
@@ -108,6 +123,14 @@ emCadaTela("calendario financeiro", "F4-0361", ({ fotografar }) => {
     await fotografar(page, "erro-no-custo");
   });
 
+  test("turns a cost into a bill to pay", async ({ page }) => {
+    const janela = await abrir(page);
+    await janela.getByRole("button", { name: "Gerar conta a pagar" }).click();
+    await expect(janela.getByLabel("Vencimento")).toHaveValue("2026-11-27");
+    await expect(janela.getByRole("combobox", { name: "Categoria" })).toHaveValue("k1");
+    await fotografar(page, "gerar-conta");
+  });
+
   test("explains what is missing", async ({ page }) => {
     const janela = await abrir(page, { motivo: "sem-horario", origem: "nenhuma", custos: [] });
     await expect(janela.getByText(/Falta a hora/)).toBeVisible();
@@ -123,6 +146,8 @@ emCadaTela("calendario financeiro", "F4-0361", ({ fotografar }) => {
   test("keeps touch targets of 44 px", async ({ page }) => {
     const janela = await abrir(page);
     await expect(janela.getByRole("textbox", { name: "Couvert por pessoa" })).toBeVisible();
+    await janela.getByRole("button", { name: "Gerar conta a pagar" }).click();
+    await expect(janela.getByLabel("Vencimento")).toBeVisible();
     expect(await alvosMenoresQue44(janela)).toEqual([]);
   });
 });

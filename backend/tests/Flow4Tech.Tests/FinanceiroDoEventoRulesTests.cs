@@ -73,4 +73,29 @@ public sealed class FinanceiroDoEventoRulesTests
         return Valores(null, [.. padrao]).PrevistoCentavos == Valores(null, [.. custos]).PrevistoCentavos
             && padrao.All(c => c.RealCentavos is null && c.PrevistoCentavos is not null && custos.Any(o => o.Id == c.Id));
     }
+
+    [Fact]
+    public void What_is_owed_is_the_real_value_once_known_and_nothing_is_no_bill()
+    {
+        static long? Deve(long? previsto, long? real) => new CustoDoEvento(Guid.NewGuid(), "Cachê", previsto, real).APagarCentavos;
+        Assert.Equal((80_000, 90_000, 90_000), (Deve(80_000, null), Deve(80_000, 90_000), Deve(null, 90_000)));
+        Assert.Null(Deve(80_000, 0));
+        Assert.Null(Deve(0, null));
+    }
+
+    [Property]
+    public bool The_name_of_a_bill_always_fits_and_never_loses_the_day(FsCheck.NonNull<string> custo, FsCheck.NonNull<string> titulo)
+    {
+        ArgumentNullException.ThrowIfNull(custo);
+        ArgumentNullException.ThrowIfNull(titulo);
+        var nome = RegrasDoFinanceiroDoEvento.DescricaoDaConta(custo.Get, titulo.Get, Sexta);
+        return nome.Length <= RegrasDoFinanceiroDoEvento.DescricaoDaContaMaxima && nome.EndsWith(" (04/01/2030)", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_name_of_a_bill_says_what_of_which_event_and_when()
+    {
+        Assert.Equal("Cachê: Pagode de sexta (04/01/2030)", RegrasDoFinanceiroDoEvento.DescricaoDaConta("Cachê", "Pagode de sexta", Sexta));
+        Assert.Equal(120, RegrasDoFinanceiroDoEvento.DescricaoDaConta(new string('c', 80), new string('t', 80), Sexta).Length);
+    }
 }
