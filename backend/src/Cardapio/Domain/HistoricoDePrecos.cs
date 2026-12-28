@@ -18,6 +18,9 @@ public static class OrigensDoPreco
     public const string Cadastro = "cadastro";
 
     public const string Planilha = "planilha";
+
+    /// <summary>A person, applying what the price simulator showed.</summary>
+    public const string Simulador = "simulador";
 }
 
 /// <summary>One change of price: from <paramref name="DeCentavos"/> to <paramref name="ParaCentavos"/> (null = there was none). <paramref name="Inicio"/> and <paramref name="Fim"/> are the window of the promotion after the change.</summary>
