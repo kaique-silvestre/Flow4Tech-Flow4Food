@@ -57,6 +57,12 @@ public static class FinanceiroPermissions
 
     /// <summary>Enter a receivable by hand (event, corporate voucher, space rental) and cancel it with a reason.</summary>
     public const string CriarContaAReceber = "conta-receber:criar";
+
+    /// <summary>See the budget of each expense category against what was spent (F4-0370).</summary>
+    public const string VerOrcamento = "orcamento:ver";
+
+    /// <summary>Set, take away and copy the budget of a month.</summary>
+    public const string GerenciarOrcamento = "orcamento:gerenciar";
 }
 
 [AuditCatalog]
@@ -128,6 +134,10 @@ public static class FinanceiroAuditActions
 
     /// <summary>The same event found no account to post into: kept as a pending entry with the reason.</summary>
     public const string PendenciarLancamento = "conta-financeira:pendenciar-lancamento";
+
+    public const string DefinirOrcamento = "orcamento:definir";
+
+    public const string CopiarOrcamento = "orcamento:copiar";
 }
 
 /// <summary>Port: asks the one authorization engine whether the caller may pay this amount (limit per payment and cumulative daily cap). Runs inside the unit of work in progress, where the cap is reserved.</summary>
@@ -240,7 +250,7 @@ public interface ICategoriaDeDespesaStore
     /// <summary>Name, group and active flag of the category; throws <see cref="NomeRepetidoException"/> when another one has the name.</summary>
     Task AtualizarAsync(Guid organizationId, CategoriaDeDespesa categoria, CancellationToken cancellationToken);
 
-    /// <summary>True when a bill uses the category.</summary>
+    /// <summary>True when a bill or a budget uses the category.</summary>
     Task<bool> EmUsoAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
 
     Task ApagarAsync(Guid organizationId, Guid id, CancellationToken cancellationToken);
@@ -395,7 +405,7 @@ public enum ResultadoDaCategoria
 
     NaoEncontrada,
 
-    /// <summary>A bill uses it: it can be deactivated, never deleted.</summary>
+    /// <summary>A bill or a budget uses it: it can be deactivated, never deleted.</summary>
     EmUso,
 }
 

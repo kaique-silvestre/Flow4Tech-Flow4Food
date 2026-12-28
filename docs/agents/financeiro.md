@@ -17,6 +17,11 @@ O que não está no código: as regras que atravessam módulos. Detalhe e motivo
 - Fluxo: realizado = lançamentos; projetado = contas abertas por vencimento, e o vencido conta HOJE. Com uma conta escolhida não há projeção.
 - DRE: receita e CMV sempre por competência; o regime (`caixa` ou `competencia`) muda só as despesas. Taxa de operadora entra no dia UTC em que o recebível nasceu. Comanda fechada antes da migração 0590 tem desconto zero até reconstruir a base de leitura. Nenhuma rota grava `contas_pagar.competencia`; sem ela vale o vencimento.
 
+## Orçamento (F4-0370)
+- Um teto por unidade, mês e categoria (`orcamentos`); vazio é ausência de linha, nunca zero. O gasto não é guardado: sai da mesma leitura do DRE por competência (`IDespesasPagasStore.LinhasAsync`), com rateio, e por isso CMV e deduções ficam de fora.
+- `RegrasDeOrcamento.Faixa` (0, 80, 100) decide pelo centavo exato, não pelo percentual arredondado: use-a em aviso e tela.
+- A área `orcamento` nasce desligada (`LigadaPorPadrao: false` no `CatalogoDeFuncionalidades`) e se liga na Control Tower. No app, área que nasce desligada usa `ligadaComCerteza`, que não a mostra enquanto a resposta não chega.
+
 ## Relatórios longos (F4-0307)
 - `relatorio_mes`: uma linha por unidade e mês encerrado, seções em jsonb. `POST /relatorios/periodo` responde 200 até 62 dias e 202 acima disso; o pedido é da pessoa que pediu (outra recebe 404) e expira.
 - Os relatórios antigos e o DRE continuam lendo os dias, com teto de 366 dias.

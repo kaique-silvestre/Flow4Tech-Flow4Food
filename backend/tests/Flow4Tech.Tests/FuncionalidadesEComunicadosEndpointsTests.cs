@@ -229,6 +229,32 @@ public sealed partial class FuncionalidadesEComunicadosEndpointsTests(Plataforma
     }
 
     [Fact]
+    public async Task The_budget_is_born_off_and_its_routes_exist_only_for_the_organization_that_gets_it()
+    {
+        var (_, super) = await SuperAsync();
+        var a = await CasaAsync();
+        var b = await CasaAsync();
+        foreach (var casa in new[] { a, b })
+        {
+            Assert.DoesNotContain("orcamento", await LigadasAsync(casa));
+            using var recusada = await EnviarAsync(HttpMethod.Get, "/financeiro/orcamento", casa.Dono, control: false);
+            Assert.Equal(HttpStatusCode.Forbidden, recusada.StatusCode);
+            Assert.Equal("orcamento", (await recusada.Content.ReadFromJsonAsync<ErroDto>(Web))!.Funcionalidade);
+        }
+
+        using var ligar = await DefinirAsync(super, "orcamento", a.Organizacao, null, true);
+        Assert.Equal(HttpStatusCode.OK, ligar.StatusCode);
+        Assert.Equal(1, (await ligar.Content.ReadFromJsonAsync<AfetadasDto>(Web))!.Afetadas);
+        Assert.Contains("orcamento", await LigadasAsync(a));
+        using (var aceita = await EnviarAsync(HttpMethod.Get, "/financeiro/orcamento", a.Dono, control: false))
+        {
+            Assert.Equal(HttpStatusCode.OK, aceita.StatusCode);
+        }
+
+        Assert.DoesNotContain("orcamento", await LigadasAsync(b));
+    }
+
+    [Fact]
     public async Task The_exception_of_a_unit_beats_the_rule_of_the_organization()
     {
         var (_, super) = await SuperAsync();

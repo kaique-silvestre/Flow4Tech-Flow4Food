@@ -407,7 +407,7 @@ describe("Contas a pagar", () => {
     await pessoa.click(screen.getByRole("button", { name: "Apagar Insumos" }));
     const janela = within(await screen.findByRole("dialog", { name: "Apagar: Insumos" }));
     await pessoa.click(janela.getByRole("button", { name: "Apagar categoria" }));
-    expect(await janela.findByText("Esta categoria tem contas: desative em vez de apagar.")).toBeTruthy();
+    expect(await janela.findByText("Esta categoria tem contas ou orçamento: desative em vez de apagar.")).toBeTruthy();
   });
 
   it("splits a bill among the units in percent", async () => {

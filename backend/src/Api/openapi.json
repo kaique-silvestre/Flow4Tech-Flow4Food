@@ -14331,6 +14331,148 @@
         "x-permission": "financeiro:ver"
       }
     },
+    "/financeiro/orcamento": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getOrcamento",
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoDoMesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "orcamento:ver"
+      },
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "definirOrcamento",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinirOrcamentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "orcamento:gerenciar"
+      }
+    },
+    "/financeiro/orcamento/copia": {
+      "post": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "copiarOrcamentoDoMesAnterior",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopiarOrcamentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrcamentoCopiadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceiroErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "orcamento:gerenciar"
+      }
+    },
     "/calendario/ical": {
       "get": {
         "tags": [
@@ -27999,7 +28141,8 @@
         "required": [
           "chave",
           "nome",
-          "grupo"
+          "grupo",
+          "ligadaPorPadrao"
         ],
         "type": "object",
         "properties": {
@@ -28011,6 +28154,9 @@
           },
           "grupo": {
             "type": "string"
+          },
+          "ligadaPorPadrao": {
+            "type": "boolean"
           }
         }
       },
@@ -28039,6 +28185,78 @@
           },
           "grupo": {
             "type": "string"
+          }
+        }
+      },
+      "CategoriaDoOrcamentoDto": {
+        "required": [
+          "categoriaId",
+          "categoria",
+          "grupo",
+          "ativa",
+          "orcadoCentavos",
+          "gastoCentavos",
+          "faltaCentavos",
+          "percentual",
+          "faixa"
+        ],
+        "type": "object",
+        "properties": {
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "grupo": {
+            "type": "string"
+          },
+          "ativa": {
+            "type": "boolean"
+          },
+          "orcadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gastoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "faltaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "percentual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "faixa": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -32313,6 +32531,18 @@
           }
         }
       },
+      "CopiarOrcamentoRequest": {
+        "required": [
+          "mes"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "CortesiaDto": {
         "required": [
           "itemId",
@@ -33668,6 +33898,25 @@
         "properties": {
           "mostrar": {
             "type": "boolean"
+          }
+        }
+      },
+      "DefinirOrcamentoRequest": {
+        "required": [
+          "mes",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoOrcamentoRequest"
+            }
           }
         }
       },
@@ -38392,6 +38641,28 @@
           }
         }
       },
+      "ItemDoOrcamentoRequest": {
+        "required": [
+          "categoriaDeDespesaId",
+          "valorCentavos"
+        ],
+        "type": "object",
+        "properties": {
+          "categoriaDeDespesaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ItemDoSistemaDto": {
         "required": [
           "camada",
@@ -41378,6 +41649,86 @@
           "verificadoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "OrcamentoCopiadoDto": {
+        "required": [
+          "copiadas"
+        ],
+        "type": "object",
+        "properties": {
+          "copiadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "OrcamentoDoMesDto": {
+        "required": [
+          "mes",
+          "orcadoCentavos",
+          "gastoCentavos",
+          "gastoComOrcamentoCentavos",
+          "faltaCentavos",
+          "copiaveisDoMesAnterior",
+          "categorias"
+        ],
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date"
+          },
+          "orcadoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gastoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "gastoComOrcamentoCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "faltaCentavos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "copiaveisDoMesAnterior": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoriaDoOrcamentoDto"
+            }
           }
         }
       },

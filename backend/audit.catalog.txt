@@ -238,6 +238,8 @@ operacao:reativar-organizacao
 operacao:renomear-usuario
 operacao:suspender-organizacao
 operacao:trocar-plano
+orcamento:copiar
+orcamento:definir
 organizacao:criar
 organizacao:criar-unidade
 organizacao:definir-limite-de-unidades

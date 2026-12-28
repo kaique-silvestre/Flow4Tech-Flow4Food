@@ -458,6 +458,7 @@ app.MapFinanceiro();
 app.MapContasFinanceiras();
 app.MapContasAReceber();
 app.MapFluxoDeCaixa();
+app.MapOrcamento();
 app.MapCalendario();
 app.MapCozinha();
 app.MapFilaDePreparo();

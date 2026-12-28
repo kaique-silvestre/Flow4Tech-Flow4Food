@@ -253,7 +253,7 @@ export function FuncionalidadesPage() {
       <SectionCard title="Funcionalidades do app">
         <ul className="fn-lista">
           {catalogo.map((c) => {
-            const ligada = globalDe(c.chave)?.ligada ?? true;
+            const ligada = globalDe(c.chave)?.ligada ?? c.ligadaPorPadrao;
             return (
               <li key={c.chave}>
                 <span className="ct-duas">

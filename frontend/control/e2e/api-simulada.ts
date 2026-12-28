@@ -206,9 +206,9 @@ const cobranca: Cobranca = {
 
 const funcionalidades: Matriz = {
   catalogo: [
-    { chave: "estoque", nome: "Estoque", grupo: "Gestão" },
-    { chave: "compras", nome: "Compras", grupo: "Gestão" },
-    { chave: "reservas", nome: "Reservas", grupo: "Salão" },
+    { chave: "estoque", nome: "Estoque", grupo: "Gestão", ligadaPorPadrao: true },
+    { chave: "compras", nome: "Compras", grupo: "Gestão", ligadaPorPadrao: true },
+    { chave: "reservas", nome: "Reservas", grupo: "Salão", ligadaPorPadrao: true },
   ],
   regras: [
     {

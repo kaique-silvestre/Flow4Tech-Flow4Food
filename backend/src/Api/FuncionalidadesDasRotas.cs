@@ -26,6 +26,7 @@ internal static class FuncionalidadesDasRotas
         ("/reservas", CatalogoDeFuncionalidades.Reservas, false),
         ("/estoque", CatalogoDeFuncionalidades.Estoque, false),
         ("/compras", CatalogoDeFuncionalidades.Compras, false),
+        ("/financeiro/orcamento", CatalogoDeFuncionalidades.Orcamento, false),
         ("/financeiro", CatalogoDeFuncionalidades.Financeiro, false),
         ("/promocoes", CatalogoDeFuncionalidades.Promocoes, false),
         ("/equipe", CatalogoDeFuncionalidades.Equipe, false),

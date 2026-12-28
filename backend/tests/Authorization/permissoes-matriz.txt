@@ -140,6 +140,8 @@ insumo:editar                         -                  -                  A   
 mesa:gerenciar                        -                  -                  A                  -                  -                  -                  A                  -
 mesa:ver                              A                  A                  A                  -                  -                  A                  A                  -
 metodo-pagamento:gerenciar            -                  -                  A                  -                  -                  -                  A                  -
+orcamento:gerenciar                   -                  -                  -                  -                  A                  -                  A                  -
+orcamento:ver                         -                  -                  A                  -                  A                  -                  A                  -
 organizacao:configurar                -                  -                  -                  -                  -                  -                  A                  -
 organizacao:trocar-unidade            A                  A                  A                  A                  A                  A                  A                  A
 organizacao:ver-unidades              A                  A                  A                  A                  A                  A                  A                  A

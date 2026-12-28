@@ -14,9 +14,23 @@ public sealed class FuncionalidadesRulesTests
         new(chave, org, unidade, ligada, "motivo de teste", Guid.NewGuid(), DateTimeOffset.UnixEpoch);
 
     [Fact]
-    public void Without_rules_every_area_is_on()
+    public void Without_rules_every_area_is_on_except_the_optional_ones_which_are_born_off()
     {
-        Assert.Equal(CatalogoDeFuncionalidades.Todas.Count, ResolucaoDeFuncionalidades.Ligadas([], Org, Unidade).Count);
+        var ligadas = ResolucaoDeFuncionalidades.Ligadas([], Org, Unidade);
+        Assert.Equal(CatalogoDeFuncionalidades.Todas.Where(f => f.LigadaPorPadrao).Select(f => f.Chave).Order(), ligadas.Order());
+        Assert.DoesNotContain("orcamento", ligadas);
+        Assert.Contains("financeiro", ligadas);
+    }
+
+    [Fact]
+    public void An_area_born_off_is_switched_on_by_a_rule_and_goes_back_off_without_it()
+    {
+        var regras = new[] { Regra("orcamento", Org, null, true) };
+        Assert.True(ResolucaoDeFuncionalidades.Efetiva("orcamento", regras, Org, Unidade));
+        Assert.False(ResolucaoDeFuncionalidades.Efetiva("orcamento", regras, Outra, null));
+        var todas = new Dictionary<Guid, Guid?> { [Org] = null, [Outra] = null };
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(regras, "orcamento", Org, null, null, todas));
+        Assert.Equal(1, ResolucaoDeFuncionalidades.Afetadas(regras, "orcamento", null, null, true, todas));
     }
 
     [Fact]
@@ -90,6 +104,8 @@ public sealed class FuncionalidadesRulesTests
     [InlineData("GET", "/comandas/{comandaId:guid}", "comandas")]
     [InlineData("GET", "/cardapio/produtos/gestao", "cardapio")]
     [InlineData("GET", "/cozinha/fila", "cozinha")]
+    [InlineData("POST", "/financeiro/orcamento/copia", "orcamento")]
+    [InlineData("GET", "/financeiro/categorias", "financeiro")]
     [InlineData("POST", "/cardapio/produtos", "cardapio")]
     public void A_route_belongs_to_the_area_of_its_prefix(string metodo, string padrao, string area) =>
         Assert.Equal(area, FuncionalidadesDasRotas.De(metodo, padrao));
