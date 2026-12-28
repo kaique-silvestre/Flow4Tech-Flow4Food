@@ -3,11 +3,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { gravar } from "../cozinha/dados";
+import { usePermissoes } from "../sessao/permissoes";
 import { api } from "../sessao/sessao";
 import { CHAVE_DAS_CONVERSAS, motivoDaFalha, useConversa, useConversas } from "./conversas";
 import "./assistente.css";
 
-const SUGESTOES = ["Como fecho o caixa?", "Como cancelo um item?", "O que faço sem internet?"];
+/** Ways to start. A question about the house shows only to who may see its answer. */
+const SUGESTOES: readonly (readonly [string, string | null])[] = [
+  ["Quanto vendi ontem?", "relatorio:ver-vendas"],
+  ["Que mesas estão abertas?", "comanda:ver"],
+  ["O que está acabando?", "estoque:alerta-receber"],
+  ["Como fecho o caixa?", null],
+  ["Como cancelo um item?", null],
+  ["O que faço sem internet?", null],
+];
 const quando = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 interface Props {
@@ -23,6 +32,7 @@ interface Props {
 export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
   const [lista, setLista] = useState(false);
   const { trocas, respondendo, carregando, falhou, perguntar, parar, trocar } = useConversa(conversa, onConversa);
+  const { pode } = usePermissoes();
   const router = useRouter();
   const campo = useRef<HTMLTextAreaElement>(null);
   const fim = useRef<HTMLDivElement>(null);
@@ -83,7 +93,7 @@ export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
             </Link>
           }
         >
-          Ele tira dúvidas do sistema e leva você à tela certa. Para ligar, use a chave da sua conta de IA.
+          Ele responde sobre os dados da casa e ensina a usar o sistema. Para ligar, use a chave da sua conta de IA.
         </EmptyState>
       ) : lista ? (
         <Lista onAbrir={abrir} onApagada={(id) => id === conversa && trocar(null)} />
@@ -94,12 +104,14 @@ export function Conversa({ pronto, conversa, onConversa, onFechar }: Props) {
             {falhou ? <Notice tone="error">Não foi possível abrir esta conversa.</Notice> : null}
             {trocas.length === 0 && !carregando ? (
               <div className="cv-comeco">
-                <p>Pergunte como fazer algo ou diga a que tela quer ir.</p>
-                {SUGESTOES.map((s) => (
-                  <Button key={s} variant="secondary" size="sm" onClick={() => void perguntar(s)}>
-                    {s}
-                  </Button>
-                ))}
+                <p>Pergunte sobre os dados da casa ou como fazer algo.</p>
+                {SUGESTOES.filter(([, permissao]) => permissao === null || pode(permissao))
+                  .slice(0, 4)
+                  .map(([s]) => (
+                    <Button key={s} variant="secondary" size="sm" onClick={() => void perguntar(s)}>
+                      {s}
+                    </Button>
+                  ))}
               </div>
             ) : null}
             {trocas.map((t) => (

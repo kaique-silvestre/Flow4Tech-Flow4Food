@@ -18326,6 +18326,89 @@
         "x-permission": "ia:usar"
       }
     },
+    "/assistente/dados": {
+      "get": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "getDadosDoAssistente",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoriaDeDadosDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-permission": "ia:configurar-dados"
+      }
+    },
+    "/assistente/dados/{assunto}": {
+      "put": {
+        "tags": [
+          "Flow4Tech.Api"
+        ],
+        "operationId": "alterarDadosDoAssistente",
+        "parameters": [
+          {
+            "name": "assunto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigarCategoriaDeDadosRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistenteErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-permission": "ia:configurar-dados"
+      }
+    },
     "/avisos": {
       "get": {
         "tags": [
@@ -29553,6 +29636,21 @@
             "type": "string"
           },
           "ligadaPorPadrao": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CategoriaDeDadosDto": {
+        "required": [
+          "id",
+          "ligada"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ligada": {
             "type": "boolean"
           }
         }
@@ -41695,6 +41793,17 @@
           "arquivo": {
             "type": "string",
             "format": "byte"
+          }
+        }
+      },
+      "LigarCategoriaDeDadosRequest": {
+        "required": [
+          "ligada"
+        ],
+        "type": "object",
+        "properties": {
+          "ligada": {
+            "type": "boolean"
           }
         }
       },

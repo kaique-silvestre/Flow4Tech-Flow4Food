@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Flow4Tech.Assistente.Domain;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
@@ -15,6 +16,9 @@ public static class AssistentePermissions
 
     /// <summary>Talk to the assistant and keep one's own conversations. Everything it does is still decided by the permission of each tool and screen.</summary>
     public const string Usar = "ia:usar";
+
+    /// <summary>Choose which kinds of data of the house the AI may see.</summary>
+    public const string ConfigurarDados = "ia:configurar-dados";
 }
 
 [SettingsCatalog]
@@ -221,14 +225,20 @@ public interface IFerramentaDoAssistente
 
     IReadOnlyList<string> Permissoes { get; }
 
+    /// <summary>The areas of the system it reads: with one of them off the tool does not exist, like the route that does the same.</summary>
+    IReadOnlyList<string> Areas => [];
+
+    /// <summary>The kind of data it takes to the AI; null when it takes none.</summary>
+    CategoriaDeDados? Categoria => null;
+
     /// <summary>How it is described to the model for this person, or null when there is nothing in it for them.</summary>
     Task<FerramentaOferecida?> DescreverAsync(IRequestContext request, CancellationToken cancellationToken);
 
     Task<ResultadoDaFerramenta> ExecutarAsync(IRequestContext request, JsonElement entrada, CancellationToken cancellationToken);
 }
 
-/// <summary><c>Texto</c>: what the model reads, always as data. <c>Permitida</c> false: the person may not have it. <c>Tela</c>: a screen to offer with a button.</summary>
-public sealed record ResultadoDaFerramenta(string Texto, bool Permitida = true, TelaDoSistema? Tela = null);
+/// <summary><c>Texto</c>: what the model reads, always as data; <c>Dados</c> goes in its place when there is any. <c>Permitida</c> false: refused, for the person may not have it or the model asked wrongly. <c>Tela</c>: a screen to offer with a button.</summary>
+public sealed record ResultadoDaFerramenta(string Texto, bool Permitida = true, TelaDoSistema? Tela = null, JsonObject? Dados = null);
 
 /// <summary>Port: the stored conversations. Every call joins the caller's unit of work and names the person: there is no way to ask for somebody else's.</summary>
 public interface IConversasStore

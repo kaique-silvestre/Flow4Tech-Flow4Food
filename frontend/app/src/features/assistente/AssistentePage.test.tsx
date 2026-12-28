@@ -93,6 +93,44 @@ describe("assistente de IA", () => {
     );
   });
 
+  it("lets the owner choose what the AI may look at, one subject at a time", async () => {
+    const usuario = userEvent.setup();
+    let ligada = true;
+    const chamadas = stubRede(
+      base(configuracao(), {
+        "GET /sessao/permissoes": json({
+          permissoes: [...TODAS_AS_PERMISSOES, "ia:configurar-chave", "ia:configurar-dados"],
+        }),
+        "GET /assistente/dados": () =>
+          jsonDoContrato("get", "/assistente/dados", 200, [
+            { id: "vendas", ligada: true },
+            { id: "financeiro", ligada },
+          ]),
+        "PUT /assistente/dados/financeiro": () => {
+          ligada = false;
+          return vazio();
+        },
+      }),
+    );
+    await renderEm(TELA);
+
+    const contas = await screen.findByRole("switch", { name: "Contas e resultado (DRE)" });
+    expect(contas).toBeChecked();
+    await usuario.click(contas);
+    await waitFor(() => expect(contas).not.toBeChecked());
+    expect(chamadas.find((c) => c.method === "PUT")?.body).toEqual({ ligada: false });
+    expect(screen.getByRole("switch", { name: "Vendas e comandas" })).toBeChecked();
+  });
+
+  it("does not show the choice of data to who may only set the key", async () => {
+    const chamadas = stubRede(base());
+    await renderEm(TELA);
+
+    await screen.findByRole("button", { name: "Cadastrar chave" });
+    expect(screen.queryByText("O que a IA pode consultar")).toBeNull();
+    expect(chamadas.some((c) => c.path === "/assistente/dados")).toBe(false);
+  });
+
   it("tests the key first, then asks for the model and the notice, and only then saves", async () => {
     const usuario = userEvent.setup();
     const chamadas = stubRede(

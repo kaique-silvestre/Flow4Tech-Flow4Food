@@ -1,25 +1,38 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Unicode;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
+using Flow4Tech.Kernel.Plataforma;
+using Flow4Tech.Kernel.Settings;
 
 namespace Flow4Tech.Assistente.Application;
 
 /// <summary>
-/// The only way a tool of the assistant runs: the permissions it declares are decided first, and each use is audited by name and outcome, never with the text of the conversation. What the tool answers goes to the
-/// model as data.
+/// The only way a tool of the assistant runs: the permissions it declares are decided first, then the areas and the kind of data that must be on, and each use is audited by name and outcome, never with the text of the
+/// conversation. What the tool answers goes to the model as data.
 /// </summary>
-public sealed class ExecutorDeFerramentas(IEnumerable<IFerramentaDoAssistente> ferramentas, IPermissaoDoAssistente permissao, IUnitOfWork unitOfWork, IAuditLog audit)
+public sealed class ExecutorDeFerramentas(IEnumerable<IFerramentaDoAssistente> ferramentas, IPermissaoDoAssistente permissao, IFuncionalidades funcionalidades, ISettings settings, IUnitOfWork unitOfWork, IAuditLog audit, IClock clock)
 {
+    /// <summary>The longest one tool may take: the person is waiting.</summary>
+    private static readonly TimeSpan Prazo = TimeSpan.FromSeconds(15);
+
+    /// <summary>Accents go as they are; what could be markup is still escaped.</summary>
+    private static readonly JsonSerializerOptions Legivel = new() { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
+
     private readonly IReadOnlyList<IFerramentaDoAssistente> _ferramentas = [.. ferramentas];
 
     /// <summary>The tools this person has, as the model will see them.</summary>
     public async Task<IReadOnlyList<FerramentaOferecida>> OferecerAsync(IRequestContext request, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         var oferecidas = new List<FerramentaOferecida>();
+        var decididas = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var ligadas = await LigadasAsync(request, cancellationToken);
         foreach (var ferramenta in _ferramentas)
         {
-            if (await PodeAsync(request, ferramenta, cancellationToken) && await ferramenta.DescreverAsync(request, cancellationToken) is { } descrita)
+            if (await RecusaAsync(request, ferramenta, decididas, ligadas, cancellationToken) is null && await ferramenta.DescreverAsync(request, cancellationToken) is { } descrita)
             {
                 oferecidas.Add(descrita);
             }
@@ -30,17 +43,17 @@ public sealed class ExecutorDeFerramentas(IEnumerable<IFerramentaDoAssistente> f
 
     public async Task<(ResultadoEnviado Enviado, TelaDoSistema? Tela)> ExecutarAsync(IRequestContext request, ChamadaDeFerramenta chamada, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(chamada);
 
         // A name the model made up is not a tool: nothing runs and nothing of what it wrote is kept.
         if (_ferramentas.FirstOrDefault(f => f.Nome == chamada.Nome) is not { } ferramenta)
         {
-            return (Dados(chamada.Id, "Ferramenta desconhecida.", erro: true), null);
+            return (Enviado(chamada.Id, new ResultadoDaFerramenta("Ferramenta desconhecida.", Permitida: false)), null);
         }
 
-        var resultado = await PodeAsync(request, ferramenta, cancellationToken)
-            ? await ferramenta.ExecutarAsync(request, chamada.Entrada, cancellationToken)
-            : new ResultadoDaFerramenta("Esta pessoa não tem permissão para isso.", Permitida: false);
+        var recusa = await RecusaAsync(request, ferramenta, new Dictionary<string, bool>(StringComparer.Ordinal), await LigadasAsync(request, cancellationToken), cancellationToken);
+        var resultado = recusa is null ? await ExecutarNoPrazoAsync(request, ferramenta, chamada.Entrada, cancellationToken) : new ResultadoDaFerramenta(recusa, Permitida: false);
         await unitOfWork.ExecuteAsync(
             request,
             async ct =>
@@ -58,28 +71,64 @@ public sealed class ExecutorDeFerramentas(IEnumerable<IFerramentaDoAssistente> f
                 return true;
             },
             cancellationToken);
-        return (Dados(chamada.Id, resultado.Texto, !resultado.Permitida), resultado.Permitida ? resultado.Tela : null);
+        return (Enviado(chamada.Id, resultado), resultado.Permitida ? resultado.Tela : null);
     }
 
-    private static ResultadoEnviado Dados(string id, string texto, bool erro) => new(id, new JsonObject { ["dados"] = texto }.ToJsonString(JsonSerializerOptions.Web), erro);
+    private static ResultadoEnviado Enviado(string id, ResultadoDaFerramenta resultado) =>
+        new(id, new JsonObject { ["dados"] = (JsonNode?)resultado.Dados ?? resultado.Texto }.ToJsonString(Legivel), !resultado.Permitida);
 
-    private async Task<bool> PodeAsync(IRequestContext request, IFerramentaDoAssistente ferramenta, CancellationToken cancellationToken)
+    private static async Task<ResultadoDaFerramenta> ExecutarNoPrazoAsync(IRequestContext request, IFerramentaDoAssistente ferramenta, JsonElement entrada, CancellationToken cancellationToken)
     {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(Prazo);
+        try
+        {
+            return await ferramenta.ExecutarAsync(request, entrada, limite.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new ResultadoDaFerramenta("A consulta demorou demais e foi interrompida. Diga que não deu para consultar agora.");
+        }
+    }
+
+    private Task<IReadOnlySet<string>> LigadasAsync(IRequestContext request, CancellationToken cancellationToken)
+    {
+        var organizacao = request.Organization;
+        return funcionalidades.LigadasAsync(organizacao.OrganizationId, organizacao.UnitId == Guid.Empty ? null : organizacao.UnitId, cancellationToken);
+    }
+
+    /// <summary>Why the person cannot have the tool now, in words for the model, or null when they can.</summary>
+    private async Task<string?> RecusaAsync(IRequestContext request, IFerramentaDoAssistente ferramenta, Dictionary<string, bool> decididas, IReadOnlySet<string> ligadas, CancellationToken cancellationToken)
+    {
+        const string SemPermissao = "Esta pessoa não tem permissão para isso.";
+
         // Nothing declared, nothing allowed.
         if (ferramenta.Permissoes.Count == 0)
         {
-            return false;
+            return SemPermissao;
         }
 
         foreach (var necessaria in ferramenta.Permissoes)
         {
-            if (!await permissao.PodeAsync(request, necessaria, cancellationToken))
+            if (!decididas.TryGetValue(necessaria, out var pode))
             {
-                return false;
+                decididas[necessaria] = pode = await permissao.PodeAsync(request, necessaria, cancellationToken);
+            }
+
+            if (!pode)
+            {
+                return SemPermissao;
             }
         }
 
-        return true;
+        if (!ferramenta.Areas.All(ligadas.Contains))
+        {
+            return "Esta parte do sistema está desligada nesta casa.";
+        }
+
+        return ferramenta.Categoria is { } categoria && !(await settings.ResolveAsync(categoria.Opcao, request.Organization.OrganizationId, null, clock.UtcNow, cancellationToken)).AsBoolean()
+            ? "A casa escolheu não mostrar este assunto ao assistente."
+            : null;
     }
 }
 

@@ -17,6 +17,7 @@ A S-12 traz um assistente de IA pago pelo próprio cliente: a casa cria uma cont
 - **`ia:configurar-chave`** é a permissão, sem limite por valor. Suporte impersonando não lê nem muda (`DenyDuringImpersonation`).
 - **A área `assistente` nasce desligada** no catálogo da Control Tower (`LigadaPorPadrao = false`): a Flow4Tech a liga por organização, plano ou para todas.
 - **Cliente HTTP próprio, sem SDK**: três chamadas simples, um transporte só para todos os provedores, trocado inteiro pelo provedor simulado nos testes. Nenhum teste chama provedor real.
+- **Perguntas sobre os dados** (F4-0374): o modelo escolhe entre consultas prontas, cada uma sobre o caso de uso da rota que já mostra o mesmo, com as mesmas permissões e áreas. O modelo nunca escreve SQL nem informa organização, unidade ou pessoa. O dono desliga cada assunto para a casa inteira.
 
 ## Consequences
 - Perder ou trocar a `ASSISTENTE_MASTER_KEY` obriga cada casa a colar a chave de novo; nada mais se perde.

@@ -21,3 +21,11 @@ Aresta `Assistente -> Organizacao`. Decisões: ADR-043.
 - **Prazo**: `assistente.retencao-dias` (padrão 90), escolhido na tela da chave; `RodadaDasConversas` apaga as vencidas a cada `Flow4Tech:Assistente:LimpezaSegundos` (3600; 0 desliga).
 - **Recusa do modelo** vira `recusou`: não há troca automática para outro modelo, porque a casa escolheu e paga aquele.
 - **App**: `useAssistente` (`visivel.ts`) diz quem vê a conversa, o convite ou nada. Painel lateral em `shell/Assistente.tsx`; no celular, `/salao/assistente`, pela linha em Mais, sem botão flutuante.
+
+## Consultas aos dados da casa (F4-0374)
+- **Consulta nova**: herde `ConsultaDaCasa` (`Api/ConsultaDaCasa.cs`) e registre em `AddConsultasDoAssistente`. Ela chama o mesmo caso de uso da rota equivalente, nunca SQL próprio, e declara `Rotas`: `ConsultasDoAssistenteTests` reprova se as permissões ou as áreas não forem as dessas rotas, ou se `Caminho` não for uma tela registrada.
+- **Ordem no executor**: permissão, área ligada, assunto ligado. Só depois a consulta roda, com 15 s de prazo. O que a pessoa não pode ver nem é oferecido ao modelo.
+- **O que nunca vai na resposta**: cliente, nome da comanda, observação de item, descrição de conta a receber, nome de funcionário e identificador interno. O teste confere o corpo que o provedor simulado recebeu.
+- **Argumento** é só data ou opção fechada; campo a mais, tipo errado ou período acima de 366 dias é recusa. Valores saem já formatados em português, para o modelo não fazer conta. Listas param em 15 e dizem que há mais.
+- **Assuntos** (`CategoriasDeDados`): vendas, cozinha, estoque, caixa, financeiro. Cada um é uma configuração `assistente.dados-<id>` da organização, ligada por padrão. Quem muda precisa de `ia:configurar-dados` (só o dono), também por `/configuracoes/{chave}`: `SettingDefinition.Permissao` é exigida além da permissão geral.
+- **Fora daqui**: "cardápio e custos" e "equipe" não são assuntos ainda porque nenhuma consulta os usa; quem criar a primeira cria o assunto.

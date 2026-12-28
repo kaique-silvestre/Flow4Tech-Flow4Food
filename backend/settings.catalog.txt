@@ -1,3 +1,8 @@
+assistente.dados-caixa|Booleano|Organizacao|true
+assistente.dados-cozinha|Booleano|Organizacao|true
+assistente.dados-estoque|Booleano|Organizacao|true
+assistente.dados-financeiro|Booleano|Organizacao|true
+assistente.dados-vendas|Booleano|Organizacao|true
 assistente.retencao-dias|Inteiro|OrganizacaoEUnidade|90
 bloqueio.base-segundos|Numero|SomenteSistema|30
 bloqueio.contas-por-ip|Inteiro|SomenteSistema|10

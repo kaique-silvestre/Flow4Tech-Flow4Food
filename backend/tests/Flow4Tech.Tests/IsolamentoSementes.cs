@@ -244,6 +244,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["chave"] = "sessao.inatividade-horas";
         _ids["tipo-de-importacao"] = "fornecedores";
         _ids["camada-do-calendario"] = "assinatura";
+        _ids["assunto-do-assistente"] = "caixa";
         _ids["tipo-de-aviso"] = "calendario-lembrete";
         _ids["sessao"] = (await DoisTenantsEndpointsTests.LoginAsync(client, tenant.OwnerEmail, DoisTenantsEndpointsTests.DonoSenha)).SessaoId.ToString("D");
 
@@ -423,6 +424,7 @@ internal sealed class SemeadorDeIsolamento(DoisTenantsEndpointsTests suporte, Ht
         _ids["unidade-filial"] = (await suporte.NewUnitAsync(tenant, marcador + "-Filial")).ToString("D");
         await SemearImpressoraAsync();
         await Ok(HttpMethod.Put, "/assistente/unidade/sem-ia", null);
+        await Ok(HttpMethod.Put, "/assistente/dados/caixa", new { ligada = false });
         // Written straight to the tables: with no AI key in this host no question is answered.
         _ids["conversa-do-assistente"] = (await suporte.NewConversationAsync(tenant, marcador + "-Conversa")).ToString("D");
         await FecharComandaAsync();

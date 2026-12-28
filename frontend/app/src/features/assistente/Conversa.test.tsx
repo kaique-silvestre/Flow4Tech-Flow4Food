@@ -51,6 +51,15 @@ const enviar = async (usuario: ReturnType<typeof userEvent.setup>, texto: string
 };
 
 describe("conversa com o assistente", () => {
+  it("suggests questions about the house only to who may see the answer", async () => {
+    stubRede(base({ "GET /sessao/permissoes": json({ permissoes: ["comanda:ver", "ia:usar"] }) }));
+    await renderEm("/salao/assistente");
+
+    expect(await screen.findByRole("button", { name: "Que mesas estão abertas?" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Quanto vendi ontem?" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Como fecho o caixa?" })).toBeVisible();
+  });
+
   it("writes the answer little by little and offers the button that opens the screen", async () => {
     const usuario = userEvent.setup();
     const fluxo = fluxoControlavel();

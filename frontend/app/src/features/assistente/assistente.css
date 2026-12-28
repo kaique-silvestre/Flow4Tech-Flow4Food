@@ -16,6 +16,12 @@
   margin-top: var(--f4-space-3);
 }
 
+/* One switch per line. */
+.ia-dados {
+  display: grid;
+  justify-items: start;
+}
+
 /* The subjects of the settings are links that look like the tabs. */
 a.f4-tab {
   display: inline-flex;

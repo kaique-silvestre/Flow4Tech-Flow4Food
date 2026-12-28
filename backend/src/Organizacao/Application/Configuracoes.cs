@@ -73,7 +73,7 @@ public enum ResultadoConfiguracao
 {
     Ok,
 
-    /// <summary>The caller lacks <c>organizacao:configurar</c> (403, no reason to the client).</summary>
+    /// <summary>The caller lacks <c>organizacao:configurar</c> or the option's own permission (403, no reason to the client).</summary>
     Negado,
 
     ChaveDesconhecida,
@@ -229,10 +229,15 @@ public sealed class Configuracoes(IUnitOfWork unitOfWork, IConfiguracoesStore st
                     return erro.Value;
                 }
 
+                if (definicao!.Permissao is { } propria && propria != permissao && !await permissoes.PodeAsync(request, propria, ct))
+                {
+                    return ResultadoConfiguracao.Negado;
+                }
+
                 var now = clock.UtcNow;
                 var org = request.Organization.OrganizationId;
                 var vigencia = comando.VigenteAPartirDe?.ToUniversalTime() ?? now;
-                if (vigencia < now || (definicao!.RequiresEffectiveInstant && comando.VigenteAPartirDe is null))
+                if (vigencia < now || (definicao.RequiresEffectiveInstant && comando.VigenteAPartirDe is null))
                 {
                     return ResultadoConfiguracao.VigenciaInvalida;
                 }
