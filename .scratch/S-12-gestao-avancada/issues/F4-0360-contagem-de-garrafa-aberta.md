@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0870..0879
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Conversão em regra pura com FsCheck, exata em decimal
-- [ ] A contagem continua cega: não revela o saldo esperado
-- [ ] Insumo em unidade ou grama, ou sem embalagem, não mostra a opção
-- [ ] Contagem, envio e aprovação seguem iguais; e2e com garrafa aberta
+- [x] Conversão em regra pura com FsCheck, exata em decimal
+- [x] A contagem continua cega: não revela o saldo esperado
+- [x] Insumo em unidade ou grama, ou sem embalagem, não mostra a opção
+- [x] Contagem, envio e aprovação seguem iguais; e2e com garrafa aberta

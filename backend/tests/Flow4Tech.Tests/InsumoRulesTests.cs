@@ -63,6 +63,34 @@ public sealed class InsumoRulesTests
     [InlineData("un", "kg")]
     public void A_unit_of_another_kind_does_not_convert(string baseUnit, string unit) => Assert.Null(Conversoes.Fator(baseUnit, unit));
 
+    [Theory]
+    [InlineData("3", 2, null, "2625")]
+    [InlineData("0", 1, null, "187.5")]
+    [InlineData("1", 4, null, "1500")]
+    [InlineData("3", null, "750", "3000")]
+    [InlineData("0", null, "0.001", "0.001")]
+    [InlineData("1000000", 4, null, "750000750")]
+    public void Closed_bottles_and_the_open_one_add_up(string closed, int? quarters, string? ml, string expected) =>
+        Assert.Equal(Dec(expected), ContagemDeGarrafas.Total("ml", 750m, Dec(closed), new GarrafaAberta(quarters, ml is null ? null : Dec(ml))));
+
+    [Theory]
+    [InlineData("ml", "3", 0, null)]
+    [InlineData("ml", "3", 5, null)]
+    [InlineData("ml", "3", null, null)]
+    [InlineData("ml", "3", 2, "100")]
+    [InlineData("ml", "3", null, "0")]
+    [InlineData("ml", "3", null, "750.001")]
+    [InlineData("ml", "3", null, "1.0001")]
+    [InlineData("ml", "2.5", 2, null)]
+    [InlineData("ml", "-1", 2, null)]
+    [InlineData("ml", "1000001", 2, null)]
+    [InlineData("g", "3", 2, null)]
+    [InlineData("un", "3", 2, null)]
+    public void An_open_bottle_out_of_the_rules_is_no_count(string unit, string closed, int? quarters, string? ml) =>
+        Assert.Null(ContagemDeGarrafas.Total(unit, 750m, Dec(closed), new GarrafaAberta(quarters, ml is null ? null : Dec(ml))));
+
+    private static decimal Dec(string valor) => decimal.Parse(valor, CultureInfo.InvariantCulture);
+
     [Fact]
     public void Packaging_quantities_are_stored_in_the_base_unit()
     {

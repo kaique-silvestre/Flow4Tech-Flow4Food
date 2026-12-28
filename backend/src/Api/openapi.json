@@ -31616,6 +31616,16 @@
               "null",
               "string"
             ]
+          },
+          "aberta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GarrafaAbertaRequest"
+              }
+            ]
           }
         }
       },
@@ -36686,6 +36696,29 @@
             "items": {
               "$ref": "#/components/schemas/GarcomDoDashboard"
             }
+          }
+        }
+      },
+      "GarrafaAbertaRequest": {
+        "type": "object",
+        "properties": {
+          "quartos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ml": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
