@@ -97,6 +97,40 @@ public sealed class MargemRulesTests
     }
 
     [Theory]
+    [InlineData(1030, 3, false)] // exactly the limit is still small
+    [InlineData(1031, 3, true)]
+    [InlineData(970, 3, false)]
+    [InlineData(969, 3, true)]
+    [InlineData(1002, 0, true)]
+    [InlineData(1000, 0, false)]
+    public void The_cost_of_an_item_moved_only_beyond_the_limit_up_or_down(long valor, int limite, bool mudou) =>
+        Assert.Equal(mudou, RegrasDeMargem.CustoMudou(10m, new EstoqueDoInsumo(true, 100, valor, 0), limite));
+
+    [Fact]
+    public void Rounding_to_the_cent_is_not_a_price_and_an_unknown_cost_says_nothing()
+    {
+        // 3 g at 0.5 cent are worth 1.5 cents, kept as 2: a third dearer on paper only.
+        Assert.False(RegrasDeMargem.CustoMudou(0.5m, new EstoqueDoInsumo(true, 3, 2, 0), 3));
+        Assert.True(RegrasDeMargem.CustoMudou(0.5m, new EstoqueDoInsumo(true, 3, 3, 0), 3));
+        Assert.False(RegrasDeMargem.CustoMudou(0.5m, new EstoqueDoInsumo(true, 0, 0, 0), 3));
+        Assert.False(RegrasDeMargem.CustoMudou(null, new EstoqueDoInsumo(true, 0, 0, 0), 3));
+        Assert.True(RegrasDeMargem.CustoMudou(null, new EstoqueDoInsumo(true, 1, 1, 0), 3));
+        // An item that stopped being counted costs nothing; one that costs nothing already did not move.
+        Assert.True(RegrasDeMargem.CustoMudou(5m, new EstoqueDoInsumo(false, 0, 0, 0), 3));
+        Assert.False(RegrasDeMargem.CustoMudou(0m, new EstoqueDoInsumo(false, 0, 0, 0), 3));
+        Assert.True(RegrasDeMargem.CustoMudou(0m, new EstoqueDoInsumo(true, 10, 50, 0), 3));
+    }
+
+    [Theory]
+    [InlineData(SituacaoDaMargem.Abaixo, true, true)]
+    [InlineData(SituacaoDaMargem.NoAlvo, false, false)]
+    [InlineData(SituacaoDaMargem.SemFicha, false, false)]
+    [InlineData(SituacaoDaMargem.SemPreco, false, false)]
+    [InlineData(SituacaoDaMargem.CustoIncompleto, true, false)]
+    public void An_unknown_cost_neither_opens_nor_closes_a_fall(SituacaoDaMargem agora, bool seEstava, bool seNaoEstava) =>
+        Assert.Equal((seEstava, seNaoEstava), (RegrasDeMargem.EmQueda(true, agora), RegrasDeMargem.EmQueda(false, agora)));
+
+    [Theory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
     [InlineData(99, true)]

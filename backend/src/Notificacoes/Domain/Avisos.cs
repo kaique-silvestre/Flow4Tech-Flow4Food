@@ -63,6 +63,8 @@ public static class TiposDeAviso
 
     public const string OrcamentoEstourado = "orcamento.estourado";
 
+    public const string ProdutoAbaixoDaMargem = "margem.produto-abaixo";
+
     public static readonly IReadOnlyList<TipoDeAviso> Todos =
     [
         new(ContaVenceEmBreve, "financeiro", GravidadeDoAviso.Info, "conta-pagar:pagar", false, "Há uma conta a pagar perto do vencimento"),
@@ -84,6 +86,7 @@ public static class TiposDeAviso
         new(ImpressaoFalhou, "cozinha", GravidadeDoAviso.Atencao, "impressora:gerenciar", false, "Uma impressora da cozinha parou de confirmar os pedidos"),
         new(OrcamentoPertoDoLimite, "financeiro", GravidadeDoAviso.Atencao, "orcamento:ver", false, null, SoInforma: true),
         new(OrcamentoEstourado, "financeiro", GravidadeDoAviso.Critico, "orcamento:ver", false, null, SoInforma: true),
+        new(ProdutoAbaixoDaMargem, "cardapio", GravidadeDoAviso.Atencao, "margem:ver", false, null),
     ];
 
     public static TipoDeAviso? Achar(string? chave) => Todos.FirstOrDefault(t => string.Equals(t.Chave, chave, StringComparison.Ordinal));

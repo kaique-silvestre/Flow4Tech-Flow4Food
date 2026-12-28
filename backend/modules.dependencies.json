@@ -5,7 +5,7 @@
   "Plataforma": ["Identidade", "Organizacao", "Permissoes", "Notificacoes"],
   "Cardapio": [],
   "Caixa": [],
-  "Estoque": ["Cardapio"],
+  "Estoque": ["Cardapio", "Notificacoes"],
   "Compras": ["Estoque", "Cardapio"],
   "Financeiro": ["Compras", "Cardapio", "Notificacoes", "Caixa", "Pagamentos"],
   "Pagamentos": ["Caixa", "Clientes"],

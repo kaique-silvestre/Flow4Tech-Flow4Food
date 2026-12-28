@@ -79,6 +79,12 @@ public sealed class PostgresAvisoStore : IAvisoStore
         return await context.Database.ExecuteSqlAsync($"UPDATE avisos SET resolvida_em = {now} WHERE chave = {chave} AND resolvida_em IS NULL", cancellationToken);
     }
 
+    public async Task<int> AtualizarTextoAsync(Guid organizationId, string chave, string texto, CancellationToken cancellationToken)
+    {
+        await using var context = Contexto(organizationId);
+        return await context.Database.ExecuteSqlAsync($"UPDATE avisos SET texto = {texto} WHERE chave = {chave} AND resolvida_em IS NULL AND texto <> {texto}", cancellationToken);
+    }
+
     public async Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var context = Contexto(organizationId);

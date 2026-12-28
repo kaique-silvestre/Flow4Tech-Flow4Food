@@ -12,9 +12,9 @@
 
 **Migrações reservadas:** 0840..0849
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pelo caminho real do outbox: compra recebida muda o custo, abre a queda e avisa uma vez; a volta ao alvo encerra o aviso
-- [ ] Entrega repetida e fora de ordem não duplica aviso nem deixa situação errada
-- [ ] Variação abaixo do limite não reavalia; custo incompleto não avisa
-- [ ] Nada disso roda na transação da venda ou da compra; área desligada não gera aviso
+- [x] Pelo caminho real do outbox: compra recebida muda o custo, abre a queda e avisa uma vez; a volta ao alvo encerra o aviso
+- [x] Entrega repetida e fora de ordem não duplica aviso nem deixa situação errada
+- [x] Variação abaixo do limite não reavalia; custo incompleto não avisa
+- [x] Nada disso roda na transação da venda ou da compra; área desligada não gera aviso

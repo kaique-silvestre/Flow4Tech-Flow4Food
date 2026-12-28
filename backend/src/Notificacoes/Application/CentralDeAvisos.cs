@@ -64,6 +64,8 @@ public static class TiposDoAviso
 
     public const string OrcamentoEstourado = TiposDeAviso.OrcamentoEstourado;
 
+    public const string ProdutoAbaixoDaMargem = TiposDeAviso.ProdutoAbaixoDaMargem;
+
     /// <summary>The kinds as other modules may list them (key and area).</summary>
     public static IReadOnlyList<TipoPublico> Catalogo { get; } = [.. TiposDeAviso.Todos.Select(t => new TipoPublico(t.Chave, t.Area))];
 
@@ -96,6 +98,9 @@ public interface IAvisos
     /// <summary>The fact is settled and nobody needs to hear of it any more: its notice of that kind leaves the center, an Action or a Notice.</summary>
     Task EncerrarAsync(OrganizationContext organization, string tipo, string fato, CancellationToken cancellationToken);
 
+    /// <summary>The fact still stands but its words changed (a count went down): the open notice of that kind says the new text, and nobody is told again.</summary>
+    Task AtualizarTextoAsync(OrganizationContext organization, string tipo, string fato, string texto, CancellationToken cancellationToken);
+
     /// <summary>For a round that knows every fact of a kind still standing in the unit: the open Actions of <paramref name="tipo"/> there about any other fact are resolved for everybody.</summary>
     Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken);
 }
@@ -119,6 +124,9 @@ public interface IAvisoStore
 
     /// <summary>Resolves the notice with that key for everybody, whatever its nature.</summary>
     Task<int> EncerrarAsync(Guid organizationId, string chave, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Rewrites the text of the open notices with that key, whoever has them; read or not, they stay as they were.</summary>
+    Task<int> AtualizarTextoAsync(Guid organizationId, string chave, string texto, CancellationToken cancellationToken);
 
     Task<int> ResolverAsync(Guid organizationId, string fato, string? manterTipo, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -199,6 +207,12 @@ public sealed class CentralDeAvisos(
     {
         ArgumentNullException.ThrowIfNull(organization);
         return store.EncerrarAsync(organization.OrganizationId, ChaveDoAviso(fato, tipo), clock.UtcNow, cancellationToken);
+    }
+
+    public Task AtualizarTextoAsync(OrganizationContext organization, string tipo, string fato, string texto, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(organization);
+        return store.AtualizarTextoAsync(organization.OrganizationId, ChaveDoAviso(fato, tipo), texto, cancellationToken);
     }
 
     public Task ResolverAusentesAsync(OrganizationContext organization, string tipo, IReadOnlyCollection<string> fatosDePe, CancellationToken cancellationToken)

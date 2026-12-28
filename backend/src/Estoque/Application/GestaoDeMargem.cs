@@ -59,57 +59,68 @@ public enum ResultadoDoAlvo
     NaoEncontrado,
 }
 
+/// <summary>The panel of a unit with what it was computed from. <paramref name="Consumos"/>: what one portion of each product with a recipe takes, through the sub-recipes.</summary>
+public sealed record FotoDaMargem(PainelDeMargem Painel, IReadOnlyDictionary<Guid, IReadOnlyDictionary<Guid, decimal>> Consumos, IReadOnlyDictionary<Guid, EstoqueDoInsumo> Estoque);
+
 /// <summary>
-/// How much each product leaves in the active unit, computed on every read from the recipe, the average cost and the price of that unit, against its target. Who may call is the route's job; a change of target and its
-/// audit record are ONE unit of work.
+/// The one computation of what each product leaves in a unit, from the recipe, the average cost and the price of that unit, against its target. The screen and the notices (F4-0357) share it, so they never disagree.
+/// Runs inside a unit of work.
+/// </summary>
+public sealed class CalculoDeMargem(IMargemStore store, IFichaStore fichas, IInsumoStore insumos, ICardapioStore cardapio, ISettings settings, IClock clock)
+{
+    /// <summary>The target of the house in the unit, as it is now.</summary>
+    public async Task<int> AlvoDaCasaAsync(Guid org, Guid unit, CancellationToken cancellationToken) =>
+        (int)(await settings.ResolveAsync(FichaSettings.MargemMinima, org, unit, clock.UtcNow, cancellationToken)).AsDecimal();
+
+    public async Task<FotoDaMargem> LerAsync(Guid org, Guid unit, CancellationToken cancellationToken)
+    {
+        var receitas = (await fichas.ListarAsync(org, cancellationToken)).ToDictionary(f => f.Id);
+        var lista = await insumos.ListarAsync(org, cancellationToken);
+        var estoque = EstoqueParaFichas.De(lista, await insumos.SaldosAsync(org, unit, cancellationToken));
+        var produtos = await cardapio.ListarProdutosAsync(org, unit, false, cancellationToken);
+        var categorias = await cardapio.ListarCategoriasAsync(org, cancellationToken);
+        var definidos = await store.ListarAsync(org, cancellationToken);
+        var daCasa = await AlvoDaCasaAsync(org, unit, cancellationToken);
+        var pais = categorias.ToDictionary(c => c.Id, c => c.CategoriaPaiId);
+        var consumos = produtos.Where(p => receitas.ContainsKey(p.Id)).ToDictionary(p => p.Id, p => RegrasDeFicha.Explodir(receitas[p.Id], receitas));
+
+        var linhas = produtos.Select(p => DoProduto(p.Id, p.Codigo, p.Nome, p.CategoriaId, p.PrecoDaUnidadeCentavos ?? p.PrecoCentavos)).ToList();
+        var nomes = lista.ToDictionary(i => i.Id, i => i.Nome);
+        var painel = new PainelDeMargem(
+            daCasa,
+            linhas,
+            [.. categorias.Select(c => new MargemDaCategoria(c.Id, c.Nome, c.CategoriaPaiId, c.Ativa, Resolver(null, c.Id), Resolver(null, c.CategoriaPaiId)))],
+            linhas.Select(l => l.Avaliacao.MaisPesa?.InsumoId).OfType<Guid>().Distinct().ToDictionary(id => id, id => nomes[id]));
+        return new FotoDaMargem(painel, consumos, estoque);
+
+        AlvoDeMargem Resolver(int? doProduto, Guid? categoria) => RegrasDeMargem.Resolver(doProduto, categoria, definidos.Categorias, pais, daCasa);
+
+        // The price is the unit's; a promotion is a choice for some days and does not count.
+        MargemDoProduto DoProduto(Guid id, string codigo, string nome, Guid categoria, long preco)
+        {
+            var herdado = Resolver(null, categoria);
+            var alvo = definidos.Produtos.TryGetValue(id, out var proprio) ? Resolver(proprio, categoria) : herdado;
+            return new MargemDoProduto(id, codigo, nome, categoria, preco, alvo, herdado, RegrasDeMargem.Avaliar(preco, consumos.GetValueOrDefault(id), estoque, alvo.Percentual));
+        }
+    }
+}
+
+/// <summary>
+/// How much each product leaves in the active unit, computed on every read, against its target. Who may call is the route's job; a change of target, its audit record and its event are ONE unit of work.
 /// </summary>
 public sealed class GestaoDeMargem(
     IUnitOfWork unitOfWork,
     IMargemStore store,
-    IFichaStore fichas,
-    IInsumoStore insumos,
+    CalculoDeMargem calculo,
     ICardapioStore cardapio,
+    IEventosDoEstoque eventos,
     IAuditLog audit,
-    ISettings settings,
     IClock clock)
 {
     public Task<PainelDeMargem> PainelAsync(IRequestContext request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return unitOfWork.ExecuteAsync(
-            request,
-            async ct =>
-            {
-                var (org, unit) = (request.Organization.OrganizationId, request.Organization.UnitId);
-                var receitas = (await fichas.ListarAsync(org, ct)).ToDictionary(f => f.Id);
-                var lista = await insumos.ListarAsync(org, ct);
-                var estoque = EstoqueParaFichas.De(lista, await insumos.SaldosAsync(org, unit, ct));
-                var produtos = await cardapio.ListarProdutosAsync(org, unit, false, ct);
-                var categorias = await cardapio.ListarCategoriasAsync(org, ct);
-                var definidos = await store.ListarAsync(org, ct);
-                var daCasa = (int)(await settings.ResolveAsync(FichaSettings.MargemMinima, org, unit, clock.UtcNow, ct)).AsDecimal();
-                var pais = categorias.ToDictionary(c => c.Id, c => c.CategoriaPaiId);
-
-                var linhas = produtos.Select(p => DoProduto(p.Id, p.Codigo, p.Nome, p.CategoriaId, p.PrecoDaUnidadeCentavos ?? p.PrecoCentavos)).ToList();
-                var nomes = lista.ToDictionary(i => i.Id, i => i.Nome);
-                return new PainelDeMargem(
-                    daCasa,
-                    linhas,
-                    [.. categorias.Select(c => new MargemDaCategoria(c.Id, c.Nome, c.CategoriaPaiId, c.Ativa, Resolver(null, c.Id), Resolver(null, c.CategoriaPaiId)))],
-                    linhas.Select(l => l.Avaliacao.MaisPesa?.InsumoId).OfType<Guid>().Distinct().ToDictionary(id => id, id => nomes[id]));
-
-                AlvoDeMargem Resolver(int? doProduto, Guid? categoria) => RegrasDeMargem.Resolver(doProduto, categoria, definidos.Categorias, pais, daCasa);
-
-                // The price is the unit's; a promotion is a choice for some days and does not count.
-                MargemDoProduto DoProduto(Guid id, string codigo, string nome, Guid categoria, long preco)
-                {
-                    var herdado = Resolver(null, categoria);
-                    var alvo = definidos.Produtos.TryGetValue(id, out var proprio) ? Resolver(proprio, categoria) : herdado;
-                    var consumos = receitas.TryGetValue(id, out var ficha) ? RegrasDeFicha.Explodir(ficha, receitas) : null;
-                    return new MargemDoProduto(id, codigo, nome, categoria, preco, alvo, herdado, RegrasDeMargem.Avaliar(preco, consumos, estoque, alvo.Percentual));
-                }
-            },
-            cancellationToken);
+        return unitOfWork.ExecuteAsync(request, async ct => (await calculo.LerAsync(request.Organization.OrganizationId, request.Organization.UnitId, ct)).Painel, cancellationToken);
     }
 
     /// <summary>Sets the target of a product or category for the whole organization. <paramref name="percentual"/> null: inherit again. The same answer again changes nothing and is not audited.</summary>
@@ -141,6 +152,7 @@ public sealed class GestaoDeMargem(
                 if (antes != percentual)
                 {
                     await store.DefinirAsync(org, alvo, percentual, request.UserId, clock.UtcNow, ct);
+                    await eventos.PublicarAsync(request.Organization, new MargemAReavaliar(EntityId.New().Value, alvo.EhCategoria ? null : [alvo.Id]), ct);
                     var entrada = new AuditEntry
                     {
                         Action = MargemAuditActions.DefinirAlvo,

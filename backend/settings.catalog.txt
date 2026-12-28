@@ -28,6 +28,7 @@ estoque.bloquear-sem-estoque|Booleano|OrganizacaoEUnidade|false
 estoque.margem-minima|Inteiro|OrganizacaoEUnidade|30
 estoque.permitir-autoaprovacao-de-inventario|Booleano|OrganizacaoEUnidade|false
 fiado.prazo-dias|Inteiro|Organizacao|30
+margem.variacao-minima-percentual|Inteiro|OrganizacaoEUnidade|3
 operacao.usar-mesas|Booleano|OrganizacaoEUnidade|true
 sessao.absoluta-dias|Numero|Organizacao|14
 sessao.inatividade-horas|Numero|Organizacao|12
