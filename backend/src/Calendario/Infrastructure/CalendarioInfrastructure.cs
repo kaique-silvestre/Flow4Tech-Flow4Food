@@ -498,7 +498,7 @@ internal sealed class UnidadesDosLembretes(SalesUnitsDatabase unidades) : IUnida
 }
 
 /// <summary>Runs the reminder round inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one.</summary>
-internal sealed class RodadaDeLembretes(Func<LembretesEntregues> lembretes, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+internal sealed class RodadaDeLembretes(Func<LembretesEntregues> lembretes, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _parando = new();
     private Timer? _relogio;
@@ -536,7 +536,7 @@ internal sealed class RodadaDeLembretes(Func<LembretesEntregues> lembretes, ITec
 
     private void Rodar()
     {
-        if (_rodada.IsCompleted && !_parando.IsCancellationRequested)
+        if (_rodada.IsCompleted && !_parando.IsCancellationRequested && !emRepouso())
         {
             _rodada = RodarAsync(_parando.Token);
         }
@@ -569,7 +569,7 @@ public static class CalendarioServiceCollectionExtensions
         services.TryAddSingleton<SalesUnitsDatabase>();
         services.AddSingleton<IUnidadesDosLembretes, UnidadesDosLembretes>();
         services.AddSingleton<LembretesEntregues>();
-        services.AddHostedService(provider => new RodadaDeLembretes(provider.GetRequiredService<LembretesEntregues>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider)));
+        services.AddHostedService(provider => new RodadaDeLembretes(provider.GetRequiredService<LembretesEntregues>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider), provider.EmRepouso));
         return services;
     }
 

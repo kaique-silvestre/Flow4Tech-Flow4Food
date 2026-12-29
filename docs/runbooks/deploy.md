@@ -68,6 +68,14 @@ The service settings (GitHub source and branch per environment, wait for CI, Doc
 - See the applied configuration of a deployment: `railway deployment list -s flow4tech-api -e staging --limit 1 --json` and read `meta.serviceManifest.deploy` (`preDeployCommand`, `healthcheckPath`).
 - Pre-deploy logs are not in `railway service logs`; look at the deployment steps in the Railway dashboard (Initialization, Build, Pre-deploy, Deploy, Post-deploy).
 
+## The staging database sleeps (F4-0384)
+
+The `Postgres` service of `staging` has Railway's Serverless on (`sleepApplication`): with no outbound traffic for 5 to 10 minutes Railway stops it, and the next connection starts it again, data kept. Two things in the code make that possible:
+- `Flow4Tech__Banco__RepousoMinutos=5` on `flow4tech-api`: 5 minutes after the last request (and from the start of the host until the first one) the background rounds stop touching the database (`Repouso`, `RepousoMiddleware`). The idle connections of the pool close about 5 minutes later, so the database sleeps some 15 to 20 minutes after the last use.
+- The first request after a rest waits up to 30 s for the database, and the pre-deploy migrator up to 60 s (`EsperaDoBanco`).
+
+An open tab that keeps asking (kitchen, floor, live panel) is a use and keeps the database awake; `/health/*` and unknown addresses are not. Pending events and rounds are not lost, they run on the next use. Serverless is applied when a container is created: after changing it, redeploy the service. Railway warns that in rare cases a sleeping service needs a rebuild to come back: `railway service redeploy -s Postgres -e staging`.
+
 ## Credentials model (ADR-002)
 
 Rotating any of them: [segredos.md](segredos.md). Incident in progress: [incidentes.md](incidentes.md).
@@ -90,6 +98,7 @@ Railway, API service `flow4tech-api` (set separately in `staging` and `productio
 - `Flow4Tech__Rede__ProxyConfiavel=true`: the API is reachable only through Railway's proxy or the front's Caddy (last `X-Forwarded-For` and `X-Forwarded-Proto` entries; F4-0263). The front reads its own trusted-proxy list from `PROXY_CONFIAVEL` (default `private_ranges 100.64.0.0/10`; the second range is where users report Railway's proxy, with no promise from Railway); the staging check is in [outra-nuvem.md](outra-nuvem.md), "Checking the client address and HSTS on staging".
 - Optional tuning: `Flow4Tech__Sessoes__InatividadeHoras` (12), `Flow4Tech__Sessoes__AbsolutaDias` (14), `Flow4Tech__Sessoes__AllowedOrigins__0` (the front origin when it is not the API's own).
 - `GIT_SHA` is not set: `/health/ready` falls back to `RAILWAY_GIT_COMMIT_SHA`, which Railway injects.
+- `Flow4Tech__Banco__RepousoMinutos` (staging only, `5`; see "The staging database sleeps"). NEVER in `production`: while the host rests no reminder, notice or daily summary goes out.
 - `PORT`: injected by Railway; the app binds to it (8080 when absent). Do not set it.
 - Optional: `MIGRATIONS_DIR` (default `/app/migrations`, already in the image).
 

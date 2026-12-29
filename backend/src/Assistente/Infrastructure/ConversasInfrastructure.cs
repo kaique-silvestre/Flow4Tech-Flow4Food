@@ -143,7 +143,7 @@ internal sealed class UnidadesComConversas(AssistantUnitsDatabase unidades) : IU
 }
 
 /// <summary>Deletes the expired conversations every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one.</summary>
-internal sealed class RodadaDasConversas(Func<ConversasDoAssistente> conversas, ITechnicalLog log, Func<TimeSpan?> intervalo) : BackgroundService
+internal sealed class RodadaDasConversas(Func<ConversasDoAssistente> conversas, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : BackgroundService
 {
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed round (database away) is logged and the next one tries again.")]
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -158,6 +158,11 @@ internal sealed class RodadaDasConversas(Func<ConversasDoAssistente> conversas, 
         {
             while (await relogio.WaitForNextTickAsync(stoppingToken))
             {
+                if (emRepouso())
+                {
+                    continue;
+                }
+
                 try
                 {
                     await conversas().ApagarVencidasAsync(stoppingToken);

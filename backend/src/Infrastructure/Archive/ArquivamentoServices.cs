@@ -96,7 +96,7 @@ internal sealed class ArquivamentoWorker(IServiceProvider services, Func<IServic
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                if (RodadaDeArquivamento.NaJanela(services.GetRequiredService<IClock>().UtcNow.Hour, config.JanelaInicioUtc, config.JanelaFimUtc))
+                if (!services.EmRepouso() && RodadaDeArquivamento.NaJanela(services.GetRequiredService<IClock>().UtcNow.Hour, config.JanelaInicioUtc, config.JanelaFimUtc))
                 {
                     await services.GetRequiredService<RodadaDeArquivamento>().RodarAsync(stoppingToken);
                 }

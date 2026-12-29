@@ -56,6 +56,8 @@ internal static class MigratorHost
 
         try
         {
+            // The database of a test environment may be asleep (F4-0384). When it does not come up, the migration below fails with the real reason.
+            _ = await EsperaDoBanco.EsperarAsync(owner, TimeSpan.FromSeconds(60), cancellationToken);
             var applied = await MigrationRunner.ApplyAsync(owner, directory, cancellationToken);
             await output.WriteLineAsync(applied.Count == 0 ? "migrate: schema already up to date" : $"migrate: applied {string.Join(", ", applied)}");
 
