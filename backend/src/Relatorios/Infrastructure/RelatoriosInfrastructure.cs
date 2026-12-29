@@ -881,14 +881,16 @@ public static class RelatoriosServiceCollectionExtensions
             () => provider.GetRequiredService<GeradorDoResumoDoDia>().RodarAsync,
             "resumo-do-dia",
             provider.GetRequiredService<ITechnicalLog>(),
-            () => resumoDoDia?.Invoke(provider)));
+            () => resumoDoDia?.Invoke(provider),
+            provider.EmRepouso));
         services.AddSingleton<IAgregadosStore, PostgresAgregadosStore>();
         services.AddSingleton<GestaoDeAgregadosMensais>();
         services.AddHostedService(provider => new RodadaEmSegundoPlano(
             () => provider.GetRequiredService<GestaoDeAgregadosMensais>().RodarAsync,
             "agregados-mensais",
             provider.GetRequiredService<ITechnicalLog>(),
-            () => agregados?.Invoke(provider)));
+            () => agregados?.Invoke(provider),
+            provider.EmRepouso));
         // The accountant package (F4-0316): the round prepares the requested ZIPs and removes the expired ones. Without the cold layer (host adapter) nothing can be requested.
         services.TryAddSingleton<IArquivoDoPacote, ArquivoDoPacoteIndisponivel>();
         services.AddSingleton<IPacotesStore, PostgresPacotesStore>();
@@ -897,7 +899,8 @@ public static class RelatoriosServiceCollectionExtensions
             () => provider.GetRequiredService<GestaoDoPacoteDoContador>().RodarAsync,
             "pacote-do-contador",
             provider.GetRequiredService<ITechnicalLog>(),
-            () => pacotes?.Invoke(provider)));
+            () => pacotes?.Invoke(provider),
+            provider.EmRepouso));
         foreach (var tipo in ProjetorDeRelatorios.Tipos)
         {
             services.AddSingleton<IOutboxConsumer>(provider => new ConsumidorDeRelatorio(tipo, provider.GetRequiredService<ProjetorDeRelatorios>(), provider.GetRequiredService<IProcessedEventStore>()));

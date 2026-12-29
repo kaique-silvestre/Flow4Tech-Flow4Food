@@ -285,7 +285,7 @@ internal sealed class UnidadesComImpressora(PrinterUnitsDatabase unidades) : IUn
 }
 
 /// <summary>Runs the round of the late papers while the host is up; one at a time, and a failed one is logged and tried again by the next.</summary>
-internal sealed class RodadaDeImpressao(Func<ImpressaoDePreparo> impressao, ITechnicalLog log, Func<TimeSpan?> intervalo) : BackgroundService
+internal sealed class RodadaDeImpressao(Func<ImpressaoDePreparo> impressao, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : BackgroundService
 {
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed round (database away) is logged and the next one tries again.")]
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -298,6 +298,11 @@ internal sealed class RodadaDeImpressao(Func<ImpressaoDePreparo> impressao, ITec
         using var relogio = new PeriodicTimer(cada);
         while (await relogio.WaitForNextTickAsync(stoppingToken))
         {
+            if (emRepouso())
+            {
+                continue;
+            }
+
             try
             {
                 await impressao().VencerAsync(stoppingToken);
@@ -320,7 +325,7 @@ public static class ImpressaoServices
     public static IServiceCollection AddRodadaDeImpressao(this IServiceCollection services, Func<IServiceProvider, TimeSpan?> intervalo)
     {
         ArgumentNullException.ThrowIfNull(intervalo);
-        services.AddHostedService(provider => new RodadaDeImpressao(provider.GetRequiredService<ImpressaoDePreparo>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider)));
+        services.AddHostedService(provider => new RodadaDeImpressao(provider.GetRequiredService<ImpressaoDePreparo>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider), provider.EmRepouso));
         return services;
     }
 

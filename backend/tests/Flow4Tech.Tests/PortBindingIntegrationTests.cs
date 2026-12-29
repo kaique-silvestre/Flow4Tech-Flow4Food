@@ -100,6 +100,47 @@ public sealed class PortBindingIntegrationTests : IAsyncLifetime
         }
     }
 
+    /// <summary>F4-0384: with the rest on, every background round (here each one every second) leaves the database alone until somebody uses the system; a health probe is not a use.</summary>
+    [Fact]
+    public async Task A_resting_host_does_not_touch_the_database_until_the_first_request()
+    {
+        var database = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { ApplicationName = "api-em-repouso" }.ConnectionString;
+        var port = FreePort();
+        string[] rounds =
+        [
+            "Outbox__IntervaloSegundos", "Relatorios__ResumoDoDiaSegundos", "Relatorios__AgregadosSegundos", "Relatorios__PacoteDoContadorSegundos", "Estoque__ReconciliacaoSegundos",
+            "Financeiro__VencimentosSegundos", "Calendario__LembretesSegundos", "Assistente__LimpezaSegundos", "Cozinha__ImpressaoSegundos", "Plataforma__AssinaturaRotinaSegundos", "Plataforma__AvisoDeArquivamentoSegundos",
+        ];
+        using var process = StartHost(
+        [
+            ("PORT", port.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("ConnectionStrings__Default", database), ("Flow4Tech__Tokens__AppKey", TokenKey), ("Flow4Tech__Banco__RepousoMinutos", "5"),
+            .. rounds.Select(round => ($"Flow4Tech__{round}", "1")),
+        ]);
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, (await GetWhenUp(new Uri($"http://127.0.0.1:{port}/health/live"))).StatusCode);
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            Assert.Equal(0, await ConnectionsAsync());
+
+            using var http = new HttpClient();
+            Assert.Equal(HttpStatusCode.OK, (await http.GetAsync(new Uri($"http://127.0.0.1:{port}/version"))).StatusCode);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            Assert.NotEqual(0, await ConnectionsAsync());
+        }
+        finally
+        {
+            process.Kill(entireProcessTree: true);
+        }
+    }
+
+    private async Task<long> ConnectionsAsync()
+    {
+        await using var connection = new NpgsqlConnection(_postgres.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE application_name = 'api-em-repouso'", connection);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     private static Process StartHost(params (string Name, string Value)[] environment)
     {
         var start = new ProcessStartInfo("dotnet", $"\"{Path.Combine(AppContext.BaseDirectory, "Flow4Tech.Api.dll")}\"")

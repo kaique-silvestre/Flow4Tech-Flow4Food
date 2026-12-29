@@ -264,7 +264,7 @@ public sealed class ReconciliacaoDeAlertas(AlertOrganizationsDatabase organizaco
 /// Runs the reconciliation inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one. Stopping completes at once when no round is running: a stop
 /// that always yields lets the test host dispose the services stopped after this one before they are stopped.
 /// </summary>
-internal sealed class ReconciliacaoPeriodica(Func<ReconciliacaoDeAlertas> reconciliacao, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+internal sealed class ReconciliacaoPeriodica(Func<ReconciliacaoDeAlertas> reconciliacao, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _parando = new();
     private Timer? _relogio;
@@ -302,7 +302,7 @@ internal sealed class ReconciliacaoPeriodica(Func<ReconciliacaoDeAlertas> reconc
 
     private void Rodar()
     {
-        if (_rodada.IsCompleted && !_parando.IsCancellationRequested)
+        if (_rodada.IsCompleted && !_parando.IsCancellationRequested && !emRepouso())
         {
             _rodada = RodarAsync(_parando.Token);
         }

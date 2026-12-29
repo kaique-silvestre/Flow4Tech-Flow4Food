@@ -51,7 +51,7 @@ public sealed class UnidadesDosVencimentos(SalesUnitsDatabase unidades) : IUnida
 }
 
 /// <summary>Runs the due-date round inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one.</summary>
-internal sealed class RodadaDeVencimentos(Func<AvisosDeVencimento> avisos, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+internal sealed class RodadaDeVencimentos(Func<AvisosDeVencimento> avisos, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _parando = new();
     private Timer? _relogio;
@@ -89,7 +89,7 @@ internal sealed class RodadaDeVencimentos(Func<AvisosDeVencimento> avisos, ITech
 
     private void Rodar()
     {
-        if (_rodada.IsCompleted && !_parando.IsCancellationRequested)
+        if (_rodada.IsCompleted && !_parando.IsCancellationRequested && !emRepouso())
         {
             _rodada = RodarAsync(_parando.Token);
         }
@@ -139,7 +139,7 @@ public static class AvisosDeVencimentoServiceCollectionExtensions
         services.AddSingleton<IUnidadesDosVencimentos, UnidadesDosVencimentos>();
         services.AddSingleton<AvisosDeVencimento>();
         services.AddSingleton<IOutboxConsumer, AvisoDoFiadoQuitado>();
-        services.AddHostedService(provider => new RodadaDeVencimentos(provider.GetRequiredService<AvisosDeVencimento>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider)));
+        services.AddHostedService(provider => new RodadaDeVencimentos(provider.GetRequiredService<AvisosDeVencimento>, provider.GetRequiredService<ITechnicalLog>(), () => intervalo(provider), provider.EmRepouso));
         return services;
     }
 }

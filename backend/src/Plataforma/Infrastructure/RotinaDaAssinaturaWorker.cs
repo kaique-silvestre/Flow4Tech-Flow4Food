@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Infrastructure.Outbox;
 using Flow4Tech.Kernel;
 using Flow4Tech.Kernel.Audit;
@@ -67,6 +68,11 @@ internal sealed class RotinaDaAssinaturaWorker(IServiceProvider services, Func<I
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
+                if (services.EmRepouso())
+                {
+                    continue;
+                }
+
                 await jobs.EnqueueAsync(RotinaDaAssinaturaJobs.Rotina(), stoppingToken);
             }
         }

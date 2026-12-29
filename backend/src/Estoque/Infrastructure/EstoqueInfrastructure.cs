@@ -274,7 +274,8 @@ public static class EstoqueServiceCollectionExtensions
         services.AddHostedService(provider => new ReconciliacaoPeriodica(
             provider.GetRequiredService<ReconciliacaoDeAlertas>,
             provider.GetRequiredService<ITechnicalLog>(),
-            () => reconciliacao?.Invoke(provider)));
+            () => reconciliacao?.Invoke(provider),
+            provider.EmRepouso));
         services.AddSingleton<IInsumoStore, PostgresInsumoStore>();
         services.AddSingleton<GestaoDeInsumos>();
         services.AddSingleton<CatalogoDeInsumos>();

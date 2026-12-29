@@ -105,6 +105,13 @@ builder.Services.AddOpenApi(options => options.AddOperationTransformer((operatio
 builder.Services.AddTenantData(
     provider => provider.GetRequiredService<IConfiguration>().GetConnectionString("Default"),
     provider => provider.GetRequiredService<IConfiguration>()["Flow4Tech:Banco:PoolMaximo"]);
+// A test environment lets its database sleep (F4-0384): after Flow4Tech:Banco:RepousoMinutos minutes without a request the background rounds stop touching it. Default 0: never rests. Never set it in
+// production: while the host rests no reminder, notice or daily summary goes out.
+builder.Services.AddRepouso(provider =>
+{
+    var minutos = provider.GetRequiredService<IConfiguration>().GetValue("Flow4Tech:Banco:RepousoMinutos", 0);
+    return minutos > 0 ? TimeSpan.FromMinutes(minutos) : null;
+});
 builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddAuditoria();
 // The operator console verifies the audit chain through this door (F4-0267); Identidade does not reference the audit infrastructure.
@@ -399,6 +406,7 @@ if (proxyConfiavel)
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<CorrelationMiddleware>();
 app.UseMiddleware<RouteGuardsMiddleware>();
+app.UseMiddleware<RepousoMiddleware>();
 app.UseMiddleware<RequestContextMiddleware>();
 app.UseMiddleware<PermissionMiddleware>();
 app.UseMiddleware<FuncionalidadeMiddleware>();

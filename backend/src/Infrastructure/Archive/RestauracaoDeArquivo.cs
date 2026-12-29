@@ -386,6 +386,11 @@ internal sealed class RestauracaoWorker(IServiceProvider services, Func<IService
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
+                if (services.EmRepouso())
+                {
+                    continue;
+                }
+
                 await services.GetRequiredService<RodadaDeRestauracao>().RodarAsync(stoppingToken);
             }
         }

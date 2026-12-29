@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Flow4Tech.Infrastructure.Data;
 using Flow4Tech.Kernel.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -80,6 +81,11 @@ internal sealed class OutboxWorker(IServiceProvider services, Func<IServiceProvi
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A failed sweep (database away) is logged and the next one tries again.")]
     private async Task SweepAsync()
     {
+        if (services.EmRepouso())
+        {
+            return;
+        }
+
         try
         {
             await services.GetRequiredService<OutboxSweeper>().SweepAsync(cancellationToken: _stopping.Token);

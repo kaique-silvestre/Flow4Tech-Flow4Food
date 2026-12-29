@@ -171,7 +171,7 @@ public sealed class UnidadesDoResumoDoDia(SalesUnitsDatabase unidades) : IUnidad
 }
 
 /// <summary>Runs a round (the daily summary, the monthly aggregates) inside the host every <c>intervalo</c>; null leaves it off. A round never overlaps the previous one, and stopping with no round running completes at once.</summary>
-internal sealed class RodadaEmSegundoPlano(Func<Func<CancellationToken, Task>> rodada, string nome, ITechnicalLog log, Func<TimeSpan?> intervalo) : IHostedService, IDisposable
+internal sealed class RodadaEmSegundoPlano(Func<Func<CancellationToken, Task>> rodada, string nome, ITechnicalLog log, Func<TimeSpan?> intervalo, Func<bool> emRepouso) : IHostedService, IDisposable
 {
     private readonly CancellationTokenSource _parando = new();
     private Timer? _relogio;
@@ -209,7 +209,7 @@ internal sealed class RodadaEmSegundoPlano(Func<Func<CancellationToken, Task>> r
 
     private void Rodar()
     {
-        if (_rodada.IsCompleted && !_parando.IsCancellationRequested)
+        if (_rodada.IsCompleted && !_parando.IsCancellationRequested && !emRepouso())
         {
             _rodada = RodarAsync(_parando.Token);
         }

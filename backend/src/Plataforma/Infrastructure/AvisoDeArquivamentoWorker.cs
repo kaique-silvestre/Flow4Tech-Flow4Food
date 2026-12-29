@@ -30,6 +30,11 @@ internal sealed class AvisoDeArquivamentoWorker(IServiceProvider services, Func<
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
+                if (services.EmRepouso())
+                {
+                    continue;
+                }
+
                 await RodarAsync(stoppingToken);
             }
         }
